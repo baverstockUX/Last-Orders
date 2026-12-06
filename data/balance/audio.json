@@ -3,6 +3,10 @@
   "_comment": "Music mix (AudioDirector, PositionalMusic). scene_music: a cue per scene id ({act} is the run's act), \"\" for silence (the scene plays its own music), \"keep\" to leave the music as it is. scene_music_by_kind: per scene id, a cue per map node kind that wins over scene_music (elite fights get their own track).",
   "audio": {
     "crossfade_s": 1.6,
+    "footsteps": {
+      "_comment": "player_step plays every stride_px of running on the floor (PlayerBody).",
+      "stride_px": 26
+    },
     "fade_out_s": 1.4,
     "scene_music": {
       "title": "music_title",

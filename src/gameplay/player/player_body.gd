@@ -92,6 +92,10 @@ var _pending_death: bool = false
 var _safe_t: float = 0.0
 var _air_top_y: float = 0.0
 var _was_on_floor: bool = true
+## Footsteps: run distance per step sound (balance.audio.footsteps.stride_px)
+## and the distance left to the next one.
+var _step_px: float = 26.0
+var _step_left: float = 0.0
 var _blink_t: float = 0.0
 var _ghost_t: float = 0.0
 var _wired: bool = false
@@ -222,6 +226,7 @@ func facing() -> int:
 
 func _apply_setup() -> void:
 	params = PlayerParams.from_db(db)
+	_step_px = maxf(4.0, db.balance_float("audio", "footsteps.stride_px", 26.0))
 	for line: String in params.check() + PlayerParams.check_raw(db.balance("player")):
 		push_error(line)
 	calc = DamageCalc.new(db)
@@ -396,6 +401,7 @@ func _handle_events(ev: int) -> void:
 	if ev & PlayerMotor.EV_CAST_DONE:
 		_fire_spell()
 	if ev & PlayerMotor.EV_DIED:
+		_play(&"player_death")
 		died.emit()
 
 
@@ -408,6 +414,8 @@ func _after_move(dt: float) -> void:
 			if fall_px > params.landing_dust_fall_px:
 				fx.dust(global_position, 0)
 				_play(&"player_land")
+			_step_left = _step_px * 0.5
+		_tick_steps(dt)
 		_safe_t += dt
 		if _safe_t >= params.pit_safe_hold_s:
 			last_safe_position = global_position
@@ -417,6 +425,17 @@ func _after_move(dt: float) -> void:
 		_air_top_y = minf(_air_top_y, global_position.y)
 		_safe_t = 0.0
 	_was_on_floor = on_floor
+
+
+## Plays a footstep every [member _step_px] of running on the floor.
+func _tick_steps(dt: float) -> void:
+	if motor.state != PlayerMotor.State.RUN:
+		_step_left = minf(_step_left, _step_px * 0.25)
+		return
+	_step_left -= absf(velocity.x) * dt
+	if _step_left <= 0.0:
+		_step_left += _step_px
+		_play(&"player_step")
 
 
 func _standing_on_one_way() -> bool:
