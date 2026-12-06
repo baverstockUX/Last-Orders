@@ -1,0 +1,609 @@
+{
+ "_comment": "Prompts for assets/audio/sfx/oneshots (ElevenLabs eleven_text_to_sound_v3, prompt_influence 0.6). files lists each kept take; generation ids are the ElevenLabs flow 'Last Orders SFX pass 1'.",
+ "sounds": {
+  "footstep": {
+   "prompt": "Single leather boot footstep on damp stone floor, close-mic, short dry scuff",
+   "files": [
+    {
+     "file": "footstep.ogg",
+     "generation": "4t6asFti7QOakKP0YE0y"
+    },
+    {
+     "file": "footstep_2.ogg",
+     "generation": "X7B4MR2r51g2z1AJNBIU"
+    },
+    {
+     "file": "footstep_3.ogg",
+     "generation": "1dW25tL77ybz2ri1FK5o"
+    },
+    {
+     "file": "footstep_4.ogg",
+     "generation": "gRLOS6XshIeMfruTzX1g"
+    }
+   ]
+  },
+  "sword_swing": {
+   "prompt": "Fast short sword swing, sharp whoosh through the air, no impact",
+   "files": [
+    {
+     "file": "sword_swing.ogg",
+     "generation": "x5MYpDA5lD6jqOJPz0Jr"
+    },
+    {
+     "file": "sword_swing_2.ogg",
+     "generation": "ebSeouyLicaaJNapzLhX"
+    },
+    {
+     "file": "sword_swing_3.ogg",
+     "generation": "KM3G6uEnfHwUWMGsVoY2"
+    },
+    {
+     "file": "sword_swing_4.ogg",
+     "generation": "AIQjSfXw29Hjy2VIgRzT"
+    }
+   ]
+  },
+  "hit_flesh": {
+   "prompt": "Sword slash hitting a creature, meaty crunchy impact, short punchy game hit",
+   "files": [
+    {
+     "file": "hit_flesh.ogg",
+     "generation": "RSSUL4Do1VQR2JpTP0on"
+    },
+    {
+     "file": "hit_flesh_2.ogg",
+     "generation": "kWKIEZR2XyhhBfcpEqws"
+    },
+    {
+     "file": "hit_flesh_3.ogg",
+     "generation": "bVYi82HsCCtKCGbsltXb"
+    },
+    {
+     "file": "hit_flesh_4.ogg",
+     "generation": "xe6BcnrQ7hrALBW5PWyh"
+    }
+   ]
+  },
+  "enemy_hurt": {
+   "prompt": "Small goblin-like monster pained squeal and grunt, short",
+   "files": [
+    {
+     "file": "enemy_hurt.ogg",
+     "generation": "NsvHjNFl7kv2BzWkqYbX"
+    },
+    {
+     "file": "enemy_hurt_2.ogg",
+     "generation": "RnXHqsd4lXb6MaHEDqxS"
+    },
+    {
+     "file": "enemy_hurt_3.ogg",
+     "generation": "MCU3eeX1rjDFi07BsrHg"
+    },
+    {
+     "file": "enemy_hurt_4.ogg",
+     "generation": "xbfwQHSfVY6K9AnncGYr"
+    }
+   ]
+  },
+  "enemy_death": {
+   "prompt": "Monster death cry gurgling into a soft body thud on stone",
+   "files": [
+    {
+     "file": "enemy_death.ogg",
+     "generation": "cWmXxhKObZuXRjItH55f"
+    },
+    {
+     "file": "enemy_death_2.ogg",
+     "generation": "aIXU0OWeQANyaC0yL9B6"
+    },
+    {
+     "file": "enemy_death_3.ogg",
+     "generation": "sP4QcZOa825cH9j4g9Q2"
+    },
+    {
+     "file": "enemy_death_4.ogg",
+     "generation": "eNWLKZueSnuh0vW7F6M0"
+    }
+   ]
+  },
+  "player_hurt": {
+   "prompt": "Short pained grunt of an adventurer taking a hit, breathy, no words",
+   "files": [
+    {
+     "file": "player_hurt.ogg",
+     "generation": "Cdk8OkFlugPDSguASJew"
+    },
+    {
+     "file": "player_hurt_2.ogg",
+     "generation": "8VFfVE2E6ht7T1CKIHpG"
+    }
+   ]
+  },
+  "ui_move": {
+   "prompt": "Tiny soft wooden click, a game piece tapped on a wooden table",
+   "files": [
+    {
+     "file": "ui_move.ogg",
+     "generation": "27XLBJucZR4uw5dIBzQL"
+    }
+   ]
+  },
+  "coins": {
+   "prompt": "Handful of gold coins jingling onto a wooden table",
+   "files": [
+    {
+     "file": "coins.ogg",
+     "generation": "Fp6lIjwnPvlqqhv7dHHE"
+    },
+    {
+     "file": "coins_2.ogg",
+     "generation": "G6PkAynJ3C9ShcW9pRve"
+    }
+   ]
+  },
+  "dice_land": {
+   "prompt": "Single resin die clacking to a stop on a wooden table",
+   "files": [
+    {
+     "file": "dice_land.ogg",
+     "generation": "zClJ3GEQuY2bDhuOviTS"
+    },
+    {
+     "file": "dice_land_2.ogg",
+     "generation": "Wxi7agrz84g0WCH2GhdU"
+    },
+    {
+     "file": "dice_land_3.ogg",
+     "generation": "9MzJUiXFlwbc96xqDkpQ"
+    }
+   ]
+  },
+  "jump": {
+   "prompt": "Quick cloth whoosh with a light leather creak, short jump",
+   "files": [
+    {
+     "file": "jump.ogg",
+     "generation": "oxaqynvCWwCna1xYAT4E"
+    },
+    {
+     "file": "jump_2.ogg",
+     "generation": "oESJhhpcCozhrNxWXYOP"
+    },
+    {
+     "file": "jump_3.ogg",
+     "generation": "BzjgodQuIHROy6rnFmNk"
+    }
+   ]
+  },
+  "land": {
+   "prompt": "Boots landing on a stone floor, soft thud with a faint buckle jingle",
+   "files": [
+    {
+     "file": "land.ogg",
+     "generation": "8l7tpLHAV3RM0l7UWNOL"
+    },
+    {
+     "file": "land_2.ogg",
+     "generation": "qnDJYClWRAlHagvH5brp"
+    },
+    {
+     "file": "land_3.ogg",
+     "generation": "q53OXeLIrijaYNYWo0XQ"
+    }
+   ]
+  },
+  "dash": {
+   "prompt": "Fast airy dodge whoosh with cloth flutter",
+   "files": [
+    {
+     "file": "dash.ogg",
+     "generation": "yLVfQ31yjGV9VdW348Ln"
+    },
+    {
+     "file": "dash_2.ogg",
+     "generation": "vrlwtOFEVfrEaaAjzfrp"
+    }
+   ]
+  },
+  "sword_heavy": {
+   "prompt": "Heavy greatsword swing, deep powerful whoosh through the air",
+   "files": [
+    {
+     "file": "sword_heavy.ogg",
+     "generation": "tDlwpkdxB4ubqmNGrIKA"
+    },
+    {
+     "file": "sword_heavy_2.ogg",
+     "generation": "zMikvU0LNJT3s2K0xGOm"
+    }
+   ]
+  },
+  "hit_crit": {
+   "prompt": "Huge critical sword impact, crunchy bass thump with a bright ringing steel shing",
+   "files": [
+    {
+     "file": "hit_crit.ogg",
+     "generation": "FuOzUXYCQC0VnyxYMhCT"
+    }
+   ]
+  },
+  "crit_sting": {
+   "prompt": "Short triumphant medieval fanfare sting, bright brass rise ending on a shimmering bell",
+   "files": [
+    {
+     "file": "crit_sting.ogg",
+     "generation": "8QPXRoHIwRBmvC8iGhK4"
+    }
+   ]
+  },
+  "fumble_sting": {
+   "prompt": "Comedic failure sting, deflating descending tuba wah wah wah",
+   "files": [
+    {
+     "file": "fumble_sting.ogg",
+     "generation": "VDJQYZSdKBQ2IfNxMYXZ"
+    }
+   ]
+  },
+  "boss_intro": {
+   "prompt": "Ominous war drum hit with a deep low brass swell and a stone rumble",
+   "files": [
+    {
+     "file": "boss_intro.ogg",
+     "generation": "jZLVHmTdjCFS9gOEN6rd"
+    }
+   ]
+  },
+  "boss_death": {
+   "prompt": "Huge monster death roar fading into a rumbling stone collapse",
+   "files": [
+    {
+     "file": "boss_death.ogg",
+     "generation": "JGoyyhXuWSB5JfHjwSdK"
+    }
+   ]
+  },
+  "player_death": {
+   "prompt": "Adventurer collapsing in battle, pained gasp, sword and armour clattering onto a stone floor",
+   "files": [
+    {
+     "file": "player_death.ogg",
+     "generation": "YllJosnrOOVDnfCDp3fq"
+    }
+   ]
+  },
+  "spell_fire": {
+   "prompt": "Fireball spell cast, whooshing burst of flame",
+   "files": [
+    {
+     "file": "spell_fire.ogg",
+     "generation": "yjYaM7OsSfjMfcXCdwwH"
+    }
+   ]
+  },
+  "spell_frost": {
+   "prompt": "Ice spell cast, crystalline freezing crackle with a glassy shimmer",
+   "files": [
+    {
+     "file": "spell_frost.ogg",
+     "generation": "O7r7xdZNp6JVMI7dYVS6"
+    }
+   ]
+  },
+  "spell_arcane": {
+   "prompt": "Arcane magic bolt, shimmering magical zap",
+   "files": [
+    {
+     "file": "spell_arcane.ogg",
+     "generation": "hG7ERM2SDrV0uhbNo93m"
+    }
+   ]
+  },
+  "spell_fizzle": {
+   "prompt": "Magic spell fizzling out, sputtering puff of smoke",
+   "files": [
+    {
+     "file": "spell_fizzle.ogg",
+     "generation": "87nWLk6GZHB7z1zeMoAG"
+    }
+   ]
+  },
+  "potion": {
+   "prompt": "Cork popping from a small glass bottle, then three quick gulps",
+   "files": [
+    {
+     "file": "potion.ogg",
+     "generation": "asUCi2I37aZiG2sdQQrJ"
+    }
+   ]
+  },
+  "dice_tumble": {
+   "prompt": "Single large plastic twenty-sided die tumbling and rolling across a wooden table",
+   "files": [
+    {
+     "file": "dice_tumble.ogg",
+     "generation": "j9oUnImBgnR9ix6pomVg"
+    }
+   ]
+  },
+  "dice_rattle": {
+   "prompt": "Dice rattling inside a leather dice cup",
+   "files": [
+    {
+     "file": "dice_rattle.ogg",
+     "generation": "5a5HGLxkDG3UhHPIyGJT"
+    }
+   ]
+  },
+  "dice_knock": {
+   "prompt": "Knuckles knocking twice on a wooden table",
+   "files": [
+    {
+     "file": "dice_knock.ogg",
+     "generation": "jb6I2BJHgQWEBdytXgAY"
+    }
+   ]
+  },
+  "pickup": {
+   "prompt": "Quick leather pouch rustle with a small bright chime",
+   "files": [
+    {
+     "file": "pickup.ogg",
+     "generation": "7pnmxT8hyAMjGXFiEXR4"
+    }
+   ]
+  },
+  "chest_open": {
+   "prompt": "Old wooden chest creaking open on iron hinges, then a magical sparkle",
+   "files": [
+    {
+     "file": "chest_open.ogg",
+     "generation": "xeJPztGZR8Ss4H8SkjGt"
+    }
+   ]
+  },
+  "level_up": {
+   "prompt": "Warm rising harp glissando with a soft choir shimmer, fantasy level up",
+   "files": [
+    {
+     "file": "level_up.ogg",
+     "generation": "dx5fPVkkuaUVCHVKX6Pd"
+    }
+   ]
+  },
+  "shop_bell": {
+   "prompt": "Small brass shop bell jingling above a door",
+   "files": [
+    {
+     "file": "shop_bell.ogg",
+     "generation": "q7MzqSMDuH1kI3ddZamx"
+    }
+   ]
+  },
+  "forge_buy": {
+   "prompt": "Blacksmith hammer tapping an anvil, two bright ringing tings",
+   "files": [
+    {
+     "file": "forge_buy.ogg",
+     "generation": "fDccpi5eeZtEUhr84iov"
+    }
+   ]
+  },
+  "anvil_strike": {
+   "prompt": "Single heavy blacksmith hammer strike on an anvil, ringing clang",
+   "files": [
+    {
+     "file": "anvil_strike.ogg",
+     "generation": "mHHbsA1dn4By5AxjgUPm"
+    }
+   ]
+  },
+  "ui_confirm": {
+   "prompt": "Wooden block knock with a soft warm bell chime, menu confirm",
+   "files": [
+    {
+     "file": "ui_confirm.ogg",
+     "generation": "rhABF9equm14MreqPWLK"
+    }
+   ]
+  },
+  "ui_back": {
+   "prompt": "Soft low wooden thunk with a short paper rustle, menu cancel",
+   "files": [
+    {
+     "file": "ui_back.ogg",
+     "generation": "5KQHI22jMxBnR7IUcTcx"
+    }
+   ]
+  },
+  "ui_open": {
+   "prompt": "Leather bound book flipping open with a paper rustle",
+   "files": [
+    {
+     "file": "ui_open.ogg",
+     "generation": "hoLk8MtrDMzYM2vmFFoe"
+    }
+   ]
+  },
+  "ui_denied": {
+   "prompt": "Dull muted wooden thud, two quick low knocks, error",
+   "files": [
+    {
+     "file": "ui_denied.ogg",
+     "generation": "qSFPpH0MsKOOc8rGt8iz"
+    }
+   ]
+  },
+  "ui_success": {
+   "prompt": "Short bright success chime, two rising plucked lute notes and a small bell",
+   "files": [
+    {
+     "file": "ui_success.ogg",
+     "generation": "SJRwIGe0RKigfLQVWYOH"
+    }
+   ]
+  },
+  "ui_failure": {
+   "prompt": "Short failure cue, two low descending plucked lute notes",
+   "files": [
+    {
+     "file": "ui_failure.ogg",
+     "generation": "ZTMt3jA7WSUWJlbFbSWT"
+    }
+   ]
+  },
+  "map_move": {
+   "prompt": "Wooden game token sliding across parchment, then a soft tap",
+   "files": [
+    {
+     "file": "map_move.ogg",
+     "generation": "yb3k6ixvHeN4Xu6hdEpb"
+    }
+   ]
+  },
+  "event_open": {
+   "prompt": "Old parchment page turning with a faint mysterious shimmer",
+   "files": [
+    {
+     "file": "event_open.ogg",
+     "generation": "enIYgaeVTV04tD5lVmM3"
+    }
+   ]
+  },
+  "door_slam": {
+   "prompt": "Heavy iron-banded wooden door slamming shut, deep boom with a stone echo",
+   "files": [
+    {
+     "file": "door_slam.ogg",
+     "generation": "t7yzngd1QTZL4PAE0lj5"
+    }
+   ]
+  },
+  "door_open": {
+   "prompt": "Heavy wooden dungeon door creaking open on old iron hinges",
+   "files": [
+    {
+     "file": "door_open.ogg",
+     "generation": "2WC0M8HcuuDiiDVMrlZG"
+    }
+   ]
+  },
+  "door_rattle": {
+   "prompt": "Locked wooden door handle rattling, iron latch clacking",
+   "files": [
+    {
+     "file": "door_rattle.ogg",
+     "generation": "BeZCVcmHAVPgg6nDhfsn"
+    }
+   ]
+  },
+  "cellar_door": {
+   "prompt": "Heavy wooden cellar trapdoor creaking open, then a dull thud",
+   "files": [
+    {
+     "file": "cellar_door.ogg",
+     "generation": "4Q6AHJpUqX46gVgmT8Gs"
+    }
+   ]
+  },
+  "tavern_bell": {
+   "prompt": "Single brass hand bell ring, warm, ringing out in a tavern",
+   "files": [
+    {
+     "file": "tavern_bell.ogg",
+     "generation": "nZhyB8tsYKsD4UasqtxP"
+    }
+   ]
+  },
+  "thunder": {
+   "prompt": "Distant rolling thunder, deep rumble",
+   "files": [
+    {
+     "file": "thunder.ogg",
+     "generation": "pCVRLEels0OlJVewlid3"
+    }
+   ]
+  },
+  "wave_start": {
+   "prompt": "Short battle horn blast echoing in a stone dungeon",
+   "files": [
+    {
+     "file": "wave_start.ogg",
+     "generation": "x6pzTKImQoF5dkrA03S5"
+    }
+   ]
+  },
+  "trap": {
+   "prompt": "Spring trap snapping shut with a sharp metal clank",
+   "files": [
+    {
+     "file": "trap.ogg",
+     "generation": "IqUzOINHWDFAB4u7M3Ck"
+    }
+   ]
+  },
+  "hazard_spike_rattle": {
+   "prompt": "Iron spikes rattling beneath a stone floor grate, warning",
+   "files": [
+    {
+     "file": "hazard_spike_rattle.ogg",
+     "generation": "T99fKHYUsumaDAcJYpKt"
+    }
+   ]
+  },
+  "hazard_spike_extend": {
+   "prompt": "Iron spikes thrusting up out of a stone floor, sharp metallic shing",
+   "files": [
+    {
+     "file": "hazard_spike_extend.ogg",
+     "generation": "PLlmu3Tus1PMo6PQaM8J"
+    }
+   ]
+  },
+  "hazard_barrel_creak": {
+   "prompt": "Wooden barrel rack creaking under strain, rope stretching",
+   "files": [
+    {
+     "file": "hazard_barrel_creak.ogg",
+     "generation": "IBpDsqLqCXPUfdcsu0qz"
+    }
+   ]
+  },
+  "hazard_barrel_burst": {
+   "prompt": "Wooden ale barrel bursting apart, splintering crash with a liquid splash",
+   "files": [
+    {
+     "file": "hazard_barrel_burst.ogg",
+     "generation": "Fxrilvd50264kANCU06a"
+    }
+   ]
+  },
+  "fire_crackle": {
+   "prompt": "Campfire flaring up with a couple of loud crackling pops",
+   "files": [
+    {
+     "file": "fire_crackle.ogg",
+     "generation": "EyONbjjEVctzGMwhKYrq"
+    }
+   ]
+  },
+  "crit_ring": {
+   "prompt": "mix of two files, see files",
+   "files": [
+    {
+     "file": "crit_ring.ogg",
+     "generation": "mix:hit_crit.ogg+crit_sting.ogg"
+    }
+   ]
+  },
+  "fumble_clunk": {
+   "prompt": "mix of two files, see files",
+   "files": [
+    {
+     "file": "fumble_clunk.ogg",
+     "generation": "mix:land_3.ogg+fumble_sting.ogg"
+    }
+   ]
+  }
+ }
+}

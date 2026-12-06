@@ -13,5 +13,11 @@ static func schema() -> Dictionary:
 			"bus": {"type": "enum", "values": ["Master", "Music", "SFX", "Ambience"]},
 			"volume_db": {"type": "number", "optional": true},
 			"loop": {"type": "bool", "optional": true},
+			# One-shot effects: more files to pick from per play, a random
+			# pitch spread (0.05 = +/-5%) and a minimum gap between plays.
+			"variants": {"type": "array", "of": {"type": "res_path"}, "optional": true},
+			"pitch": {"type": "number", "min": 0.25, "max": 4.0, "optional": true},
+			"pitch_jitter": {"type": "number", "min": 0.0, "max": 0.5, "optional": true},
+			"min_interval_s": {"type": "number", "min": 0.0, "optional": true},
 		},
 	}
