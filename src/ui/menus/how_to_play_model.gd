@@ -174,11 +174,12 @@ func input_name(action: String, scheme: StringName, key_resolver: Callable) -> S
 func _keys_for_token(token: String, row: Dictionary, key_resolver: Callable) -> String:
 	if not key_resolver.is_valid():
 		return ""
+	var prefer: String = str(row.get("prefer", ""))
 	if str(row.get("id", "")) != token:
-		return str(key_resolver.call(StringName(token)))
+		return str(key_resolver.call(StringName(token), prefer))
 	var parts: PackedStringArray = []
 	for a: Variant in row.get("actions", []):
-		var k: String = str(key_resolver.call(StringName(str(a))))
+		var k: String = str(key_resolver.call(StringName(str(a)), prefer))
 		if k.is_empty():
 			return ""
 		parts.append(k)

@@ -59,6 +59,11 @@ var _hint_icon: TextureRect
 var _hint_more: Label
 var _result_box: VBoxContainer
 var _status: Label
+## The player's four stats in the status strip, the focused check's stat
+## underlined (playtest 2026-12-06: stats were nowhere on this screen).
+var _stats: RichTextLabel
+var _preview: EventOutcomePreview
+var _focus_stat: StringName = &""
 var _busy: bool = false
 var _closer: ModalCloser
 
@@ -205,6 +210,20 @@ func _build() -> void:
 	add_child(strip)
 	_status = NodeUiKit.label("", NodeUiKit.CANDLE, &"micro")
 	strip.add_child(_status)
+	var outcomes: Variant = _db.balance("onboarding").get("event_outcomes", {}) if _db.balance_sections().has("onboarding") else {}
+	_preview = EventOutcomePreview.new(outcomes if outcomes is Dictionary else {})
+	_stats = RichTextLabel.new()
+	_stats.bbcode_enabled = true
+	_stats.fit_content = true
+	_stats.scroll_active = false
+	_stats.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_stats.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stats.add_theme_font_size_override(&"normal_font_size", UiThemeBuilder.live_role_size(&"micro"))
+	_stats.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_stats.visible = bool(_preview.cfg.get("show_stats", true))
+	# Under the choices, where the decision is made (the strip's right half
+	# belongs to the key hints).
+	_choices.add_sibling(_stats)
 	_refresh_status()
 	if Bus.has_signal(&"settings_changed"):
 		Bus.settings_changed.connect(_on_settings_changed)
@@ -280,6 +299,7 @@ func _show_options() -> void:
 	_text.reveal(_runner.text())
 	_result_box.visible = false
 	_choices.visible = true
+	_stats.visible = bool(_preview.cfg.get("show_stats", true))
 	for c: Node in _choices.get_children():
 		c.queue_free()
 	var first: Button = null
@@ -384,8 +404,37 @@ func _show_hint(b: Button) -> void:
 		more.append(EventCaption.LOW_HP)
 		if more.size() == 1:
 			_hint_more.add_theme_color_override(&"font_color", NodeUiKit.text_colour(NodeUiKit.EMBER_RED, NodeUiKit.STRAW))
+	# What the option does, so the choice is an informed one.
+	var outcome: String = _preview.summary(_option_record(str(v.get("id", ""))))
+	if _is_best_check(v):
+		outcome = str((_preview.cfg.get("labels", {}) as Dictionary).get("best", "Your best odds here")) + ". " + outcome
+	if not outcome.is_empty() and more.size() < 2:
+		more.append(outcome)
 	_hint_more.text = "\n".join(more)
+	_focus_stat = stat
+	_refresh_status()
 	_set_hint_visible(true)
+
+
+# The raw option record for [param id] in the current round ({} if none).
+func _option_record(id: String) -> Dictionary:
+	for o: Dictionary in _runner.options():
+		if str(o.get("id", "")) == id:
+			return o
+	return {}
+
+
+# True when [param v] is a check and has the best odds of two or more checks.
+func _is_best_check(v: Dictionary) -> bool:
+	if not bool(v.get("has_check", false)) or not bool(v.get("available", false)):
+		return false
+	var checks: int = 0
+	var best: float = -1.0
+	for o: Dictionary in _runner.option_views():
+		if bool(o.get("has_check", false)) and bool(o.get("available", false)):
+			checks += 1
+			best = maxf(best, float(o["chance"]))
+	return checks >= 2 and float(v["chance"]) >= best
 
 
 func _set_hint_visible(on: bool) -> void:
@@ -425,6 +474,7 @@ func _reroll() -> RollResult:
 func _show_outcome(outcome: Dictionary) -> void:
 	_refresh_status()
 	_choices.visible = false
+	_stats.visible = false
 	_set_hint_visible(false)
 	var narration: PackedStringArray = []
 	for n: Variant in outcome.get("narration", []):
@@ -513,6 +563,7 @@ func _offer_close() -> void:
 func _show_saved(saved: Dictionary) -> void:
 	_text.reveal("\n".join(PackedStringArray(saved.get("narration", []))))
 	_choices.visible = false
+	_stats.visible = false
 	_fill_result(saved.get("lines", []), "")
 	_add_continue({"finished": true, "start_fight": saved.get("result", {}).get("start_fight", {})})
 
@@ -547,6 +598,23 @@ func _finish() -> void:
 
 func _refresh_status() -> void:
 	_status.text = NodeUiKit.status_text(_run, EconomyRules.luck_cap(_db))
+	if _stats != null and _stats.visible:
+		_stats.text = _stats_bbcode()
+
+
+# "Might +1  Finesse +0  Wits +0  Charm +0", each in its stat colour, with
+# the focused check's stat underlined. Values are the full check modifier
+# (stat, Background, perks and relics), the number a check adds to the d20.
+func _stats_bbcode() -> String:
+	var parts: PackedStringArray = []
+	for stat: String in ["might", "finesse", "wits", "charm"]:
+		var mod: int = int(_runner.check_modifiers(StringName(stat)).get("modifier", 0))
+		var col: Color = NodeUiKit.text_colour(NodeUiKit.STAT_COLOURS.get(stat, NodeUiKit.CANDLE), NodeUiKit.STRAW)
+		var t: String = "%s %+d" % [stat.capitalize(), mod]
+		if StringName(stat) == _focus_stat:
+			t = "[u]%s[/u]" % t
+		parts.append("[color=#%s]%s[/color]" % [col.to_html(false), t])
+	return "[center][color=#%s]You:[/color]  %s[/center]" % [NodeUiKit.text_colour(NodeUiKit.DARK_OAK, NodeUiKit.STRAW).to_html(false), "   ".join(parts)]
 
 
 func _wire_focus(box: Container) -> void:

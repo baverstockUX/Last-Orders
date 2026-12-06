@@ -136,6 +136,7 @@ func open(choice: Dictionary, db: GameDb, run: RunData) -> void:
 		c.queue_free()
 	_kind = str(choice.get("kind", ""))
 	_busy = false
+	TipOverlay.notify("choice:" + _kind)
 	# Spoils keep the Blood ribbon; Level up is good news and takes the
 	# Hearthlight one (UiKit.RIBBONS: red keeps meaning harm).
 	_set_ribbon(&"blood" if _kind == "boss_relic" else &"hearth")

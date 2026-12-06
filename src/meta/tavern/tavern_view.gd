@@ -1031,6 +1031,7 @@ func _end_talk() -> void:
 
 
 func _open_panel(kind: String) -> TavernPanel:
+	TipOverlay.notify("panel:" + kind)
 	var panel: TavernPanel = null
 	match kind:
 		"background":

@@ -217,7 +217,7 @@
       {"label": "Roll / dash", "actions": ["dash"], "pad": "B / Circle or RB / R1", "touch": "DASH"},
       {"label": "Cast spell", "actions": ["cast"], "pad": "RT / R2", "touch": "Spell button"},
       {"label": "Use item", "actions": ["use_item"], "pad": "LB / L1", "touch": "Item button"},
-      {"label": "Talk / use", "actions": ["interact"], "pad": "D-pad up", "touch": "Tap them"},
+      {"label": "Talk / use", "prefer": "E", "actions": ["interact"], "pad": "D-pad up", "touch": "Tap them"},
       {"label": "Map", "actions": ["map"], "pad": "View / Create", "touch": "Map icon"},
       {"label": "Pause", "actions": ["pause"], "pad": "Menu / Options", "touch": "Pause icon"}
     ]
