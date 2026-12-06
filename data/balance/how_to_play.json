@@ -1,0 +1,225 @@
+{
+  "schema_version": 1,
+  "how_to_play": {
+    "_comment": "Player-facing How to Play screen opened from the title menu (hud-and-menus.md, How to Play). Words come from the GDDs in design/gdd/; keep them in step when a rule changes. {token} in text is replaced by an input on the player's current device: a controls row's id or one of its actions. Keyboard keys come from the live InputMap (so rebinds show; a row's actions are joined with its join text), pad and touch names from the row. British English, no em dashes.",
+    "panel_margin_x": 34,
+    "panel_margin_top": 10,
+    "panel_margin_bottom": 20,
+    "scroll_step_px": 28,
+    "pages": [
+      {
+        "id": "basics",
+        "tab": "Basics",
+        "sections": [
+          {
+            "heading": "What is Last Orders?",
+            "text": "You are the Newcomer, sheltering from the rain at the Hollow Flagon. Each night you go down through the tavern's cellars, fight what lives there, and try to come back up with a tale worth telling."
+          },
+          {
+            "heading": "A night, start to finish",
+            "items": [
+              ["1", "In the tavern, tell Mara who you are, pick tonight's Tale from Old Tobin and throw the Fortune Roll at Ysolde's table."],
+              ["2", "Go through the cellar door at the far end of the room."],
+              ["3", "Choose a path across the map, one chamber at a time, through three acts."],
+              ["4", "Beat the boss waiting at the bottom of each act."],
+              ["5", "Win or fall, you wake back at the bar with Embers to spend on lasting upgrades."]
+            ]
+          },
+          {
+            "heading": "Falling is part of it",
+            "text": "When your health runs out the bell tolls and the night ends. Levels, gold, relics and scrolls are lost, but Embers and everything you unlocked stay with you, so every night leaves you a little better off."
+          }
+        ]
+      },
+      {
+        "id": "fighting",
+        "tab": "Fighting",
+        "sections": [
+          {
+            "heading": "Moving",
+            "text": "Run with {move}. Press {jump} to jump and press it again in mid-air for a double jump; let go early for a short hop. Press {drop} to drop through a thin platform."
+          },
+          {
+            "heading": "Dodging",
+            "text": "{dash} rolls along the ground or darts through the air. For a moment during a roll nothing can hurt you, so roll through an attack rather than running from it."
+          },
+          {
+            "heading": "Attacking",
+            "text": "{attack} is a light attack that chains into a combo of 2 to 5 hits, depending on your weapon. {heavy} is a slower heavy attack that hits harder. Most enemies flinch and are knocked back when hit."
+          },
+          {
+            "heading": "Read the tell",
+            "text": "Every enemy winds up before it strikes: a crouch, a flash or a ring on the floor. Watch for it, then roll or step out of reach. Enemy attacks never roll dice, so a foe always hits as hard as it looks."
+          },
+          {
+            "heading": "Spells and items",
+            "text": "You have one spell slot. {cast} casts it and spends mana, which refills by itself. Potions and other consumables sit in your belt; {use_item} uses one."
+          }
+        ]
+      },
+      {
+        "id": "dice",
+        "tab": "Dice",
+        "sections": [
+          {
+            "heading": "Every swing rolls a d20",
+            "text": "Your aim decides whether a hit lands; the die only decides how well it lands.",
+            "items": [
+              ["20", "Critical hit: double damage and extra knockback."],
+              ["2 to 19", "A normal hit."],
+              ["1", "Fumble: half damage and no knockback. You can never fumble twice in a row."]
+            ]
+          },
+          {
+            "heading": "Wider crits",
+            "text": "High Finesse, the Twin Daggers and some relics and perks widen your crit range, so a 19 or 18 can crit too. It never goes wider than 17 to 20."
+          },
+          {
+            "heading": "Skill checks",
+            "text": "Events and merchants ask for checks: d20 plus a stat against a Difficulty Class (Easy 8, Medium 12, Hard 16, Heroic 20). Before you commit, the panel shows every bonus and your chance of success. A natural 20 always succeeds and a natural 1 always fails."
+          },
+          {
+            "heading": "Saving throws",
+            "text": "Some hazards and big enemy attacks call for a save. Pass and you take half damage or none. Getting out of the way always avoids them completely; the save is only a second chance."
+          },
+          {
+            "heading": "Advantage and Luck",
+            "text": "With advantage you roll two dice and keep the higher; with disadvantage, the lower. A Luck token rerolls a failed check or save in a roll panel. You start each night with one and can hold three."
+          },
+          {
+            "heading": "Your four stats",
+            "items": [
+              ["Might", "Heavy weapons such as the Warhammer."],
+              ["Finesse", "Quick weapons, your roll and your dash."],
+              ["Wits", "Spells and the Oak Staff."],
+              ["Charm", "Better prices and a haggle at merchants."]
+            ]
+          }
+        ]
+      },
+      {
+        "id": "tavern",
+        "tab": "Tavern",
+        "sections": [
+          {
+            "heading": "The Hollow Flagon",
+            "text": "Your home between nights. Walk up to someone and press {interact} to talk, or tap them on a touch screen. There is no fighting in here, but you can jump on the furniture."
+          },
+          {
+            "heading": "Who is who",
+            "items": [
+              ["Mara", "Runs the bar. Tell her who you were before the rain: your Background adds 1 to a stat every night."],
+              ["Old Tobin", "Plays the lute and tells tonight's Tales (also on the Tale board). Every night has one; finish its goal for a reward."],
+              ["Brenna", "Her forge turns Embers into lasting upgrades: new weapons, belt space, a starting scroll and more."],
+              ["Pip", "Sells one item from under the counter each visit, for Embers."],
+              ["Ysolde", "Throw the Fortune Roll at her table once before each night. High rolls bring gold, relics or Luck; low ones a small handicap."]
+            ]
+          },
+          {
+            "heading": "The cellar door",
+            "text": "At the far right. It stays shut until you have a Background, a Tale and a Fortune Roll; whoever you have not seen yet will call out."
+          }
+        ]
+      },
+      {
+        "id": "cellars",
+        "tab": "Cellars",
+        "sections": [
+          {
+            "heading": "The map",
+            "text": "Each act is a cutaway of chambers joined by ladders, stairs and tunnels. Pick your route one row at a time; your lantern only lights the next two rows. Press {map} to look at it during a fight."
+          },
+          {
+            "heading": "Chambers",
+            "items": [
+              ["Fight", "The door locks and 1 to 3 waves of enemies come. It opens when the last one falls."],
+              ["Elite", "A tougher fight led by an elite foe. Beat it for a relic."],
+              ["Event", "A stranger or a curiosity, with choices and skill checks."],
+              ["Merchant", "Spend gold on relics, scrolls and potions."],
+              ["Treasure", "Free loot."],
+              ["Hearth", "Rest to heal, upgrade your weapon, or take a Luck token."],
+              ["Boss", "The way down to the next act."]
+            ]
+          },
+          {
+            "heading": "Three acts",
+            "text": "The Cellars, the Drowned Cistern and the Vault. Each is deeper and deadlier, and pays more gold."
+          }
+        ]
+      },
+      {
+        "id": "growth",
+        "tab": "Growth",
+        "sections": [
+          {
+            "heading": "XP and levels",
+            "text": "Kills, cleared rooms and passed checks give XP. Each level adds 10 max health and, once the room is clear, lets you pick one of three perks. Levels 3, 6 and 9 also raise a stat. Level 10 is the cap."
+          },
+          {
+            "heading": "Weapons",
+            "text": "You start with the Shortsword. Brenna can forge the Warhammer, Twin Daggers, Spear and Oak Staff for you to take down instead. Each has its own combo, reach and heavy attack. Hearths upgrade your weapon during a night."
+          },
+          {
+            "heading": "Relics",
+            "text": "Passive treasures from elites, chests, merchants, events and bosses. Many bend the dice: wider crits, advantage, rerolls."
+          },
+          {
+            "heading": "Magic",
+            "text": "Spell scrolls fill your one spell slot. Casting costs mana, which refills over time, and damaging spells roll for crits like a swing."
+          },
+          {
+            "heading": "Gold and Embers",
+            "text": "Gold is for merchants and only lasts the night, though half of what is left turns into Embers. Embers last forever: spend them at Brenna's forge and with Pip."
+          }
+        ]
+      },
+      {
+        "id": "foes",
+        "tab": "Foes",
+        "sections": [
+          {
+            "heading": "Elites",
+            "text": "Tougher versions of the enemies you know. They are braced, so light hits stagger them less, and their wind-ups are longer and easier to read. Every elite you beat drops a relic."
+          },
+          {
+            "heading": "Bosses",
+            "text": "One waits at the bottom of every act. Bosses change how they fight as they lose health, and their biggest attacks call for a saving throw. Learn the tell, move, and treat the save as a second chance."
+          },
+          {
+            "heading": "Tips",
+            "items": [
+              ["Plan ahead", "Take the Hearth before the boss when you are hurt."],
+              ["Do not skip every fight", "Fights give the XP you need to keep up."],
+              ["Fight on your terms", "Take on elites while your health is high."],
+              ["Keep moving", "A roll at the right moment beats any armour."]
+            ]
+          }
+        ]
+      },
+      {
+        "id": "controls",
+        "tab": "Controls",
+        "kind": "controls",
+        "sections": [
+          {
+            "heading": "Controls",
+            "text": "Keys follow your rebinds in Settings. Menus use the arrow keys or the stick, confirm with Enter or A / Cross, and back out with Esc or B / Circle."
+          }
+        ]
+      }
+    ],
+    "controls": [
+      {"id": "move", "label": "Move", "join": " / ", "actions": ["move_left", "move_right"], "pad": "Left stick / D-pad", "touch": "Arrow buttons"},
+      {"id": "drop", "label": "Drop down", "join": " + ", "actions": ["move_down", "jump"], "pad": "Down + A / Cross", "touch": "Down + JUMP"},
+      {"label": "Jump", "actions": ["jump"], "pad": "A / Cross", "touch": "JUMP"},
+      {"label": "Light attack", "actions": ["attack"], "pad": "X / Square", "touch": "ATK"},
+      {"label": "Heavy attack", "actions": ["heavy"], "pad": "Y / Triangle", "touch": "HVY"},
+      {"label": "Roll / dash", "actions": ["dash"], "pad": "B / Circle or RB / R1", "touch": "DASH"},
+      {"label": "Cast spell", "actions": ["cast"], "pad": "RT / R2", "touch": "Spell button"},
+      {"label": "Use item", "actions": ["use_item"], "pad": "LB / L1", "touch": "Item button"},
+      {"label": "Talk / use", "actions": ["interact"], "pad": "D-pad up", "touch": "Tap them"},
+      {"label": "Map", "actions": ["map"], "pad": "View / Create", "touch": "Map icon"},
+      {"label": "Pause", "actions": ["pause"], "pad": "Menu / Options", "touch": "Pause icon"}
+    ]
+  }
+}

@@ -11,7 +11,8 @@ extends Control
 ## sign face (New Rocker) in the empty sky with a candle glow behind it, and
 ## an oak menu: New night (to the tavern; refused in debug builds while data
 ## has errors), Continue the night (only with a saved run; shows where it
-## stopped), Settings, Quit (hidden on the web). Keyboard, gamepad, mouse
+## stopped), How to Play (the rules for new players, [HowToPlayScreen]),
+## Settings, Quit (hidden on the web). Keyboard, gamepad, mouse
 ## and touch all work; focus starts on Continue when there is a run, else
 ## New night. Reduce motion and Reduce flashing apply live to the rain, the
 ## smoke and the lights.
@@ -29,6 +30,7 @@ const SETTINGS_SCENE: String = "res://src/ui/menus/settings_screen.tscn"
 @onready var _new_night: Button = %NewNight
 @onready var _continue: Button = %Continue
 @onready var _continue_where: Label = %ContinueWhere
+@onready var _how_to_play: Button = %HowToPlay
 @onready var _settings: Button = %Settings
 @onready var _quit: Button = %Quit
 @onready var _data_errors: Label = %DataErrors
@@ -63,9 +65,10 @@ func _ready() -> void:
 	_build_logo_glow(cfg, reduced_motion(settings))
 	_new_night.pressed.connect(_on_new_night)
 	_continue.pressed.connect(_on_continue)
+	_how_to_play.pressed.connect(_on_how_to_play)
 	_settings.pressed.connect(_on_settings)
 	_quit.pressed.connect(_on_quit)
-	for b: Button in [_new_night, _continue, _settings, _quit]:
+	for b: Button in [_new_night, _continue, _how_to_play, _settings, _quit]:
 		b.focus_entered.connect(func() -> void: AudioDirector.play_sfx(&"ui_move"))
 	_continue.visible = RunState.has_run()
 	_continue_where.visible = _continue.visible
@@ -78,10 +81,11 @@ func _ready() -> void:
 	SceneRouter.input_service.mouse_motion_switches = true
 	_apply_touch_sizes()
 	Bus.input_scheme_changed.connect(func(_s: StringName) -> void: _apply_touch_sizes())
-	UiFocus.chain([_continue, _new_night, _settings, _quit])
+	UiFocus.chain([_continue, _new_night, _how_to_play, _settings, _quit])
 	(_continue if _continue.visible else _new_night).grab_focus()
 	_intro()
 	AudioDirector.play_music(&"music_title")
+	_debug_open_how_to_play()
 
 
 func _process(delta: float) -> void:
@@ -157,7 +161,7 @@ func _apply_touch_sizes() -> void:
 	var h: int = 20
 	if SceneRouter.input_service.scheme == InputService.SCHEME_TOUCH:
 		h = maxi(20, UiFormat.touch_target(float(get_window().size.y) / 360.0, float(_ui.get("touch_min_target_css", 44))))
-	for b: Button in [_new_night, _continue, _settings, _quit]:
+	for b: Button in [_new_night, _continue, _how_to_play, _settings, _quit]:
 		b.custom_minimum_size.y = h
 
 
@@ -182,6 +186,29 @@ func _on_settings() -> void:
 	screen.connect(&"closed", func() -> void:
 		_menu_panel.visible = true
 		_settings.grab_focus())
+
+
+func _on_how_to_play() -> void:
+	AudioDirector.play_sfx(&"ui_confirm")
+	var screen := HowToPlayScreen.new()
+	_overlay.add_child(screen)
+	_menu_panel.visible = false
+	screen.closed.connect(func() -> void:
+		_menu_panel.visible = true
+		_how_to_play.grab_focus())
+
+
+## Debug builds: [code]-- --how-to-play=N[/code] opens How to Play on page N
+## (1-based) at start, for evidence screenshots.
+func _debug_open_how_to_play() -> void:
+	if not OS.is_debug_build():
+		return
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--how-to-play="):
+			_on_how_to_play()
+			var screen: HowToPlayScreen = _overlay.get_child(_overlay.get_child_count() - 1) as HowToPlayScreen
+			if screen != null and screen.model.go_to(a.trim_prefix("--how-to-play=").to_int() - 1):
+				screen.show_page(screen.model.page)
 
 
 func _on_quit() -> void:
