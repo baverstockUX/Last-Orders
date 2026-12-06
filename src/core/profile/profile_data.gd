@@ -46,6 +46,10 @@ var fortune: Dictionary = {}
 var flags: Dictionary = {}
 ## Dialogue history owned by dialogue-and-story.md (speaker id to seen line ids, ...).
 var dialogue_history: Dictionary = {}
+## First-night tips (onboarding.md): "seen" (tip id to true) and "replay"
+## (true after the player switched tips back on, so they show again past the
+## first nights). Owned by [OnboardingModel].
+var onboarding: Dictionary = {}
 ## Settings: key to value. Missing keys fall back to [member setting_defaults].
 var settings: Dictionary = {}
 ## Defaults for settings, set at boot from balance.settings.defaults.
@@ -67,6 +71,7 @@ func reset() -> void:
 	fortune = {}
 	flags = {}
 	dialogue_history = {}
+	onboarding = {}
 	settings = {}
 	last_concluded_run_id = 0
 	modified_outside_game = false
@@ -204,6 +209,7 @@ func to_dict() -> Dictionary:
 		},
 		"flags": flags.duplicate(true),
 		"dialogue_history": dialogue_history.duplicate(true),
+		"onboarding": onboarding.duplicate(true),
 		"settings": settings.duplicate(true),
 		"last_concluded_run_id": last_concluded_run_id,
 	}
@@ -224,6 +230,7 @@ func from_dict(d: Dictionary) -> void:
 	modified_outside_game = meta.get("modified_outside_game", false) == true
 	flags = _dict(d.get("flags"))
 	dialogue_history = _dict(d.get("dialogue_history"))
+	onboarding = _dict(d.get("onboarding"))
 	settings = _dict(d.get("settings"))
 	last_concluded_run_id = _int(d.get("last_concluded_run_id"))
 

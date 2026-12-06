@@ -78,6 +78,8 @@ func _ready() -> void:
 	if not _streams.is_running():
 		_streams.begin_run(int(_args.get("seed", _run.run_seed if _run.run_seed != 0 else 1)))
 	_resolve_room()
+	# First fight, elite or boss of a new player: a tip (hud-and-menus.md 16).
+	TipOverlay.notify("node:" + kind)
 	var t0: int = Time.get_ticks_usec()
 	_build_scene()
 	if _args.has("autoclear"):

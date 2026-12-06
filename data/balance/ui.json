@@ -6,7 +6,10 @@
       "_comment": "Run map cutaway look (run-map.md Presentation; src/run/map/map_view.gd). flame_fps: hearth, brazier and candle flame strips (art bible 6: 100 ms frames). cursor_pulse_hz: the selected chamber's corner brackets and arrow, and the pulse of other reachable chambers. cursor_bob_px: how far the arrow bobs (whole game px).",
       "flame_fps": 10.0,
       "cursor_pulse_hz": 1.0,
-      "cursor_bob_px": 2
+      "cursor_bob_px": 2,
+      "_comment_declutter": "Playtest 2026-12-06 (too much on screen). legend: ahead (only chamber kinds the lantern shows below the hero), all (every kind of the act) or off. show_seed: the run seed under the notice.",
+      "legend": "ahead",
+      "show_seed": false
     },
     "scene_fade_s": 0.25,
     "toast_s": 2.5,

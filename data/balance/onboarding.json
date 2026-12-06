@@ -1,0 +1,168 @@
+{
+  "schema_version": 1,
+  "onboarding": {
+    "_comment": "First-night tips (hud-and-menus.md rule 16; owner request 2026-12-06: hand-hold new players for the first couple of nights). A tip shows once, the first time its trigger fires, while the Tips setting is on and runs_started <= max_runs (or the player switched tips back on). Triggers: scene:<scene id> when a scene appears; node:<map node type> when a fight, elite or boss room appears; panel:<tavern panel> when a tavern service opens; choice:<perk|training|boss_relic> when the level-up panel opens; tavern:after_death on the first return to the bar after falling; spell:learned when a spell first fills the empty spell slot ({spell}, {spell_what} and {spell_cost} name it). delay_s waits (unpaused) before the card, so intros finish. {token} names an input on the player's device, as in how_to_play.json. British English, no em dashes.",
+    "max_runs": 3,
+    "spell_reminder": {
+      "_comment": "Until the player first casts a newly learnt spell, a small reminder plate sits under the HUD's level row in fights (position_px, viewport px). Shows whatever the Tips setting says (a missed spell is the commonest question).",
+      "enabled": true,
+      "text": "New spell: press {cast} to cast {spell}",
+      "position_px": [8, 56]
+    },
+    "event_outcomes": {
+      "_comment": "What each event option does, shown under the plate when it is focused (EventOutcomePreview; playtest 2026-12-06). One phrase per effect type; {amount}, {signed} and {pct} come from the effect. Types not listed (narrate, nothing, set_flag, event_*) say nothing. show_stats: show Might, Finesse, Wits and Charm under the event's choices, the focused check's stat underlined.",
+      "enabled": true,
+      "show_stats": true,
+      "labels": {"certain": "You get:", "pass": "Pass:", "fail": "Fail:", "nothing": "nothing", "best": "Your best odds here"},
+      "phrases": {
+        "gold": "+{amount} gold",
+        "gold_scaled": "gold",
+        "lose_gold": "lose {amount} gold",
+        "heal_pct": "heal {pct}%",
+        "heal": "healing",
+        "damage_pct": "lose {pct}% HP",
+        "max_hp": "{signed} max HP",
+        "xp": "+{amount} XP",
+        "luck": "{signed} Luck",
+        "relic": "a relic",
+        "lose_relic": "lose a relic",
+        "consumable": "an item",
+        "spell_scroll": "a spell",
+        "condition": "a lasting effect",
+        "stat_run": "+{amount} to a stat",
+        "start_fight": "a fight",
+        "map_effect": "a shortcut",
+        "weapon_upgrade": "weapon upgrade",
+        "tale_progress": "Tale progress",
+        "mana": "mana",
+        "buff": "a boon",
+        "great": "better on a high roll"
+      }
+    },
+    "spell_what": {
+      "_comment": "One line per spell for the spell_learned tip (combat.md R7).",
+      "firebolt": "Throws a bolt of fire straight ahead that bursts on the first foe it hits.",
+      "frost_nova": "A ring of frost bursts around you and freezes nearby foes for a moment.",
+      "ward": "A shield that soaks up damage for a few seconds.",
+      "blink": "Teleports you a short way in the direction you are holding; nothing can hurt you as you go."
+    },
+    "default_delay_s": 0.6,
+    "tips": [
+      {
+        "id": "tavern_welcome",
+        "trigger": "scene:tavern",
+        "title": "Welcome to the Hollow Flagon",
+        "text": "This is home between nights. Walk with {move} and press {interact} to talk. Before the cellar door opens you need three things: tell Mara who you are, pick a Tale from Old Tobin, and throw the Fortune Roll at Ysolde's table."
+      },
+      {
+        "id": "panel_background",
+        "trigger": "panel:background",
+        "title": "Who you were",
+        "text": "Your Background adds 1 to a stat on every night. Might suits heavy weapons, Finesse quick weapons and rolling, Wits spells, and Charm better prices. You can change it later."
+      },
+      {
+        "id": "panel_tales",
+        "trigger": "panel:tales",
+        "title": "Tonight's Tale",
+        "text": "A Tale shapes the night: which foes and events turn up, and a goal. Finish the goal for an extra reward, even if you fall afterwards."
+      },
+      {
+        "id": "panel_fortune",
+        "trigger": "panel:fortune",
+        "title": "The Fortune Roll",
+        "text": "Ysolde throws a d20 once before each night. Higher is better: gold, a relic or Luck. A low roll gives a small handicap for this night only. You can spend your Luck token to roll again."
+      },
+      {
+        "id": "panel_forge",
+        "trigger": "panel:forge",
+        "title": "Brenna's forge",
+        "text": "Embers you bring back from the cellars buy upgrades here, and they stay with you for every night to come: new weapons, more belt space, a starting scroll."
+      },
+      {
+        "id": "panel_pip",
+        "trigger": "panel:pip",
+        "title": "Pip's counter",
+        "text": "One item for Embers each visit. It goes in your belt for tonight; use it in a fight with {use_item}."
+      },
+      {
+        "id": "map_first",
+        "trigger": "scene:run_map",
+        "delay_s": 3.2,
+        "title": "The way down",
+        "text": "Each chamber is a step deeper. Choose the next one with {move} and go down. The card on the right says what waits there. Your lantern only shows the next two rows, and the boss waits at the bottom."
+      },
+      {
+        "id": "fight_first",
+        "trigger": "node:fight",
+        "title": "Your first fight",
+        "text": "{attack} swings, {heavy} hits harder and {dash} rolls; nothing can hurt you mid-roll. Every swing rolls a d20: a 20 is a critical hit for double damage, a 1 a weak fumble. Clear every wave and the door opens."
+      },
+      {
+        "id": "elite_first",
+        "trigger": "node:elite",
+        "title": "An elite",
+        "text": "Tougher than usual and harder to stagger, but its wind-ups are longer. Watch for the tell, roll through the blow, then strike back. Beat it for a relic."
+      },
+      {
+        "id": "boss_first",
+        "trigger": "node:boss",
+        "title": "The boss",
+        "text": "Bosses change how they fight as they lose health. Their biggest attacks call for a saving throw if they hit you, but stepping out of the way avoids them completely."
+      },
+      {
+        "id": "event_first",
+        "trigger": "scene:event",
+        "title": "A skill check",
+        "text": "A choice marked with a stat and a DC is a check: roll a d20, add your stat, and meet the DC to succeed. The odds show before you choose. A 20 always works, a 1 always fails, and Luck rerolls a failure."
+      },
+      {
+        "id": "merchant_first",
+        "trigger": "scene:merchant",
+        "title": "A merchant",
+        "text": "Spend your gold here. Gold only lasts the night (half of what is left becomes Embers), so buying what keeps you alive is usually worth it. Charm lowers prices and gives you one haggle."
+      },
+      {
+        "id": "hearth_first",
+        "trigger": "scene:hearth",
+        "title": "A hearth",
+        "text": "A safe moment before the boss. Pick one: rest to heal, upgrade your weapon, or take a Luck token."
+      },
+      {
+        "id": "treasure_first",
+        "trigger": "scene:treasure",
+        "title": "Treasure",
+        "text": "Free loot. Relics work on their own from the moment you take them, and many change how your dice roll."
+      },
+      {
+        "id": "choice_perk",
+        "trigger": "choice:perk",
+        "title": "Level up",
+        "text": "Each level adds 10 max health and lets you pick one of these perks. Perks last for the rest of the night, so pick what suits your weapon."
+      },
+      {
+        "id": "choice_training",
+        "trigger": "choice:training",
+        "title": "Training",
+        "text": "Levels 3, 6 and 9 also raise one stat by 1. Might, Finesse, Wits or Charm: the same stats your Background and skill checks use."
+      },
+      {
+        "id": "choice_boss_relic",
+        "trigger": "choice:boss_relic",
+        "title": "The boss's hoard",
+        "text": "Take one of these relics. Bosses drop the best ones."
+      },
+      {
+        "id": "spell_learned",
+        "trigger": "spell:learned",
+        "title": "New spell: {spell}",
+        "text": "{spell_what} Press {cast} to cast it. It costs {spell_cost} mana (the thin blue bar under your health), which refills by itself."
+      },
+      {
+        "id": "after_death",
+        "trigger": "tavern:after_death",
+        "title": "Back at the bar",
+        "text": "Falling is part of it. Your level, gold and relics are gone, but the Embers you earned are yours: spend them at Brenna's forge to go down stronger. Same three steps, then back to the cellar door."
+      }
+    ]
+  }
+}

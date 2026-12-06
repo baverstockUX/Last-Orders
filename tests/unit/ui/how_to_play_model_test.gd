@@ -25,7 +25,7 @@ static func _cfg() -> Dictionary:
 	}
 
 
-static func _keys(action: StringName) -> String:
+static func _keys(action: StringName, _prefer: String = "") -> String:
 	return {&"jump": "Space", &"attack": "J", &"move_down": "S"}.get(action, "")
 
 
@@ -103,7 +103,7 @@ func test_an_action_token_prefers_its_own_row() -> void:
 
 func test_an_unbound_key_falls_back_to_the_label() -> void:
 	var m := HowToPlayModel.new(_cfg())
-	var none: Callable = func(_a: StringName) -> String: return ""
+	var none: Callable = func(_a: StringName, _p: String = "") -> String: return ""
 	assert_str(m.expand("{attack}", HowToPlayModel.SCHEME_KEYBOARD, none)).is_equal("Light attack")
 
 
