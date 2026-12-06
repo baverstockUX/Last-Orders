@@ -1,8 +1,16 @@
 class_name KeyHintModel
 extends RefCounted
-## Decides which keyboard hints the bottom strip ([KeyHintBar]) shows, and how
-## each key is named. Pure: the situation comes in as arguments and the key
-## names through a resolver, so it is unit-tested without a scene tree.
+## Decides which hints the bottom strip ([KeyHintBar]) shows, and how each key
+## or pad button is named. Pure: the situation comes in as arguments and the
+## key names and pad buttons through resolvers, so it is unit-tested without a
+## scene tree.
+##
+## On a gamepad the same hint lists are shown with the pad's own glyphs
+## ([method pad_hints_for]): an action becomes the pad position it is bound
+## to in the live InputMap ("south", "dpad_up", "right_trigger"), a fixed
+## arrow key becomes the d-pad and Enter and Escape become the buttons bound
+## to ui_accept and ui_cancel. A hint may name its pad positions itself with
+## "pad" (["stick_left"] for Move), or hide on a pad with "pad": [].
 ##
 ## Config is balance.ui.key_hints (data/balance/ui.json):
 ## [codeblock]
@@ -14,7 +22,8 @@ extends RefCounted
 ## [/codeblock]
 ## A hint names live actions ("actions", read from the InputMap so rebinds
 ## show) or fixed keys ("keys", for menu navigation that is not rebindable).
-## "prefer" picks one of an action's keys when it has several.
+## "prefer" picks one of an action's keys when it has several; "pad" lists
+## the pad positions to show instead of the actions' own buttons.
 ## [codeblock]
 ## var m := KeyHintModel.new(ui.get("key_hints", {}))
 ## var ctx: String = m.context_for(&"tavern", false, false, false)   # "tavern"
@@ -28,6 +37,18 @@ const SHORT: Dictionary = {
 }
 ## Key names drawn as an arrow instead of text.
 const ARROWS: PackedStringArray = ["Up", "Down", "Left", "Right"]
+## Fixed key names and the menu action whose pad button stands in for them
+## on a gamepad (arrow keys are the d-pad as a whole).
+const KEY_ACTIONS: Dictionary = {
+	"Enter": "ui_accept", "Kp Enter": "ui_accept", "Space": "ui_accept",
+	"Escape": "ui_cancel", "Backspace": "ui_cancel",
+	"Q": "ui_tab_prev", "E": "ui_tab_next", "Tab": "map",
+}
+## The pad position for the d-pad as a whole.
+const DPAD: String = "dpad"
+## The four d-pad directions, which collapse into [constant DPAD] when a
+## hint names two or more of them.
+const DPAD_DIRECTIONS: PackedStringArray = ["dpad_up", "dpad_down", "dpad_left", "dpad_right"]
 
 ## The whole key_hints config.
 var cfg: Dictionary = {}
@@ -45,6 +66,26 @@ func enabled() -> bool:
 ## Opacity of the whole strip (0..1).
 func alpha() -> float:
 	return clampf(float(cfg.get("alpha", 0.7)), 0.0, 1.0)
+
+
+## True when the strip shows on a gamepad (pad glyphs instead of keys).
+func show_on_pad() -> bool:
+	return bool(cfg.get("show_on_pad", true))
+
+
+## True when the strip belongs on screen for the device in use:
+## [param scheme] is the [InputService] scheme; on a device with a
+## touchscreen ([param touch_device]) keyboard hints wait for a key press
+## ([param seen_key]); touch never shows it.
+func visible_for(scheme: StringName, touch_device: bool, seen_key: bool) -> bool:
+	if not enabled():
+		return false
+	match scheme:
+		InputService.SCHEME_TOUCH:
+			return false
+		InputService.SCHEME_GAMEPAD:
+			return show_on_pad()
+	return not touch_device or seen_key
 
 
 ## Seconds between checks of what is on screen.
@@ -101,16 +142,7 @@ func context_for(scene_id: StringName, paused: bool, dialogue_open: bool, menu_f
 ## the hint).
 func hints_for(context: String, key_name: Callable) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	var contexts: Variant = cfg.get("contexts", {})
-	if not (contexts is Dictionary):
-		return out
-	var list: Variant = (contexts as Dictionary).get(context, [])
-	if not (list is Array):
-		return out
-	for h: Variant in list:
-		if not (h is Dictionary):
-			continue
-		var hint: Dictionary = h as Dictionary
+	for hint: Dictionary in _context_hints(context):
 		var keys: Array[String] = []
 		if hint.has("keys"):
 			for k: Variant in hint["keys"]:
@@ -124,6 +156,59 @@ func hints_for(context: String, key_name: Callable) -> Array[Dictionary]:
 			continue
 		out.append({"keys": keys, "text": str(hint.get("text", ""))})
 	return out
+
+
+## The hints for [param context] on a gamepad: [{pad: Array[String],
+## text: String}], where pad lists pad positions ([PadGlyphs] names:
+## "south", "dpad", "stick_left"). [param pad_position] is called as
+## pad_position(action: StringName) and returns the position bound to that
+## action ("" when none, which drops it). Repeated positions show once, and
+## two or more d-pad directions show as the whole d-pad. A hint with nothing
+## to show on a pad is dropped.
+func pad_hints_for(context: String, pad_position: Callable) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for hint: Dictionary in _context_hints(context):
+		var pads: Array[String] = []
+		if hint.get("pad") is Array:
+			for p: Variant in hint["pad"]:
+				pads.append(str(p))
+		elif hint.has("keys"):
+			for k: Variant in hint["keys"]:
+				var key: String = str(k)
+				if ARROWS.has(key):
+					pads.append(DPAD)
+				elif KEY_ACTIONS.has(key):
+					pads.append(str(pad_position.call(StringName(str(KEY_ACTIONS[key])))))
+		else:
+			for a: Variant in hint.get("actions", []):
+				pads.append(str(pad_position.call(StringName(str(a)))))
+		pads = collapse_pads(pads)
+		if pads.is_empty():
+			continue
+		out.append({"pad": pads, "text": str(hint.get("text", ""))})
+	return out
+
+
+## [param pads] without blanks and repeats, in order, with two or more
+## different d-pad directions folded into one [constant DPAD].
+static func collapse_pads(pads: Array[String]) -> Array[String]:
+	var dirs: Array[String] = []
+	for p: String in pads:
+		if DPAD_DIRECTIONS.has(p) and not dirs.has(p):
+			dirs.append(p)
+	var out: Array[String] = []
+	for p: String in pads:
+		var q: String = DPAD if dirs.size() >= 2 and DPAD_DIRECTIONS.has(p) else p
+		if not q.is_empty() and not out.has(q):
+			out.append(q)
+	return out
+
+
+## What one pad position looks like in the strip for a [param family] pad:
+## {"glyph": res:// path of the 14 px glyph, "label": short text for when
+## the glyph is missing ("A", "Cross", "D-pad")}.
+static func pad_cap(position: String, family: StringName) -> Dictionary:
+	return {"glyph": PadGlyphs.glyph_path(family, position), "label": PadGlyphs.label(family, position)}
 
 
 ## How many hints, from the first, fit in [param max_w] px when hint i is
@@ -182,3 +267,28 @@ static func key_label(ev: InputEventKey) -> String:
 	if code == KEY_NONE:
 		return ""
 	return OS.get_keycode_string(code)
+
+
+## The pad position bound to [param action] in the live InputMap, as a
+## prompt names it ("south", "dpad_up", "right_trigger", "stick_left"): the
+## first button, else the first axis. "" when the action is missing or has
+## no pad binding.
+static func pad_for_action(action: StringName) -> String:
+	if not InputMap.has_action(action):
+		return ""
+	return InputPrompts.position_for(InputPrompts.pick_pad_event(InputMap.action_get_events(action)))
+
+
+# The hint dictionaries of [param context], skipping anything malformed.
+func _context_hints(context: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var contexts: Variant = cfg.get("contexts", {})
+	if not (contexts is Dictionary):
+		return out
+	var list: Variant = (contexts as Dictionary).get(context, [])
+	if not (list is Array):
+		return out
+	for h: Variant in list:
+		if h is Dictionary:
+			out.append(h as Dictionary)
+	return out

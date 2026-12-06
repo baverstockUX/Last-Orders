@@ -4,10 +4,13 @@ extends TextureRect
 ## A small hand-placed pixel icon from the art bible palette (art bible 7:
 ## 1 px Ink outline, at most 8 colours). Icons are authored below as rows of
 ## characters so they need no source files; real icon art can replace them
-## later by setting [member texture] directly.
+## later by setting [member texture] directly. Item icons come from
+## [IconLibrary] through an item key ("kind:id").
 ## [codeblock]
 ## var heart := PixelIcon.new()
 ## heart.icon = &"heart"
+## var die := PixelIcon.new()
+## die.icon = &"relic:weighted_die"
 ## [/codeblock]
 
 ## Character to colour map shared by every icon ("." is transparent).
@@ -174,8 +177,14 @@ static func make_texture(id: StringName, swaps: Dictionary = {}) -> ImageTexture
 	return ImageTexture.create_from_image(img) if img != null else null
 
 
-## The icon [param id] as an image (null for unknown ids).
+## The icon [param id] as an image (null for unknown ids). An item key such
+## as &"relic:weighted_die" gives that item's 24 px art from
+## [IconLibrary] (the kind's glyph when the file is missing).
 static func make_image(id: StringName, swaps: Dictionary = {}) -> Image:
+	var item: Array = IconLibrary.parse_key(String(id))
+	if not item.is_empty():
+		var art: Texture2D = IconLibrary.texture_or_fallback(item[0], item[1])
+		return art.get_image() if art != null else null
 	if not ICONS.has(id):
 		return null
 	var rows: Array = ICONS[id]

@@ -41,6 +41,9 @@ var _quit: Button
 var _sub: Control
 var _toggled_frame: int = -1
 var _event_frame: int = -1
+# A pad that dropped while something else held the game paused (a roll
+# panel, a scene change): the menu opens when that ends, unless it is back.
+var _lost_pad: int = -1
 
 
 ## Adds a pause menu to [param host] (a gameplay scene's root) and returns
@@ -122,6 +125,11 @@ func _input(event: InputEvent) -> void:
 
 
 func _process(_delta: float) -> void:
+	if _lost_pad >= 0 and not get_tree().paused and not SceneRouter.is_transitioning():
+		var lost: int = _lost_pad
+		_lost_pad = -1
+		if auto_open and not is_open and not Input.get_connected_joypads().has(lost):
+			_open_for_disconnect()
 	if not InputMap.has_action(&"pause") or not Input.is_action_just_pressed(&"pause"):
 		return
 	if _event_frame != Engine.get_process_frames():
@@ -146,9 +154,25 @@ func _notification(what: int) -> void:
 			open()
 
 
-func _on_joy_changed(_device: int, connected: bool) -> void:
-	if not connected and auto_open and not is_open and not get_tree().paused:
-		open()
+func _on_joy_changed(device: int, connected: bool) -> void:
+	if connected:
+		if device == _lost_pad:
+			_lost_pad = -1
+		return
+	if not auto_open or is_open:
+		return
+	if get_tree().paused or SceneRouter.is_transitioning():
+		_lost_pad = device
+		return
+	_open_for_disconnect()
+
+
+func _open_for_disconnect() -> void:
+	open()
+	# input-and-controls.md Edge Cases: say why the game stopped. It takes
+	# the place line, so the panel keeps its size and the "Controller
+	# disconnected" toast below it stays clear.
+	_where.text = tr("Controller disconnected")
 
 
 func _on_settings() -> void:

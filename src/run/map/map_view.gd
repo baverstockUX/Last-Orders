@@ -58,6 +58,10 @@ var cursor: CutawayCursor
 var _info: Dictionary = {}
 var _th: CutawayTheme
 var _tiers: Dictionary = {}
+var _states: Dictionary = {}
+var _flame_fps: float = 10.0
+var _pulse_hz: float = 1.0
+var _arrow_bob_px: float = 2.0
 var _lantern_rows: int = CutawayCursor.LANTERN_ROWS
 var _world: Control
 var _terrain: CutawayTerrain
@@ -86,13 +90,17 @@ var _last_drag_y: float = 0.0
 
 ## Shows [param p_graph]. [param info]: "act" (int), "act_name",
 ## "boss_name", "final_name", "move_time" (s), "look_seed" (int, look only),
-## "start_label", "lantern_rows" (int, default 2: rows the lantern reveals).
+## "start_label", "lantern_rows" (int, default 2: rows the lantern reveals),
+## "flame_fps", "pulse_hz", "arrow_bob_px" (look tuning, ui.json section map).
 func setup(p_graph: MapGraph, p_visited: Array[String], p_current: String, p_reachable: Array[MapNode], info: Dictionary) -> void:
 	graph = p_graph
 	visited = p_visited.duplicate()
 	current_id = p_current
 	_info = info
 	_lantern_rows = int(info.get("lantern_rows", CutawayCursor.LANTERN_ROWS))
+	_flame_fps = float(info.get("flame_fps", _flame_fps))
+	_pulse_hz = float(info.get("pulse_hz", _pulse_hz))
+	_arrow_bob_px = float(info.get("arrow_bob_px", _arrow_bob_px))
 	_font = ThemeDB.fallback_font
 	clip_contents = true
 	focus_mode = Control.FOCUS_ALL
@@ -103,10 +111,10 @@ func setup(p_graph: MapGraph, p_visited: Array[String], p_current: String, p_rea
 	cursor = CutawayCursor.new(plan)
 	_th = CutawayTheme.for_act(int(info.get("act", 1)))
 	_build_layers()
-	_refresh_tiers()
 	_hero_pos = _stand_of(current_id)
 	_place_hero()
 	cursor.set_reachable(p_reachable, _hero_pos.x)
+	_refresh_tiers()
 	_emit_selection()
 	_scroll_target = _focus_scroll()
 	_scroll = _scroll_target
@@ -117,6 +125,7 @@ func setup(p_graph: MapGraph, p_visited: Array[String], p_current: String, p_rea
 ## Replaces the reachable set (after a choice panel closes).
 func set_reachable(p_reachable: Array[MapNode]) -> void:
 	cursor.set_reachable(p_reachable, _hero_pos.x)
+	_refresh_tiers()
 	_inspect = null
 	_emit_selection()
 	_scroll_target = _focus_scroll()
@@ -200,9 +209,18 @@ func _build_layers() -> void:
 
 func _refresh_tiers() -> void:
 	_tiers.clear()
+	_states.clear()
+	var ahead: Dictionary = ChamberArt.descendants(graph, current_id)
 	for n: MapNode in graph.all_nodes():
-		_tiers[n.id()] = _tier(n)
-	_terrain.paint(plan, _th, _tiers, int(_info.get("look_seed", 1)))
+		var t: CutawayCursor.Tier = _tier(n)
+		_tiers[n.id()] = t
+		_states[n.id()] = ChamberArt.state_of(n, t, cursor != null and cursor.is_reachable(n), ahead.has(n.id()))
+	_terrain.paint(plan, _th, _tiers, int(_info.get("look_seed", 1)), _states)
+
+
+## The [enum ChamberArt.State] of the chamber of [param node_id] as drawn now.
+func chamber_state(node_id: String) -> ChamberArt.State:
+	return _states.get(node_id, ChamberArt.State.UNKNOWN) as ChamberArt.State
 
 
 func _current_row() -> int:
@@ -324,8 +342,14 @@ func _update_lights() -> void:
 			CutawayCursor.Tier.DARK:
 				if c.node.type == MapNode.BOSS or c.node.type == MapNode.FINAL:
 					add.call(c.centre() + Vector2(0, -20), 36.0, 0.2, RunPalette.F3, 0.6)
-		if t != CutawayCursor.Tier.DARK and c.node.type == MapNode.HEARTH:
-			add.call(ChamberArt.fire_point(CutawayTerrain.vignette_base(c)), 30.0 + flicker, 0.5, H[4], 0.5)
+		var st: ChamberArt.State = _states.get(c.id, ChamberArt.State.UNKNOWN) as ChamberArt.State
+		var burning: bool = st == ChamberArt.State.REACHABLE or st == ChamberArt.State.UNVISITED
+		if burning and c.node.type == MapNode.HEARTH:
+			add.call(ChamberArt.fire_point(CutawayTerrain.vignette_base(c)) + Vector2(0, -6), 30.0 + flicker, 0.5, H[4], 0.5)
+		if burning and c.node.type == MapNode.EVENT:
+			add.call(ChamberArt.event_glow_point(CutawayTerrain.vignette_base(c)), 26.0, 0.45, RunPalette.A3, 0.5)
+		if st == ChamberArt.State.REACHABLE and c.shape != CutawayLayout.LAIR:
+			add.call(CutawayTerrain.lantern_pos(c) + Vector2(3, 4), 22.0 + flicker * 0.5, 0.55, H[4], 0.35)
 	var packed_l := PackedVector4Array(lights)
 	var packed_t := PackedVector4Array(tints)
 	packed_l.resize(MAX_LIGHTS)
@@ -513,24 +537,39 @@ func _draw_fx() -> void:
 		return
 	var t: float = _time
 	if _th.act == 1:
-		ChamberArt.draw_flame(_fx, CutawayTerrain.taproom_fire(), 1.6, t)
+		MapArt.draw_flame(_fx, MapArt.CAMPFIRE, CutawayTerrain.taproom_fire() + Vector2(0, 2), t, _flame_fps)
 	for c: CutawayLayout.Chamber in plan.chambers.values():
-		if c.node == null or not is_known(c.node):
+		if c.node == null:
+			continue
+		var st: ChamberArt.State = _states.get(c.id, ChamberArt.State.UNKNOWN) as ChamberArt.State
+		if st != ChamberArt.State.REACHABLE and st != ChamberArt.State.UNVISITED:
 			continue
 		var b: Vector2 = CutawayTerrain.vignette_base(c)
+		var phase: float = float(c.look & 15) * 0.37
 		match c.node.type:
 			MapNode.HEARTH:
-				ChamberArt.draw_flame(_fx, ChamberArt.fire_point(b), 1.0, t + float(c.look & 15))
-				# Sparks rising.
+				var fp: Vector2 = ChamberArt.fire_point(b)
+				MapArt.draw_flame(_fx, MapArt.CAMPFIRE, fp, t + phase, _flame_fps)
+				# Sparks rising on the whole-pixel grid.
 				for i: int in 3:
-					var ph: float = fmod(t * 0.9 + float(i) * 0.33 + float(c.look & 7) * 0.1, 1.0)
-					var sp: Vector2 = ChamberArt.fire_point(b) + Vector2(sin(ph * 9.0 + float(i)) * 3.0, -10.0 - ph * 16.0)
-					_fx.draw_rect(Rect2(sp.round(), Vector2(1, 1)), Color(RunPalette.F6, 1.0 - ph))
+					var ph: float = fmod(t * 0.9 + float(i) * 0.33 + phase, 1.0)
+					var sp: Vector2 = fp + Vector2(roundf(sin(ph * 9.0 + float(i)) * 3.0), -18.0 - roundf(ph * 14.0))
+					_fx.draw_rect(Rect2(sp, Vector2(1, 1)), RunPalette.F6 if ph < 0.5 else RunPalette.F4)
 			MapNode.EVENT:
-				ChamberArt.draw_flame(_fx, ChamberArt.candle_point(b) + Vector2(0, 2), 0.45, t * 1.3 + float(c.look & 15))
+				# Strange motes drifting up from the lantern glass.
+				var g: Vector2 = ChamberArt.event_glow_point(b)
+				for i: int in 4:
+					var ph: float = fmod(t * 0.45 + float(i) * 0.25 + phase, 1.0)
+					var mp: Vector2 = g + Vector2(roundf(sin(ph * 7.0 + float(i) * 2.1) * 10.0), -4.0 - roundf(ph * 18.0))
+					_fx.draw_rect(Rect2(mp, Vector2(1, 1)), RunPalette.A3 if i % 2 == 0 else RunPalette.A2)
 			MapNode.BOSS:
 				for bp: Vector2 in ChamberArt.brazier_points(b):
-					ChamberArt.draw_flame(_fx, bp, 1.1, t + bp.x)
+					MapArt.draw_flame(_fx, MapArt.BRAZIER, bp, t + bp.x * 0.01, _flame_fps)
+		if st == ChamberArt.State.REACHABLE and c.shape != CutawayLayout.LAIR:
+			# The wall lantern's flame flickers inside its glass.
+			var lp: Vector2 = CutawayTerrain.lantern_pos(c)
+			if MapArt.flame_frame(MapArt.CANDLE, t + phase, _flame_fps) % 3 == 0:
+				_fx.draw_rect(Rect2(lp + Vector2(3, 4), Vector2(1, 1)), RunPalette.N8)
 	if _th.act == 2:
 		# Drips from the ceilings of lit chambers.
 		for c: CutawayLayout.Chamber in plan.chambers.values():
@@ -563,7 +602,7 @@ func _draw_marks() -> void:
 	_draw_banner()
 	var land: CutawayLayout.Chamber = plan.start_chamber()
 	_plaque(str(_info.get("start_label", "Stairs down")), Vector2(land.centre().x, land.rect.position.y + 12.0))
-	var pulse: float = 0.5 + 0.5 * sin(_time * TAU)
+	var pulse: float = 0.5 + 0.5 * sin(_time * TAU * _pulse_hz)
 	var sel: MapNode = cursor.selected()
 	_draw_route(sel)
 	for c: CutawayLayout.Chamber in plan.chambers.values():
@@ -575,23 +614,11 @@ func _draw_marks() -> void:
 		var known: bool = CutawayCursor.type_known(c.node, t)
 		if not known:
 			_marks.draw_polyline(outline, Color(_th.rock_hi.lerp(RunPalette.N6, 0.4), 0.35), 1.0)
-			_glyph("?", c.centre() + Vector2(0, 7), 18, RunPalette.N6.lerp(_th.rock_hi, 0.4))
-		if t == CutawayCursor.Tier.VISITED:
-			_chalk(c)
 		if cursor.is_reachable(c.node):
-			var col: Color = RunPalette.F5
 			if c.node == sel:
-				_marks.draw_polyline(outline, Color(RunPalette.N1, 0.8), 5.0)
-				_marks.draw_polyline(outline, RunPalette.F5, 3.0)
-				_marks.draw_polyline(outline, RunPalette.F6, 1.0)
-				var bob: float = roundf(sin(_time * 5.0) * 2.0)
-				var tip := Vector2(c.centre().x, c.rect.position.y - 5.0 + bob)
-				var tri := PackedVector2Array([tip, tip + Vector2(-6, -7), tip + Vector2(6, -7)])
-				_marks.draw_colored_polygon(tri, RunPalette.F5)
-				tri.append(tip)
-				_marks.draw_polyline(tri, RunPalette.N1, 1.0)
+				_draw_selection(c, outline)
 			else:
-				_marks.draw_polyline(outline, Color(col, 0.35 + 0.5 * pulse), 2.0)
+				_marks.draw_polyline(outline, Color(RunPalette.F5, 0.35 + 0.5 * pulse), 1.0)
 		elif _inspect == c.node:
 			_marks.draw_polyline(outline, Color(RunPalette.N7, 0.85), 1.0)
 		if c.node.type == MapNode.BOSS or c.node.type == MapNode.FINAL:
@@ -628,13 +655,21 @@ func _draw_route(sel: MapNode) -> void:
 		acc += seg
 
 
-func _chalk(c: CutawayLayout.Chamber) -> void:
-	# A chalk tally on the wall: this room is done.
-	var o := Vector2(c.rect.end.x - 18.0, c.rect.position.y + 18.0).round()
-	var col := Color(RunPalette.N7, 0.85)
-	for i: int in 3:
-		_marks.draw_line(o + Vector2(i * 3, 0), o + Vector2(i * 3 - 1, 8), col, 1.0)
-	_marks.draw_line(o + Vector2(-3, 6), o + Vector2(9, 1), col, 1.0)
+## The cursor on the selected chamber: a lit rim, gold corner brackets and a
+## bobbing arrow, strong enough to read at a glance on a pad or a phone.
+func _draw_selection(c: CutawayLayout.Chamber, outline: PackedVector2Array) -> void:
+	_marks.draw_polyline(outline, Color(RunPalette.N1, 0.85), 3.0)
+	_marks.draw_polyline(outline, RunPalette.F5, 1.0)
+	var r: Rect2 = c.rect.grow(3.0)
+	var bob: float = roundf(sin(_time * TAU * _pulse_hz) * _arrow_bob_px)
+	var inset: float = 1.0 if fmod(_time * _pulse_hz, 1.0) < 0.5 else 0.0
+	var tl := Vector2(r.position.x + inset, r.position.y + inset)
+	var br := Vector2(r.end.x - 5.0 - inset, r.end.y - 5.0 - inset)
+	MapArt.draw_mark(_marks, &"corner", tl)
+	MapArt.draw_mark(_marks, &"corner", Vector2(br.x, tl.y), Color.WHITE, true)
+	MapArt.draw_mark(_marks, &"corner", Vector2(tl.x, br.y), Color.WHITE, false, true)
+	MapArt.draw_mark(_marks, &"corner", br, Color.WHITE, true, true)
+	MapArt.draw_mark(_marks, &"arrow", Vector2(roundf(c.centre().x - 4.0), r.position.y - 8.0 + bob))
 
 
 func _draw_gauge() -> void:
@@ -670,27 +705,40 @@ func _draw_gauge() -> void:
 		else:
 			_glyph(str(r), Vector2(x + 13, y + 4), 11, col, false)
 		if here:
-			_marks.draw_colored_polygon(PackedVector2Array([Vector2(x + 21, y), Vector2(x + 25, y - 3), Vector2(x + 25, y + 3)]), RunPalette.F5)
+			# The candle stub marks where the hero stands (art bible 7).
+			MapArt.draw_mark(_marks, &"candle_stub", Vector2(x + 20, y - 4))
+			MapArt.draw_flame(_marks, MapArt.CANDLE, Vector2(x + 22, y - 2), _time, _flame_fps)
 
 
+## The act sign at the top of the cutaway: a carved oak board hung on chains
+## between two lanterns (the Hollow Flagon's sign style), the act's emblem in
+## its roundels, the act and its name in the board's free area.
 func _draw_banner() -> void:
-	var cx: float = plan.world_size.x * 0.5
-	var y: float = 8.0
-	var w: float = 196.0
-	var h: float = 28.0
-	for dir: int in [-1, 1]:
-		var ex: float = cx + dir * (w * 0.5 - 6.0)
-		var tail := PackedVector2Array([Vector2(ex, y + 6), Vector2(ex + dir * 30, y + 6), Vector2(ex + dir * 22, y + 6 + h * 0.5), Vector2(ex + dir * 30, y + 6 + h), Vector2(ex, y + 6 + h)])
-		_marks.draw_colored_polygon(tail, RunPalette.F1)
-		tail.append(tail[0])
-		_marks.draw_polyline(tail, RunPalette.N1, 1.0)
-	var body := Rect2(cx - w * 0.5, y, w, h)
-	_marks.draw_rect(body, RunPalette.F2)
-	_marks.draw_rect(Rect2(body.position + Vector2(0, h - 4), Vector2(w, 4)), RunPalette.F1)
-	_marks.draw_rect(body, RunPalette.N1, false, 1.0)
-	_marks.draw_line(body.position + Vector2(4, 3), body.position + Vector2(w - 4, 3), RunPalette.F3, 1.0)
-	_glyph("ACT %s" % _roman(int(_info.get("act", 1))), Vector2(cx, y + 11), 9, RunPalette.F6)
-	_glyph(str(_info.get("act_name", "")), Vector2(cx, y + 24), 13, RunPalette.N8)
+	var act: int = int(_info.get("act", 1))
+	var tex: Texture2D = MapArt.sign_texture(act)
+	var origin := Vector2(roundf(plan.world_size.x * 0.5 - MapArt.SIGN_SIZE.x * 0.5), 2.0)
+	_marks.draw_texture(tex, origin)
+	var area := Rect2(origin + Vector2(MapArt.SIGN_TEXT.position), Vector2(MapArt.SIGN_TEXT.size))
+	var font: Font = _sign_font()
+	var name_text: String = str(_info.get("act_name", ""))
+	var fs: int = 13
+	while fs > 9 and font.get_string_size(name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > area.size.x:
+		fs -= 1
+	_sign_text(font, "ACT %s" % _roman(act), Vector2(area.get_center().x, area.position.y + 8.0), 9, RunPalette.F5)
+	_sign_text(font, name_text, Vector2(area.get_center().x, area.position.y + 20.0), fs, RunPalette.W6)
+
+
+func _sign_font() -> Font:
+	var f: Font = _marks.get_theme_font(&"font", &"LabelTitle")
+	return f if f != null else _font
+
+
+## Carved lettering: a dark cut one pixel below, then the gilded or bleached face.
+func _sign_text(font: Font, t: String, centre: Vector2, fs: int, col: Color) -> void:
+	var w: float = font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var p := Vector2(roundf(centre.x - w * 0.5), roundf(centre.y))
+	_marks.draw_string(font, p + Vector2(0, 1), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, RunPalette.W1)
+	_marks.draw_string(font, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 
 
 func _plaque(text: String, centre: Vector2) -> void:

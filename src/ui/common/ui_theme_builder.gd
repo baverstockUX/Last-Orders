@@ -1,27 +1,35 @@
 class_name UiThemeBuilder
 extends RefCounted
-## Builds the game's UI [Theme] (res://assets/ui/theme.tres) in code, in the
-## art bible section 7 style: 9-slice oak panels with brass studs and
-## chamfered corners, parchment panels with a torn edge, three-state oak
-## buttons, gold keyboard focus, crisp 1 px borders, palette colours only.
+## Builds the game's UI [Theme] (res://assets/ui/theme.tres) in code from the
+## shared pixel-art kit ([UiKit], art bible section 7): 9-slice oak panels
+## with brass corner fittings, a lighter inset panel, parchment pages with a
+## deckled edge, rarity card frames, nailed plank buttons (plain, primary,
+## danger), a candle-gold focus ring, tabs, a header ribbon, dividers,
+## scroll bars, sliders, check boxes, switches, option buttons, tooltips,
+## progress bars and felt dice tables. Every frame tiles (never stretches),
+## so wood grain and stitching keep their pixel size.
 ##
-## Textures are painted pixel by pixel into [Image]s so the theme needs no
-## source art; [code]theme_baker.gd[/code] saves the result to theme.tres.
-## Font: Godot's default font at integer sizes (the art bible fonts could not
-## be downloaded through the build proxy; see the module report). The project
-## stretches with [code]canvas_items[/code], so text is rasterised at the
-## screen's own resolution: sizes here are viewport px (640x360 base) and
-## land on screen at 2x to 4x. HUD text uses tabular figures so counting
-## numbers do not jiggle.
+## [code]theme_baker.gd[/code] saves the result to theme.tres; the kit PNGs
+## are referenced, not embedded. Font: Godot's default font at integer
+## sizes. The project stretches with [code]canvas_items[/code], so text is
+## rasterised at the screen's own resolution: sizes here are viewport px
+## (640x360 base) and land on screen at 2x to 4x. HUD text uses tabular
+## figures so counting numbers do not jiggle.
 ##
-## Type variations a scene can use (set [member Control.theme_type_variation]):
-## - PanelContainer: [code]PanelOak[/code] (default look), [code]PanelParchment[/code],
-##   [code]PanelTag[/code] (small oak tag), [code]PanelClear[/code] (no frame)
+## Type variations a scene can use (set [member Control.theme_type_variation]);
+## the full list, with helpers for art drawn in code, is in [UiKit]:
+## - PanelContainer: [code]PanelOak[/code] (default look), [code]PanelInset[/code],
+##   [code]PanelParchment[/code], [code]PanelNote[/code], [code]PanelTag[/code],
+##   [code]PanelRibbon[/code], [code]PanelFelt[/code], [code]PanelFeltMoss[/code],
+##   [code]PanelCard<Rarity>[/code], [code]PanelClear[/code] (no frame)
 ## - Label: [code]LabelMicro[/code] (11), [code]LabelBody[/code] (13),
 ##   [code]LabelHeading[/code] (18), [code]LabelTitle[/code] (28, outlined),
 ##   [code]LabelHud[/code] (12, outlined and shadowed, for text over the game
-##   world), [code]LabelInk[/code] (13, Soot on parchment)
-## - Button: [code]ButtonSmall[/code] (Micro text), [code]ButtonDanger[/code]
+##   world), [code]LabelInk[/code], [code]LabelInkHeading[/code],
+##   [code]LabelInkMicro[/code] (dark ink on parchment)
+## - Button: [code]ButtonSmall[/code] (Micro text), [code]ButtonPrimary[/code]
+##   (call to action), [code]ButtonDanger[/code], [code]Card<Rarity>[/code]
+## - ProgressBar: [code]BarHealth[/code], [code]BarMana[/code], [code]BarXp[/code]
 ## [codeblock]
 ## var theme: Theme = UiThemeBuilder.build()
 ## ResourceSaver.save(theme, "res://assets/ui/theme.tres")
@@ -48,7 +56,9 @@ const TYPE_ROLES: Dictionary[StringName, StringName] = {
 	&"PopupMenu": &"body", &"RichTextLabel": &"body", &"LineEdit": &"body",
 	&"LabelMicro": &"micro", &"LabelBody": &"body", &"LabelHeading": &"heading",
 	&"LabelTitle": &"title", &"LabelHud": &"hud", &"LabelInk": &"body",
-	&"ButtonSmall": &"micro", &"ButtonDanger": &"body",
+	&"LabelInkHeading": &"heading", &"LabelInkMicro": &"micro",
+	&"ButtonSmall": &"micro", &"ButtonDanger": &"body", &"ButtonPrimary": &"body",
+	&"ProgressBar": &"micro", &"TabContainer": &"body",
 }
 
 
@@ -63,7 +73,7 @@ static func build(text_scale_pct: int = 100) -> Theme:
 	_slider(t)
 	_scroll(t)
 	_tabs(t)
-	_tooltip(t)
+	_misc(t)
 	apply_text_scale(t, text_scale_pct)
 	return t
 
@@ -182,17 +192,38 @@ static func apply_text_scale(t: Theme, pct: int) -> void:
 
 # ------------------------------------------------------------------ panels
 
+## Content margins (left, top, right, bottom) per panel look, viewport px.
+## Oak keeps the margins the screens were laid out with.
+const PANEL_CONTENT: Dictionary[StringName, Vector4] = {
+	&"oak": Vector4(8, 7, 8, 7), &"inset": Vector4(6, 5, 6, 5), &"parchment": Vector4(9, 8, 9, 8),
+	&"note": Vector4(6, 4, 6, 4), &"tag": Vector4(5, 2, 5, 2), &"ribbon": Vector4(24, 4, 24, 7),
+	&"felt": Vector4(10, 10, 10, 10), &"card": Vector4(12, 12, 12, 12),
+}
+
+
 static func _panels(t: Theme) -> void:
-	t.set_stylebox(&"panel", &"PanelContainer", _nine(oak_panel_image(), 8, Vector4(8, 7, 8, 7)))
-	t.set_stylebox(&"panel", &"Panel", _nine(oak_panel_image(), 8, Vector4(8, 7, 8, 7)))
-	t.set_type_variation(&"PanelOak", &"PanelContainer")
-	t.set_stylebox(&"panel", &"PanelOak", _nine(oak_panel_image(), 8, Vector4(8, 7, 8, 7)))
-	t.set_type_variation(&"PanelParchment", &"PanelContainer")
-	t.set_stylebox(&"panel", &"PanelParchment", _nine(parchment_image(), 8, Vector4(9, 8, 9, 8)))
-	t.set_type_variation(&"PanelTag", &"PanelContainer")
-	t.set_stylebox(&"panel", &"PanelTag", _nine(tag_image(), 3, Vector4(5, 2, 5, 2)))
-	t.set_type_variation(&"PanelClear", &"PanelContainer")
-	t.set_stylebox(&"panel", &"PanelClear", StyleBoxEmpty.new())
+	var oak: StyleBoxTexture = UiKit.nine(&"panel-oak_normal", PANEL_CONTENT[&"oak"])
+	t.set_stylebox(&"panel", &"PanelContainer", oak)
+	t.set_stylebox(&"panel", &"Panel", oak)
+	var looks: Dictionary[StringName, StyleBox] = {
+		&"PanelOak": oak,
+		&"PanelInset": UiKit.nine(&"panel-inset_normal", PANEL_CONTENT[&"inset"]),
+		&"PanelParchment": UiKit.nine(&"panel-parchment_normal", PANEL_CONTENT[&"parchment"]),
+		&"PanelNote": UiKit.nine(&"panel-parchment_small", PANEL_CONTENT[&"note"]),
+		&"PanelTag": UiKit.nine(&"panel-tag_normal", PANEL_CONTENT[&"tag"]),
+		&"PanelRibbon": UiKit.nine(&"ribbon_normal", PANEL_CONTENT[&"ribbon"]),
+		&"PanelFelt": UiKit.nine(&"felt_velvet", PANEL_CONTENT[&"felt"]),
+		&"PanelFeltMoss": UiKit.nine(&"felt_moss", PANEL_CONTENT[&"felt"]),
+		&"PanelClear": StyleBoxEmpty.new(),
+	}
+	for r: StringName in UiKit.RARITIES:
+		looks[UiKit.card_panel_type(r)] = UiKit.nine(StringName("card-%s_normal" % r), PANEL_CONTENT[&"card"])
+	looks[&"PanelCardDisabled"] = UiKit.nine(&"card-disabled_normal", PANEL_CONTENT[&"card"])
+	for v: StringName in looks:
+		t.set_type_variation(v, &"PanelContainer")
+		t.set_stylebox(&"panel", v, looks[v])
+	t.set_stylebox(&"panel", &"TabContainer", oak)
+	t.set_stylebox(&"tabbar_background", &"TabContainer", StyleBoxEmpty.new())
 
 
 # ------------------------------------------------------------------ labels
@@ -206,7 +237,10 @@ static func _labels(t: Theme) -> void:
 	t.set_color(&"default_color", &"RichTextLabel", UiPalette.CANDLE)
 	t.set_color(&"font_outline_color", &"RichTextLabel", UiPalette.INK)
 	t.set_constant(&"line_separation", &"RichTextLabel", LINE_SPACING)
-	for v: StringName in [&"LabelMicro", &"LabelBody", &"LabelHeading", &"LabelTitle", &"LabelHud", &"LabelInk"]:
+	t.set_stylebox(&"normal", &"RichTextLabel", StyleBoxEmpty.new())
+	t.set_stylebox(&"focus", &"RichTextLabel", StyleBoxEmpty.new())
+	for v: StringName in [&"LabelMicro", &"LabelBody", &"LabelHeading", &"LabelTitle", &"LabelHud",
+			&"LabelInk", &"LabelInkHeading", &"LabelInkMicro"]:
 		t.set_type_variation(v, &"Label")
 	t.set_color(&"font_color", &"LabelHeading", UiPalette.STRAW)
 	t.set_color(&"font_color", &"LabelTitle", UiPalette.HEARTH_5)
@@ -220,325 +254,203 @@ static func _labels(t: Theme) -> void:
 		t.set_constant(&"shadow_offset_y", v, 1)
 		t.set_constant(&"shadow_outline_size", v, WORLD_OUTLINE)
 	t.set_font(&"font", &"LabelHud", numeric_font())
-	t.set_color(&"font_color", &"LabelInk", UiPalette.SOOT)
 	t.set_color(&"font_color", &"LabelMicro", UiPalette.BONE)
+	# Dark ink for text on parchment (art bible 7: Soot N2 on parchment).
+	t.set_color(&"font_color", &"LabelInk", UiPalette.SOOT)
+	t.set_color(&"font_color", &"LabelInkHeading", UiPalette.CHAR)
+	t.set_color(&"font_color", &"LabelInkMicro", UiPalette.DARK_OAK)
 
 
 # ----------------------------------------------------------------- buttons
 
+## Button content margins (left, top, right, bottom); pressed drops the
+## text 1 px with the face.
+const BUTTON_CONTENT := Vector4(8, 3, 8, 4)
+const BUTTON_CONTENT_PRESSED := Vector4(8, 4, 8, 3)
+const SMALL_CONTENT := Vector4(6, 2, 6, 3)
+const SMALL_CONTENT_PRESSED := Vector4(6, 3, 6, 2)
+
+## Font colours per button style: normal, hover, pressed, focus, disabled.
+## Each passes WCAG AA (4.5:1) on its own face (ui_kit_test.gd checks).
+const BUTTON_TEXT: Dictionary[StringName, Array] = {
+	&"btn": [UiPalette.CANDLE, UiPalette.SPARK, UiPalette.STRAW, UiPalette.SPARK, UiPalette.PEWTER],
+	&"btn-primary": [UiPalette.CHAR, UiPalette.INK, UiPalette.CHAR, UiPalette.INK, UiPalette.PEWTER],
+	&"btn-danger": [UiPalette.CANDLE, UiPalette.CANDLE, UiPalette.STRAW, UiPalette.SPARK, UiPalette.PEWTER],
+	&"card": [UiPalette.SOOT, UiPalette.INK, UiPalette.INK, UiPalette.INK, UiPalette.DUSK],
+}
+
+
+static func _button_set(t: Theme, type_name: StringName, style: StringName, content: Vector4, pressed_content: Vector4) -> void:
+	var normal: StyleBoxTexture = UiKit.nine(StringName(style + "_normal"), content)
+	var hover: StyleBoxTexture = UiKit.nine(StringName(style + "_hover"), content)
+	var pressed: StyleBoxTexture = UiKit.nine(StringName(style + "_pressed"), pressed_content)
+	var disabled: StyleBoxTexture = UiKit.nine(&"btn_disabled", content)
+	t.set_stylebox(&"normal", type_name, normal)
+	t.set_stylebox(&"hover", type_name, hover)
+	t.set_stylebox(&"pressed", type_name, pressed)
+	t.set_stylebox(&"hover_pressed", type_name, pressed)
+	t.set_stylebox(&"disabled", type_name, disabled)
+	_button_text(t, type_name, style)
+
+
+static func _button_text(t: Theme, type_name: StringName, style: StringName) -> void:
+	var c: Array = BUTTON_TEXT[style]
+	t.set_color(&"font_color", type_name, c[0])
+	t.set_color(&"font_hover_color", type_name, c[1])
+	t.set_color(&"font_pressed_color", type_name, c[2])
+	t.set_color(&"font_hover_pressed_color", type_name, c[1])
+	t.set_color(&"font_focus_color", type_name, c[3])
+	t.set_color(&"font_disabled_color", type_name, c[4])
+
+
 static func _buttons(t: Theme) -> void:
-	var normal: StyleBoxTexture = _nine(button_image(&"normal"), 4, Vector4(8, 3, 8, 4))
-	var hover: StyleBoxTexture = _nine(button_image(&"hover"), 4, Vector4(8, 3, 8, 4))
-	var pressed: StyleBoxTexture = _nine(button_image(&"pressed"), 4, Vector4(8, 4, 8, 3))
-	var disabled: StyleBoxTexture = _nine(button_image(&"disabled"), 4, Vector4(8, 3, 8, 4))
-	var focus: StyleBoxTexture = _nine(focus_image(), 4, Vector4.ZERO)
-	focus.draw_center = false
+	var focus: StyleBoxTexture = UiKit.focus_ring()
 	for type_name: StringName in [&"Button", &"OptionButton", &"CheckButton", &"CheckBox"]:
-		t.set_stylebox(&"normal", type_name, normal)
-		t.set_stylebox(&"hover", type_name, hover)
-		t.set_stylebox(&"pressed", type_name, pressed)
-		t.set_stylebox(&"hover_pressed", type_name, pressed)
-		t.set_stylebox(&"disabled", type_name, disabled)
+		_button_set(t, type_name, &"btn", BUTTON_CONTENT, BUTTON_CONTENT_PRESSED)
 		t.set_stylebox(&"focus", type_name, focus)
-		t.set_color(&"font_color", type_name, UiPalette.CANDLE)
-		t.set_color(&"font_hover_color", type_name, UiPalette.SPARK)
-		t.set_color(&"font_focus_color", type_name, UiPalette.SPARK)
-		t.set_color(&"font_pressed_color", type_name, UiPalette.STRAW)
-		t.set_color(&"font_hover_pressed_color", type_name, UiPalette.SPARK)
-		# Pewter on the Umbra disabled face is 4.5:1 (WCAG AA), Ash was 2.4:1.
-		t.set_color(&"font_disabled_color", type_name, UiPalette.PEWTER)
 		t.set_color(&"font_outline_color", type_name, UiPalette.INK)
 		t.set_constant(&"outline_size", type_name, 0)
 		t.set_constant(&"h_separation", type_name, 4)
 	t.set_type_variation(&"ButtonSmall", &"Button")
+	_button_set(t, &"ButtonSmall", &"btn", SMALL_CONTENT, SMALL_CONTENT_PRESSED)
+	t.set_type_variation(&"ButtonPrimary", &"Button")
+	_button_set(t, &"ButtonPrimary", &"btn-primary", BUTTON_CONTENT, BUTTON_CONTENT_PRESSED)
 	t.set_type_variation(&"ButtonDanger", &"Button")
-	t.set_color(&"font_color", &"ButtonDanger", UiPalette.HEARTH_5)
-	t.set_color(&"font_focus_color", &"ButtonDanger", UiPalette.SPARK)
-	# OptionButton popups
-	t.set_stylebox(&"panel", &"PopupMenu", _nine(oak_panel_image(), 8, Vector4(6, 6, 6, 6)))
-	t.set_stylebox(&"hover", &"PopupMenu", _flat(UiPalette.DARK_OAK))
+	_button_set(t, &"ButtonDanger", &"btn-danger", BUTTON_CONTENT, BUTTON_CONTENT_PRESSED)
+	# A whole card as a button: lit frame on hover and press, grey when disabled.
+	for r: StringName in UiKit.RARITIES:
+		var type_name: StringName = UiKit.card_type(r)
+		t.set_type_variation(type_name, &"Button")
+		var normal: StyleBoxTexture = UiKit.nine(StringName("card-%s_normal" % r), PANEL_CONTENT[&"card"])
+		var lit: StyleBoxTexture = UiKit.nine(StringName("card-%s_lit" % r), PANEL_CONTENT[&"card"])
+		t.set_stylebox(&"normal", type_name, normal)
+		t.set_stylebox(&"hover", type_name, lit)
+		t.set_stylebox(&"pressed", type_name, lit)
+		t.set_stylebox(&"hover_pressed", type_name, lit)
+		t.set_stylebox(&"disabled", type_name, UiKit.nine(&"card-disabled_normal", PANEL_CONTENT[&"card"]))
+		_button_text(t, type_name, &"card")
+	# Drop-down lists of option buttons.
+	t.set_stylebox(&"panel", &"PopupMenu", UiKit.nine(&"panel-oak_normal", Vector4(8, 8, 8, 8)))
+	t.set_stylebox(&"hover", &"PopupMenu", UiKit.nine(&"menu-hover_normal", Vector4(4, 2, 4, 2)))
+	var sep: StyleBoxTexture = UiKit.nine(&"divider_h", Vector4(0, 3, 0, 4))
+	t.set_stylebox(&"separator", &"PopupMenu", sep)
+	t.set_stylebox(&"labeled_separator_left", &"PopupMenu", sep)
+	t.set_stylebox(&"labeled_separator_right", &"PopupMenu", sep)
 	t.set_color(&"font_color", &"PopupMenu", UiPalette.CANDLE)
 	t.set_color(&"font_hover_color", &"PopupMenu", UiPalette.SPARK)
-	t.set_icon(&"arrow", &"OptionButton", _tex(arrow_image()))
+	t.set_color(&"font_disabled_color", &"PopupMenu", UiPalette.PEWTER)
+	t.set_color(&"font_separator_color", &"PopupMenu", UiPalette.STRAW)
+	t.set_constant(&"v_separation", &"PopupMenu", 4)
+	t.set_icon(&"arrow", &"OptionButton", UiKit.texture(&"arrow_down"))
+	t.set_constant(&"arrow_margin", &"OptionButton", 6)
+	t.set_constant(&"modulate_arrow", &"OptionButton", 0)
+	# Text fields (none in the game yet; themed so one never looks default).
+	t.set_stylebox(&"normal", &"LineEdit", UiKit.nine(&"panel-inset_normal", Vector4(6, 4, 6, 4)))
+	t.set_stylebox(&"read_only", &"LineEdit", UiKit.nine(&"panel-inset_normal", Vector4(6, 4, 6, 4)))
+	t.set_stylebox(&"focus", &"LineEdit", focus)
+	t.set_color(&"font_color", &"LineEdit", UiPalette.CANDLE)
+	t.set_color(&"font_placeholder_color", &"LineEdit", UiPalette.PEWTER)
+	t.set_color(&"caret_color", &"LineEdit", UiPalette.SPARK)
+	t.set_color(&"selection_color", &"LineEdit", UiPalette.DARK_OAK)
 
 
 static func _toggles(t: Theme) -> void:
-	var on: ImageTexture = _tex(check_image(true))
-	var off: ImageTexture = _tex(check_image(false))
-	for type_name: StringName in [&"CheckBox", &"CheckButton"]:
+	var on: Texture2D = UiKit.texture(&"check_on")
+	var off: Texture2D = UiKit.texture(&"check_off")
+	var on_d: Texture2D = UiKit.texture(&"check_on-disabled")
+	var off_d: Texture2D = UiKit.texture(&"check_off-disabled")
+	for type_name: StringName in [&"CheckBox", &"PopupMenu"]:
 		t.set_icon(&"checked", type_name, on)
 		t.set_icon(&"unchecked", type_name, off)
-		t.set_icon(&"checked_disabled", type_name, on)
-		t.set_icon(&"unchecked_disabled", type_name, off)
-	t.set_icon(&"checked", &"CheckButton", _tex(switch_image(true)))
-	t.set_icon(&"unchecked", &"CheckButton", _tex(switch_image(false)))
+		t.set_icon(&"checked_disabled", type_name, on_d)
+		t.set_icon(&"unchecked_disabled", type_name, off_d)
+		t.set_icon(&"radio_checked", type_name, UiKit.texture(&"radio_on"))
+		t.set_icon(&"radio_unchecked", type_name, UiKit.texture(&"radio_off"))
+		t.set_icon(&"radio_checked_disabled", type_name, UiKit.texture(&"radio_on-disabled"))
+		t.set_icon(&"radio_unchecked_disabled", type_name, UiKit.texture(&"radio_off-disabled"))
+	for suffix: String in ["", "_mirrored"]:
+		t.set_icon(StringName("checked" + suffix), &"CheckButton", UiKit.texture(&"switch_on"))
+		t.set_icon(StringName("unchecked" + suffix), &"CheckButton", UiKit.texture(&"switch_off"))
+		t.set_icon(StringName("checked_disabled" + suffix), &"CheckButton", UiKit.texture(&"switch_on-disabled"))
+		t.set_icon(StringName("unchecked_disabled" + suffix), &"CheckButton", UiKit.texture(&"switch_off-disabled"))
 
 
 static func _slider(t: Theme) -> void:
-	var track: StyleBoxTexture = _nine(track_image(false), 2, Vector4.ZERO)
-	track.content_margin_top = 3
-	track.content_margin_bottom = 3
-	var fill: StyleBoxTexture = _nine(track_image(true), 2, Vector4.ZERO)
-	fill.content_margin_top = 3
-	fill.content_margin_bottom = 3
+	var track: StyleBoxTexture = UiKit.nine(&"slider-track_normal", Vector4(0, 4, 0, 4))
+	var fill: StyleBoxTexture = UiKit.nine(&"slider-fill_normal", Vector4(0, 4, 0, 4))
 	t.set_stylebox(&"slider", &"HSlider", track)
 	t.set_stylebox(&"grabber_area", &"HSlider", fill)
 	t.set_stylebox(&"grabber_area_highlight", &"HSlider", fill)
-	t.set_icon(&"grabber", &"HSlider", _tex(stud_image(false)))
-	t.set_icon(&"grabber_highlight", &"HSlider", _tex(stud_image(true)))
-	t.set_icon(&"grabber_disabled", &"HSlider", _tex(stud_image(false)))
-	t.set_icon(&"tick", &"HSlider", _tex(_solid(1, 3, UiPalette.HONEY)))
-	t.set_stylebox(&"focus", &"HSlider", _nine(focus_image(), 4, Vector4.ZERO))
+	t.set_icon(&"grabber", &"HSlider", UiKit.texture(&"knob_normal"))
+	t.set_icon(&"grabber_highlight", &"HSlider", UiKit.texture(&"knob_hover"))
+	t.set_icon(&"grabber_disabled", &"HSlider", UiKit.texture(&"knob_disabled"))
+	t.set_icon(&"tick", &"HSlider", _tick_texture())
+	t.set_stylebox(&"focus", &"HSlider", UiKit.focus_ring())
+	t.set_constant(&"center_grabber", &"HSlider", 0)
+	t.set_constant(&"grabber_offset", &"HSlider", 0)
 
 
 static func _scroll(t: Theme) -> void:
-	for type_name: StringName in [&"VScrollBar", &"HScrollBar"]:
-		t.set_stylebox(&"scroll", type_name, _flat(UiPalette.INK, 1))
-		t.set_stylebox(&"grabber", type_name, _flat(UiPalette.OAK, 1))
-		t.set_stylebox(&"grabber_highlight", type_name, _flat(UiPalette.HONEY, 1))
-		t.set_stylebox(&"grabber_pressed", type_name, _flat(UiPalette.STRAW, 1))
+	for axis: String in ["v", "h"]:
+		var type_name: StringName = &"VScrollBar" if axis == "v" else &"HScrollBar"
+		t.set_stylebox(&"scroll", type_name, UiKit.nine(StringName("scroll-track_" + axis), Vector4(3, 3, 3, 3)))
+		t.set_stylebox(&"scroll_focus", type_name, UiKit.nine(StringName("scroll-track_" + axis), Vector4(3, 3, 3, 3)))
+		# The grabber never gets shorter than its two brass bands (4 + 4 px).
+		var grab := Vector4(0, 4, 0, 4) if axis == "v" else Vector4(4, 0, 4, 0)
+		t.set_stylebox(&"grabber", type_name, UiKit.nine(StringName("scroll-grabber_%s-normal" % axis), grab))
+		t.set_stylebox(&"grabber_highlight", type_name, UiKit.nine(StringName("scroll-grabber_%s-hover" % axis), grab))
+		t.set_stylebox(&"grabber_pressed", type_name, UiKit.nine(StringName("scroll-grabber_%s-pressed" % axis), grab))
 	t.set_stylebox(&"panel", &"ScrollContainer", StyleBoxEmpty.new())
 	t.set_stylebox(&"focus", &"ScrollContainer", StyleBoxEmpty.new())
 
 
 static func _tabs(t: Theme) -> void:
-	var sel: StyleBoxTexture = _nine(tab_image(true), 4, Vector4(8, 3, 8, 3))
-	var un: StyleBoxTexture = _nine(tab_image(false), 4, Vector4(8, 3, 8, 3))
-	t.set_stylebox(&"tab_selected", &"TabBar", sel)
-	t.set_stylebox(&"tab_hovered", &"TabBar", un)
-	t.set_stylebox(&"tab_unselected", &"TabBar", un)
-	t.set_stylebox(&"tab_focus", &"TabBar", _nine(focus_image(), 4, Vector4.ZERO))
-	t.set_color(&"font_selected_color", &"TabBar", UiPalette.SPARK)
-	t.set_color(&"font_unselected_color", &"TabBar", UiPalette.BONE)
-	t.set_color(&"font_hovered_color", &"TabBar", UiPalette.CANDLE)
-	t.set_constant(&"h_separation", &"TabBar", 2)
+	var content := Vector4(8, 3, 8, 3)
+	for type_name: StringName in [&"TabBar", &"TabContainer"]:
+		t.set_stylebox(&"tab_selected", type_name, UiKit.nine(&"tab_selected", content))
+		t.set_stylebox(&"tab_hovered", type_name, UiKit.nine(&"tab_hovered", content))
+		t.set_stylebox(&"tab_unselected", type_name, UiKit.nine(&"tab_unselected", content))
+		t.set_stylebox(&"tab_disabled", type_name, UiKit.nine(&"tab_disabled", content))
+		t.set_stylebox(&"tab_focus", type_name, UiKit.focus_ring())
+		t.set_color(&"font_selected_color", type_name, UiPalette.SPARK)
+		t.set_color(&"font_unselected_color", type_name, UiPalette.BONE)
+		t.set_color(&"font_hovered_color", type_name, UiPalette.CANDLE)
+		t.set_color(&"font_disabled_color", type_name, UiPalette.PEWTER)
+		t.set_constant(&"h_separation", type_name, 2)
 
 
-static func _tooltip(t: Theme) -> void:
-	t.set_stylebox(&"panel", &"TooltipPanel", _nine(tag_image(), 3, Vector4(5, 3, 5, 3)))
-	t.set_color(&"font_color", &"TooltipLabel", UiPalette.CANDLE)
-	t.set_color(&"font_outline_color", &"TooltipLabel", UiPalette.INK)
+static func _misc(t: Theme) -> void:
+	# Tooltips are small parchment notes in dark ink.
+	t.set_stylebox(&"panel", &"TooltipPanel", UiKit.nine(&"panel-parchment_small", PANEL_CONTENT[&"note"]))
+	t.set_color(&"font_color", &"TooltipLabel", UiPalette.SOOT)
+	t.set_color(&"font_outline_color", &"TooltipLabel", UiPalette.STRAW)
+	t.set_constant(&"outline_size", &"TooltipLabel", 0)
+	# Dividers: a carved groove with brass finials.
+	t.set_stylebox(&"separator", &"HSeparator", UiKit.nine(&"divider_h", Vector4(0, 3, 0, 4)))
+	t.set_constant(&"separation", &"HSeparator", 9)
+	t.set_stylebox(&"separator", &"VSeparator", UiKit.nine(&"divider_v", Vector4(3, 0, 4, 0)))
+	t.set_constant(&"separation", &"VSeparator", 9)
+	# Bars: oak rails with brass end caps; the default ProgressBar is the XP look.
+	for kind: StringName in [&"xp", &"hp", &"mana"]:
+		var type_name: StringName = &"ProgressBar" if kind == &"xp" else UiKit.bar_type(kind)
+		var fill: StyleBoxTexture = UiKit.nine(StringName("bar-fill_" + kind), Vector4(4, 0, 4, 0))
+		t.set_stylebox(&"background", type_name, UiKit.nine(StringName("bar-frame_" + kind), Vector4(4, 2, 4, 2)))
+		t.set_stylebox(&"fill", type_name, fill)
+		if type_name != &"ProgressBar":
+			t.set_type_variation(type_name, &"ProgressBar")
+	t.set_type_variation(&"BarXp", &"ProgressBar")
+	t.set_color(&"font_color", &"ProgressBar", UiPalette.CANDLE)
+	t.set_color(&"font_outline_color", &"ProgressBar", UiPalette.INK)
+	t.set_constant(&"outline_size", &"ProgressBar", WORLD_OUTLINE)
 
 
-# ----------------------------------------------------- painted pixel images
-
-## The 24x24 oak panel (art bible 7 "Panels").
-static func oak_panel_image() -> Image:
-	var img: Image = _blank(24, 24)
-	img.fill_rect(Rect2i(1, 1, 22, 22), UiPalette.INK)
-	img.fill_rect(Rect2i(2, 2, 20, 20), UiPalette.DARK_OAK)
-	img.fill_rect(Rect2i(3, 3, 18, 18), UiPalette.SOOT)
-	# Honey inner highlight on top and left edges.
-	img.fill_rect(Rect2i(3, 3, 18, 1), UiPalette.HONEY)
-	img.fill_rect(Rect2i(3, 3, 1, 18), UiPalette.HONEY)
-	# Shade on bottom and right.
-	img.fill_rect(Rect2i(3, 20, 18, 1), UiPalette.CHAR)
-	img.fill_rect(Rect2i(20, 3, 1, 18), UiPalette.CHAR)
-	_chamfer(img, 24, 24)
-	for c: Vector2i in [Vector2i(3, 3), Vector2i(18, 3), Vector2i(3, 18), Vector2i(18, 18)]:
-		_stud(img, c)
-	return img
-
-
-## The 24x24 parchment panel: Straw fill, Honey and Tan edges, torn edge.
-static func parchment_image() -> Image:
-	var img: Image = _blank(24, 24)
-	img.fill_rect(Rect2i(1, 1, 22, 22), UiPalette.TAN)
-	img.fill_rect(Rect2i(2, 2, 20, 20), UiPalette.HONEY)
-	img.fill_rect(Rect2i(3, 3, 18, 18), UiPalette.STRAW)
-	# Torn edge: notch alternate border pixels (a fixed pattern, so tiles match).
-	for i: int in [5, 9, 14, 18]:
-		img.set_pixel(i, 1, Color(0, 0, 0, 0))
-		img.set_pixel(i, 22, Color(0, 0, 0, 0))
-		img.set_pixel(1, i, Color(0, 0, 0, 0))
-		img.set_pixel(22, i, Color(0, 0, 0, 0))
-		img.set_pixel(i, 2, UiPalette.TAN)
-		img.set_pixel(i, 21, UiPalette.TAN)
-	_chamfer(img, 24, 24)
-	return img
-
-
-## A small oak tag for modifier tags and tooltips (12x12, margin 3): an oak
-## rim around a Soot face, so coloured tag text (Lichen, Flame, Frost) passes
-## WCAG AA. A Dark oak face left Ember red at 1.7:1.
+## The small oak tag (16x16, margins 4) as an [Image]: a Soot face so
+## coloured tag text (Lichen, Flame, Frost) passes WCAG AA.
 static func tag_image() -> Image:
-	var img: Image = _blank(12, 12)
-	img.fill_rect(Rect2i(0, 0, 12, 12), UiPalette.INK)
-	img.fill_rect(Rect2i(1, 1, 10, 10), UiPalette.DARK_OAK)
-	img.fill_rect(Rect2i(2, 2, 8, 8), UiPalette.SOOT)
-	img.fill_rect(Rect2i(1, 1, 10, 1), UiPalette.OAK)
-	img.fill_rect(Rect2i(1, 10, 10, 1), UiPalette.CHAR)
-	img.set_pixel(0, 0, Color(0, 0, 0, 0))
-	img.set_pixel(11, 0, Color(0, 0, 0, 0))
-	img.set_pixel(0, 11, Color(0, 0, 0, 0))
-	img.set_pixel(11, 11, Color(0, 0, 0, 0))
-	return img
+	return UiKit.texture(&"panel-tag_normal").get_image()
 
 
-## Button faces, 12x12 with 4 px margins: normal, hover (Candle outline),
-## pressed (face shifted down 1 px), disabled.
-static func button_image(state: StringName) -> Image:
-	var img: Image = _blank(12, 12)
-	var outline: Color = UiPalette.CANDLE if state == &"hover" else UiPalette.INK
-	var face: Color = UiPalette.DARK_OAK
-	var light: Color = UiPalette.OAK
-	var shade: Color = UiPalette.CHAR
-	if state == &"disabled":
-		face = UiPalette.UMBRA
-		light = UiPalette.DUSK
-		shade = UiPalette.SOOT
-	elif state == &"pressed":
-		face = UiPalette.CHAR
-		light = UiPalette.DARK_OAK
-		shade = UiPalette.CHAR
-	img.fill_rect(Rect2i(0, 0, 12, 12), outline)
-	var top: int = 2 if state == &"pressed" else 1
-	img.fill_rect(Rect2i(1, 1, 10, 10), shade)
-	img.fill_rect(Rect2i(1, top, 10, 10 - top), face)
-	img.fill_rect(Rect2i(1, top, 10, 1), light)
-	if state != &"pressed":
-		img.fill_rect(Rect2i(1, 10, 10, 1), shade)
-	img.set_pixel(0, 0, Color(0, 0, 0, 0))
-	img.set_pixel(11, 0, Color(0, 0, 0, 0))
-	img.set_pixel(0, 11, Color(0, 0, 0, 0))
-	img.set_pixel(11, 11, Color(0, 0, 0, 0))
-	return img
-
-
-## Keyboard and gamepad focus frame: a 1 px Gold line with Spark corners,
-## drawn over the button (no centre).
-static func focus_image() -> Image:
-	var img: Image = _blank(12, 12)
-	for i: int in 12:
-		for p: Vector2i in [Vector2i(i, 0), Vector2i(i, 11), Vector2i(0, i), Vector2i(11, i)]:
-			img.set_pixelv(p, UiPalette.GOLD)
-	for c: Vector2i in [Vector2i(0, 0), Vector2i(11, 0), Vector2i(0, 11), Vector2i(11, 11)]:
-		img.set_pixelv(c, UiPalette.SPARK)
-	return img
-
-
-## Tab faces, 12x12.
-static func tab_image(selected: bool) -> Image:
-	var img: Image = _blank(12, 12)
-	img.fill_rect(Rect2i(0, 0, 12, 12), UiPalette.INK)
-	img.fill_rect(Rect2i(1, 1, 10, 11), UiPalette.SOOT if selected else UiPalette.CHAR)
-	img.fill_rect(Rect2i(1, 1, 10, 1), UiPalette.HONEY if selected else UiPalette.DARK_OAK)
-	img.set_pixel(0, 0, Color(0, 0, 0, 0))
-	img.set_pixel(11, 0, Color(0, 0, 0, 0))
-	return img
-
-
-## 12x12 check box: an Ink square with a Lichen tick (on) or empty (off).
-static func check_image(on: bool) -> Image:
-	var img: Image = _blank(12, 12)
-	img.fill_rect(Rect2i(1, 1, 10, 10), UiPalette.INK)
-	img.fill_rect(Rect2i(2, 2, 8, 8), UiPalette.SOOT)
-	img.fill_rect(Rect2i(2, 2, 8, 1), UiPalette.DARK_OAK)
-	if on:
-		for p: Vector2i in [Vector2i(3, 6), Vector2i(4, 7), Vector2i(5, 8), Vector2i(6, 7), Vector2i(7, 6), Vector2i(8, 5), Vector2i(9, 4)]:
-			img.set_pixelv(p, UiPalette.SPARK)
-			img.set_pixelv(p + Vector2i(0, -1), UiPalette.GOLD)
-	return img
-
-
-## 20x10 switch for CheckButton: knob left (off, Ash) or right (on, Gold).
-static func switch_image(on: bool) -> Image:
-	var img: Image = _blank(20, 10)
-	img.fill_rect(Rect2i(1, 1, 18, 8), UiPalette.INK)
-	img.fill_rect(Rect2i(2, 2, 16, 6), UiPalette.DARK_OAK if on else UiPalette.UMBRA)
-	var x: int = 11 if on else 2
-	img.fill_rect(Rect2i(x, 2, 7, 6), UiPalette.GOLD if on else UiPalette.ASH)
-	img.fill_rect(Rect2i(x, 2, 7, 1), UiPalette.SPARK if on else UiPalette.PEWTER)
-	return img
-
-
-## Slider track (empty) or fill, 6x6 with 2 px margins.
-static func track_image(filled: bool) -> Image:
-	var img: Image = _blank(6, 6)
-	img.fill_rect(Rect2i(0, 1, 6, 4), UiPalette.INK)
-	img.fill_rect(Rect2i(1, 2, 4, 2), UiPalette.GOLD if filled else UiPalette.UMBRA)
-	if filled:
-		img.fill_rect(Rect2i(1, 2, 4, 1), UiPalette.SPARK)
-	return img
-
-
-## Brass stud grabber, 9x9 (highlighted adds a Candle ring).
-static func stud_image(highlight: bool) -> Image:
-	var img: Image = _blank(9, 9)
-	img.fill_rect(Rect2i(2, 0, 5, 9), UiPalette.INK)
-	img.fill_rect(Rect2i(0, 2, 9, 5), UiPalette.INK)
-	img.fill_rect(Rect2i(1, 1, 7, 7), UiPalette.INK)
-	img.fill_rect(Rect2i(2, 1, 5, 7), UiPalette.GOLD)
-	img.fill_rect(Rect2i(1, 2, 7, 5), UiPalette.GOLD)
-	img.fill_rect(Rect2i(2, 6, 5, 1), UiPalette.HEARTH_3)
-	img.set_pixel(3, 2, UiPalette.SPARK)
-	img.set_pixel(2, 3, UiPalette.SPARK)
-	if highlight:
-		for p: Vector2i in [Vector2i(2, 0), Vector2i(6, 0), Vector2i(0, 2), Vector2i(8, 2), Vector2i(0, 6), Vector2i(8, 6), Vector2i(2, 8), Vector2i(6, 8)]:
-			img.set_pixelv(p, UiPalette.CANDLE)
-	return img
-
-
-## Down arrow for option buttons, 7x4.
-static func arrow_image() -> Image:
-	var img: Image = _blank(7, 4)
-	for row: int in 4:
-		for x: int in range(row, 7 - row):
-			img.set_pixel(x, row, UiPalette.STRAW)
-	return img
-
-
-# ---------------------------------------------------------------- helpers
-
-static func _blank(w: int, h: int) -> Image:
-	var img: Image = Image.create_empty(w, h, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0, 0, 0, 0))
-	return img
-
-
-static func _solid(w: int, h: int, c: Color) -> Image:
-	var img: Image = _blank(w, h)
-	img.fill(c)
-	return img
-
-
-static func _chamfer(img: Image, w: int, h: int) -> void:
-	# Cut 2 px corners into the outer frame and redraw the Ink diagonal.
-	for c: Vector2i in [Vector2i(1, 1), Vector2i(w - 2, 1), Vector2i(1, h - 2), Vector2i(w - 2, h - 2)]:
-		img.set_pixelv(c, Color(0, 0, 0, 0))
-	for c: Vector2i in [Vector2i(2, 2), Vector2i(w - 3, 2), Vector2i(2, h - 3), Vector2i(w - 3, h - 3)]:
-		img.set_pixelv(c, UiPalette.INK)
-
-
-static func _stud(img: Image, at: Vector2i) -> void:
-	img.fill_rect(Rect2i(at.x, at.y, 3, 3), UiPalette.GOLD)
-	img.set_pixelv(at, UiPalette.SPARK)
-	img.set_pixelv(at + Vector2i(2, 2), UiPalette.HEARTH_3)
-
-
-static func _tex(img: Image) -> ImageTexture:
+static func _tick_texture() -> ImageTexture:
+	var img: Image = Image.create_empty(1, 3, false, Image.FORMAT_RGBA8)
+	img.fill(UiPalette.HONEY)
 	return ImageTexture.create_from_image(img)
-
-
-static func _nine(img: Image, margin: int, content: Vector4) -> StyleBoxTexture:
-	var sb := StyleBoxTexture.new()
-	sb.texture = _tex(img)
-	sb.texture_margin_left = margin
-	sb.texture_margin_top = margin
-	sb.texture_margin_right = margin
-	sb.texture_margin_bottom = margin
-	sb.content_margin_left = content.x
-	sb.content_margin_top = content.y
-	sb.content_margin_right = content.z
-	sb.content_margin_bottom = content.w
-	return sb
-
-
-static func _flat(c: Color, margin: int = 0) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = c
-	sb.content_margin_left = margin
-	sb.content_margin_right = margin
-	sb.content_margin_top = margin
-	sb.content_margin_bottom = margin
-	return sb

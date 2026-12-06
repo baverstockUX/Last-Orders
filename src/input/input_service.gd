@@ -59,9 +59,32 @@ var mouse_switch_px: float = 4.0
 var mouse_motion_switches: bool = true
 ## Deadzone for actions that do not set one (balance.input.stick_deadzone).
 var default_deadzone: float = 0.4
+## The pad that sent the last significant input (-1 before any).
+var pad_device: int = -1
+## Glyph family of [member pad_device] ([PadGlyphs]: xbox, playstation,
+## nintendo), read from its name when it first speaks.
+var pad_family: StringName = PadGlyphs.XBOX
+## The "Button prompts" setting: &"auto" follows [member pad_family],
+## anything else forces that family.
+var prompt_style: StringName = &"auto"
+## The last scheme that was not the gamepad (where to fall back when the
+## last pad disconnects).
+var last_other_scheme: StringName = SCHEME_KEYBOARD_MOUSE
 
 var _defaults: Dictionary = {}  # action id -> binding dictionary from controls.json
 var _gameplay: PackedStringArray = PackedStringArray()
+
+
+func _init() -> void:
+	# Debug builds only: `-- --padbot` starts the gamepad-only QA bot
+	# (src/debug/pad_bot.gd). The live InputService is built while the
+	# SceneRouter autoload is created, before boot loads the save, which is
+	# the moment the bot must point the save folder somewhere private. Loaded
+	# by path so release exports never compile it.
+	if OS.is_debug_build() and OS.get_cmdline_user_args().has("--padbot") and Engine.get_main_loop() is SceneTree:
+		var bot_script: Script = load("res://src/debug/pad_bot.gd") as Script
+		if bot_script != null and bot_script.has_method(&"launch"):
+			bot_script.call(&"launch")
 
 
 ## Builds every action in [param controls] ("actions" and "menu" lists).
@@ -156,11 +179,85 @@ func release_all() -> void:
 ## events are ignored.
 func observe(event: InputEvent) -> bool:
 	var next: StringName = classify(event)
-	if next == &"" or next == scheme:
+	if next == &"":
 		return false
+	if next == SCHEME_GAMEPAD and event.device != pad_device:
+		pad_device = event.device
+		var family: StringName = family_of(pad_device)
+		if family != pad_family:
+			pad_family = family
+			if scheme == SCHEME_GAMEPAD:
+				# Same scheme, new glyphs (a second pad of another make).
+				scheme_changed.emit(scheme)
+	if next == scheme:
+		return false
+	set_scheme(next)
+	return true
+
+
+## Switches to [param next] and emits [signal scheme_changed] (no-op when it
+## is the current scheme). Used by [method observe] and by pad connection.
+func set_scheme(next: StringName) -> void:
+	if next == scheme:
+		return
+	if scheme != SCHEME_GAMEPAD:
+		last_other_scheme = scheme
 	scheme = next
 	scheme_changed.emit(scheme)
-	return true
+
+
+## The glyph family prompts use now: the "Button prompts" setting, or the
+## last pad's own family on Auto.
+func prompt_family() -> StringName:
+	if prompt_style != &"auto" and PadGlyphs.LABELS.has(prompt_style):
+		return prompt_style
+	return pad_family
+
+
+## Applies the "Button prompts" setting ("auto", "xbox", "playstation",
+## "nintendo"); prompts redraw when it changes the family on screen.
+func set_prompt_style(style: Variant) -> void:
+	var next := StringName(str(style)) if style != null else &"auto"
+	if next != &"auto" and not PadGlyphs.LABELS.has(next):
+		next = &"auto"
+	if next == prompt_style:
+		return
+	var before: StringName = prompt_family()
+	prompt_style = next
+	if prompt_family() != before and scheme == SCHEME_GAMEPAD:
+		scheme_changed.emit(scheme)
+
+
+## The glyph family of connected pad [param device] ([PadGlyphs]), from
+## its name, GUID and info.
+static func family_of(device: int) -> StringName:
+	return PadGlyphs.family_for(joy_name(device), Input.get_joy_guid(device), Input.get_joy_info(device))
+
+
+## The name pad [param device] goes by. On the web the engine reports the
+## layout mapping it matched ("Standard Gamepad Mapping") rather than the
+## pad, so the browser's own [code]gamepad.id[/code] is read instead
+## ("DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c ...)").
+static func joy_name(device: int) -> String:
+	if OS.has_feature("web"):
+		var raw: Variant = JavaScriptBridge.eval(web_pad_id_js(device), true)
+		if raw is String and not (raw as String).is_empty():
+			return raw
+	return Input.get_joy_name(device)
+
+
+## The browser expression that returns pad [param index]'s Gamepad API id,
+## or "" when there is none.
+static func web_pad_id_js(index: int) -> String:
+	return "(function(){try{var p=navigator.getGamepads&&navigator.getGamepads()[%d];return p?String(p.id):'';}catch(e){return '';}})()" % index
+
+
+## True once a gamepad has been seen: [param connected_pads] are connected,
+## or the active [param scheme] is the gamepad. Browsers report a pad only
+## after one of its buttons is pressed on the page, so the web title asks
+## for a press until this is true.
+static func pad_seen(scheme: StringName, connected_pads: int) -> bool:
+	return connected_pads > 0 or scheme == SCHEME_GAMEPAD
 
 
 ## The device class [param event] signals, or &"" when it is not significant.

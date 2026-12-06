@@ -255,8 +255,10 @@ func _arrive() -> void:
 		if not caption.is_empty():
 			_hud.show_caption("\"%s\"  Old Tobin" % caption, _num("tale_caption_s", 5.0))
 	if flags.get_int("runs_started") == 0 and profile.dialogue_history.is_empty():
-		var g: String = _glyph()
-		var text: String = "Walk with A and D or the arrows. Press %s to talk." % g
+		var g: Dictionary = _glyph()
+		var text: String = "Walk with A and D or the arrows. Press %s to talk." % g["text"]
+		if SceneRouter.input_service != null and SceneRouter.input_service.scheme == InputService.SCHEME_GAMEPAD:
+			text = "Walk with the left stick or the d-pad. Press %s on the d-pad to talk." % g["text"]
 		if _touch_ui:
 			text = "Tap someone to walk over and talk. Tap the floor to walk there."
 		_hud.hint(text, _num("walk_hint_s", 6.0))
@@ -722,12 +724,15 @@ func _update_prompts() -> void:
 		_near = best
 		_set_touch_interact(not best.is_empty())
 	_focus = focus_station()
-	var g: String = _glyph()
+	var g: Dictionary = _glyph()
 	for st: Dictionary in STATIONS:
 		var id: String = st["id"]
 		var pr: InteractionPrompt = _prompts[id]
 		var x: float = _station_x(id)
-		pr.set_text(_verb(id, str(st["verb"])), "Click" if id == _hover and id != _near and not _touch_ui else g)
+		if id == _hover and id != _near and not _touch_ui:
+			pr.set_text(_verb(id, str(st["verb"])), "Click")
+		else:
+			pr.set_prompt(_verb(id, str(st["verb"])), g)
 		# Keep the whole label inside the room (the front door hugs the wall).
 		var half: float = pr.rect().size.x * 0.5 + 4.0
 		pr.position.x = clampf(x, half, maxf(half, _room_w - half))
@@ -1279,16 +1284,12 @@ func _verb(id: String, fallback: String) -> String:
 	return fallback
 
 
-func _glyph() -> String:
+## The interact prompt for the device in use ([InputPrompts]): "[E]" on a
+## keyboard, the d-pad glyph on a gamepad, "[Tap]" on touch.
+func _glyph() -> Dictionary:
 	if _touch_ui:
-		return "Tap"
-	var scheme: StringName = SceneRouter.input_service.scheme if SceneRouter.input_service != null else &"keyboard_mouse"
-	match scheme:
-		InputService.SCHEME_GAMEPAD:
-			return "Up"
-		InputService.SCHEME_TOUCH:
-			return "Tap"
-	return "E"
+		return InputPrompts.for_action(&"interact", InputService.SCHEME_TOUCH)
+	return InputPrompts.for_action(&"interact")
 
 
 func _spawn_x() -> float:

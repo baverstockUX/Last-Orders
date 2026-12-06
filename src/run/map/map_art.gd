@@ -1,0 +1,257 @@
+class_name MapArt
+extends RefCounted
+## The hand-made pixel art of the cellar cutaway (assets/art/map/, built by
+## assets/art/map/_src/gen_map_art.py): chamber props per act and look, the
+## boss lair and the Final Hand, animated flames, chalk marks and lanterns,
+## the 16 px legend icons, the 12 px reward pips, the act sign and the side
+## card's chamber vignettes. Sheet layouts live here as pure functions (unit
+## tested); the draw helpers place art on whole game pixels only.
+##
+## Usage (inside a draw callback):
+## [codeblock]
+## MapArt.draw_prop(self, &"merchant", Vector2(120, 240), 2, MapArt.Look.LIT)
+## MapArt.draw_icon(self, &"hearth", Vector2(40, 40))
+## MapArt.draw_flame(self, MapArt.CAMPFIRE, Vector2(80, 200), time_s)
+## [/codeblock]
+
+## Which picture of a chamber to show: the encounter waiting, the room done,
+## or the room out of reach (Ash ramp).
+enum Look { LIT, SPENT, GHOST }
+
+## Ordinary chamber kinds, in sheet column order.
+const PROP_KINDS: Array[StringName] = [&"fight", &"elite", &"event", &"merchant", &"hearth", &"treasure"]
+## Legend icon order on the icon sheet.
+const ICON_KINDS: Array[StringName] = [&"fight", &"elite", &"event", &"merchant", &"hearth", &"treasure", &"boss", &"final", &"unknown", &"start"]
+## Reward pip order on the reward sheet.
+const REWARD_KINDS: Array[StringName] = [&"xp", &"gold", &"embers", &"relic", &"rest", &"check", &"wares", &"loot"]
+## Vignette order on the vignette sheets.
+const VIGNETTE_KINDS: Array[StringName] = [&"fight", &"elite", &"event", &"merchant", &"hearth", &"treasure", &"boss", &"final", &"unknown"]
+## Mark order on the marks sheet (12 x 12 cells), with each mark's size.
+const MARKS: Dictionary = {
+	&"lantern_lit": Vector2i(7, 9), &"lantern_dark": Vector2i(7, 9), &"candle_stub": Vector2i(5, 7),
+	&"chalk_tally": Vector2i(9, 8), &"chalk_question": Vector2i(8, 11), &"arrow": Vector2i(9, 6),
+	&"corner": Vector2i(5, 5),
+}
+const MARK_ORDER: Array[StringName] = [&"lantern_lit", &"lantern_dark", &"candle_stub", &"chalk_tally", &"chalk_question", &"arrow", &"corner"]
+const MARK_CELL: int = 12
+
+## Cell sizes (game px).
+const PROP_SIZE := Vector2i(44, 36)
+const LAIR_SIZE := Vector2i(128, 76)
+const FINAL_SIZE := Vector2i(64, 60)
+const ICON_SIZE := Vector2i(16, 16)
+const REWARD_SIZE := Vector2i(12, 12)
+const VIGNETTE_SIZE := Vector2i(148, 76)
+## Sign and title card sizes, and the free board area for text on each.
+const SIGN_SIZE := Vector2i(232, 54)
+const SIGN_TEXT := Rect2i(42, 16, 148, 24)
+const CARD_SIZE := Vector2i(328, 78)
+const CARD_TEXT := Rect2i(42, 24, 244, 40)
+
+## Flame strips: [texture index, frame size, frame count].
+const CAMPFIRE: int = 0
+const BRAZIER: int = 1
+const CANDLE: int = 2
+const FLAME_FRAMES: Array[Vector3i] = [Vector3i(12, 16, 8), Vector3i(8, 12, 6), Vector3i(3, 4, 6)]
+## Where the hearth's flame stands on its prop (x from the prop's left, y from its top).
+const HEARTH_FIRE := Vector2i(20, 32)
+## Brazier bowls on the lair prop (flame foot, from the prop's top-left).
+const LAIR_BRAZIERS: Array[Vector2i] = [Vector2i(21, 54), Vector2i(109, 54)]
+
+const _CHAMBERS: Array[Texture2D] = [
+	preload("res://assets/art/map/prop_map-chambers_act1_264x108.png"),
+	preload("res://assets/art/map/prop_map-chambers_act2_264x108.png"),
+	preload("res://assets/art/map/prop_map-chambers_act3_264x108.png"),
+]
+const _LAIRS: Array[Texture2D] = [
+	preload("res://assets/art/map/prop_map-lair_act1_384x76.png"),
+	preload("res://assets/art/map/prop_map-lair_act2_384x76.png"),
+	preload("res://assets/art/map/prop_map-lair_act3_384x76.png"),
+]
+const _FINAL: Texture2D = preload("res://assets/art/map/prop_map-final-hand_act3_192x60.png")
+const _SIGNS: Array[Texture2D] = [
+	preload("res://assets/art/map/ui_map-act-sign_act1_232x54.png"),
+	preload("res://assets/art/map/ui_map-act-sign_act2_232x54.png"),
+	preload("res://assets/art/map/ui_map-act-sign_act3_232x54.png"),
+]
+const _CARDS: Array[Texture2D] = [
+	preload("res://assets/art/map/ui_map-act-card_act1_328x78.png"),
+	preload("res://assets/art/map/ui_map-act-card_act2_328x78.png"),
+	preload("res://assets/art/map/ui_map-act-card_act3_328x78.png"),
+]
+const _VIGNETTES: Array[Texture2D] = [
+	preload("res://assets/art/map/ui_map-vignettes_act1_1332x76.png"),
+	preload("res://assets/art/map/ui_map-vignettes_act2_1332x76.png"),
+	preload("res://assets/art/map/ui_map-vignettes_act3_1332x76.png"),
+]
+const _FLAMES: Array[Texture2D] = [
+	preload("res://assets/art/map/vfx_map-campfire_strip08.png"),
+	preload("res://assets/art/map/vfx_map-brazier_strip06.png"),
+	preload("res://assets/art/map/vfx_map-candle_strip06.png"),
+]
+const _MARKS: Texture2D = preload("res://assets/art/map/prop_map-marks_84x12.png")
+const _ICONS: Texture2D = preload("res://assets/art/map/icon_map-chambers_160x16.png")
+const _REWARDS: Texture2D = preload("res://assets/art/map/icon_map-rewards_96x12.png")
+
+
+# --- Pure layout ----------------------------------------------------------------
+
+## Size of the prop of [param type] (ordinary chambers, the lair, the Final Hand).
+static func prop_size(type: StringName) -> Vector2i:
+	match type:
+		&"boss":
+			return LAIR_SIZE
+		&"final":
+			return FINAL_SIZE
+	return PROP_SIZE
+
+
+## Region of [param type] in [param look] on its sheet; an empty rect for an
+## unknown type.
+static func prop_region(type: StringName, look: Look) -> Rect2i:
+	var row: int = int(look)
+	match type:
+		&"boss":
+			return Rect2i(LAIR_SIZE.x * row, 0, LAIR_SIZE.x, LAIR_SIZE.y)
+		&"final":
+			return Rect2i(FINAL_SIZE.x * row, 0, FINAL_SIZE.x, FINAL_SIZE.y)
+	var col: int = PROP_KINDS.find(type)
+	if col < 0:
+		return Rect2i()
+	return Rect2i(col * PROP_SIZE.x, row * PROP_SIZE.y, PROP_SIZE.x, PROP_SIZE.y)
+
+
+## Top-left of a prop of [param size] standing bottom-centre on [param base].
+static func prop_origin(base: Vector2, size: Vector2i) -> Vector2:
+	return (base - Vector2(floorf(size.x * 0.5), size.y)).round()
+
+
+## Region of the legend icon of [param kind] (unknown kinds use "unknown").
+static func icon_region(kind: StringName) -> Rect2i:
+	var i: int = ICON_KINDS.find(kind)
+	if i < 0:
+		i = ICON_KINDS.find(&"unknown")
+	return Rect2i(i * ICON_SIZE.x, 0, ICON_SIZE.x, ICON_SIZE.y)
+
+
+## Region of the reward pip [param kind] (unknown kinds use "loot").
+static func reward_region(kind: StringName) -> Rect2i:
+	var i: int = REWARD_KINDS.find(kind)
+	if i < 0:
+		i = REWARD_KINDS.find(&"loot")
+	return Rect2i(i * REWARD_SIZE.x, 0, REWARD_SIZE.x, REWARD_SIZE.y)
+
+
+## Region of the card vignette of [param kind] (unknown kinds use "unknown").
+static func vignette_region(kind: StringName) -> Rect2i:
+	var i: int = VIGNETTE_KINDS.find(kind)
+	if i < 0:
+		i = VIGNETTE_KINDS.find(&"unknown")
+	return Rect2i(i * VIGNETTE_SIZE.x, 0, VIGNETTE_SIZE.x, VIGNETTE_SIZE.y)
+
+
+## Region of the mark [param name]; an empty rect for an unknown mark.
+static func mark_region(name: StringName) -> Rect2i:
+	var i: int = MARK_ORDER.find(name)
+	if i < 0:
+		return Rect2i()
+	var s: Vector2i = MARKS[name]
+	return Rect2i(i * MARK_CELL, 0, s.x, s.y)
+
+
+## The frame of flame strip [param kind] at [param time_s] for [param fps].
+static func flame_frame(kind: int, time_s: float, fps: float) -> int:
+	var n: int = FLAME_FRAMES[clampi(kind, 0, FLAME_FRAMES.size() - 1)].z
+	return posmod(floori(time_s * fps), n)
+
+
+## Index of [param act] into the per-act sheets.
+static func act_index(act: int) -> int:
+	return clampi(act, 1, 3) - 1
+
+
+# --- Textures -------------------------------------------------------------------
+
+## The vignette sheet of [param act] (the card uses an AtlasTexture on it).
+static func vignette_sheet(act: int) -> Texture2D:
+	return _VIGNETTES[act_index(act)]
+
+
+## An AtlasTexture of the card vignette of [param kind] in [param act].
+static func vignette_texture(kind: StringName, act: int) -> AtlasTexture:
+	var t := AtlasTexture.new()
+	t.atlas = vignette_sheet(act)
+	t.region = Rect2(vignette_region(kind))
+	return t
+
+
+## An AtlasTexture of the legend icon of [param kind].
+static func icon_texture(kind: StringName) -> AtlasTexture:
+	var t := AtlasTexture.new()
+	t.atlas = _ICONS
+	t.region = Rect2(icon_region(kind))
+	return t
+
+
+## An AtlasTexture of the reward pip [param kind].
+static func reward_texture(kind: StringName) -> AtlasTexture:
+	var t := AtlasTexture.new()
+	t.atlas = _REWARDS
+	t.region = Rect2(reward_region(kind))
+	return t
+
+
+## The act sign of [param act] (over the cutaway) or its title card when [param card].
+static func sign_texture(act: int, card: bool = false) -> Texture2D:
+	return _CARDS[act_index(act)] if card else _SIGNS[act_index(act)]
+
+
+# --- Drawing ----------------------------------------------------------------------
+
+## Draws the prop of [param type] standing on [param base] (bottom centre).
+static func draw_prop(ci: CanvasItem, type: StringName, base: Vector2, act: int, look: Look, modulate: Color = Color.WHITE) -> void:
+	var region: Rect2i = prop_region(type, look)
+	if region.size == Vector2i.ZERO:
+		return
+	var tex: Texture2D = _prop_sheet(type, act)
+	ci.draw_texture_rect_region(tex, Rect2(prop_origin(base, region.size), Vector2(region.size)), Rect2(region), modulate)
+
+
+## Draws the legend icon of [param kind] centred on [param centre].
+static func draw_icon(ci: CanvasItem, kind: StringName, centre: Vector2, modulate: Color = Color.WHITE) -> void:
+	var r: Rect2i = icon_region(kind)
+	ci.draw_texture_rect_region(_ICONS, Rect2((centre - Vector2(r.size) * 0.5).round(), Vector2(r.size)), Rect2(r), modulate)
+
+
+## Draws the mark [param name] with its top-left at [param pos]; [param flip_h]
+## and [param flip_v] mirror it (cursor corners).
+static func draw_mark(ci: CanvasItem, name: StringName, pos: Vector2, modulate: Color = Color.WHITE, flip_h: bool = false, flip_v: bool = false) -> void:
+	var r: Rect2i = mark_region(name)
+	if r.size == Vector2i.ZERO:
+		return
+	var size := Vector2(r.size)
+	var dest := Rect2(pos.round(), size)
+	if flip_h:
+		dest.position.x += size.x
+		dest.size.x = -size.x
+	if flip_v:
+		dest.position.y += size.y
+		dest.size.y = -size.y
+	ci.draw_texture_rect_region(_MARKS, dest, Rect2(r), modulate)
+
+
+## Draws flame strip [param kind] with its foot centred on [param foot].
+static func draw_flame(ci: CanvasItem, kind: int, foot: Vector2, time_s: float, fps: float = 10.0) -> void:
+	var f: Vector3i = FLAME_FRAMES[clampi(kind, 0, FLAME_FRAMES.size() - 1)]
+	var frame: int = flame_frame(kind, time_s, fps)
+	var pos: Vector2 = (foot - Vector2(floorf(f.x * 0.5), f.y)).round()
+	ci.draw_texture_rect_region(_FLAMES[kind], Rect2(pos, Vector2(f.x, f.y)), Rect2(frame * f.x, 0, f.x, f.y))
+
+
+static func _prop_sheet(type: StringName, act: int) -> Texture2D:
+	match type:
+		&"boss":
+			return _LAIRS[act_index(act)]
+		&"final":
+			return _FINAL
+	return _CHAMBERS[act_index(act)]

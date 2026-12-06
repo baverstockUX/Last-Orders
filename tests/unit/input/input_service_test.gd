@@ -94,3 +94,11 @@ func test_touch_layout_scale_matches_gdd_example() -> void:
 	# input-and-controls.md: 568x320 CSS phone, S = 0.8875, c = 1.24.
 	assert_float(TouchControls.layout_scale(1.0, 44.0, 20.0, 0.8875)).is_equal_approx(1.239, 0.001)
 	assert_float(TouchControls.layout_scale(1.0, 44.0, 20.0, 1.6)).is_equal(1.0)
+
+
+func test_pad_seen_after_a_connection_or_a_pad_input() -> void:
+	# The web title asks for a button press until a pad is seen.
+	assert_bool(InputService.pad_seen(InputService.SCHEME_KEYBOARD_MOUSE, 0)).is_false()
+	assert_bool(InputService.pad_seen(InputService.SCHEME_TOUCH, 0)).is_false()
+	assert_bool(InputService.pad_seen(InputService.SCHEME_KEYBOARD_MOUSE, 1)).is_true()
+	assert_bool(InputService.pad_seen(InputService.SCHEME_GAMEPAD, 0)).is_true()

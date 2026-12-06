@@ -1,0 +1,26 @@
+--- a/src/run/economy/merchant_screen.gd
++++ b/src/run/economy/merchant_screen.gd
+@@ -194,7 +194,22 @@
+ 			price_l.add_theme_color_override(&"font_color", NodeUiKit.text_colour(NodeUiKit.EMBER_RED, NodeUiKit.DARK_OAK))
+ 		if not str(it.get("haggle", "")).is_empty():
+ 			price_l.text += "  haggled" if str(it["haggle"]) != "fumble" else "  marked up"
+-	col.add_child(price_l)
++	# Item art (IconLibrary): a 24 px icon left of the price, under the name.
++	var art: Texture2D = IconLibrary.entry_texture(StringName(str(it.get("kind", ""))), str(it.get("id", "")))
++	if art != null:
++		var row := HBoxContainer.new()
++		row.add_theme_constant_override(&"separation", 3)
++		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
++		var icon := TextureRect.new()
++		icon.texture = art
++		icon.modulate.a = 0.4 if sold else 1.0
++		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
++		row.add_child(icon)
++		price_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
++		row.add_child(price_l)
++		col.add_child(row)
++	else:
++		col.add_child(price_l)
+ 	var stripe := ColorRect.new()
+ 	stripe.color = _stripe_colour(it)
+ 	stripe.position = Vector2(3, 4)

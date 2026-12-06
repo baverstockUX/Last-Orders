@@ -21,6 +21,7 @@ var _ui: Dictionary = {}
 var _svc: InputService
 var _list: VBoxContainer
 var _message: Label
+var _shown_hint: String = ""
 var _capture: PanelContainer
 var _capture_label: Label
 var _capture_action: String = ""
@@ -48,6 +49,7 @@ func _ready() -> void:
 	for action: String in _svc.actions():
 		defaults.append(_svc.default_binding(action))
 	model = RebindModel.new(defaults, Profile.data.get_setting("bindings", {}))
+	model.pad_family = _svc.prompt_family()
 	_build()
 	_fill()
 
@@ -117,8 +119,25 @@ func _begin_capture(action: String, device: StringName, slot: int, button: Butto
 
 
 func _capture_prompt() -> String:
-	var what: String = tr("a key") if _capture_device == RebindModel.KEYBOARD else tr("a button")
-	return tr("Press %s for %s. Esc to cancel. (%d)") % [what, RebindModel.action_name(_capture_action), ceili(maxf(_capture_left, 0.0))]
+	var left: int = ceili(maxf(_capture_left, 0.0))
+	if _capture_device == RebindModel.KEYBOARD:
+		return tr("Press %s for %s. Esc to cancel. (%d)") % [tr("a key"), RebindModel.action_name(_capture_action), left]
+	# Every pad button is a binding here, so on a pad the wait is the cancel.
+	return tr("Press a button for %s, or wait to cancel. (%d)") % [RebindModel.action_name(_capture_action), left]
+
+
+## The help line under the list, for the device in the player's hands: the
+## pad's own name for the button that clears a slot (Y, Triangle or X).
+func _hint_text() -> String:
+	if _svc != null and _svc.scheme == InputService.SCHEME_GAMEPAD:
+		return tr("%s clears a slot.") % PadGlyphs.label(_svc.prompt_family(), "north")
+	return tr("Delete or Y clears a slot. Esc always pauses.")
+
+
+func _on_scheme_changed(_scheme: StringName) -> void:
+	if _message != null and _message.text == _shown_hint:
+		_shown_hint = _hint_text()
+		_message.text = _shown_hint
 
 
 func _end_capture(message: String) -> void:
@@ -242,7 +261,9 @@ func _build() -> void:
 	scroll.add_child(_list)
 	_message = Label.new()
 	_message.theme_type_variation = &"LabelMicro"
-	_message.text = tr("Delete or Y clears a slot. Esc always pauses.")
+	_shown_hint = _hint_text()
+	_message.text = _shown_hint
+	Bus.input_scheme_changed.connect(_on_scheme_changed)
 	box.add_child(_message)
 	var foot := HBoxContainer.new()
 	foot.alignment = BoxContainer.ALIGNMENT_END

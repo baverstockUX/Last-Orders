@@ -137,7 +137,10 @@ func _small_button(text: String, cb: Callable) -> Button:
 
 
 func _refresh() -> void:
+	# Out of the grid now, not at the end of the frame: the focus wiring and
+	# the card that takes focus below must only see the new cards.
 	for c: Node in _grid.get_children():
+		_grid.remove_child(c)
 		c.queue_free()
 	var items: Array = _shop.items()
 	for i: int in items.size():
@@ -288,15 +291,34 @@ func _confirm(slot: int) -> void:
 	no.custom_minimum_size = Vector2(80, 22)
 	row.add_child(yes)
 	row.add_child(no)
-	yes.focus_neighbor_right = yes.get_path_to(no)
-	no.focus_neighbor_left = no.get_path_to(yes)
+	# The d-pad stays inside the dialog: left and right swap, up and down stay.
+	for pair: Array in [[yes, no], [no, yes]]:
+		var b: Button = pair[0]
+		var other: Button = pair[1]
+		b.focus_neighbor_left = b.get_path_to(other)
+		b.focus_neighbor_right = b.get_path_to(other)
+		b.focus_neighbor_top = b.get_path_to(b)
+		b.focus_neighbor_bottom = b.get_path_to(b)
+		b.focus_next = b.get_path_to(other)
+		b.focus_previous = b.get_path_to(other)
+	var cancel := func() -> void:
+		if not is_instance_valid(layer) or layer.is_queued_for_deletion():
+			return
+		layer.queue_free()
+		_busy = false
+		_refresh()
 	yes.pressed.connect(func() -> void:
 		layer.queue_free()
 		_buy(slot))
-	no.pressed.connect(func() -> void:
-		layer.queue_free()
-		_busy = false
-		_refresh())
+	no.pressed.connect(cancel)
+	# Cancel (gamepad B, Esc) and the phone's back gesture (Esc) press
+	# Cancel; focus then goes back to the card (_refresh).
+	var back := InputEventAction.new()
+	back.action = &"ui_cancel"
+	back.pressed = true
+	no.shortcut = Shortcut.new()
+	no.shortcut.events = [back]
+	no.shortcut_in_tooltip = false
 	yes.grab_focus.call_deferred()
 
 

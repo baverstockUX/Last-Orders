@@ -1,0 +1,22 @@
+--- a/src/run/progression/choice_card.gd
++++ b/src/run/progression/choice_card.gd
+@@ -12,6 +12,10 @@
+ var stat_name: String = ""
+ var footer: String = ""
+ var dice_badge: bool = false
++## Item art for the medallion ([IconLibrary] kind and id). The vector glyph
++## is drawn instead when [member icon_id] is empty or has no icon file.
++var icon_kind: StringName = &""
++var icon_id: String = ""
+ 
+ var _name_label: Label
+ var _body_label: Label
+@@ -92,7 +96,7 @@
+ 	draw_arc(c, 16, 0, TAU, 28, frame.lightened(0.2), 2.0)
+ 	if stat_name != "":
+ 		MapIcons.draw_stat_icon(self, stat_name, c, 1.6)
+-	else:
++	elif icon_id.is_empty() or not IconLibrary.draw(self, icon_kind, icon_id, c):
+ 		MapIcons.draw_glyph(self, glyph, c, 1.4)
+ 	if dice_badge:
+ 		MapIcons.draw_d20(self, Vector2(size.x - 16, 16), 6.0, RunPalette.N8)

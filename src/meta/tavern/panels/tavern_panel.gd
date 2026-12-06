@@ -64,8 +64,10 @@ func _ready() -> void:
 	body.add_theme_constant_override("separation", 4)
 	outer.add_child(body)
 	_build()
-	var foot := label(footer, 10, P.N6 if not parchment else P.W3)
-	foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	# The footer names the buttons of the device in use: "(A) tell this
+	# tale  (B) close the book" on a pad, "[Enter] ..." on a keyboard.
+	var foot := PromptBar.make(footer_prompts(footer), 10, P.N6 if not parchment else P.W3)
+	foot.alignment = BoxContainer.ALIGNMENT_END
 	outer.add_child(foot)
 	_closer = ModalCloser.attach(self, _frame, dismiss, close_rules)
 
@@ -99,6 +101,19 @@ func dismiss() -> void:
 ## Override: fill [member body].
 func _build() -> void:
 	pass
+
+
+## The footer text ("Confirm: forge    Cancel: step back from the anvil")
+## as [PromptBar] items: "Confirm:" is ui_accept, "Cancel:" is ui_cancel.
+static func footer_prompts(text: String) -> Array:
+	var out: Array = []
+	for part: String in text.split("    ", false):
+		var t: String = part.strip_edges()
+		if t.begins_with("Confirm:"):
+			out.append([&"ui_accept", t.trim_prefix("Confirm:").strip_edges()])
+		elif t.begins_with("Cancel:"):
+			out.append([&"ui_cancel", t.trim_prefix("Cancel:").strip_edges()])
+	return out
 
 
 ## Override: the control that takes focus on open.
