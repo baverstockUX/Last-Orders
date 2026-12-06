@@ -135,6 +135,7 @@ func open(choice: Dictionary, db: GameDb, run: RunData) -> void:
 		_row.remove_child(c)
 		c.queue_free()
 	_kind = str(choice.get("kind", ""))
+	AudioDirector.play_sfx(StringName("levelup_" + _kind))
 	_busy = false
 	# Spoils keep the Blood ribbon; Level up is good news and takes the
 	# Hearthlight one (UiKit.RIBBONS: red keeps meaning harm).
