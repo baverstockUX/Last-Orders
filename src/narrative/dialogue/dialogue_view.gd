@@ -65,6 +65,8 @@ var _last_blip: int = 0
 
 
 func _ready() -> void:
+	# Lets the keyboard hint strip (KeyHintBar) show Next and Close.
+	add_to_group(KeyHintBar.DIALOGUE_GROUP)
 	layer = 20
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)

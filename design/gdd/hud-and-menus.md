@@ -86,6 +86,8 @@ Palettes must also pass a deuteranopia, protanopia and tritanopia simulation (ar
 
 **13. Tavern prompts and dialogue.** Within interact range (`tavern-hub.md`) a patron shows name (Micro) and the prompt ("[E] Talk"; verbs: Talk, Read, Roll, Forge, Ledger, Descend). A speech-bubble "!" icon above a patron means unheard lines (Pillar 3). Dialogue box: panel 608x96 at (16, 256); portrait 64x64 at (24, 272); name Body at (100, 262); text Body from (100, 280), wrap width 508, up to 4 lines. Text types at 40 characters per second; accept completes the line, then advances. A bobbing chevron at the bottom right marks "more". Choices appear in a panel above the box; a choice with a check shows the same badge and odds as events. `map` opens a log of the last 50 lines. On touch, a tap anywhere advances; touch controls hide during dialogue. Plain replies take one tap; choices with a cost or check take two (tap to focus, tap to confirm).
 
+**14. Key hints (added 2026-12-06 for the first friends play test).** On keyboard and mouse, a quiet strip along the bottom of every screen names the keys that matter there: keycaps drawn in code plus a Micro word ("[A][D] Move  [Space] Jump  [J] Attack ... [Esc] Pause"). It follows the moment: the scene's own controls, menu keys while the game is paused or a menu control has focus (tavern panels, level-up cards), Next and Close while a conversation is open. Keys are read from the live InputMap, so a rebind shows at once. It is hidden on a gamepad, and on a touchscreen until a key is pressed. Placement per scene keeps it clear of footers and buttons (inside the right of the run screens' status bar, bottom left on the title and the map, bottom centre in play). Hints that do not fit drop from the end. Implementation: `KeyHintBar` (overlay layer 96), `KeyHintModel`, `KeyCap`; config `ui.key_hints`.
+
 ### States and Transitions
 
 | Screen | Opens from | Pauses game | Closes to |
@@ -158,6 +160,9 @@ All in `data/balance.json` section `ui` unless stated.
 | Relic strip cap | `relic_strip_max` | 10 | 6 to 14 | HUD width used |
 | Banner time | `banner_s` | 1.2 | 0.8 to 2.0 | Interruption length |
 | Dialogue log length | `dialogue_log_lines` | 50 | 20 to 200 | Memory versus reach |
+| Key hints on or off | `key_hints.enabled` | true | true or false | Whether the bottom key strip shows |
+| Key hints opacity | `key_hints.alpha` | 0.6 | 0.4 to 0.9 | How quiet the strip is |
+| Key hints per scene | `key_hints.scenes`, `key_hints.contexts` | see data | n/a | Which keys show where, and where the strip sits |
 
 ## Visual/Audio Requirements
 
@@ -191,6 +196,7 @@ This document is the UI requirement. Per-screen UX specs may follow in `design/u
 12. On touch, one tap on a reachable map node only focuses it; a second tap travels. A tap on an unreachable node does nothing.
 13. The end-of-night summary's Ember line matches `run-economy.md`'s result for 0, 9, 10, 87 and 999 unspent gold.
 14. "Reduce flashing" on: no full-screen flash occurs during a crit, level-up or low-health state (screen capture review).
+15. On keyboard and mouse, every scene in the catalogue shows its key hints without overlapping a footer or button, the pause menu swaps them to menu keys, and a gamepad press hides them within one poll (unit tests of `KeyHintModel` plus screenshots in `production/qa/evidence/ui/key_hints/`).
 
 ## Open Questions
 
