@@ -43,6 +43,83 @@
       {"max": 16, "name": "Hard"},
       {"max": 99, "name": "Heroic"}
     ],
+    "key_hints": {
+      "_comment": "Keyboard hints along the bottom of the screen (KeyHintBar, hud-and-menus.md rule 'Key hints'). Shown only on keyboard and mouse. A hint lists live actions (rebinds show) or fixed keys; prefer picks one of an action's keys. Hints that do not fit drop from the end.",
+      "enabled": true,
+      "alpha": 0.6,
+      "poll_s": 0.2,
+      "gap_px": 9,
+      "paused_context": "menu",
+      "defaults": {
+        "align": "center",
+        "bottom_px": 3,
+        "side_px": 8
+      },
+      "scenes": {
+        "title": {"context": "title", "align": "left", "side_px": 10},
+        "tavern": {"context": "tavern", "focus_context": "menu"},
+        "run_map": {"context": "map", "align": "left", "side_px": 10},
+        "combat_room": {"context": "combat", "focus_context": "menu"},
+        "boss_room": {"context": "combat", "focus_context": "menu"},
+        "event": {"context": "run_menu", "align": "right", "bottom_px": 8, "side_px": 26},
+        "merchant": {"context": "run_menu", "align": "right", "bottom_px": 8, "side_px": 26},
+        "hearth": {"context": "run_menu", "align": "right", "bottom_px": 8, "side_px": 26},
+        "treasure": {"context": "run_menu", "align": "right", "bottom_px": 8, "side_px": 26},
+        "run_results": {"context": "confirm", "align": "right", "side_px": 10},
+        "ending": {"context": "menu_select", "align": "right", "side_px": 10}
+      },
+      "contexts": {
+        "title": [
+          {"keys": ["Up", "Down"], "text": "Choose"},
+          {"keys": ["Enter"], "text": "Select"}
+        ],
+        "tavern": [
+          {"actions": ["move_left", "move_right"], "text": "Move"},
+          {"actions": ["jump"], "text": "Jump"},
+          {"actions": ["dash"], "text": "Dash"},
+          {"actions": ["interact"], "prefer": "E", "text": "Talk / use"},
+          {"actions": ["pause"], "text": "Menu"}
+        ],
+        "combat": [
+          {"actions": ["move_left", "move_right"], "text": "Move"},
+          {"actions": ["jump"], "text": "Jump"},
+          {"actions": ["attack"], "text": "Attack"},
+          {"actions": ["heavy"], "text": "Heavy"},
+          {"actions": ["dash"], "text": "Dash"},
+          {"actions": ["cast"], "text": "Cast"},
+          {"actions": ["use_item"], "text": "Item"},
+          {"actions": ["interact"], "prefer": "E", "text": "Use"},
+          {"actions": ["map"], "text": "Map"},
+          {"actions": ["pause"], "text": "Pause"}
+        ],
+        "map": [
+          {"keys": ["Left", "Right"], "text": "Choose path"},
+          {"keys": ["Enter"], "text": "Go"},
+          {"actions": ["pause"], "text": "Pause"}
+        ],
+        "menu": [
+          {"keys": ["Up", "Down"], "text": "Choose"},
+          {"keys": ["Enter"], "text": "Select"},
+          {"keys": ["Escape"], "text": "Back"}
+        ],
+        "run_menu": [
+          {"keys": ["Up", "Down"], "text": "Choose"},
+          {"keys": ["Enter"], "text": "Select"},
+          {"actions": ["pause"], "text": "Pause"}
+        ],
+        "menu_select": [
+          {"keys": ["Up", "Down"], "text": "Choose"},
+          {"keys": ["Enter"], "text": "Select"}
+        ],
+        "confirm": [
+          {"keys": ["Enter"], "text": "Continue"}
+        ],
+        "dialogue": [
+          {"keys": ["Enter"], "text": "Next"},
+          {"keys": ["Escape"], "text": "Close"}
+        ]
+      }
+    },
     "title": {
       "rain_drops": 480,
       "rain_speed_px_s": 260,
