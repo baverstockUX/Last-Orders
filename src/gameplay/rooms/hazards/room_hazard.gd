@@ -96,25 +96,9 @@ func _deliver(hb: Hurtbox, dmg: int, knock: Vector2) -> void:
 		ctx.on_hit_stop.call(rules.shared("hit_stop_s"))
 
 
-## The save result above the target for save_popup_s: d20, modifier and DC
-## (rooms-and-floors.md UI Requirements).
-func _show_save(hb: Hurtbox, r: RollResult, dmg: int) -> void:
-	var label := Label.new()
-	var plus: String = "+" if r.modifier >= 0 else "-"
-	var verdict: String = "SAVED" if r.success else "FAILED"
-	label.text = "d20 %d %s %d vs DC %d  %s" % [r.natural, plus, absi(r.modifier), r.dc, verdict]
-	if dmg == 0 and r.success:
-		label.text += "  no harm"
-	# Micro role at the player's Text size, outlined world text; the verdict
-	# colour is the semantic one made readable against its Ink outline.
-	UiThemeBuilder.style_world_label(label, &"micro",
-		UiPalette.semantic_text(&"success" if r.success else &"failure", UiPalette.INK, UiThemeBuilder.live_colourblind()))
-	label.z_index = 50
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	get_parent().add_child(label)
-	label.size = label.get_combined_minimum_size()
-	label.global_position = hb.global_position + Vector2(-roundf(label.size.x / 2.0), -64)
-	var t: Tween = label.create_tween()
-	t.tween_property(label, "global_position:y", label.global_position.y - 14, rules.shared("save_popup_s", 1.0)).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
-	t.parallel().tween_property(label, "modulate:a", 0.0, rules.shared("save_popup_s", 1.0) * 0.4).set_delay(rules.shared("save_popup_s", 1.0) * 0.6)
-	t.tween_callback(label.queue_free)
+## Tags the save result with what it was against, for the HUD's save card
+## (hud-and-menus.md rule 4: one save readout only, on the HUD; this used to
+## draw a second line of world text above the target). [param hb] and
+## [param dmg] stay in the signature for the hazards that call it.
+func _show_save(_hb: Hurtbox, r: RollResult, _dmg: int) -> void:
+	r.set_meta(&"against", rules.hazard_id.capitalize())

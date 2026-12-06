@@ -1,0 +1,11 @@
+--- a/src/ui/menus/dev/screens_gallery.gd	2026-12-06 19:09:38.749732857 +0000
++++ b/src/ui/menus/dev/screens_gallery.gd	2026-12-06 19:54:11.979862300 +0000
+@@ -80,6 +80,8 @@
+ 					choice = {"kind": "training", "level": 3, "options": ["might", "finesse", "wits", "charm"], "available": ["might", "finesse", "charm"]}
+ 				"levelup_relic":
+ 					choice = {"kind": "boss_relic", "options": ["silver_tongue_lozenge", "the_loaded_die"], "skip_gold": 40}
++			if _args.has("options"):
++				choice["options"] = Array(str(_args["options"]).split(",", false))
+ 			panel.open(choice, GameData.db, RunState.data)
+ 			await _focus_card(panel)
+ 

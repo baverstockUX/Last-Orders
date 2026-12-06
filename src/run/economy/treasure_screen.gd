@@ -73,9 +73,6 @@ func _build() -> void:
 	backdrop.act = _run.act
 	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(backdrop)
-	var title: Label = NodeUiKit.label("Treasure", NodeUiKit.STRAW, &"heading", true)
-	title.position = Vector2(16, 2)
-	add_child(title)
 	_view = ChestView.new()
 	_view.act = _run.act
 	_view.locked = _chest.is_locked()
@@ -85,7 +82,10 @@ func _build() -> void:
 	# The scene is drawn inside its frame only.
 	_view.clip_contents = true
 	add_child(_view)
-	add_child(NodeUiKit.kit_frame(VIEW_RECT))
+	var frame: PanelContainer = NodeUiKit.kit_frame(VIEW_RECT)
+	add_child(frame)
+	# The one title style: the kit's ribbon pinned on the frame's top rail.
+	ScreenTitle.pin(self, ScreenTitle.ribbon("Treasure"), Rect2(frame.position, frame.size))
 	var cap_y: float = VIEW_RECT.end.y + NodeUiKit.FRAME_OUTSET + 2
 	_caption = NodeUiKit.label("", NodeUiKit.CANDLE, &"body", true)
 	_caption.position = Vector2(15, cap_y)
@@ -151,7 +151,7 @@ func _show_lock() -> void:
 		var b: Button = _button("%s  (%s)" % [verb, v["label"]], _try_lock.bind(stat), 280.0)
 		b.icon = StatIcons.texture(stat)
 		b.add_theme_color_override(&"font_color", NodeUiKit.text_colour(NodeUiKit.STAT_COLOURS.get(String(stat), NodeUiKit.CANDLE), NodeUiKit.DARK_OAK))
-		b.add_theme_font_size_override(&"font_size", UiThemeBuilder.live_role_size(&"micro"))
+		b.theme_type_variation = &"ButtonSmall"
 		b.accessibility_name = "%s. %s check, DC %d, need %d or more, %d percent." % [verb, String(stat).capitalize(),
 			int(v["dc"]), int(v["need"]), roundi(float(v["chance"]) * 100.0)]
 		row.add_child(b)
@@ -272,7 +272,7 @@ func _offer(kind: StringName) -> Dictionary:
 			var current: String = "" if _run.spell_id.is_empty() else str(_db.spell(_run.spell_id).get("name", _run.spell_id))
 			var old_id: String = _chest.replaced_id(kind)
 			var old_name: String = "" if old_id.is_empty() else str(_db.spell(old_id).get("name", old_id))
-			return {"name": "%s scroll" % str(_db.spell(id).get("name", id)), "tag": "Spell scroll", "rarity": "common",
+			return {"name": "%s scroll" % str(_db.spell(id).get("name", id)), "tag": "Spell scroll", "rarity": OakCard.RARITY,
 				"icon": NodeUiKit.entry_icon("spell", id), "body": TreasureRoll.replace_line(kind, current, taken, old_name)}
 		&"weapon":
 			var id: String = str(_chest.state.get("weapon_id", ""))
@@ -283,7 +283,7 @@ func _offer(kind: StringName) -> Dictionary:
 			var old_id: String = _chest.replaced_id(kind)
 			var old_name: String = "" if old_id.is_empty() else str(_db.weapon(old_id).get("name", old_id))
 			return {"name": str(_db.weapon(id).get("name", id)), "tag": "Weapon, tier %d" % int(_chest.state.get("weapon_tier", 0)),
-				"rarity": "common", "icon": NodeUiKit.entry_icon("weapon", id),
+				"rarity": OakCard.RARITY, "icon": NodeUiKit.entry_icon("weapon", id),
 				"body": TreasureRoll.replace_line(kind, current, taken, old_name)}
 	return {}
 

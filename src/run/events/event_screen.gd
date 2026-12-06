@@ -3,7 +3,7 @@ extends Control
 ## Reads RunState, Profile and GameData; builds an [EventRunner] and lays the
 ## event out as a page of an illustrated tale: a parchment leaf (theme
 ## PanelParchment) with the title and a printer's rule, the painted plate
-## ([EventPlate], assets/art/events/<event_id>.png, with the procedural
+## ([EventPlate], the plate at [method EventArt.path], with the procedural
 ## [EventVignette] as fallback) and its odds caption ([EventCaption], with
 ## the stat's icon), then the typewriter text and the choices with their stat
 ## icon and odds ("DC 12: need 11+, 50%"). [EventPageDressing] rules the
@@ -36,8 +36,18 @@ const FOOTER_W: float = 120.0
 const CAPTION_GAP: float = 4.0
 const CAPTION_LINE_H: float = 17.0
 const ICON_PX: int = 16
-## Where the dried ale stains sit (viewport px, top-left of each stain).
-const STAINS: Array[Vector2] = [Vector2(586, 296), Vector2(30, 302)]
+## Where the one dried ale ring sits (viewport px, its top-left): bottom
+## right of the leaf, off the page's axis (round 3 critics: two mirrored
+## stains read as a pattern).
+const STAINS: Array[Vector2] = [Vector2(584, 298)]
+## Gap between the plate and the text column, and the column's right inset.
+const COLUMN_GAP: float = 14.0
+const COLUMN_RIGHT_PAD: float = 12.0
+## Theme type variation per text role on the parchment (round 3 decision 1:
+## text sizes come from the theme, never from overrides here).
+const INK_VARIATION: Dictionary[StringName, StringName] = {
+	&"title": &"LabelInkTitle", &"heading": &"LabelInkHeading", &"body": &"LabelInk", &"micro": &"LabelInkMicro",
+}
 
 var _db: GameDb
 var _run: RunData
@@ -51,6 +61,7 @@ var _plate: EventPlate
 var _cfg: Dictionary = {}
 var _column_w: float = 322.0
 var _title: Label
+var _act_line: Label
 var _text: TypewriterLabel
 var _choices: VBoxContainer
 var _hint: Label
@@ -59,6 +70,8 @@ var _hint_icon: TextureRect
 var _hint_more: Label
 var _result_box: VBoxContainer
 var _status: Label
+var _gold_label: Label
+var _luck_box: HBoxContainer
 var _busy: bool = false
 var _closer: ModalCloser
 
@@ -132,14 +145,14 @@ func _build() -> void:
 	dressing.setup(PAGE_RECT, PLATE_POS.x + plate_w + 7.0, STAINS, CONTENT_TOP + 2.0, CONTENT_BOTTOM)
 	_page.add_child(dressing)
 
-	_title = _ink_label(_runner.title(), &"heading", HORIZONTAL_ALIGNMENT_CENTER)
+	_title = _ink_label(_runner.title(), &"title", HORIZONTAL_ALIGNMENT_CENTER)
 	_title.position = Vector2(PAGE_RECT.position.x + 12, PAGE_RECT.position.y + 6)
 	_title.size = Vector2(PAGE_RECT.size.x - 24, 24)
 	_page.add_child(_title)
-	var sub: Label = _ink_label(_subtitle(), &"micro", HORIZONTAL_ALIGNMENT_CENTER)
-	sub.position = Vector2(PAGE_RECT.position.x + 12, PAGE_RECT.position.y + 29)
-	sub.size = Vector2(PAGE_RECT.size.x - 24, 14)
-	_page.add_child(sub)
+	_act_line = _ink_label(_subtitle(), &"micro", HORIZONTAL_ALIGNMENT_CENTER)
+	_act_line.position = Vector2(PAGE_RECT.position.x + 12, PAGE_RECT.position.y + 29)
+	_act_line.size = Vector2(PAGE_RECT.size.x - 24, 14)
+	_page.add_child(_act_line)
 	var rule := EventPageRule.new()
 	rule.position = Vector2(PAGE_RECT.position.x + 40, PAGE_RECT.position.y + 45)
 	rule.size = Vector2(PAGE_RECT.size.x - 80, 5)
@@ -177,17 +190,20 @@ func _build() -> void:
 	footer.size = Vector2(FOOTER_W, 5)
 	_page.add_child(footer)
 
+	# The text column starts level with the plate's top in every layout
+	# (round 3 critic B: it used to float with the number of options).
+	var col: Rect2 = EventPageLayout.text_column(Rect2(PLATE_POS, _plate.size), PAGE_RECT, CONTENT_BOTTOM,
+		COLUMN_GAP, COLUMN_RIGHT_PAD)
 	var right := VBoxContainer.new()
-	right.position = Vector2(PLATE_POS.x + _plate.size.x + 14, CONTENT_TOP)
-	right.size = Vector2(PAGE_RECT.end.x - 12 - right.position.x, CONTENT_BOTTOM - CONTENT_TOP)
-	right.alignment = BoxContainer.ALIGNMENT_CENTER
+	right.position = col.position
+	right.size = col.size
+	right.alignment = BoxContainer.ALIGNMENT_BEGIN
 	right.add_theme_constant_override(&"separation", 6)
 	_page.add_child(right)
 	_column_w = right.size.x
 	_text = TypewriterLabel.new()
 	_text.chars_per_s = _db.balance_float(SEC, "events.text_chars_per_s")
 	_text.theme_type_variation = &"LabelInk"
-	_text.add_theme_font_size_override(&"font_size", UiThemeBuilder.live_role_size(&"body"))
 	_text.custom_minimum_size = Vector2(_column_w, 86)
 	right.add_child(_text)
 
@@ -203,8 +219,7 @@ func _build() -> void:
 	strip.position = Vector2(PAGE_RECT.position.x, 336)
 	strip.size = Vector2(PAGE_RECT.size.x, 20)
 	add_child(strip)
-	_status = NodeUiKit.label("", NodeUiKit.CANDLE, &"micro")
-	strip.add_child(_status)
+	strip.add_child(_build_footer())
 	_refresh_status()
 	if Bus.has_signal(&"settings_changed"):
 		Bus.settings_changed.connect(_on_settings_changed)
@@ -221,8 +236,7 @@ static func _events_cfg(db: GameDb) -> Dictionary:
 func _ink_label(text: String, role: StringName, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT) -> Label:
 	var l := Label.new()
 	l.text = text
-	l.theme_type_variation = &"LabelInk"
-	l.add_theme_font_size_override(&"font_size", UiThemeBuilder.live_role_size(role))
+	l.theme_type_variation = INK_VARIATION.get(role, &"LabelInk")
 	l.horizontal_alignment = align
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
@@ -313,7 +327,7 @@ func _make_choice(v: Dictionary) -> Button:
 	var odds := Label.new()
 	odds.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	odds.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	odds.add_theme_font_size_override(&"font_size", UiThemeBuilder.live_role_size(&"micro"))
+	odds.theme_type_variation = &"LabelMicro"
 	odds.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if not bool(v["available"]):
 		odds.text = str(v["reason"])
@@ -409,7 +423,11 @@ func _on_choice(option_id: StringName) -> void:
 		return
 	AudioDirector.play_sfx(&"ui_confirm")
 	if roll != null:
+		# The roll panel's top edge would cut the act line in half (round 3
+		# decision 6): the line hides while the panel is open.
+		_act_line.visible = EventPageLayout.act_line_visible(true)
 		await NodeUiKit.present_roll(self, roll, _run.luck, _reroll)
+		_act_line.visible = EventPageLayout.act_line_visible(false)
 	var outcome: Dictionary = _runner.resolve()
 	for f: Variant in outcome.get("flags_changed", []):
 		Bus.flag_changed.emit(StringName(str(f)), EventEffects.read_flag(_db, _run, Profile.data, str(f)))
@@ -545,8 +563,64 @@ func _finish() -> void:
 		SceneRouter.go(&"title")
 
 
+# The footer strip: HP as text, gold behind the HUD's coin, Luck as the HUD's
+# horseshoes (filled, then empty sockets up to the cap), so the page and the
+# HUD say the same thing the same way (round 3 critic B, bible 7).
+# The row sits at the strip's left end: the key hint bar holds the right
+# half of the same strip.
+func _build_footer() -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_BEGIN
+	row.add_theme_constant_override(&"separation", 4)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(_strip_gap())
+	_status = _strip_label()
+	row.add_child(_status)
+	row.add_child(_strip_gap())
+	var coin := PixelIcon.new()
+	coin.icon = &"coin"
+	coin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(coin)
+	_gold_label = _strip_label()
+	row.add_child(_gold_label)
+	row.add_child(_strip_gap())
+	row.add_child(_strip_label("Luck"))
+	_luck_box = HBoxContainer.new()
+	_luck_box.add_theme_constant_override(&"separation", 2)
+	_luck_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_luck_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(_luck_box)
+	return row
+
+
+func _strip_label(text: String = "") -> Label:
+	var l := Label.new()
+	l.text = text
+	l.theme_type_variation = &"LabelMicro"
+	l.add_theme_color_override(&"font_color", NodeUiKit.CANDLE)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+
+func _strip_gap() -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(14, 1)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return c
+
+
 func _refresh_status() -> void:
-	_status.text = NodeUiKit.status_text(_run, EconomyRules.luck_cap(_db))
+	_status.text = "HP %d/%d" % [_run.hp, _run.max_hp]
+	_gold_label.text = NodeUiKit.gold_text(_run.gold)
+	for c: Node in _luck_box.get_children():
+		c.queue_free()
+	for filled: bool in EventPageLayout.luck_slots(_run.luck, EconomyRules.luck_cap(_db)):
+		var shoe := TextureRect.new()
+		shoe.texture = LuckToken.texture(filled)
+		shoe.stretch_mode = TextureRect.STRETCH_KEEP
+		shoe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_luck_box.add_child(shoe)
 
 
 func _wire_focus(box: Container) -> void:

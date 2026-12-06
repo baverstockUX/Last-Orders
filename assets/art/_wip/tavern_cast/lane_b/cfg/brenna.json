@@ -1,0 +1,11 @@
+{"cell": [96, 80], "anchor": [48, 79], "ink_l": 12, "median": 3, "chroma": 1.6,
+ "materials": {
+  "skin":  {"refs": ["9C5F36", "805132", "673C23", "B87444", "6E4128"], "ramp": ["5C3324", "85502F", "B07444", "D9A066"]},
+  "hair":  {"refs": ["943A1D", "C2552A", "B0461F", "7A2E17"], "ramp": ["5E2A12", "A84A18", "E07B23", "FFB54D"]},
+  "apron": {"refs": ["422F26", "50392D", "382C25", "5A4232"], "ramp": ["2A140F", "3A1F1A", "5C3324", "85502F"], "torso": true},
+  "vest":  {"refs": ["302723", "231C18", "2A211C"], "ramp": ["1C1622", "2E2536", "463B4F"]},
+  "boots": {"refs": ["392418", "1D140F", "4A2E1C"], "ramp": ["3A1F1A", "5C3324", "85502F"]},
+  "iron":  {"refs": ["7C7266", "60544A", "8E8578", "4A4038"], "ramp": ["463B4F", "6A5E6E", "988C94", "CBBFB8"]},
+  "rag":   {"refs": ["AE9B7A", "D7D3D0", "C4B89E"], "ramp": ["988C94", "CBBFB8", "F4EDE1"]}
+ },
+ "rim": "FFB54D", "top_light": true, "ink_keep_in": ["skin"], "rim_depth": 0.4}

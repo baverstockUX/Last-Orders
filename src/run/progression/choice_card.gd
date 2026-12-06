@@ -2,12 +2,15 @@ class_name ChoiceCard
 extends Button
 ## One card of the level-up, Training and Spoils panels, built from the UI
 ## kit (art bible 7): the kit card frame of its rarity (square iron,
-## notched steel, gilded with a gem, horned, leafy, thorned), lit while it
-## is focused or hovered, with the shared focus ring around it; a dark inset
-## slot holding the 1x pixel icon; the name in dark ink (a long name wraps
-## and pushes the rules text down); a brass divider; the rules text and a
-## footer (stacks "1 of 3", or the rarity). Disabled cards use the greyed
-## kit frame. A Button, so keyboard, gamepad, mouse and touch all select and
+## notched steel, gilded with a gem, horned, leafy, thorned), or the neutral
+## oak card ([OakCard]) for a choice with no rarity (Training stats, Skip),
+## lit while it is focused or hovered, with the shared focus ring around it;
+## a dark inset slot of one size for every card holding the 1x pixel icon;
+## the name in dark ink (a long name wraps and pushes the rules text down);
+## a brass divider; the rules text and a footer (stacks "1 of 3", or the
+## rarity). Disabled cards use the greyed kit frame. Text sizes come from the
+## theme variations only (LabelInk, LabelInkMicro), so the font switch
+## reaches them. A Button, so keyboard, gamepad, mouse and touch all select and
 ## press it. Nothing scales: focus is told by the lit frame and the ring.
 ## [codeblock]
 ## var c := ChoiceCard.new()
@@ -24,11 +27,14 @@ const PAD := Vector4(12, 12, 12, 10)
 ## whatever the icon size.
 const SLOT_ROW: int = 32
 ## The inset slot is the icon plus this many px on every side (the kit inset
-## frame is 3 px deep), and never smaller than [constant SLOT_MIN].
+## frame is 3 px deep), and never smaller than [constant SLOT_MIN], so a
+## 12 px glyph, a 16 px stat icon and a 24 px item icon share one slot size
+## in a row.
 const SLOT_PAD: int = 4
-const SLOT_MIN: int = 20
+const SLOT_MIN: int = 32
 
-## Card rarity, one of [constant UiKit.RARITIES]; picks the frame.
+## Card rarity, one of [constant UiKit.RARITIES], or [constant OakCard.RARITY]
+## for a neutral choice; picks the frame.
 var rarity: String = "common":
 	set(v):
 		rarity = v
@@ -93,16 +99,16 @@ func setup(title: String, body: String, card_size: Vector2) -> void:
 	_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_slot.add_child(_icon)
-	_name_label = _label(title, &"LabelInkHeading", &"body")
+	_name_label = _label(title, &"LabelInk", UiPalette.CHAR)
 	_col.add_child(_name_label)
 	var rule := HSeparator.new()
 	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rule.add_theme_constant_override(&"separation", 5)
 	_col.add_child(rule)
-	_body_label = _label(body, &"LabelInk", &"micro")
+	_body_label = _label(body, &"LabelInkMicro", UiPalette.SOOT)
 	_body_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_col.add_child(_body_label)
-	_foot_label = _label(footer, &"LabelInkMicro", &"micro")
+	_foot_label = _label(footer, &"LabelInkMicro", UiPalette.DARK_OAK)
 	_col.add_child(_foot_label)
 	_badge = D20Glyph.new()
 	_badge.die_size = 16
@@ -121,13 +127,16 @@ func setup(title: String, body: String, card_size: Vector2) -> void:
 	_apply_icon()
 
 
-func _label(text_value: String, variation: StringName, role: StringName) -> Label:
+# A wrapped, centred ink label: [param variation] sets its size (the font
+# switch reaches it), [param ink] its colour on the card face.
+func _label(text_value: String, variation: StringName, ink: Color) -> Label:
 	var l := Label.new()
 	l.theme_type_variation = variation
 	l.text = text_value
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override(&"font_size", UiThemeBuilder.live_role_size(role))
+	l.set_meta(&"ink", ink)
+	l.add_theme_color_override(&"font_color", ink)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
 
@@ -164,7 +173,13 @@ func is_lit() -> bool:
 
 
 func _apply_frame() -> void:
+	# The oak card keeps CardCommon's focus ring, ink and disabled frame.
 	theme_type_variation = UiKit.card_type(rarity)
+	if OakCard.is_oak(rarity):
+		OakCard.dress(self)
+	else:
+		for state: StringName in [&"hover", &"pressed", &"hover_pressed"]:
+			remove_theme_stylebox_override(state)
 	_refresh_lit()
 
 
@@ -183,7 +198,9 @@ func _refresh_lit() -> void:
 	var lit: bool = not disabled and (has_focus() or is_hovered())
 	_lit = lit
 	if lit:
-		add_theme_stylebox_override(&"normal", UiKit.card_style(rarity, true))
+		add_theme_stylebox_override(&"normal", OakCard.frame(rarity, true))
+	elif OakCard.is_oak(rarity):
+		add_theme_stylebox_override(&"normal", OakCard.style(false))
 	else:
 		remove_theme_stylebox_override(&"normal")
 	_tint_text()
@@ -197,4 +214,4 @@ func _tint_text() -> void:
 		if dim:
 			l.add_theme_color_override(&"font_color", UiPalette.readable_on(UiPalette.DUSK, UiKit.surface(&"card_disabled")))
 		else:
-			l.remove_theme_color_override(&"font_color")
+			l.add_theme_color_override(&"font_color", l.get_meta(&"ink", UiPalette.SOOT) as Color)

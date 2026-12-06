@@ -10,8 +10,18 @@ const LIGHTS: Dictionary = {
 }
 
 
-func test_path_is_the_event_id_in_the_events_folder() -> void:
-	assert_str(EventArt.path("a1_rat_dice")).is_equal("res://assets/art/events/a1_rat_dice.png")
+func test_path_is_the_bible_name_in_the_events_folder() -> void:
+	assert_str(EventArt.path("a1_rat_dice")).is_equal("res://assets/art/events/ui_event-a1-rat-dice_256x192.png")
+
+
+func test_file_name_hyphenates_the_id_and_carries_the_plate_size() -> void:
+	assert_str(EventArt.file_name("song_drowned_hymn")).is_equal("ui_event-song-drowned-hymn_256x192.png")
+	assert_str(EventArt.file_name("song_drowned_hymn")).is_equal(EventArt.file_name("song_drowned_hymn").to_lower())
+
+
+func test_the_two_smiths_mark_plates_have_distinct_descriptive_names() -> void:
+	assert_str(EventArt.file_name("smiths_mark")).is_equal("ui_event-tale-smiths-mark-pillar_256x192.png")
+	assert_str(EventArt.file_name("a3_smiths_mark")).is_equal("ui_event-a3-smiths-mark-chain_256x192.png")
 
 
 func test_has_art_is_false_for_an_empty_or_unknown_id() -> void:

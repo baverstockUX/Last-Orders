@@ -1,0 +1,11 @@
+--- a/src/run/economy/treasure_roll.gd	2026-12-06 18:43:52.713677566 +0000
++++ b/src/run/economy/treasure_roll.gd	2026-12-06 19:59:23.519363488 +0000
+@@ -80,7 +80,7 @@
+ 		var weapons: Array[String] = []
+ 		for w: Dictionary in _db.pool(&"weapons"):
+ 			var id: String = str(w.get("id", ""))
+-			if id != _run.weapon_id and (bool(w.get("starting", false)) or (_profile != null and _profile.is_unlocked(&"weapons", id))):
++			if id != _run.weapon_id and (bool(w.get("starting", false)) or OS.get_cmdline_user_args().has("--all-weapons") or (_profile != null and _profile.is_unlocked(&"weapons", id))):
+ 				weapons.append(id)
+ 		if not weapons.is_empty():
+ 			state["weapon_id"] = weapons[_streams.range_int(RelicDraw.STREAM, 0, weapons.size() - 1)]

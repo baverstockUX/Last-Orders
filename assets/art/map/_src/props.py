@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import math
 
-from pix import Canvas
+from pix import Canvas, ghost_table
 
 W, H = 44, 36  # ordinary chamber prop canvas
 BOSS_W, BOSS_H = 128, 76
@@ -383,8 +383,13 @@ def _arch_block(c: Canvas, x: int, y: int, w: int, h: int, mid: str, hi: str, lo
 # --- Event --------------------------------------------------------------------
 
 def event(variant: str, act: int = 1) -> Canvas:
+    """The glowing glass case. "ghost" keeps the case's cap, cage and glass
+    with the "?" inside the glass (codes chosen so the ghost map gives Dusk
+    bars, Umbra glass and an Ash glyph), so out of reach never reads as the
+    unlit "?" mark or a gravestone."""
     c = Canvas(W, H)
-    lit = variant == "lit"
+    ghost = variant == "ghost"
+    lit = variant == "lit" or ghost
     # Stone plinth (Act 2: a wider slab, so the water can drip off it).
     c.rect(14, 31, 15, 5, "U")
     if act == 2:
@@ -405,6 +410,10 @@ def event(variant: str, act: int = 1) -> Canvas:
     c.rect(15, 8, 14, 1, "a")
     pane = "A" if lit else "x"
     pane2 = "Q" if lit else "u"
+    if ghost:
+        # Soot glass behind Dusk bars once mapped, with an Ash cap lip.
+        pane, pane2 = "u", "x"
+        c.hline(17, 26, 5, "b")
     c.rect(16, 9, 12, 18, pane)
     # Cage bars.
     for x in (16, 21, 22, 27):
@@ -445,8 +454,11 @@ def event(variant: str, act: int = 1) -> Canvas:
         for y in range(11, 19):
             for x in (21, 22):
                 if c.get(x, y) == "a":
-                    c.px(x, y, "A")
+                    c.px(x, y, pane)
         c.stamp(19, 11, q)
+    if ghost:
+        pass
+    elif lit:
         # Strange motes drifting from the glass.
         for x, y in ((11, 8), (12, 8), (33, 13), (32, 13), (10, 18), (34, 4), (35, 4)):
             c.px(x, y, "A")
@@ -471,7 +483,7 @@ def event(variant: str, act: int = 1) -> Canvas:
     if act == 2:
         for x in (12, 30):
             _drip(c, x, 34)
-    return c
+    return c.mapped(ghost_table(act)) if ghost else c
 
 
 # --- Merchant ------------------------------------------------------------------
@@ -572,8 +584,11 @@ HEARTH_FIRE = (20, 32)
 
 
 def hearth(variant: str, act: int = 1) -> Canvas:
+    """The campfire ring. "ghost" adds a still grey flame over the logs (the
+    lit flame is animated at runtime, so a mapped lit prop is a low lump)."""
     c = Canvas(W, H)
-    burning = variant == "lit"
+    ghost = variant == "ghost"
+    burning = variant == "lit" or ghost
     # Ring of fire stones in the act's stone.
     for x, y, w_ in ((8, 32, 4), (12, 33, 4), (24, 33, 4), (28, 32, 4), (16, 34, 8)):
         c.rect(x, y, w_, 36 - y, "V")
@@ -604,6 +619,19 @@ def hearth(variant: str, act: int = 1) -> Canvas:
         c.vline(36, 31, 34, "s")
         c.vline(37, 31, 34, "h")
         c.stamp(39, 27, [".kkk.", "kbbpk", "kbppk", ".kkk."])
+        if ghost:
+            # A cold flame shape, Dusk with an Ash core once mapped.
+            c.stamp(17, 19, [
+                "...a..",
+                "..aa..",
+                "..aba.",
+                ".aaba.",
+                ".abbba",
+                "aabbba",
+                "abbbba",
+                ".abba.",
+                "..aa..",
+            ])
     else:
         # Burnt out: charred logs, one last ember and a curl of smoke.
         for x, y in ((15, 29), (20, 28), (25, 29), (18, 30), (22, 30)):
@@ -617,7 +645,7 @@ def hearth(variant: str, act: int = 1) -> Canvas:
         # Bedroll rolled and tied.
         c.stamp(33, 30, ["kkkkkkkkkk", "k33433433k", "k2s22s222k", ".kkkkkkkk."])
     c.outline()
-    return c
+    return c.mapped(ghost_table(act)) if ghost else c
 
 
 # --- Treasure ------------------------------------------------------------------
@@ -978,3 +1006,15 @@ PROPS = {
     "hearth": hearth,
     "treasure": treasure,
 }
+
+#: Kinds that draw their own "ghost" variant (already mapped to the neutral
+#: ramp), because the lit prop mapped to greys loses its silhouette.
+GHOST_DRAWN = ("event", "hearth")
+
+
+def ghost(kind: str, act: int) -> Canvas:
+    """The out-of-reach state of [kind]: the lit prop mapped to the neutral
+    ramp (pix.ghost_table), or the kind's own "ghost" variant."""
+    if kind in GHOST_DRAWN:
+        return PROPS[kind]("ghost", act)
+    return PROPS[kind]("lit", act).mapped(ghost_table(act))

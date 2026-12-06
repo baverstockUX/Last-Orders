@@ -1,21 +1,28 @@
 extends GdUnitTestSuite
-## UiThemeBuilder: text roles for crisp full-resolution text (canvas_items
-## stretch), outlines on world text and readable disabled buttons.
+## UiThemeBuilder: text roles in every font style (UiFonts), outlines or
+## pixel drop shadows on world text, ribbon margins that keep headings clear
+## of the stitching, and readable disabled buttons.
 
 
 func test_role_sizes_are_comfortable_and_never_below_minimum() -> void:
-	assert_int(UiThemeBuilder.role_size(&"body")).is_greater_equal(13)
-	assert_int(UiThemeBuilder.role_size(&"micro")).is_greater_equal(11)
-	assert_int(UiThemeBuilder.role_size(&"heading")).is_greater(UiThemeBuilder.role_size(&"body"))
-	assert_int(UiThemeBuilder.role_size(&"title")).is_greater(UiThemeBuilder.role_size(&"heading"))
-	for role: StringName in UiThemeBuilder.ROLE_SIZES:
-		for pct: int in UiFormat.SCALE_STEPS:
-			assert_int(UiThemeBuilder.role_size(role, pct)).is_greater_equal(UiThemeBuilder.MIN_FONT_SIZE)
+	# The smooth font keeps the old comfortable sizes.
+	assert_int(UiThemeBuilder.role_size(&"body", 100, UiFonts.SMOOTH)).is_greater_equal(13)
+	assert_int(UiThemeBuilder.role_size(&"micro", 100, UiFonts.SMOOTH)).is_greater_equal(11)
+	# The pixel body font sits at its native size (cap height 7 art px).
+	assert_int(UiThemeBuilder.role_size(&"body", 100, UiFonts.PIXEL)).is_equal(UiFonts.NATIVE[UiFonts.BODY])
+	for style: StringName in UiFonts.STYLES:
+		assert_int(UiThemeBuilder.role_size(&"heading", 100, style)).is_greater(UiThemeBuilder.role_size(&"body", 100, style))
+		assert_int(UiThemeBuilder.role_size(&"title", 100, style)).is_greater(UiThemeBuilder.role_size(&"heading", 100, style))
+		for role: StringName in UiThemeBuilder.ROLE_SIZES:
+			for pct: int in UiFormat.SCALE_STEPS:
+				assert_int(UiThemeBuilder.role_size(role, pct, style)).is_greater_equal(UiThemeBuilder.MIN_FONT_SIZE)
 
 
 func test_role_size_scales_with_text_size() -> void:
-	assert_int(UiThemeBuilder.role_size(&"body", 150)).is_equal(20)
-	assert_int(UiThemeBuilder.role_size(&"heading", 125)).is_equal(23)
+	assert_int(UiThemeBuilder.role_size(&"body", 150, UiFonts.SMOOTH)).is_equal(20)
+	assert_int(UiThemeBuilder.role_size(&"heading", 125, UiFonts.SMOOTH)).is_equal(23)
+	assert_int(UiThemeBuilder.role_size(&"body", 150, UiFonts.PIXEL)).is_equal(22)
+	assert_int(UiThemeBuilder.role_size(&"heading", 125, UiFonts.PIXEL)).is_equal(21)
 	assert_int(UiThemeBuilder.role_size(&"unknown")).is_equal(UiThemeBuilder.role_size(&"body"))
 
 
@@ -27,14 +34,25 @@ func test_built_theme_uses_role_sizes() -> void:
 
 
 func test_world_text_has_outline_shadow_and_tabular_figures() -> void:
-	var t: Theme = UiThemeBuilder.build()
-	for v: StringName in [&"LabelHud", &"LabelTitle"]:
+	# Smooth: an Ink outline plus a soft shadow, and tabular figures.
+	var t: Theme = UiThemeBuilder.build(100, UiFonts.SMOOTH)
+	for v: StringName in [&"LabelHud", &"LabelTitle", &"LabelCallout"]:
 		assert_int(t.get_constant(&"outline_size", v)).is_greater_equal(UiThemeBuilder.WORLD_OUTLINE)
 		assert_float(t.get_color(&"font_shadow_color", v).a).is_greater(0.0)
 	var f: Font = t.get_font(&"font", &"LabelHud")
 	assert_bool(f is FontVariation).is_true()
 	var tag: int = TextServerManager.get_primary_interface().name_to_tag("tnum")
 	assert_int(int((f as FontVariation).opentype_features.get(tag, 0))).is_equal(1)
+
+
+func test_pixel_world_text_has_a_whole_pixel_drop_shadow_and_no_outline() -> void:
+	var t: Theme = UiThemeBuilder.build(100, UiFonts.PIXEL)
+	for v: StringName in [&"LabelHud", &"LabelTitle", &"LabelCallout"]:
+		assert_int(t.get_constant(&"outline_size", v)).is_equal(0)
+		assert_that(t.get_color(&"font_shadow_color", v)).is_equal(UiPalette.INK)
+		assert_int(t.get_constant(&"shadow_offset_x", v)).is_equal(1)
+		assert_int(t.get_constant(&"shadow_offset_y", v)).is_equal(1)
+	assert_bool(UiFonts.is_pixel_font(t.get_font(&"font", &"LabelHud"))).is_true()
 
 
 func test_wrapped_text_has_line_spacing() -> void:
@@ -65,16 +83,60 @@ func test_live_role_size_matches_the_text_size_setting() -> void:
 	assert_bool(UiFormat.SCALE_STEPS.has(UiThemeBuilder.live_text_pct())).is_true()
 
 
-func test_world_label_is_outlined_shadowed_and_role_sized() -> void:
+func test_world_label_is_shadowed_and_role_sized() -> void:
 	var l: Label = auto_free(Label.new())
 	UiThemeBuilder.style_world_label(l, &"micro", UiPalette.BONE)
 	assert_int(l.get_theme_font_size(&"font_size")).is_equal(UiThemeBuilder.live_role_size(&"micro"))
-	assert_int(l.get_theme_constant(&"outline_size")).is_equal(UiThemeBuilder.WORLD_OUTLINE)
-	assert_that(l.get_theme_color(&"font_outline_color")).is_equal(UiPalette.INK)
 	assert_that(l.get_theme_color(&"font_color")).is_equal(UiPalette.BONE)
 	assert_float(l.get_theme_color(&"font_shadow_color").a).is_greater(0.0)
+	if UiFonts.is_pixel(&"micro", UiFonts.live_style()):
+		# pixel fonts: a 1 px Ink drop shadow, no engine outline
+		assert_int(l.get_theme_constant(&"outline_size")).is_equal(0)
+		assert_that(l.get_theme_color(&"font_shadow_color")).is_equal(UiPalette.INK)
+	else:
+		assert_int(l.get_theme_constant(&"outline_size")).is_equal(UiThemeBuilder.WORLD_OUTLINE)
+		assert_that(l.get_theme_color(&"font_outline_color")).is_equal(UiPalette.INK)
 
 
 func test_text_width_grows_with_size() -> void:
 	assert_float(UiThemeBuilder.text_width("Wave 2 / 3", 18)).is_greater(UiThemeBuilder.text_width("Wave 2 / 3", 11))
 	assert_float(UiThemeBuilder.text_width("", 13)).is_zero()
+
+
+func test_callout_is_a_label_variation_in_the_number_role() -> void:
+	var t: Theme = UiThemeBuilder.build(100, UiFonts.PIXEL)
+	assert_str(String(t.get_type_variation_base(&"LabelCallout"))).is_equal("Label")
+	assert_int(t.get_font_size(&"font_size", &"LabelCallout")).is_equal(UiThemeBuilder.role_size(&"number", 100, UiFonts.PIXEL))
+	assert_that(t.get_color(&"font_color", &"LabelCallout")).is_equal(UiPalette.STRAW)
+
+
+func test_ribbon_label_sits_between_the_stitches_in_every_style_and_size() -> void:
+	for style: StringName in UiFonts.STYLES:
+		for pct: int in UiFormat.SCALE_STEPS:
+			var m: Vector4 = UiThemeBuilder.ribbon_content(style, pct)
+			var px: int = UiThemeBuilder.role_size(&"heading", pct, style)
+			var f: Font = UiFonts.font_for(&"heading", style)
+			var ascent: float = f.get_ascent(px)
+			var height: float = m.y + ascent + f.get_descent(px) + m.w
+			var cap_top: float = m.y + ascent - UiFonts.cap_px(&"heading", style, pct)
+			var ink_bottom: float = m.y + ascent - 1.0 + UiFonts.descender_px(&"heading", style, pct)
+			var why: String = "%s %d%%" % [style, pct]
+			assert_float(cap_top - UiThemeBuilder.RIBBON_STITCH_TOP).override_failure_message(why).is_greater_equal(UiThemeBuilder.RIBBON_CLEARANCE + 1)
+			var stitch_bottom: float = height - 1.0 - UiThemeBuilder.RIBBON_STITCH_BOTTOM
+			assert_float(stitch_bottom - ink_bottom).override_failure_message(why).is_greater_equal(UiThemeBuilder.RIBBON_CLEARANCE + 1)
+
+
+func test_pixel_heading_makes_the_ribbon_its_art_height() -> void:
+	var m: Vector4 = UiThemeBuilder.ribbon_content(UiFonts.PIXEL, 100)
+	var f: Font = UiFonts.font_for(&"heading", UiFonts.PIXEL)
+	var px: int = UiThemeBuilder.role_size(&"heading", 100, UiFonts.PIXEL)
+	assert_float(m.y + f.get_height(px) + m.w).is_equal(float(UiKit.texture(&"ribbon_normal").get_height()))
+
+
+func test_text_size_change_updates_the_ribbon_margins() -> void:
+	var t: Theme = UiThemeBuilder.build(100, UiFonts.PIXEL)
+	UiThemeBuilder.apply_text_scale(t, 150, UiFonts.PIXEL)
+	var box: StyleBox = t.get_stylebox(&"panel", &"PanelRibbonHearth")
+	var m: Vector4 = UiThemeBuilder.ribbon_content(UiFonts.PIXEL, 150)
+	assert_float(box.content_margin_top).is_equal(m.y)
+	assert_float(box.content_margin_bottom).is_equal(m.w)

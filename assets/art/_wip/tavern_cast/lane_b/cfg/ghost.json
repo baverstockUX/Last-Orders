@@ -1,0 +1,8 @@
+{"cell": [96, 80], "anchor": [48, 79], "ink_l": 10, "median": 3, "chroma": 1.6,
+ "materials": {
+  "coat":  {"refs": ["453B4A", "4B4051", "382E3E", "53485B", "2C2231"], "ramp": ["2E2536", "463B4F", "6A5E6E"], "torso": true},
+  "wisp":  {"refs": ["6F6479", "7C6F84", "635669"], "ramp": ["463B4F", "6A5E6E", "988C94"]},
+  "pale":  {"refs": ["AFA0B0", "958698", "C9BCC4"], "ramp": ["6A5E6E", "988C94", "CBBFB8"]},
+  "dark":  {"refs": ["201525"], "ramp": ["1C1622"]}
+ },
+ "rim": "988C94", "top_light": true, "ink_keep_in": ["pale"], "rim_depth": 0.4}

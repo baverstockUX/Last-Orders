@@ -1,8 +1,8 @@
 class_name EventPageDressing
 extends Control
 ## The ledger dressing on the event page, drawn under the page's text: a
-## 1 px Honey ruled margin between the plate column and the text column, two
-## dried ale stains in the page's empty corners, and four brass tacks that pin
+## 1 px Honey ruled margin between the plate column and the text column, one
+## dried ale ring off the page's axis, and four brass tacks that pin
 ## the leaf at its corners (each on a small clean patch of the leaf's Straw,
 ## so the parchment's own corner marks read as pinned, not spilt). Every
 ## mark is a whole game pixel in a master palette colour (art bible 4.1 and
@@ -21,20 +21,21 @@ const TACK: Array[String] = [
 	"kGook",
 	".kkk.",
 ]
-## A dried ale stain (h Honey, t Tan tide line along its lower edge).
+## A dried ale ring where a tankard stood (round 3 critics: the old solid
+## stains read as bread rolls): an irregular open ellipse, 19 x 10, in a
+## 1 px Tan tide line with a Honey inner edge on its lower half, the centre
+## left as page, and a gap at the upper right where the ring dried thin.
 const STAIN: Array[String] = [
-	"........hhhhh...........",
-	"....hhhhhhhhhhhh........",
-	"..hhhhhhhhhhhhhhhhh.....",
-	".hhhhhhhhhhhhhhhhhhhh...",
-	"hhhhhhhhhhhhhhhhhhhhhh..",
-	"hhhhhhhhhhhhhhhhhhhhhhh.",
-	"thhhhhhhhhhhhhhhhhhhhhht",
-	".thhhhhhhhhhhhhhhhhhhhht",
-	"..tthhhhhhhhhhhhhhhhhtt.",
-	"....tttthhhhhhhhhtttt...",
-	"........ttthhhttt.......",
-	"..........ttttt.........",
+	"......tttttt.......",
+	"...ttt......t......",
+	".tt................",
+	"t..................",
+	"t.................t",
+	"th...............ht",
+	".th.............ht.",
+	"..tth.........htt..",
+	"....tthhhhhhhtt....",
+	"......ttttttt......",
 ]
 ## Character colours of [constant TACK] and [constant STAIN].
 const COLOURS: Dictionary[String, Color] = {
@@ -57,7 +58,7 @@ func _init() -> void:
 
 ## Places the dressing: [param leaf] is the parchment leaf in this control's
 ## coordinates, [param margin_x] the x of the ruled margin (below 0: none),
-## and [param stains] the top-left corners of the ale stains.
+## and [param stains] the top-left corners of the ale rings.
 func setup(leaf: Rect2, margin_x: float, stains: Array, margin_top: float = -1.0, margin_bottom: float = -1.0) -> void:
 	_leaf = Rect2i(leaf)
 	_margin_x = floori(margin_x)

@@ -58,7 +58,7 @@ static func rows(is_filled: bool) -> PackedStringArray:
 	return out
 
 
-## Drops the cached token textures (see [method RollPopup.clear_cache]).
+## Drops the cached token textures (see [method HudArt.clear_cache]).
 static func clear_cache() -> void:
 	_textures.clear()
 

@@ -102,6 +102,46 @@ static func save_card(r: RollResult) -> String:
 	return "SAVE %s vs %d: %s" % [sum, r.dc, "SAVED" if r.success else "FAILED"]
 
 
+## What a save was rolled against, if the caller said so: the emitter
+## sets [code]result.set_meta(&"against", "Spike Pit")[/code] before it
+## presents the roll (RollResult has no field for it). "" when unknown.
+static func save_against(r: RollResult) -> String:
+	return str(r.get_meta(&"against", "")) if r.has_meta(&"against") else ""
+
+
+## The save card's parts, for the HUD to lay out (hud-and-menus.md rule 4;
+## art bible 7: every modifier as a tag with its stat icon and a signed
+## value):
+## {"header": "Save vs Spike Pit" (or "Wits save" when the source is not
+## known), "natural": "6", "tags": [{"text": "+2", "stat": &"wits"}, ...]
+## (stat &"" for a non-stat source, whose text then carries its name,
+## "+1 Old Hand"), "sum": "= 8 vs DC 12" ("vs DC 12" with no modifiers),
+## "verdict": "SAVED" or "FAILED"}.
+## The tags add up to the total like [method equation].
+static func save_parts(r: RollResult) -> Dictionary:
+	var against: String = save_against(r)
+	var header: String = "Save vs %s" % against if against != "" else "%s save" % stat_name(r.stat)
+	var tags: Array[Dictionary] = []
+	for line: Dictionary in lines(r):
+		var label: String = str(line["label"])
+		var stat: StringName = stat_id(label)
+		var signed: String = UiFormat.signed(int(line["value"]))
+		tags.append({"text": signed if stat != &"" else "%s %s" % [signed, label], "stat": stat})
+	# With no modifiers the natural is the total: no "6 = 6".
+	var sum: String = ("= %d vs DC %d" % [r.total(), r.dc]) if not tags.is_empty() else ("vs DC %d" % r.dc)
+	return {"header": header, "natural": str(r.natural), "tags": tags,
+		"sum": sum, "verdict": "SAVED" if r.success else "FAILED"}
+
+
+## The stat id whose display name is [param label] ("Wits" gives &"wits"),
+## or &"" when the label is not a stat.
+static func stat_id(label: String) -> StringName:
+	for id: StringName in STAT_NAMES:
+		if STAT_NAMES[id] == label:
+			return id
+	return &""
+
+
 ## The Luck reroll offer: "Spend Luck (2 left)".
 static func luck_offer(luck: int) -> String:
 	return "Spend Luck (%d left)" % luck

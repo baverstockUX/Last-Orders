@@ -35,7 +35,7 @@ func _ready() -> void:
 	# A CanvasLayer does not pass the theme down: the root takes it.
 	root.theme = UiKit.shared_theme()
 	add_child(root)
-	var micro: int = UiThemeBuilder.live_role_size(&"micro")
+	var micro: StringName = &"LabelMicro"
 	var on_inset: Color = UiKit.surface(&"inset")
 	# Ember purse, top right, on the kit inset panel.
 	var purse := _panel(&"PanelInset")
@@ -51,7 +51,7 @@ func _ready() -> void:
 	ember.custom_minimum_size = Vector2(12, 12)
 	_ember_icon = ember
 	row.add_child(ember)
-	_embers = _label("0", UiThemeBuilder.live_role_size(&"hud"), UiPalette.readable_on(UiPalette.GOLD, on_inset))
+	_embers = _label("0", &"LabelHud", UiPalette.readable_on(UiPalette.GOLD, on_inset))
 	row.add_child(_embers)
 	# Tonight's checklist, top left, on the kit inset panel with kit boxes.
 	var list := _panel(&"PanelInset")
@@ -85,7 +85,7 @@ func _ready() -> void:
 	# Ink colour comes from the note's ink theme.
 	_caption = Label.new()
 	_caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_caption.add_theme_font_size_override("font_size", micro)
+	_caption.theme_type_variation = micro
 	_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_caption.custom_minimum_size = Vector2(328, 0)
 	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -175,10 +175,12 @@ func set_quiet(quiet: bool) -> void:
 		n.visible = not quiet
 
 
-static func _label(text: String, size: int, colour: Color) -> Label:
+# A label in theme variation [param variation] (size and font from the
+# theme, decision 1) and [param colour].
+static func _label(text: String, variation: StringName, colour: Color) -> Label:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_size_override("font_size", size)
+	l.theme_type_variation = variation
 	l.add_theme_color_override("font_color", colour)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l

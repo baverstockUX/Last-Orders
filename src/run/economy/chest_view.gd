@@ -1,13 +1,17 @@
 class_name ChestView
 extends Control
-## The Treasure chest drawn in code: an oak chest bound in iron on a stone
-## plinth, a padlock while locked, a lid that swings open with a spill of
-## gold light and coins, and a rattle when the lock is tried. Palette colours
-## only; cosmetic randomness only.
+## The Treasure chest in its alcove, drawn as 1:1 pixel art (art bible 8):
+## the act's alcove (cellar brick, cistern stone or velvet vault) with a
+## stone dais, a barrel-lidded oak chest bound in iron with a brass hasp, a
+## padlock while locked, and a lid that opens in five frames over a hoard
+## of gold whose warm light fills the niche. A glint plays over the coins
+## (or the padlock), gold motes rise from the open chest, and the chest
+## rattles when the lock is tried. Cosmetic randomness only.
 ##
 ## Usage:
 ## [codeblock]
 ## var chest := ChestView.new()
+## chest.act = run.act
 ## chest.locked = true
 ## chest.rattle()
 ## chest.open()      # tweens [member open_amount] to 1
@@ -23,11 +27,35 @@ signal tapped
 const OPEN_S: float = 0.7
 ## Height of the stone floor strip under the chest, game px.
 const FLOOR_H: float = 28.0
+## The chest strip's cell and frame count (shut, cracked, half, high, open).
+const CELL := Vector2i(128, 104)
+const FRAMES: int = 5
+## The dais the chest stands on rises this far above the floor, game px.
+const DAIS_H: int = 7
+## Alcove art size (drawn centred, its floor on the view's floor line).
+const ALCOVE := Vector2i(640, 140)
+## Padlock: its top left in the chest cell, and its size.
+const LOCK_AT := Vector2i(58, 58)
+const LOCK_SIZE := Vector2i(12, 14)
+## Glint strip: cell, frames, seconds per frame, seconds between glints.
+const GLINT_CELL := Vector2i(7, 7)
+const GLINT_FRAMES: int = 4
+const GLINT_FRAME_S: float = 0.06
+const GLINT_EVERY_S: float = 1.3
+## Where glints may play, in chest cell px (the hoard's crest; the lock).
+const HOARD_GLINTS: Array[Vector2i] = [Vector2i(39, 52), Vector2i(54, 50), Vector2i(64, 49), Vector2i(71, 50), Vector2i(87, 52), Vector2i(47, 54)]
+const LOCK_GLINT := Vector2i(59, 62)
+## Sconce candle flames (Acts 1 and 3): their cells' top left in the alcove
+## art, the strip's cell, frames and seconds per frame (art bible 6: 100 ms).
+const SCONCE_FLAMES: Array[Vector2i] = [Vector2i(148, 42), Vector2i(488, 42)]
+const SCONCE_CELL := Vector2i(5, 8)
+const SCONCE_FRAMES: int = 6
+const SCONCE_FRAME_S: float = 0.1
 
-## Act 1 to 3 (alcove tint).
+## Act 1 to 3 (which alcove).
 var act: int = 1:
 	set(v):
-		act = v
+		act = clampi(v, 1, 3)
 		queue_redraw()
 ## Show the padlock.
 var locked: bool = false:
@@ -39,12 +67,20 @@ var open_amount: float = 0.0:
 	set(v):
 		open_amount = clampf(v, 0.0, 1.0)
 		queue_redraw()
+## The chest holds a hoard (gold shows when it opens, motes rise, the coins
+## glint). False shows the bare inside of an empty chest.
+var loot: bool = true:
+	set(v):
+		loot = v
+		queue_redraw()
 
 var _t: float = 0.0
 var _rattle: float = 0.0
 var _pop: float = 0.0
 var _motes: Array[Dictionary] = []
 var _rng: RandomNumberGenerator
+var _glint_at: Vector2i = Vector2i(-1, -1)
+var _glint_t: float = 0.0
 
 
 func _init() -> void:
@@ -74,6 +110,18 @@ func chest_rect() -> Rect2:
 	return TapTargeting.ensure_min(r, TapTargeting.min_target_px(TapTargeting.MIN_TARGET_CSS, TapTargeting.live_css_scale()))
 
 
+## The lid frame for [param amount] (0 shut to 1 open): one of
+## [constant FRAMES] whole frames, so the lid never sits between drawings.
+static func frame_for(amount: float) -> int:
+	return clampi(roundi(clampf(amount, 0.0, 1.0) * float(FRAMES - 1)), 0, FRAMES - 1)
+
+
+## The alcove art for [param act_no] (1 to 3) and its hoard-light layer.
+static func alcove_files(act_no: int) -> PackedStringArray:
+	var a: int = clampi(act_no, 1, 3)
+	return PackedStringArray(["bg_treasure-alcove_act%d_640x140.png" % a, "bg_treasure-alcove-lit_act%d_640x140.png" % a])
+
+
 func _has_point(point: Vector2) -> bool:
 	return chest_rect().has_point(point)
 
@@ -89,146 +137,73 @@ func _process(delta: float) -> void:
 	_t += delta
 	_rattle = maxf(0.0, _rattle - delta * 2.5)
 	_pop = maxf(0.0, _pop - delta * 5.0)
-	if open_amount > 0.5 and _motes.size() < 24 and _rng.randf() < delta * 14.0:
+	if loot and open_amount > 0.5 and _motes.size() < 24 and _rng.randf() < delta * 14.0:
 		_motes.append({"pos": _mouth() + Vector2(_rng.randf_range(-36.0, 36.0), 0),
 			"vy": -_rng.randf_range(10.0, 26.0), "life": 1.6, "phase": _rng.randf_range(0.0, TAU)})
 	for m: Dictionary in _motes:
 		m["life"] = float(m["life"]) - delta
 		m["pos"] = (m["pos"] as Vector2) + Vector2(sin(_t * 2.0 + float(m["phase"])) * 6.0 * delta, float(m["vy"]) * delta)
 	_motes = _motes.filter(func(m: Dictionary) -> bool: return float(m["life"]) > 0.0)
+	_glint_t += delta
+	if _glint_t >= GLINT_EVERY_S:
+		_glint_t = 0.0
+		_glint_at = Vector2i(-1, -1)
+		if open_amount >= 0.99 and loot:
+			_glint_at = HOARD_GLINTS[_rng.randi_range(0, HOARD_GLINTS.size() - 1)]
+		elif locked and open_amount <= 0.0 and _rng.randf() < 0.5:
+			_glint_at = LOCK_GLINT
 	queue_redraw()
 
 
+## Bottom centre of the chest on its dais (whole pixels), with the rattle
+## shake and the tap hop.
 func _centre() -> Vector2:
-	var shake: float = sin(_t * 60.0) * 3.0 * _rattle
+	var shake: float = roundf(sin(_t * 60.0) * 3.0 * _rattle)
 	var hop: float = roundf(sin(_pop * PI) * 4.0)
-	return Vector2(size.x * 0.5 + shake, size.y - FLOOR_H - hop)
+	return Vector2(roundf(size.x * 0.5) + shake, size.y - FLOOR_H - float(DAIS_H) - hop)
 
 
 func _mouth() -> Vector2:
 	return _centre() + Vector2(0, -52)
 
 
+## Top left of the chest cell for a chest standing at [param c].
+func _cell_at(c: Vector2) -> Vector2:
+	return Vector2(c.x - float(CELL.x / 2), c.y - float(CELL.y))
+
+
 func _draw() -> void:
-	var w: float = size.x
-	var h: float = size.y
-	var ramp: Array = NodeUiKit.act_ramp(act)
-	draw_rect(Rect2(0, 0, w, h), NodeUiKit.INK)
-	# Alcove arch and stone courses, solid palette steps on whole pixels.
-	var arch_c := Vector2(roundf(w * 0.5), h - FLOOR_H)
-	_disc(arch_c + Vector2(0, -60), 120, ramp[0])
-	draw_rect(Rect2(arch_c.x - 120.0, arch_c.y - 60.0, 241.0, 60.0), ramp[0])
-	var y: float = 2.0
-	var row: int = 0
-	while y < h - FLOOR_H:
-		var x: float = -14.0 if row % 2 == 1 else 0.0
-		while x < w:
-			var in_arch: bool = absf(x + 14.0 - arch_c.x) < 104.0 and y > arch_c.y - 170.0
-			if not in_arch:
-				draw_rect(Rect2(roundf(x) + 1, y + 1, 26, 11), NodeUiKit.SOOT)
-			x += 28.0
-		y += 13.0
-		row += 1
-	draw_rect(Rect2(0, h - FLOOR_H, w, FLOOR_H), NodeUiKit.SOOT)
-	draw_rect(Rect2(0, h - FLOOR_H, w, 2.0), NodeUiKit.UMBRA)
-	var c: Vector2 = _centre()
-	# Light from inside the chest: stepped warm pools on the alcove wall.
-	var light: float = open_amount * (0.85 + 0.15 * sin(_t * 3.0))
-	if light > 0.05:
-		var m: Vector2 = _mouth().round()
-		_disc(m, roundi(30.0 + 50.0 * light), NodeUiKit.CHAR)
-		_disc(m, roundi(14.0 + 26.0 * light), NodeUiKit.DARK_OAK)
-	# Plinth.
-	draw_rect(Rect2(c.x - 70, c.y + 2, 140, 10), NodeUiKit.DUSK)
-	draw_rect(Rect2(c.x - 70, c.y + 2, 140, 2), NodeUiKit.ASH)
-	_draw_body(c)
-	_draw_lid(c)
-	if open_amount > 0.0:
-		_draw_coins(c)
-	if locked:
-		_draw_lock(c + Vector2(0, -30))
+	draw_rect(Rect2(Vector2.ZERO, size), NodeUiKit.INK)
+	var files: PackedStringArray = alcove_files(act)
+	var at := Vector2(floorf((size.x - ALCOVE.x) * 0.5), size.y - float(ALCOVE.y))
+	var alcove: Texture2D = NodeBackdrop.art(files[0])
+	if alcove != null:
+		draw_texture(alcove, at)
+	# The hoard's warm light on the niche, rising as the lid lifts (runtime
+	# light over the dark alcove; it breathes a little once open).
+	if loot and open_amount > 0.05:
+		var lit: Texture2D = NodeBackdrop.art(files[1])
+		if lit != null:
+			var a: float = clampf((open_amount - 0.05) / 0.6, 0.0, 1.0) * (0.88 + 0.12 * sin(_t * 3.0))
+			draw_texture(lit, at, Color(1, 1, 1, a))
+	if act != 2:
+		var flame: Texture2D = NodeBackdrop.art("vfx_candle-flame_sconce_strip06.png")
+		for i: int in SCONCE_FLAMES.size():
+			var f: int = NodeBackdrop.loop_frame(_t + float(i) * 0.25, SCONCE_FRAMES, SCONCE_FRAME_S)
+			NodeBackdrop.draw_cell(self, flame, SCONCE_CELL, f, at + Vector2(SCONCE_FLAMES[i]))
+	var cell: Vector2 = _cell_at(_centre())
+	var strip: Texture2D = NodeBackdrop.art("prop_chest_open-loot_strip05.png" if loot else "prop_chest_open-empty_strip05.png")
+	NodeBackdrop.draw_cell(self, strip, CELL, frame_for(open_amount), cell)
+	if locked and open_amount <= 0.0:
+		var lock: Texture2D = NodeBackdrop.art("prop_chest_padlock_12x14.png")
+		if lock != null:
+			draw_texture(lock, cell + Vector2(LOCK_AT))
+	if _glint_at.x >= 0:
+		var g: int = int(floor(_glint_t / GLINT_FRAME_S))
+		if g < GLINT_FRAMES:
+			var gt: Texture2D = NodeBackdrop.art("vfx_glint_strip04.png")
+			NodeBackdrop.draw_cell(self, gt, GLINT_CELL, g, cell + Vector2(_glint_at) - Vector2(3, 3))
 	for m: Dictionary in _motes:
 		var a: float = clampf(float(m["life"]) / 1.6, 0.0, 1.0)
 		if a > 0.15:
 			draw_rect(Rect2((m["pos"] as Vector2).round(), Vector2(2, 2) if a > 0.5 else Vector2(1, 1)), NodeUiKit.SPARK if a > 0.5 else NodeUiKit.GOLD)
-
-
-## A stepped disc of [param colour]: whole-pixel rows, no blending.
-func _disc(c: Vector2, r: int, colour: Color) -> void:
-	for dy: int in range(-r, r + 1):
-		var half: int = int(floor(sqrt(float(r * r - dy * dy))))
-		draw_rect(Rect2(c.x - half, c.y + dy, half * 2 + 1, 1), colour)
-
-
-func _draw_body(c: Vector2) -> void:
-	var r := Rect2(c.x - 60, c.y - 52, 120, 54)
-	draw_rect(r, NodeUiKit.DARK_OAK)
-	for i: int in 4:
-		draw_rect(Rect2(r.position.x, r.position.y + 6 + i * 12, r.size.x, 1), NodeUiKit.CHAR)
-	draw_rect(Rect2(r.position.x, r.position.y, r.size.x, 3), NodeUiKit.OAK)
-	for bx: float in [r.position.x + 12, r.end.x - 20]:
-		draw_rect(Rect2(bx, r.position.y, 8, r.size.y), NodeUiKit.DUSK)
-		draw_rect(Rect2(bx, r.position.y, 2, r.size.y), NodeUiKit.PEWTER)
-		for k: int in 3:
-			draw_rect(Rect2(bx + 3, r.position.y + 8 + k * 16, 2, 2), NodeUiKit.BONE)
-	draw_rect(Rect2(r.position.x - 2, r.end.y - 4, r.size.x + 4, 4), NodeUiKit.DUSK)
-	draw_rect(Rect2(c.x - 8, r.position.y + 2, 16, 14), NodeUiKit.DUSK)
-	draw_rect(Rect2(c.x - 2, r.position.y + 6, 4, 6), NodeUiKit.INK)
-
-
-func _draw_coins(c: Vector2) -> void:
-	var top: float = c.y - 52.0
-	draw_rect(Rect2(c.x - 56, top - 6, 112, 8), NodeUiKit.CHAR)
-	var k: int = 0
-	for row: int in 2:
-		for i: int in 9:
-			var x: float = roundf(c.x - 50.0 + float(i) * 12.5 + float(row) * 6.0)
-			var yy: float = roundf(top - 4.0 - float(row) * 4.0 - absf(sin(float(i + row))) * 3.0 * open_amount)
-			var col: Color = NodeUiKit.GOLD if (k % 3) != 0 else NodeUiKit.SPARK
-			# A pixel coin: an Ink-rimmed round with a Candle glint.
-			draw_rect(Rect2(x - 3, yy - 4, 6, 8), NodeUiKit.INK)
-			draw_rect(Rect2(x - 4, yy - 3, 8, 6), NodeUiKit.INK)
-			draw_rect(Rect2(x - 3, yy - 3, 6, 6), col)
-			draw_rect(Rect2(x - 1, yy - 2, 2, 1), NodeUiKit.CANDLE)
-			k += 1
-
-
-func _draw_lid(c: Vector2) -> void:
-	var hinge_y: float = c.y - 52.0
-	var lift: float = open_amount
-	# The lid tilts back: its front edge rises and its depth shrinks.
-	var front_y: float = hinge_y - 2.0 - lift * 44.0
-	var back_y: float = hinge_y - 26.0 - lift * 8.0
-	var shrink: float = lift * 6.0
-	var pts := PackedVector2Array([Vector2(c.x - 62 + shrink, front_y), Vector2(c.x + 62 - shrink, front_y),
-		Vector2(c.x + 58 - shrink, back_y), Vector2(c.x - 58 + shrink, back_y)])
-	if lift > 0.0:
-		pts = PackedVector2Array([Vector2(c.x - 60, hinge_y), Vector2(c.x + 60, hinge_y),
-			Vector2(c.x + 62 - shrink, front_y), Vector2(c.x - 62 + shrink, front_y)])
-		draw_colored_polygon(pts, NodeUiKit.CHAR)
-		draw_line(pts[0], pts[3], NodeUiKit.DUSK, 3.0)
-		draw_line(pts[1], pts[2], NodeUiKit.DUSK, 3.0)
-		draw_line(Vector2(c.x - 58, (hinge_y + front_y) * 0.5), Vector2(c.x + 58, (hinge_y + front_y) * 0.5), NodeUiKit.DARK_OAK, 2.0)
-		var cap := PackedVector2Array([Vector2(c.x - 62 + shrink, front_y), Vector2(c.x + 62 - shrink, front_y),
-			Vector2(c.x + 56 - shrink, front_y - 14.0 * (1.0 - lift * 0.5)), Vector2(c.x - 56 + shrink, front_y - 14.0 * (1.0 - lift * 0.5))])
-		draw_colored_polygon(cap, NodeUiKit.OAK)
-		draw_line(cap[0], cap[1], NodeUiKit.DUSK, 3.0)
-		return
-	draw_colored_polygon(pts, NodeUiKit.OAK)
-	draw_rect(Rect2(c.x - 62, front_y - 2, 124, 4), NodeUiKit.DUSK)
-	draw_line(Vector2(c.x - 58, back_y), Vector2(c.x + 58, back_y), NodeUiKit.TAN, 2.0)
-	for bx: float in [c.x - 48, c.x + 40]:
-		draw_colored_polygon(PackedVector2Array([Vector2(bx, front_y), Vector2(bx + 8, front_y),
-			Vector2(bx + 8, back_y), Vector2(bx, back_y)]), NodeUiKit.DUSK)
-
-
-func _draw_lock(p: Vector2) -> void:
-	# Shackle: a squared pixel loop.
-	draw_rect(Rect2(p.x - 6, p.y - 14, 3, 9), NodeUiKit.PEWTER)
-	draw_rect(Rect2(p.x + 3, p.y - 14, 3, 9), NodeUiKit.PEWTER)
-	draw_rect(Rect2(p.x - 4, p.y - 15, 8, 3), NodeUiKit.PEWTER)
-	draw_rect(Rect2(p.x - 9, p.y - 6, 18, 16), NodeUiKit.STRAW)
-	draw_rect(Rect2(p.x - 9, p.y - 6, 18, 3), NodeUiKit.SPARK)
-	draw_rect(Rect2(p.x - 9, p.y + 8, 18, 2), NodeUiKit.HONEY)
-	draw_rect(Rect2(p.x - 2, p.y - 1, 4, 4), NodeUiKit.INK)
-	draw_rect(Rect2(p.x - 1, p.y + 2, 2, 4), NodeUiKit.INK)

@@ -80,3 +80,16 @@ func test_a_banner_under_the_stack_is_reported_so_it_can_make_way() -> void:
 	assert_bool(PopupStack.hits(at, sizes, over)).is_true()
 	assert_bool(PopupStack.hits(at, sizes, clear)).is_false()
 	assert_bool(PopupStack.hits(at, sizes, Rect2())).is_false()
+
+
+func test_the_column_steps_aside_from_the_wave_banner() -> void:
+	# The save card at 150% text is wide enough to reach the banner band.
+	var sizes: Array[Vector2] = _sizes([Vector2(220, 40), Vector2(124, 31)])
+	var banner := Rect2(240, 150, 160, 30)
+	var head := Vector2(320, 220)
+	var at: PackedVector2Array = PopupStack.place(head, sizes, PackedFloat32Array([0.0, 0.0]), 2.0, SCREEN, banner)
+	assert_bool(PopupStack.any_overlap(at, sizes)).is_false()
+	for i: int in at.size():
+		assert_bool(Rect2(at[i], sizes[i]).intersects(banner)).is_false()
+		assert_float(at[i].x).is_greater_equal(SCREEN.position.x)
+		assert_float(at[i].x + sizes[i].x).is_less_equal(SCREEN.end.x)

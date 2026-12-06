@@ -132,7 +132,7 @@ func test_ceiling_drop_follows_the_roof() -> void:
 
 func test_hero_map_figure_frames() -> void:
 	var sf: SpriteFrames = MapArt.hero_frames()
-	var want: Dictionary = {&"idle": 1, &"run": 8, &"fall": 2}
+	var want: Dictionary = {&"idle": 4, &"run": 8, &"fall": 2}
 	for anim: StringName in want:
 		assert_bool(sf.has_animation(anim)).is_true()
 		assert_int(sf.get_frame_count(anim)).is_equal(int(want[anim]))

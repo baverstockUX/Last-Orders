@@ -525,7 +525,8 @@ def fix_forged_chit(a, lights):
     return np.zeros((H, W), bool) & box
 
 
-FIXES["a3_forged_chit"] = fix_forged_chit
+# Round 3 rebuilt the plate from a new source whose ghost has its own Steel
+# material (build_events.GHOST), so this round 2 remap is no longer applied.
 
 
 # grooms_toast (critic B: the right half was dripping smears). The banquet

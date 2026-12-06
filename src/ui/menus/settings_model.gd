@@ -27,7 +27,7 @@ const SPECS: Array[Dictionary] = [
 	{"key": "roll_speed", "tab": &"gameplay", "kind": &"choice", "label": "Roll speed",
 		"options": [["normal", "Normal"], ["fast", "Fast"], ["instant", "Instant"]]},
 	{"key": "pause_on_focus_loss", "tab": &"gameplay", "kind": &"toggle", "label": "Pause on focus loss"},
-	{"key": "display_mode", "tab": &"display", "kind": &"choice", "label": "Fullscreen", "desktop_only": true,
+	{"key": "display_mode", "tab": &"display", "kind": &"choice", "label": "Fullscreen",
 		"options": [["windowed", "Off"], ["fullscreen", "On"]]},
 	{"key": "screen_shake_pct", "tab": &"display", "kind": &"slider", "label": "Screen shake",
 		"min": 0, "max": 100, "step": 25, "suffix": "%"},

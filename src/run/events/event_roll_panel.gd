@@ -61,7 +61,7 @@ func _build() -> void:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override(&"separation", 4)
 	_box.add_child(col)
-	var title: Label = NodeUiKit.label(_title_text(), NodeUiKit.STRAW, &"body")
+	var title: Label = _label(_title_text(), NodeUiKit.STRAW, &"Label")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.name = "Title"
 	col.add_child(title)
@@ -73,10 +73,10 @@ func _build() -> void:
 	_lines = VBoxContainer.new()
 	_lines.add_theme_constant_override(&"separation", 0)
 	col.add_child(_lines)
-	_total = NodeUiKit.label("", NodeUiKit.CANDLE, &"body")
+	_total = _label("", NodeUiKit.CANDLE, &"Label")
 	_total.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(_total)
-	_banner = NodeUiKit.label("", NodeUiKit.CANDLE, &"heading", true)
+	_banner = _label("", NodeUiKit.CANDLE, &"LabelHeading")
 	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(_banner)
 	_buttons = HBoxContainer.new()
@@ -143,7 +143,7 @@ func _land() -> void:
 
 func _add_line(p: Dictionary) -> void:
 	var v: int = int(p.get("value", 0))
-	var l: Label = NodeUiKit.label("%+d  %s" % [v, str(p.get("label", ""))], NodeUiKit.LICHEN if v > 0 else (NodeUiKit.EMBER_RED if v < 0 else NodeUiKit.BONE), &"body")
+	var l: Label = _label("%+d  %s" % [v, str(p.get("label", ""))], NodeUiKit.LICHEN if v > 0 else (NodeUiKit.EMBER_RED if v < 0 else NodeUiKit.BONE), &"Label")
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.modulate.a = 0.0
 	_lines.add_child(l)
@@ -214,3 +214,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		_land()
 		_finish()
 		get_viewport().set_input_as_handled()
+
+
+# A label sized by the theme (type variation, round 3 decision 1), coloured
+# to read on the panel's Soot.
+func _label(text: String, colour: Color, variation: StringName) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.theme_type_variation = variation
+	l.add_theme_color_override(&"font_color", UiPalette.readable_on(colour, NodeUiKit.SOOT))
+	return l

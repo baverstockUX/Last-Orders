@@ -95,6 +95,12 @@ func _show(screen: String) -> void:
 					menu.call(&"_on_abandon")
 				"settings", "rebind":
 					menu.call(&"_on_settings")
+					if _args.has("tab"):
+						await get_tree().create_timer(0.3, true, false, true).timeout
+						var tabbed: Node = menu.get(&"_sub") as Node
+						if tabbed != null:
+							tabbed.call(&"_show_tab", int(_args["tab"]))
+							await _focus_row(tabbed)
 					if screen == "rebind":
 						await get_tree().create_timer(0.3, true, false, true).timeout
 						var settings: Node = menu.get(&"_sub") as Node
@@ -113,6 +119,20 @@ func _show(screen: String) -> void:
 			r.modifier_parts = [{"label": "Finesse", "value": 2}]
 			r.success = r.natural + r.modifier >= r.dc
 			roll.present(r, 2, func() -> RollResult: return r)
+
+
+# --row=<n>: moves focus down n times from the tab's first row (scrolls the
+# list the way a player would).
+func _focus_row(settings: Node) -> void:
+	for i: int in int(_args.get("row", "0")):
+		await get_tree().process_frame
+		var at: Control = settings.get_viewport().gui_get_focus_owner()
+		if at == null:
+			return
+		var next: Control = at.find_valid_focus_neighbor(SIDE_BOTTOM)
+		if next != null:
+			next.grab_focus()
+	await get_tree().process_frame
 
 
 func _focus_card(panel: LevelUpPanel) -> void:

@@ -9,6 +9,8 @@ import sys
 from PIL import Image, ImageDraw
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import plate_names  # noqa: E402
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
 
 
@@ -23,7 +25,7 @@ def main():
     out = sys.argv[1]
     sc = int(sys.argv[2]) if len(sys.argv) > 2 else 1
     src = sys.argv[3] if len(sys.argv) > 3 else os.path.join(ROOT, "assets", "art", "events")
-    ids = [i for i in order() if os.path.exists(os.path.join(src, i + ".png"))]
+    ids = [i for i in order() if plate_names.find(src, i)]
     cols = 4
     pw, ph, lab, gap = 256 * sc, 192 * sc, 12, 6
     rows = (len(ids) + cols - 1) // cols
@@ -33,7 +35,7 @@ def main():
         x = gap + (n % cols) * (pw + gap)
         y = gap + (n // cols) * (ph + lab + gap)
         d.text((x, y), i, fill=(203, 191, 184))
-        im = Image.open(os.path.join(src, i + ".png")).convert("RGB")
+        im = Image.open(plate_names.find(src, i)).convert("RGB")
         sheet.paste(im.resize((pw, ph), Image.NEAREST), (x, y + lab))
     sheet.save(out)
     print(out, len(ids), "plates")

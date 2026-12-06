@@ -67,7 +67,8 @@ func _exit_tree() -> void:
 
 
 func _start_demo() -> void:
-	_flow.start_run({"seed": 20261205, "background_id": "cutpurse", "tale_id": "", "gold": 64, "luck": 1, "route": false})
+	# --demo_tale=<tale id>: a Tale whose pinned chambers carry Tobin's quill.
+	_flow.start_run({"seed": 20261205, "background_id": "cutpurse", "tale_id": RunShot.arg("demo_tale"), "gold": 64, "luck": 1, "route": false})
 	# --demo_act=2 or 3 shows a deeper act (screenshots of every cutaway palette).
 	var act: int = clampi(int(RunShot.arg("demo_act")) if RunShot.arg("demo_act") != "" else 1, 1, 3)
 	if act > 1:
@@ -121,6 +122,7 @@ func _build() -> void:
 		# --demo_card=<type>: show the card of that chamber type (evidence).
 		_card.debug_type = StringName(RunShot.arg("demo_card"))
 	_strip = _Strip.new()
+	_strip.theme = UI_THEME
 	_strip.position = Vector2.ZERO
 	_strip.size = Vector2(640, 22)
 	add_child(_strip)
@@ -143,6 +145,9 @@ func _build() -> void:
 		"flame_fps": db.balance_float("ui", "map.flame_fps", 10.0),
 		"pulse_hz": db.balance_float("ui", "map.cursor_pulse_hz", 1.0),
 		"arrow_bob_px": db.balance_float("ui", "map.cursor_bob_px", 2.0),
+		"lantern_lift": db.balance_float("ui", "map.lantern_lift", 0.5),
+		"lantern_glow_px": db.balance_float("ui", "map.lantern_glow_px", 44.0),
+		"hint_clear_px": db.balance_float("ui", "map.hint_clear_px", 20.0),
 	}
 	_view.theme = UI_THEME
 	_view.touch_mode = SceneRouter.input_service != null and SceneRouter.input_service.scheme == InputService.SCHEME_TOUCH
@@ -225,8 +230,15 @@ class _Strip:
 	var _xp_frac: float = 0.0
 	var _xp_max: bool = false
 	var _luck_max: int = 3
-	var _font: Font = ThemeDB.fallback_font
+	## Baseline of the strip's words, set per draw from the font's metrics.
+	var _base: float = 15.0
+	## Theme type of the strip's words and numbers.
+	const TEXT: StringName = &"LabelMicro"
+	## Pixels between one item and the next.
+	const GAP: float = 12.0
 
+	## Reads [param run]'s HP, gold, Luck, Embers, level, XP and place (with
+	## [param db] for the caps) and redraws the strip.
 	func refresh(run: RunData, db: GameDb) -> void:
 		_run = run
 		var prog := Progression.new(db)
@@ -241,42 +253,58 @@ class _Strip:
 		var P2 := RunPalette
 		draw_rect(Rect2(Vector2.ZERO, size), P2.N1)
 		draw_rect(Rect2(0, size.y - 2, size.x, 2), P2.W2)
+		# The words take the theme's LabelMicro font and size (decision 1), so
+		# the items flow left to right by their measured widths.
+		var font: Font = get_theme_font(&"font", TEXT)
+		var fs: int = get_theme_font_size(&"font_size", TEXT)
+		_base = roundf((size.y - 2.0 - font.get_height(fs)) * 0.5 + font.get_ascent(fs))
+		var x: float = 4.0
 		# HP.
-		MapIcons.draw_heart(self, Vector2(12, 11), 1.3)
-		var hp_r := Rect2(22, 6, 76, 10)
+		MapIcons.draw_heart(self, Vector2(x + 8.0, 11), 1.3)
+		var hp_r := Rect2(x + 18.0, 6, 60, 10)
 		draw_rect(hp_r, P2.N3)
 		draw_rect(Rect2(hp_r.position, Vector2(roundf(hp_r.size.x * clampf(float(_run.hp) / maxf(_run.max_hp, 1), 0, 1)), hp_r.size.y)), P2.F2)
 		draw_rect(Rect2(hp_r.position, Vector2(hp_r.size.x, 2)), Color(P2.F3, 0.6))
 		draw_rect(hp_r, P2.N1, false, 1.0)
-		_t("%d/%d" % [_run.hp, _run.max_hp], Vector2(102, 15), 10, P2.N8)
+		x = _t("%d/%d" % [_run.hp, _run.max_hp], hp_r.end.x + 4.0, P2.N8) + GAP
 		# Gold.
-		MapIcons.draw_coin(self, Vector2(160, 11), 5.0)
-		_t(str(_run.gold), Vector2(169, 15), 10, P2.F6)
+		MapIcons.draw_coin(self, Vector2(x + 5.0, 11), 5.0)
+		x = _t(str(_run.gold), x + 13.0, P2.F6) + GAP
 		# Luck.
 		for i: int in _luck_max:
-			MapIcons.draw_d20(self, Vector2(214 + i * 13, 11), 5.5, P2.F5 if i < _run.luck else P2.N3, P2.N7 if i >= _run.luck else P2.N1)
+			MapIcons.draw_d20(self, Vector2(x + 6.0 + i * 13, 11), 5.5, P2.F5 if i < _run.luck else P2.N3, P2.N7 if i >= _run.luck else P2.N1)
+		x += _luck_max * 13 + GAP
 		# Embers.
-		MapIcons.draw_ember(self, Vector2(268, 11), 1.1)
-		_t(str(_run.embers_pending), Vector2(276, 15), 10, P2.F4)
+		MapIcons.draw_ember(self, Vector2(x + 4.0, 11), 1.1)
+		x = _t(str(_run.embers_pending), x + 12.0, P2.F4) + GAP
 		# Level and XP.
-		_t("LV %d" % _run.level, Vector2(316, 15), 10, P2.N8)
-		var xr := Rect2(350, 8, 70, 6)
+		x = _t("LV %d" % _run.level, x, P2.N8) + 4.0
+		var xr := Rect2(x, 8, 56, 6)
 		draw_rect(xr, P2.N3)
 		draw_rect(Rect2(xr.position, Vector2(roundf(xr.size.x * _xp_frac), xr.size.y)), P2.F5)
 		draw_rect(xr, P2.N1, false, 1.0)
+		x = xr.end.x + 4.0
 		if _xp_max:
-			_t("MAX", Vector2(424, 15), 9, P2.F5)
-		# Relics.
-		_t("Relics %d" % _run.relics.size(), Vector2(456, 15), 9, P2.N7)
-		# Act and row.
+			x = _t("MAX", x, P2.F5)
+		x += GAP
+		# Act and row on the right, then the relic count if it still fits.
 		var where: String = "Act %s, row %d" % [MapView._roman(_run.act), _run.row]
 		if _run.row <= 0:
 			where = "Act %s, %s" % [MapView._roman(_run.act), "the cellar door" if _run.act == 1 else "the stairs"]
-		var w: float = _font.get_string_size(where, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
-		_t(where, Vector2(size.x - 8 - w, 15), 10, P2.W6)
+		var wx: float = size.x - 8.0 - font.get_string_size(where, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		_t(where, wx, P2.W6)
+		var relics: String = "Relics %d" % _run.relics.size()
+		if x + font.get_string_size(relics, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x < wx - GAP:
+			_t(relics, x, P2.N7)
 
-	func _t(text: String, p: Vector2, fs: int, col: Color) -> void:
-		draw_string(_font, p.round(), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+	## Draws [param text] from [param x] on the strip's baseline in the theme
+	## type [constant TEXT] (decision 1: no font or size is set here) and
+	## returns the x where it ends.
+	func _t(text: String, x: float, col: Color) -> float:
+		var font: Font = get_theme_font(&"font", TEXT)
+		var fs: int = get_theme_font_size(&"font_size", TEXT)
+		draw_string(font, Vector2(roundf(x), _base), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+		return roundf(x + font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
 
 
 ## The details panel beside the cutaway, pinned to a timber board: a
@@ -297,6 +325,8 @@ class _InfoCard:
 		&"stairs": "Down the stairs", &"tunnel": "Through the tunnel",
 	}
 	const LEGEND: Array[StringName] = [&"fight", &"elite", &"event", &"merchant", &"hearth", &"treasure", &"boss", &"final"]
+	## Pixels between legend rows (16 px icons, so an 18 px pitch).
+	const LEGEND_GAP: int = 2
 
 	var seed_code: String = "":
 		set(v):
@@ -315,8 +345,10 @@ class _InfoCard:
 	var _status: Label
 	var _go: Button
 	var _legend: GridContainer
+	var _head_row: HBoxContainer
 	var _seed: Label
 
+	## Builds the card's niche, text, Go button and legend once.
 	func build() -> void:
 		mouse_filter = Control.MOUSE_FILTER_PASS
 		clip_contents = true
@@ -363,6 +395,7 @@ class _InfoCard:
 		var head_row := HBoxContainer.new()
 		head_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		col.add_child(head_row)
+		_head_row = head_row
 		var head := Label.new()
 		head.text = "CHAMBERS"
 		head.theme_type_variation = &"LabelMicro"
@@ -373,7 +406,9 @@ class _InfoCard:
 		_legend = GridContainer.new()
 		_legend.columns = 2
 		_legend.add_theme_constant_override(&"h_separation", 4)
-		_legend.add_theme_constant_override(&"v_separation", 0)
+		# An 18 px row pitch keeps a gap between icons stacked in a column.
+		_legend.add_theme_constant_override(&"v_separation", LEGEND_GAP)
+		_legend.item_rect_changed.connect(queue_redraw)
 		col.add_child(_legend)
 		_seed = Label.new()
 		_seed.theme_type_variation = &"LabelMicro"
@@ -419,6 +454,8 @@ class _InfoCard:
 			row.add_child(l)
 			_legend.add_child(row)
 
+	## Shows [param node] on the card: its vignette, name, line and rewards when
+	## [param known], and the way down by [param route] when [param reachable].
 	func show_node(node: MapNode, reachable: bool, known: bool, route: StringName = &"") -> void:
 		var type: StringName = node.type if node != null else &""
 		if debug_type != &"" and OS.is_debug_build():
@@ -493,6 +530,27 @@ class _InfoCard:
 			x += 29.0
 			k += 1
 		draw_rect(Rect2(0, 0, 2, size.y), P2.N1)
+		# The legend sits in a routed recess, so no seam, knot or grain
+		# streak runs through its words: flat Char with an Ink lip above and
+		# to the left and a Dark oak lip below and to the right.
+		var rr: Rect2 = legend_recess()
+		if rr.size.x > 0.0:
+			draw_rect(rr, P2.W1)
+			draw_rect(Rect2(rr.position, Vector2(rr.size.x, 1)), P2.N1)
+			draw_rect(Rect2(rr.position, Vector2(1, rr.size.y)), P2.N1)
+			draw_rect(Rect2(rr.position.x, rr.end.y - 1, rr.size.x, 1), P2.W2)
+			draw_rect(Rect2(rr.end.x - 1, rr.position.y, 1, rr.size.y), P2.W2)
+
+	## The board's flat recess behind the legend heading and rows, in this
+	## card's space (empty before [method build]).
+	func legend_recess() -> Rect2:
+		if _legend == null or _head_row == null:
+			return Rect2()
+		var col: Control = _legend.get_parent() as Control
+		var top: float = col.position.y + _head_row.position.y
+		var bottom: float = col.position.y + _legend.position.y + _legend.size.y
+		var r := Rect2(2.0, top - 2.0, size.x - 4.0, bottom - top + 4.0)
+		return Rect2(r.position.round(), r.size.round())
 
 
 ## The act title card (run-map.md Act Transitions): the act's carved sign
@@ -551,16 +609,17 @@ class _ActIntro:
 		var origin := home + Vector2(0.0, roundf(_off * (home.y + cs.y + 4.0)) + roundf(_bump))
 		draw_texture(tex, origin)
 		var area := Rect2(origin + Vector2(MapArt.CARD_TEXT.position), Vector2(MapArt.CARD_TEXT.size))
-		var font: Font = get_theme_font(&"font", &"LabelTitle")
-		if font == null:
-			font = ThemeDB.fallback_font
-		var fs: int = 22
-		while fs > 12 and font.get_string_size(_name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > area.size.x:
-			fs -= 1
-		_c(font, "ACT %s" % MapView._roman(_act), area.position.y + 12.0, 12, P2.F5, area)
-		_c(font, _name, area.position.y + 34.0, fs, P2.W6, area)
+		# The act's name in the heading variation, or LabelHud if a long name
+		# would overrun the board (decision 1: theme fonts and sizes only).
+		var name_var: StringName = &"LabelHeading"
+		if get_theme_font(&"font", name_var).get_string_size(_name, HORIZONTAL_ALIGNMENT_LEFT, -1, get_theme_font_size(&"font_size", name_var)).x > area.size.x:
+			name_var = &"LabelHud"
+		_c(&"LabelMicro", "ACT %s" % MapView._roman(_act), area.position.y + 12.0, P2.F5, area)
+		_c(name_var, _name, area.position.y + 34.0, P2.W6, area)
 
-	func _c(font: Font, text: String, y: float, fs: int, col: Color, area: Rect2) -> void:
+	func _c(variation: StringName, text: String, y: float, col: Color, area: Rect2) -> void:
+		var font: Font = get_theme_font(&"font", variation)
+		var fs: int = get_theme_font_size(&"font_size", variation)
 		var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var p := Vector2(roundf(area.get_center().x - w * 0.5), roundf(y))
 		draw_string(font, p + Vector2(0, 1), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, RunPalette.W1)

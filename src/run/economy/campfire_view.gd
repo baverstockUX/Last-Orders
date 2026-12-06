@@ -1,17 +1,22 @@
 class_name CampfireView
 extends Control
-## The Hearth's campfire drawn in code: a cellar alcove, a ring of stones,
-## a bedroll and a kettle on a tripod around the shared pixel-art fire
-## ([HearthFire], "campfire" preset: flame tongues, logs, sparks, embers,
-## smoke and crackle pops), with a glow on the floor and walls that breathes
-## with the fire's own level. Palette colours only; cosmetic randomness only.
+## The Hearth's campfire in a quiet corner of the cellar, drawn as 1:1 pixel
+## art (art bible 8): firelit brick with a soot plume, flagstones, a ring of
+## stones round crossed logs, a bedroll, a woodpile, a horseshoe on the wall
+## and, when Brew is on offer, a kettle on its tripod. The flames are a
+## frame loop (8 frames at 100 ms, art bible 6; a taller roar loop when the
+## fire flares), and the warm light on wall and floor swells with the fire's
+## own level. The shared [HearthFire] still runs underneath for its sparks,
+## embers, smoke, crackle pops and the level the light and sound follow.
+## Neutral in every act: the Hearth keeps its own warm light (bible 4.4).
+## Cosmetic randomness only.
 ##
 ## Usage:
 ## [codeblock]
 ## var fire := CampfireView.new()
 ## fire.size = Vector2(300, 200)
 ## add_child(fire)
-## fire.flare()   # a burst of sparks when an option is chosen
+## fire.flare()   # a roar and a burst of sparks when an option is chosen
 ## fire.tapped.connect(_on_fire_tapped)   # a tap or click on the fire
 ## [/codeblock]
 
@@ -21,8 +26,28 @@ signal tapped
 
 const SPARK_MAX: int = 28
 const SPARK_BURST: int = 14
-## Size of the fire pit relative to its drawn units.
+## Size of the fire pit relative to its drawn units (kept for callers; the
+## pit is now drawn 1:1).
 const FIRE_SCALE: float = 1.6
+## Alcove art size (drawn centred, its bottom on the view's bottom edge).
+const ALCOVE := Vector2i(640, 170)
+## Flame strips: cell, frames, seconds per frame (art bible 6: hearth 8 at
+## 100 ms), slower under Reduce motion, and the cell's top left in the
+## alcove art.
+const FLAME_CELL := Vector2i(48, 60)
+const FLAME_FRAMES: int = 8
+const FLAME_FRAME_S: float = 0.1
+const FLAME_FRAME_S_REDUCED: float = 0.2
+const FLAME_AT := Vector2i(296, 83)
+## Flare above this level swaps in the taller roar loop.
+const ROAR_AT: float = 0.35
+## The foot of the flames in the alcove art (where the shared fire's sparks
+## rise from).
+const FIRE_FOOT := Vector2i(320, 139)
+## The kettle on its tripod: top left in the alcove art and where its
+## steam leaves the lid.
+const KETTLE_AT := Vector2i(406, 89)
+const STEAM_AT := Vector2i(430, 110)
 
 ## Show the kettle on its tripod (Brew is available).
 var kettle: bool = false:
@@ -34,8 +59,12 @@ var _t: float = 0.0
 var _flare: float = 0.0
 var _sparks: Array[Dictionary] = []
 var _rng: RandomNumberGenerator
-## The animated fire (flames, logs, sparks); the alcove is drawn around it.
+## The shared fire (sparks, embers, smoke, crackle, light level); its own
+## flame is kept small under the drawn flame loop.
 var _fire: HearthFire
+## Draws the flame loop and the front stones over the shared fire's motes.
+var _front: Control
+var _reduced: bool = false
 
 
 func _init() -> void:
@@ -44,10 +73,16 @@ func _init() -> void:
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_rng = Rng.streams.cosmetic() if Rng != null and Rng.streams != null else RandomNumberGenerator.new()
 	var settings: Dictionary = Profile.data.effective_settings() if Profile != null and Profile.data != null else {}
+	_reduced = HearthFire.reduced_motion_from(settings)
 	_fire = HearthFire.new()
-	_fire.setup("campfire", {}, HearthFire.reduced_motion_from(settings), _rng)
+	# Motes, crackle and light only: the flames and logs are drawn here.
+	_fire.setup("campfire", {"flame": [6, 6], "bed": "none", "glow": [0, 0]}, _reduced, _rng)
 	add_child(_fire)
-
+	_front = Control.new()
+	_front.name = "FireFront"
+	_front.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_front.draw.connect(_draw_front)
+	add_child(_front)
 
 
 ## The animated fire (null on the drawn fallback): its light level, its
@@ -58,6 +93,7 @@ func fire() -> HearthFire:
 
 ## Reduce motion was toggled: the fire calms down or wakes up at once.
 func set_reduced_motion(on: bool) -> void:
+	_reduced = on
 	if _fire != null:
 		_fire.set_reduced_motion(on)
 
@@ -72,25 +108,38 @@ func flare() -> void:
 		_spawn_spark(true)
 
 
+## The flame frame at time [param t] (whole frames, loops), slower under
+## Reduce motion.
+static func flame_frame(t: float, reduced: bool) -> int:
+	return NodeBackdrop.loop_frame(t, FLAME_FRAMES, FLAME_FRAME_S_REDUCED if reduced else FLAME_FRAME_S)
+
+
+## How strongly the swell layer shows for a fire at [param level] (the
+## shared fire's light level, about 0.8 to 1.35) and [param flare] (0 to
+## 1): 0 is the resting light, 1 the fire at its brightest.
+static func swell_for(level: float, flare_amount: float) -> float:
+	return clampf((level - 0.9) / 0.3 * 0.85 + flare_amount * 0.5, 0.0, 1.0)
+
+
 func _process(delta: float) -> void:
 	_t += delta
 	_flare = maxf(0.0, _flare - delta * 1.2)
+	_front.size = size
 	if _fire != null:
-		# Sit the logs down inside the ring of stones.
-		_fire.position = (_fire_base() + Vector2(0, 9)).round()
-		queue_redraw()
-		return
-	if _sparks.size() < SPARK_MAX and _rng.randf() < delta * (6.0 + 20.0 * _flare):
-		_spawn_spark(false)
-	for s: Dictionary in _sparks:
-		s["life"] = float(s["life"]) - delta
-		var p: Vector2 = s["pos"]
-		var v: Vector2 = s["vel"]
-		v.x += sin(_t * 3.0 + float(s["phase"])) * 14.0 * delta
-		s["pos"] = p + v * delta
-		s["vel"] = v
-	_sparks = _sparks.filter(func(s: Dictionary) -> bool: return float(s["life"]) > 0.0)
+		_fire.position = (_alcove_at() + Vector2(FIRE_FOOT)).round()
+	else:
+		if _sparks.size() < SPARK_MAX and _rng.randf() < delta * (6.0 + 20.0 * _flare):
+			_spawn_spark(false)
+		for s: Dictionary in _sparks:
+			s["life"] = float(s["life"]) - delta
+			var p: Vector2 = s["pos"]
+			var v: Vector2 = s["vel"]
+			v.x += sin(_t * 3.0 + float(s["phase"])) * 14.0 * delta
+			s["pos"] = p + v * delta
+			s["vel"] = v
+		_sparks = _sparks.filter(func(s: Dictionary) -> bool: return float(s["life"]) > 0.0)
 	queue_redraw()
+	_front.queue_redraw()
 
 
 func _spawn_spark(burst: bool) -> void:
@@ -124,52 +173,49 @@ func _fire_base() -> Vector2:
 	return Vector2(size.x * 0.5, size.y - 30.0)
 
 
+## Top left of the alcove art: centred, its bottom on the view's bottom.
+func _alcove_at() -> Vector2:
+	return Vector2(floorf((size.x - ALCOVE.x) * 0.5), size.y - float(ALCOVE.y))
+
+
 func _draw() -> void:
-	var w: float = size.x
-	var h: float = size.y
-	var hr: Array[Color] = NodeUiKit.HEARTH
-	var base: Vector2 = _fire_base()
-	var flick: float = 0.5 + 0.25 * sin(_t * 7.3) + 0.15 * sin(_t * 13.1 + 1.7) + 0.1 * sin(_t * 2.1)
-	if _fire != null:
-		# The glow breathes with the flame itself.
-		flick = clampf((_fire.level() - 0.8) / 0.4, 0.0, 1.0)
-	var glow: float = 0.75 + 0.25 * flick + 0.35 * _flare
-	# Alcove: dark wall with stone courses lit in solid Hearthlight bands
-	# (whole pixels, no blending), and the floor.
-	draw_rect(Rect2(0, 0, w, h), NodeUiKit.INK)
-	var floor_y: float = h - 40.0
-	var y: float = 2.0
-	var row: int = 0
-	while y < floor_y:
-		var x: float = -14.0 if row % 2 == 1 else 0.0
-		while x < w:
-			var d: float = Vector2(x + 14.0, y + 6.0).distance_to(base) / maxf(w, h)
-			var lit: float = clampf(1.0 - d * 1.7, 0.0, 1.0) * glow
-			draw_rect(Rect2(roundf(x) + 1, y + 1, 26, 11), brick_colour(lit))
-			x += 28.0
-		y += 13.0
-		row += 1
-	draw_rect(Rect2(0, floor_y, w, h - floor_y), hr[0])
-	draw_rect(Rect2(0, floor_y, w, 1), NodeUiKit.INK)
-	# Floor glow: two flattened pools in solid steps, breathing by a pixel.
-	var swell: float = roundf(4.0 * flick + 6.0 * _flare)
-	_pool(base + Vector2(0, 8), Vector2(118.0 + swell * 2.0, 12.0 + roundf(swell * 0.25)), NodeUiKit.CHAR)
-	_pool(base + Vector2(0, 8), Vector2(78.0 + swell, 8.0), hr[1])
-	_pool(base + Vector2(0, 8), Vector2(40.0 + swell, 4.0), hr[2])
-	_draw_bedroll(Vector2(base.x - 140.0, floor_y + 14.0))
+	draw_rect(Rect2(Vector2.ZERO, size), NodeUiKit.INK)
+	var at: Vector2 = _alcove_at()
+	var bg: Texture2D = NodeBackdrop.art("bg_hearth-alcove_640x170.png")
+	if bg != null:
+		draw_texture(bg, at)
+	var level: float = _fire.level() if _fire != null else 1.0 + 0.1 * sin(_t * 7.3)
+	var swell: Texture2D = NodeBackdrop.art("bg_hearth-alcove-swell_640x170.png")
+	if swell != null:
+		draw_texture(swell, at, Color(1, 1, 1, swell_for(level, _flare)))
 	if kettle:
-		_draw_tripod(Vector2(base.x + 110.0, floor_y + 18.0))
-	draw_set_transform(base, 0.0, Vector2(FIRE_SCALE, FIRE_SCALE))
-	_draw_stones(Vector2.ZERO)
-	if _fire == null:
-		_draw_logs(Vector2.ZERO)
-		_draw_flames(Vector2.ZERO, flick)
-	draw_set_transform(Vector2.ZERO)
+		var k: Texture2D = NodeBackdrop.art("prop_kettle-tripod_48x62.png")
+		if k != null:
+			draw_texture(k, at + Vector2(KETTLE_AT))
+		# Steam: Ash puffs rising in whole pixels.
+		for i: int in 3:
+			var sy: float = fmod(_t * 10.0 + float(i) * 7.0, 20.0)
+			if sy < 14.0:
+				var p: Vector2 = at + Vector2(STEAM_AT) + Vector2(roundf(sin(_t * 2.0 + float(i)) * 3.0), -sy)
+				draw_rect(Rect2(p.round(), Vector2(2, 2)), NodeUiKit.ASH)
+
+
+## The flame loop and the stones in front of it, drawn over the shared
+## fire's sparks and smoke.
+func _draw_front() -> void:
+	var at: Vector2 = _alcove_at()
+	var roar: bool = _flare > ROAR_AT
+	var strip: Texture2D = NodeBackdrop.art("vfx_campfire_roar_strip08.png" if roar else "vfx_campfire_burn_strip08.png")
+	NodeBackdrop.draw_cell(_front, strip, FLAME_CELL, flame_frame(_t, _reduced), at + Vector2(FLAME_AT))
+	var front: Texture2D = NodeBackdrop.art("prop_hearth-front_640x170.png")
+	if front != null:
+		_front.draw_texture(front, at)
+	var hr: Array[Color] = NodeUiKit.HEARTH
 	for s: Dictionary in _sparks:
 		var a: float = clampf(float(s["life"]) / float(s["max"]), 0.0, 1.0)
 		var c: Color = hr[5] if a > 0.6 else (hr[4] if a > 0.3 else hr[3])
 		var p: Vector2 = (s["pos"] as Vector2).round()
-		draw_rect(Rect2(p, Vector2(2, 2) if a > 0.5 else Vector2(1, 1)), c)
+		_front.draw_rect(Rect2(p, Vector2(2, 2) if a > 0.5 else Vector2(1, 1)), c)
 
 
 ## The colour of a wall stone lit to [param lit] (0 dark to 1 beside the
@@ -180,94 +226,3 @@ static func brick_colour(lit: float) -> Color:
 	if lit > 0.42:
 		return NodeUiKit.CHAR
 	return NodeUiKit.HEARTH[0]
-
-
-## A flattened pool of light: whole-pixel rows of [param colour] inside the
-## ellipse of radii [param r] around [param c].
-func _pool(c: Vector2, r: Vector2, colour: Color) -> void:
-	var ry: int = maxi(int(r.y), 1)
-	for dy: int in range(-ry, ry + 1):
-		var half: float = floorf(r.x * sqrt(maxf(0.0, 1.0 - float(dy * dy) / float(ry * ry))))
-		if half < 1.0:
-			continue
-		draw_rect(Rect2(roundf(c.x - half), roundf(c.y) + dy, half * 2.0, 1), colour)
-
-
-func _draw_stones(base: Vector2) -> void:
-	var hr: Array[Color] = NodeUiKit.HEARTH
-	var count: int = 9
-	for i: int in count:
-		var a: float = PI * float(i) / float(count - 1)
-		var p: Vector2 = base + Vector2(cos(a) * 30.0, sin(a) * 6.0 + 4.0)
-		draw_rect(Rect2(p - Vector2(5, 3), Vector2(10, 7)), NodeUiKit.DUSK)
-		draw_rect(Rect2(p - Vector2(5, 3), Vector2(10, 2)), hr[2])
-		draw_rect(Rect2(p + Vector2(-5, 3), Vector2(10, 1)), NodeUiKit.INK)
-
-
-func _draw_logs(base: Vector2) -> void:
-	var hr: Array[Color] = NodeUiKit.HEARTH
-	for side: int in [-1, 1]:
-		var a: Vector2 = base + Vector2(-22.0 * side, 4)
-		var b: Vector2 = base + Vector2(14.0 * side, -8)
-		draw_line(a, b, NodeUiKit.DARK_OAK, 6.0)
-		draw_line(a + Vector2(0, -2), b + Vector2(0, -2), NodeUiKit.OAK, 2.0)
-		draw_circle(a, 3.0, NodeUiKit.TAN)
-		draw_circle(a, 1.5, NodeUiKit.DARK_OAK)
-	draw_rect(Rect2(base + Vector2(-16, -2), Vector2(32, 5)), hr[2])
-	for i: int in 5:
-		var x: float = -12.0 + float(i) * 6.0
-		var on: float = 0.5 + 0.5 * sin(_t * 5.0 + float(i) * 1.3)
-		draw_rect(Rect2(base + Vector2(x, -1), Vector2(3, 2)), Color(hr[4], on))
-
-
-func _draw_flames(base: Vector2, flick: float) -> void:
-	var hr: Array[Color] = NodeUiKit.HEARTH
-	var scale_y: float = 1.0 + 0.35 * _flare
-	var layers: Array = [[hr[2], 26.0, 52.0], [hr[3], 20.0, 42.0], [hr[4], 13.0, 30.0], [hr[5], 6.0, 16.0]]
-	for li: int in layers.size():
-		var c: Color = layers[li][0]
-		var half: float = layers[li][1]
-		var tall: float = float(layers[li][2]) * scale_y * (0.9 + 0.12 * flick)
-		var pts := PackedVector2Array()
-		var steps: int = 10
-		for i: int in steps + 1:
-			var k: float = float(i) / float(steps)
-			var x: float = lerpf(-half, half, k)
-			var tongue: float = absf(sin(k * PI * 2.0 + _t * (5.0 + float(li)) + float(li)))
-			var top: float = tall * (1.0 - absf(k - 0.5) * 1.6) * (0.75 + 0.25 * tongue)
-			var sway: float = sin(_t * 3.1 + k * 4.0 + float(li)) * 3.0 * (1.0 - k * 0.3)
-			pts.append(base + Vector2(x + sway * (top / maxf(tall, 1.0)), -maxf(top, 2.0)))
-		pts.append(base + Vector2(half * 0.8, 0))
-		pts.append(base + Vector2(-half * 0.8, 0))
-		draw_colored_polygon(pts, c)
-
-
-func _draw_bedroll(p: Vector2) -> void:
-	var hr: Array[Color] = NodeUiKit.HEARTH
-	draw_rect(Rect2(p + Vector2(-34, -6), Vector2(68, 12)), NodeUiKit.WINE)
-	draw_rect(Rect2(p + Vector2(-34, -6), Vector2(68, 2)), hr[2])
-	draw_rect(Rect2(p + Vector2(-34, 6), Vector2(68, 2)), NodeUiKit.INK)
-	# The rolled end: a stepped round of Blood with an Ink rim.
-	draw_rect(Rect2(p + Vector2(-37, -8), Vector2(12, 14)), NodeUiKit.INK)
-	draw_rect(Rect2(p + Vector2(-36, -7), Vector2(10, 12)), NodeUiKit.BLOOD)
-	draw_rect(Rect2(p + Vector2(-34, -5), Vector2(6, 2)), NodeUiKit.EMBER_RED)
-	draw_rect(Rect2(p + Vector2(18, -9), Vector2(16, 6)), NodeUiKit.BONE)
-	draw_rect(Rect2(p + Vector2(18, -9), Vector2(16, 1)), hr[5])
-
-
-func _draw_tripod(p: Vector2) -> void:
-	var hr: Array[Color] = NodeUiKit.HEARTH
-	var top: Vector2 = p + Vector2(0, -46)
-	for dx: float in [-14.0, 14.0, 3.0]:
-		draw_line(p + Vector2(dx, 4), top, NodeUiKit.DUSK, 2.0)
-	draw_line(top, top + Vector2(0, 12), NodeUiKit.PEWTER, 1.0)
-	var k: Vector2 = (top + Vector2(0, 22)).round()
-	draw_rect(Rect2(k + Vector2(-9, -8), Vector2(18, 17)), NodeUiKit.INK)
-	draw_rect(Rect2(k + Vector2(-8, -7), Vector2(16, 15)), NodeUiKit.UMBRA)
-	draw_rect(Rect2(k + Vector2(-10, -10), Vector2(20, 4)), NodeUiKit.DUSK)
-	draw_rect(Rect2(k + Vector2(-8, -5), Vector2(2, 8)), hr[2])
-	# Steam: single Ash puffs rising in whole pixels.
-	for i: int in 3:
-		var sy: float = fmod(_t * 10.0 + float(i) * 7.0, 20.0)
-		if sy < 14.0:
-			draw_rect(Rect2((k + Vector2(sin(_t * 2.0 + float(i)) * 3.0, -12.0 - sy)).round(), Vector2(2, 2)), NodeUiKit.ASH)

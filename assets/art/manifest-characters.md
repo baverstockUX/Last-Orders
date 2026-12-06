@@ -193,7 +193,7 @@ Evidence per enemy in `production/qa/evidence/art/acts23/<id>/`: `contact_1x.png
 
 ### drowned_thrall (Drowned Thrall (Act 2, 46 px))
 
-Cell 96 x 80, anchor [48, 79]. Rig `assets/art/_wip/acts23/enemies/drowned_thrall.py`. Hunched drowned deckhand: Ash/Pewter skin (N4 to N7), Drowned Teal rag wrap, iron manacle (W ramp), weed and barnacles on the hump; arms long enough to drag the knuckles (bible dominant trait). Tell: both arms swing up over the hump. Rim T6 1 px.
+Cell 96 x 80, anchor [48, 79]. Rig `assets/art/_wip/acts23/enemies/drowned_thrall.py`. Hunched drowned deckhand: Ash/Pewter skin (legs N3 to N6, arms a step lighter, N4 to N7), Drowned Teal rag wrap, cold iron manacle (N2 to N6 with a T3 verdigris bloom; no warm pixels in Act 2), three-tone moss and barnacles on the hump; arms long enough to drag the knuckles (bible dominant trait), the fist 6 to 8 px ahead of the front foot with a drag scuff and the second hand dragging behind it. Tell: both arms swing up over the hump, 3 x 3 glint on the claw. One smear frame (attack frame 1). Rim T6 1 px. Round 3 redraw.
 
 | Animation | File | Frames | fps | frame_ms | Loop |
 |:-|:-|:-|:-|:-|:-|
@@ -206,7 +206,7 @@ Cell 96 x 80, anchor [48, 79]. Rig `assets/art/_wip/acts23/enemies/drowned_thral
 
 ### eel_lurker (Eel Lurker (Act 2, head 24 px above water))
 
-Cell 96 x 176, anchor [48, 175]. Rig `assets/art/_wip/acts23/enemies/eel_lurker.py`. S-curved eel rising from the water: Drowned Teal back, Frost belly, fin crest, lure bulb; ripples at the waterline. **Cell 96 x 176, not the bible's 128 x 48**, so the 150 px lunge fits; the brain hides it in move and windup (ripples are runtime). Rim T6 1 px.
+Cell 96 x 176, anchor [48, 175]. Rig `assets/art/_wip/acts23/enemies/eel_lurker.py`. S-curved eel rising from the water: Drowned Teal back, Frost belly, fin crest, lure bulb; ripples at the waterline. **Cell 96 x 176, not the bible's 128 x 48**, so the 150 px lunge fits; idle exposure about 62 px above the waterline (bible 5.1 says 24; amendment proposed, the S-curve collapses below about 40 px). The brain hides it in move and windup; the held windup frames carry one-pixel ripple rings, six distinct move frames, 3 x 3 glint on the lure. Rim T6 1 px. Round 3 redraw.
 
 | Animation | File | Frames | fps | frame_ms | Loop |
 |:-|:-|:-|:-|:-|:-|
@@ -232,7 +232,7 @@ Cell 48 x 48, anchor [24, 47]. Rig `assets/art/_wip/acts23/enemies/choir_wisp.py
 
 ### siren_matron (Siren Matron (Act 2 elite, 80 px))
 
-Cell 160 x 112, anchor [80, 111]. Rig `assets/art/_wip/acts23/enemies/siren_matron.py`. Siren queen on a scaled tail with a fan fin, pale Frost skin, shell crown (Bone), a mass of Arcane hair with three thick locks streaming back, wider than her body (bible dominant trait); singing mouth, Ember eye. Tell: slapping arm drawn back, mouth open. Rim Gold F5 1 px.
+Cell 160 x 112, anchor [80, 111]. Rig `assets/art/_wip/acts23/enemies/siren_matron.py`. Siren queen on a scaled tail with a fan fin, Frost skin, shell crown (Bone) above the hairline, Drowned Teal hair in five tapering locks (two forked) trailing the body in a travelling wave, wider than her body (bible dominant trait); real hands, singing mouth, Ember eye. Tell: slapping arm drawn back, mouth open, 5 x 5 glint. One smear frame (attack frame 1). Death sinks and ends lying on her side (about 44% height). Rim Gold F5 1 px, carried along the locks. Round 3 redraw.
 
 | Animation | File | Frames | fps | frame_ms | Loop |
 |:-|:-|:-|:-|:-|:-|
@@ -243,9 +243,9 @@ Cell 160 x 112, anchor [80, 111]. Rig `assets/art/_wip/acts23/enemies/siren_matr
 | hurt | `enemy_siren-matron_hurt_strip02.png` | 2 | 12.5 | [80, 80] | False |
 | death | `enemy_siren-matron_death_strip07.png` | 7 | 7.95 | [80, 80, 80, 80, 80, 80, 400] | False |
 
-### hollow_cantor (Hollow Cantor (Act 2 elite, 76 px))
+### hollow_cantor (Hollow Cantor (Act 2 elite, 80 px))
 
-Cell 160 x 112, anchor [80, 111]. Rig `assets/art/_wip/acts23/enemies/hollow_cantor.py`. Drowned chorister: Drowned Teal cassock with a ragged dripping hem, torn linen surplice, pointed hood over a hollow face (void, two Ember eyes, open mouth), bone ruff, hymn book in the rear hand, brass hand-bell in the front hand. Tell: bell overhead, mouth wide. Attack: bell tolls down and forward; Hollow Note rings drawn on frames 3 and 4. Rim Gold F5 1 px.
+Cell 160 x 112, anchor [80, 111]. Rig `assets/art/_wip/acts23/enemies/hollow_cantor.py`. Drowned chorister, 80 px hood tip to hem (the elite ceiling): Drowned Teal cassock (lifted a step) with a ragged dripping hem, torn linen surplice, pointed hood over a hollow face (void, two Ember eyes, open mouth), bone ruff, sodden teal hymn book in the rear hand, pewter hand-bell (N4 to N7, Ice glint) in the front hand; no warm pixels. Tell: bell overhead, mouth wide, 5 x 5 glint. Attack: bell tolls down and forward (one smear frame); Hollow Note rings drawn on frames 3 and 4. Death sags and settles as a cloth heap with the hood on top and the bell rolled clear (about 36% height). Rim Gold F5 1 px. Round 3 redraw. Note: no authored room spawns it (see notes for code).
 
 | Animation | File | Frames | fps | frame_ms | Loop |
 |:-|:-|:-|:-|:-|:-|
@@ -258,7 +258,7 @@ Cell 160 x 112, anchor [80, 111]. Rig `assets/art/_wip/acts23/enemies/hollow_can
 
 ### drowned_choirmaster (The Drowned Choirmaster (Act 2 boss, 176 px))
 
-Cell 320 x 224, anchor [160, 223]. Rig `assets/art/_wip/acts23/enemies/drowned_choirmaster.py`. Tall drowned choirmaster: Drowned Teal cope with brass orphrey bands, grey alb, a tall collar rising behind the head like a chapel arch, gaunt grey face, Moss weed beard, bone baton; weed tatters, barnacles, drips from the hem. Tell: both arms up, baton high. Attack: baton cuts down and forward. Rim T6 2 px. Drawn standing on the floor in every phase (see notes for code: the procedural pulpit of phase 1 is not in the sprite).
+Cell 320 x 224, anchor [160, 223]. Rig `assets/art/_wip/acts23/enemies/drowned_choirmaster.py`. Tall drowned choirmaster, 176 px: Drowned Teal cope (lifted a step) with tarnished verdigris orphrey bands, grey alb, a tall collar rising behind the head like a chapel arch, pale drowned Frost face, a beard of four hanging Moss weed strands, bone baton; weed tatters, barnacles, drips from the hem; no warm pixels. Tell: both arms up, baton high, body leaning back, 7 px glint. Attack: baton cuts down and forward with the body leaning in (one smear frame). Death kneels, slumps and pools (about 44% height). Rim T6 2 px, carried down the cope. Round 3 redraw. Drawn standing on the floor in every phase (see notes for code: the procedural pulpit of phase 1 is not in the sprite).
 
 | Animation | File | Frames | fps | frame_ms | Loop |
 |:-|:-|:-|:-|:-|:-|
@@ -271,7 +271,7 @@ Cell 320 x 224, anchor [160, 223]. Rig `assets/art/_wip/acts23/enemies/drowned_c
 
 ### debt_collector (Debt Collector (Act 3 elite, 76 px))
 
-Cell 160 x 112, anchor [80, 111]. Rig `assets/art/_wip/acts23/enemies/debt_collector.py`. Gaunt collector in a long Velvet frock coat with pointed tails, brass diamond buttons, bone collar points, tall stovepipe hat with a velvet band, long-nosed pale face, Ember eye, leather ledger on a chain wound to the rear hand (bible dominant traits: tall coat, tall hat, chained ledger). Tell: ledger overhead. Attack: ledger slams down in front with dust. Rim Gold F5 1 px.
+Cell 160 x 112, anchor [80, 111]. Rig `assets/art/_wip/acts23/enemies/debt_collector.py`. Gaunt collector in a long Velvet frock coat (V3 body, V4 lit planes, V5 shoulders) with pointed tails and silk lapels, brass diamond buttons, bone collar points, tall stovepipe hat with a velvet band, long-nosed pale face, Ember eye, leather ledger on a chain of 2 x 2 links wound to the rear hand (bible dominant traits: tall coat, tall hat, chained ledger). Boots on the anchor row. Tell: ledger overhead, 5 x 5 glint. Attack: ledger slams down in front with dust (one smear frame). Death: buckles, falls back (hat flies off), ends on his back with his knees up, hat rolled clear and ledger open (about 31% height). Rim Gold F5 1 px, carried down the coat. Round 3 redraw.
 
 | Animation | File | Frames | fps | frame_ms | Loop |
 |:-|:-|:-|:-|:-|:-|
@@ -284,7 +284,7 @@ Cell 160 x 112, anchor [80, 111]. Rig `assets/art/_wip/acts23/enemies/debt_colle
 
 ### croupiers_champion (The Croupier's Champion (Act 3 boss, 160 px))
 
-Cell 320 x 224, anchor [160, 223]. Rig `assets/art/_wip/acts23/enemies/croupiers_champion.py`. The House's duellist: Velvet tailcoat, gold diamond epaulettes, brass waistcoat with diamond pattern, bone domino mask, velvet eyeshade, a croupier's rake forged into a T-bladed polearm, a fan of three cards in the rear hand. Tell (Cut): drops low, rake drawn back. Attack: long forward cut with a V5/V6 smear. Rim V6 2 px.
+Cell 320 x 224, anchor [160, 223]. Rig `assets/art/_wip/acts23/enemies/croupiers_champion.py`. The House's duellist: Velvet tailcoat (V3 body, V4 lit planes) with silk lapels, gold diamond epaulettes, brass waistcoat with diamond pattern, Bone domino mask on a grey face, velvet eyeshade, trousers N2/N3 with an N4 lit edge down each leg, a croupier's rake forged into a polearm with four hanging tines, a fan of three cards in the rear hand. Tell (Cut): drops low, rake drawn back, boss-sized glint. Attack: long forward cut with one V5/V6 smear frame. Death: one knee, leans on the planted rake, folds forward and settles curled on the floor (about 39% height). Rim V6 2 px, carried down the sleeves and the coat's leading edge. Round 3 redraw.
 
 | Animation | File | Frames | fps | frame_ms | Loop |
 |:-|:-|:-|:-|:-|:-|
@@ -300,4 +300,92 @@ Cell 320 x 224, anchor [160, 223]. Rig `assets/art/_wip/acts23/enemies/croupiers
 - `EnemyVisual` draws a sprite whenever the folder exists and then ignores `ProceduralEnemyArt.extra`. That is why five enemies stay procedural: the **Lantern-Keeper**'s lantern is the moving hurtbox (high [40, -150], low [48, -40]) and its chains show which one takes damage; the **Card Knight**'s card shield moves above its head when `guard_up` (blocks from above); the **Dice Imp** shows the rolled `die_face` during its windup; **the Croupier** holds the current hand's prop (`hand`: dice, cards, wheel); the **Rat King** sits on his court mound until `dismounted`. A sprite for any of them would hide a tell. To give them sprites, `EnemyVisual` needs either state-named animations (for example play `idle_guard` when `guard_up` and the sprite has it) or the procedural state props (lantern and chains, card shield, die face, hand prop, throne) drawn over or under the sprite.
 - The Drowned Choirmaster sprite stands on the floor in every phase; the procedural art raised him 60 px on a pulpit in phase 1 (visual only, his hurtbox did not move). If the pulpit matters, draw it as a room prop in `a2_boss_choir_basin` or as an underlay in phase 1.
 - Eel Lurker cell is 96 x 176 (bible 5.1 says 128 x 48) so the 150 px lunge stays inside the cell.
+- The Hollow Cantor is never spawned by an authored room: `a2_elite_cantor_gallery` authors `siren_matron`, and the Tale `drowned_choir`'s `elite_overrides` (act2_first: hollow_cantor) is read by `TaleRules.elite_override`, which has no caller. Round 3's in-room evidence used a harness outside the repo that swaps the elite in memory.
 - Glint and muzzle points are drawn where the existing offsets expect them (Choir Wisp orb at about [0, -12]; boss baton and rake tips at the end of the swing).
+
+## Tavern cast, lane B: brenna, ysolde, ghost (wave 3, 2026-12-06)
+
+Three patron sprites that replace the PixelFigures placeholders, built like Old Tobin round 4: hand-placed palette-letter layers in cell coordinates, frames as rigid offsets and pose swaps, a 1 px Ink outline outside the silhouette only, enclosed holes filled, 1 px Ink pockets given the darkest neighbouring fill, single-pixel colour clusters merged. Cell 96 x 80 (bible 5.1), anchor [48, 79], faces right, solid Ink sole on row 79. Not scored here. Sources `assets/art/_wip/tavern_cast/lane_b/` (`cast_common.py`, `brenna.py`, `ysolde.py`, `ghost.py`); `python3 build_all.py` writes the three folders (strips plus `sprite.json` with a `body` box, the union of the idle frames), `python3 evidence.py` and `python3 census.py` the evidence. Checks (`production/qa/evidence/art/tavern_cast/lane_b/palette_check.md`): alpha 0 or 255 only, every canvas equals cell x frames, 0 single-pixel colour clusters in all 50 frames, bottom row 79 in every Brenna and Ysolde frame.
+
+Generations: flow `sMiRN36RoKFbnS09qoAh` (portrait flow P3), reference node `6jekct6MOIqMOdEksKkP` (portrait sheet `LxaL3d6YPAv8OeWlBI4n`), gpt-image-2.5-sunburst, three calls with `generations_count` 2: B-1 Brenna node `WDQKqQkW5KFBmFXHaRui` (`RTfT94UZGPy8g6QQDohG`, `8rgbZ3CwTpgKyfwCA7f0`), Y-1 Ysolde node `Fn2KH37qjBjB4O60trP8` (`dYmUHKXQkJ6dPZJBz1vn`, `ZkqNXDbgX52naMjUfkuU`), G-1 ghost node `PUtDlpuoMHNyfNVFFQgw` (`3Sg0GeSqntEBNCFgVldw`, `zADEWfZZnzi80ySR6XGL`). 433 credits per image with the reference wired, **2598 credits** in all. Only the 768 px previews were used, as costume and pose guides; no pixel was traced from them. Log `assets/art/_wip/tavern_cast/lane_b/gens.log`.
+
+### brenna (Brenna Coalhand, the smith, standing 54 px)
+
+Look from `assets/art/portraits/brenna.png` and bible 5.3: broad and sleeveless, cropped copper hair (H3 to H5), warm skin (W3 to W5), the hammer resting on her shoulder behind her head (iron N5 to N7 with an H5 rim, oak handle), leather apron (W1, W2) with straps and an N6 ring, a rag (N6, N7) in her near hand, soot on the near forearm, trousers N3/N4, boots W2/W3. 17 colours: master plus Hearthlight H1 to H5. Figure inside x 30 to 64.
+
+| Animation | File | Frames | fps | frame_ms | Loop | What moves |
+|:-|:-|:-|:-|:-|:-|:-|
+| idle | `patron_brenna_idle_strip08.png` | 8 | 6.25 | [160 x 8] | True | the rag hand wipes low and high at the hip; breath lifts the shoulders, head, hammer and arms 1 px on frames 2 to 5; one blink (frame 6) |
+| talk | `patron_brenna_talk_strip04.png` | 4 | 8.33 | [120 x 4] | True | near palm turned up; head bobs 1 px; mouth open (0) and wide (2); breath on 2 and 3 |
+| strike | `patron_brenna_strike_strip06.png` | 6 | 8.57 | [110, 90, 90, 110, 140, 160] | False | her idle gesture: the hammer bounced down on her shoulder (frame 0, the head ducking), recoil up 3 px, settle, a blink; frame 0 is the impact because the clang and sparks fire as the gesture starts |
+
+### ysolde (Sister Ysolde, the dice-reader, standing 54 px on a 4 px dais)
+
+Look from `assets/art/portraits/ysolde.png` and bible 5.3: tall pointed charcoal hood (N2 to N5) with an H5 rim on its top and front edge, the opening lined with Velvet V3 (brim, near edge) and V4 (far edge), the face half in shadow (brow and eye W2/W3, cheek and nose W4/W5, hair W1), two Bone dice (N6, N7) on a cord at her throat, a long robe with folds (N2 crease, N4 ridge, N5 on the lit side) and an H4/H3 warm edge down the front, a corded waist (W3, W5), a bell sleeve, and the Fortune die on her palm: Velvet V4 and V3 with a kept Ink border and a 2 px Gold F5 mark (bible 7). 18 colours: master plus Hearthlight H3 to H5 plus Velvet V3 and V4 only; Velvet is on the hood lining and the die and nowhere else. **Palette note:** that is two accent sources, as on her portrait; bible 5.3 gives patrons a Hearthlight rim and Ysolde alone V3 and V4, so this reads as the documented exception to the one-ramp lock. `pixelize.py check --ramp H` counts the 336 V3/V4 pixels of the idle strip as off-palette; the census confirms they are the only ones. Figure inside x 35 to 65.
+
+| Animation | File | Frames | fps | frame_ms | Loop | What moves |
+|:-|:-|:-|:-|:-|:-|:-|
+| idle | `patron_ysolde_idle_strip08.png` | 8 | 5.88 | [170 x 8] | True | the die tips over on her open palm through four turns, twice, with a 1 px hop as it passes an edge; breath on frames 2 to 5; one blink (6) |
+| talk | `patron_ysolde_talk_strip04.png` | 4 | 8.33 | [120 x 4] | True | palm and die lifted 2 px to the listener; head up 1 px and mouth open on 0 and 2; the hand bobs 1 px on 1 and 3 |
+| throw | `patron_ysolde_throw_strip08.png` | 8 | 9.41 | [90, 80, 90, 120, 90, 80, 120, 180] | False | her idle gesture (the dice rattle): dip, toss, the die turning at the top of a 12 px arc beside the hood, the catch, settle |
+
+### ghost (the ghost regulars, seated in the air at their table)
+
+An old drinker who never left: flat cap, hollow eyes (N2), long beard, hunched in a long coat with a ragged hem, his lower body a wisp that curls back under the table and stops at row 76 (never on the floor); hands round his tankard at the table top. Look from the G-1 guide sheets. **Drawn for PatronView's GHOST_TINT (1.5, 1.8, 1.9, 0.55), so no code change is needed:** N1 outline and N2 to N6 only (6 colours, master palette, no accent ramp), because the tint clips N7 and N8 to the same white while N2 to N6 stay five distinct cold steps. Placement matches tavern_view.gd and tavern_props.gd: anchor at floor - 2, the table top across cell rows 59 to 63, his hands at x 49 to 55 on rows 53 to 58, beside the left tankard. Both ghosts share the art (PatronView caches one box per id). Figure inside x 35 to 67.
+
+| Animation | File | Frames | fps | frame_ms | Loop | What moves |
+|:-|:-|:-|:-|:-|:-|:-|
+| idle | `patron_ghost_idle_strip08.png` | 8 | 5.56 | [180 x 8] | True | drifting: a wave travels down the wisp (2 px at the tip), the hem flutters, a slow breath (2 to 5) and a 1 px nod (3, 4) |
+| talk | `patron_ghost_talk_strip04.png` | 4 | 5.41 | [140, 180, 260, 160] | True | the toast: a ghostly pewter tankard lifted to his chest, raised high clear of his face with the mouth open, the clink (held 260 ms), down again. PatronView's "react" role falls back to it, so a pulse() on the bell plays the toast |
+
+### Notes for code (tavern cast, lane B)
+
+- `SpriteLibrary.make_sprite("brenna" | "ysolde" | "ghost")` picks the folders up with no code change; PatronView maps idle, talk (held in conversation) and the gestures (`strike`, `throw`, both in its "gesture" list, played on the idle timer). The ghost has no gesture; its `talk` doubles as `react`.
+- Brenna's spark origin `(station_x - 14, floor - 50)` in tavern_view.gd is her hammer head while she faces right; when she turns to face the Newcomer (flip_h) the hammer is at + 14, so the origin should mirror with her facing.
+- The ghost at x 712 faces away from the ghost table: flip it once after adding it (`face_x(694.0)`) so the two face each other; the right one's hands then sit at the right tankard. GDD tavern-hub.md says the ghosts lift their tankards when the bell rings: calling `pulse()` on each ghost as the bell tolls plays the toast.
+- Ysolde's table is to her left (table x 1004, Ysolde 1026); she faces right, away from it, unless the Newcomer is near. Flipping her by default (face_x towards the table) would put the die over her table.
+
+
+## Tavern cast, lane A: mara, hal, pip (wave 3, 2026-12-06)
+
+Three patron sprites that replace the PixelFigures placeholders, to Old Tobin's standard: cell 96 x 80 (bible 5.1), anchor [48, 79], faces right, solid Ink sole on row 79, a 1 px Ink outline outside the silhouette only, the H5 hearthlight rim on the upper figure's top edges (lone rim pixels on steep steps dropped), enclosed holes filled, 1 px Ink pockets given the darkest neighbouring fill, single-pixel colour clusters merged until none is left. Not scored here. Sources `assets/art/_wip/tavern_cast/lane_a/`: `castlib.py` (Tobin's layer kit and passes), `mass.py` (material maps lit as soft top-lit volumes, quantised to each ramp), `mara.py`, `hal.py`, `pip.py`; `python3 <id>.py assets/art/sprites/<id>` writes a folder (strips plus `sprite.json` with a `body` box, the union of the idle frames, which PatronView uses as the tap target), `python3 evidence.py OUT PLACEHOLDERS SHOTS` the evidence. Mara is all hand-placed letter layers; Hal and Pip have their large masses (hood, cloak, tunic, trousers; cap, face, shirt, apron) lit by `mass.shade()` from a material map and every feature that has to read (faces, beard, chain, folds, hands, cask, boots, lantern, tray, tankards, braces, apron folds) hand-placed over it. Frames are rigid offsets and pose swaps only. Checks (`production/qa/evidence/art/tavern_cast/lane_a/palette_check.md`): 0 off-palette pixels with the H ramp, alpha 0 or 255 only, every canvas equals cell x frames, bottom row 79 in every frame, 0 single-pixel colour clusters (8-connected, Ink counted) in all 66 frames; the only interior Ink is each face's 2 px eye.
+
+Generations: flow `sMiRN36RoKFbnS09qoAh` (portrait flow P3), reference node `SkyKTGqKdfWsRZEJpFsO` (the portrait sheet `hIRPvQ1VQOfuXNHiot2I`, pinned), gpt-image-2.5-sunburst, three calls with `generations_count` 1 on nodes `wr6wUEXLe6tMc32Ko97a`, `d94tEtlMGrPr5LV4hfBW` and `ajqhGeRuXQ9bBtXwCguw`: Mara `pzmntqn55c1E4RUUFy1f`, Hal `HysF1VoalBZ1dCphdjga`, Pip `9DcqJJODHCjXLGvx7kg5` (each a row of three poses on white). About 433 credits per image with the reference wired, **about 1,299 credits** in all. Only the locally saved previews were used (`_wip/tavern_cast/lane_a/raw/`), as pose, costume and layout guides; Mara was traced at 50 px as a guide (`trace.py`) and redrawn by hand, Hal and Pip were drawn from scratch over the guides.
+
+### mara (Mara Vell, the barkeep, standing 50 px)
+
+Look from `assets/art/portraits/mara.png`: dark hair pulled back into a plait with a W5 tie, warm skin W3/W4/W5 with a 2 px Ink eye, puffed blouse W5/W6, wine bodice F1/F2 laced up the front, long skirt W1/W2/W3 under an off-white apron N6/N7 with folds, iron keys N5/N6 at the hip, boots W1/W2/W3; a pewter tankard N4/N5/N6 with an N7 lip in one hand and a cloth N6/N7 in the other. 15 colours (master plus H5). Figure inside x 36 to 62 (to 65 at the top of the gesture); 50 px with the outline and sole row (51 on breath frames, 52 at the top of the gesture).
+
+| Animation | File | Frames | fps | frame_ms | Loop | What moves |
+|:-|:-|:-|:-|:-|:-|:-|
+| idle | `patron_mara_idle_strip08.png` | 8 | 6.25 | [160 x 8] | True | polishing the tankard: the cloth hand circles it and the handle turns with it; breath lifts the torso, head and arms 1 px on frames 2 to 5; the plait lags a frame; one blink (7) |
+| talk | `patron_mara_talk_strip04.png` | 4 | 8.33 | [120 x 4] | True | the cloth hand opens towards the listener and moves 1 px; mouth open on 0 and 2; the tankard held still in front |
+| gesture | `patron_mara_gesture_strip08.png` | 8 | 5.19 | [120, 140, 160, 480, 220, 160, 140, 120] | False | signature: lifts the tankard to the light and squints into it, head up (held 480 ms), brings it down to polish again; frame 7 equals idle frame 0 |
+
+### hal (Hal Coalhand, Brenna's brother, seated 40 px on a cask)
+
+Look from `assets/art/portraits/hal.png`: hood up (C2 to C5, its own lit volume, the brim and front edge C4/C5), the cloak darker (C1 to C4) with creases and the hood's hem shadow, a rusted chain (W1 gaps, W4/W5 links) over the shoulder and down the back, the face half in the hood's shadow (W4/W5 skin, W2 brow, a 2 px Ink squint), a long beard W1/W2/W3 with N5/N6 grey strands, leather sleeves W1/W2/W3 with a W4 cuff, trousers N3/N4/N5 (far leg N2/N3/N4), boots W1/W2/W3, an upturned cask W2/W3/W4 with N4/N5/N6 hoops, and his lantern on the floor (frame N2 to N5, panes H4/H5/H6, no cluster under 2 px). 18 colours (master plus H4 to H6). Figure inside x 28 to 66; 42 px with the outline and sole row (43 on breath frames). About 52 px if he stood: a big man next to Mara and the Newcomer.
+
+| Animation | File | Frames | fps | frame_ms | Loop | What moves |
+|:-|:-|:-|:-|:-|:-|:-|
+| idle | `patron_hal_idle_strip08.png` | 8 | 5.88 | [170 x 8] | True | warming his hands: held out to the fire (0, 1), fingers flexed (2, 3), rubbed together (4 to 6); two slow breaths lift the hood, face and shoulders 1 px (1, 2 and 5, 6); the lantern flame flickers through three shapes |
+| talk | `patron_hal_talk_strip04.png` | 4 | 8.33 | [120 x 4] | True | the near hand raised, palm up and open (1 px higher on 2); the head nods 1 px (1, 3); the moustache parts (0, 2) |
+| gesture | `patron_hal_gesture_strip08.png` | 8 | 7.27 | [110 x 6, 200, 240] | False | signature: rubs his hands hard against the cold with a breath held, then holds them out to the fire again; frame 7 equals idle frame 0's pose |
+
+### pip (Pip, the pot-boy, standing 36 px)
+
+Look from `assets/art/portraits/pip.png`: brown flat cap W1 to W4 with the peak forward, sandy hair W2/W3/W4, face W4/W5 with a W6 cheek, 2 px Ink eye and a W3 smile, cream shirt W4/W5/W6 with rolled sleeves, braces W1/W2, an oversized off-white apron N6/N7/N8 tied at the waist with folds, trousers and boots W1/W2/W3 (far leg darker), a tray W1/W2/W4 with two pewter tankards N3 to N7 on his near hand at chest height. 15 colours (master plus H5). Figure inside x 39 to 68 (the tray reaches x 68 to 70; the gesture lifts it up and forward); 38 px with the outline and sole row (39 on breath and toe frames).
+
+| Animation | File | Frames | fps | frame_ms | Loop | What moves |
+|:-|:-|:-|:-|:-|:-|:-|
+| idle | `patron_pip_idle_strip08.png` | 8 | 6.25 | [160 x 8] | True | a breath (head and shoulders up 1 px on 2 to 4), a bounce up on his toes (5, 6: body up 1 px, boots stay on the floor), a blink (7) |
+| talk | `patron_pip_talk_strip04.png` | 4 | 8.33 | [120 x 4] | True | mouth open on 0 and 2, a nod on 1 and 3, a blink on 3; the tray stays level |
+| walk | `patron_pip_walk_strip06.png` | 6 | 9.09 | [110 x 6] | True | contact, down, passing for each leg (the swing foot lifts 2 px on passing); the free arm swings against the legs; the body dips 1 px on the down frames and rises 1 px on passing; the tray rides level with the body. Stride about 26 px per 0.66 s, matched to the patrol's 40 px/s |
+| gesture | `patron_pip_gesture_strip08.png` | 8 | 6.25 | [120, 120, 160, 320, 160, 120, 120, 160] | False | signature: hoists the tray up and forward with a grin (eyes shut happy), up on his toes at the top (held 320 ms), lets it down; ends with a blink |
+
+### Notes for code (tavern cast, lane A)
+
+- PatronView (`src/meta/tavern/patron_view.gd`) now builds `SpriteLibrary.make_sprite(patron_id)` when the folder exists and keeps the PixelFigures placeholder (hidden) otherwise; roles are read from the animation names: idle, talk (while held in conversation), react (a tap's pulse(): falls back to talk), gesture (the idle timer; never while held), walk (while patrolling). A sidecar may override with `"roles": {"talk": "pause", ...}`. `body_rect()` is the sidecar's `body` box (else the opaque bounds of the idle frames) mirrored with the facing; the ghost tint reaches both.
+- Pip's patrol plays `walk` while he moves and `idle` while he pauses; a held conversation stops the patrol and plays `talk`.
+- Hal's lantern and cask are part of the sprite; his station needs no prop under him. He faces right (towards the forge and Brenna) and turns to the Newcomer like the others.
+- The dialogue box covers the bottom third of the screen, so the talk loops play under it; the evidence has `ingame_talk_<id>_nobox_3x.png` shots with the box hidden to show them.

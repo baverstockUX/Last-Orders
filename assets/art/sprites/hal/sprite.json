@@ -1,0 +1,62 @@
+{
+  "cell": [
+    96,
+    80
+  ],
+  "anchor": [
+    48,
+    79
+  ],
+  "anims": {
+    "idle": {
+      "file": "patron_hal_idle_strip08.png",
+      "frames": 8,
+      "fps": 5.88,
+      "loop": true,
+      "frame_ms": [
+        170,
+        170,
+        170,
+        170,
+        170,
+        170,
+        170,
+        170
+      ]
+    },
+    "talk": {
+      "file": "patron_hal_talk_strip04.png",
+      "frames": 4,
+      "fps": 8.33,
+      "loop": true,
+      "frame_ms": [
+        120,
+        120,
+        120,
+        120
+      ]
+    },
+    "gesture": {
+      "file": "patron_hal_gesture_strip08.png",
+      "frames": 8,
+      "fps": 7.27,
+      "loop": false,
+      "frame_ms": [
+        110,
+        110,
+        110,
+        110,
+        110,
+        110,
+        200,
+        240
+      ]
+    }
+  },
+  "body": [
+    28,
+    37,
+    39,
+    43
+  ]
+}

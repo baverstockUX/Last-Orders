@@ -15,8 +15,19 @@ extends Node
 ## target scene's entry in [code]balance.audio.scene_music[/code] names a cue
 ## ([code]{act}[/code] is replaced by the run's act), [code]""[/code] for
 ## silence (the scene plays its own music, like the tavern's lute) or
-## [code]"keep"[/code]. Music streams are loaded per request and dropped when
-## silent, so a web build holds at most two decoded tracks.
+## [code]"keep"[/code]. While [code]scene_music_by_kind[/code] picked the
+## scene's music (an elite fight), a room that asks for the scene's plain cue
+## gets the by-kind cue instead ([method remap_request]). Music streams are
+## loaded per request and dropped when silent, so a web build holds at most
+## two decoded tracks.
+##
+## Loops: each deck has two players (voices) and a [MusicLoop]. On the web
+## build every loop is spliced between the voices inside the twin the build
+## tool baked into each file (Web Audio restarts a looping sample with a gap
+## and ignores loop_offset); on desktop the engine loops by itself
+## ([code]balance.audio.music_loop.managed[/code]). Each voice has a
+## [VoiceClock], because the web build reports a new voice's position a
+## second late.
 ##
 ## Ducking: [method duck] lowers all music (and world music that reads
 ## [method music_duck_db]) while any reason is held, for example dialogue.
@@ -68,9 +79,16 @@ var kind_provider: Callable = _default_kind
 
 var _cfg: Dictionary = {}
 var _xfade := MusicCrossfade.new()
-var _decks: Array[AudioStreamPlayer] = []
+## Two voices per deck: _voices[deck][slot].
+var _voices: Array = []
+var _loops: Array[MusicLoop] = [MusicLoop.new(), MusicLoop.new()]
+## Where each voice is in its file: _clocks[deck][slot] (see [VoiceClock]).
+var _clocks: Array = []
+var _deck_stream: Array[AudioStream] = [null, null]
+var _deck_cue: Array[StringName] = [&"", &""]
 var _deck_db: Array[float] = [0.0, 0.0]
 var _music_cue: StringName = &""
+var _scene_id: StringName = &""
 var _ducks: Dictionary = {}
 var _duck_db: float = 0.0
 var _sfx: Array[AudioStreamPlayer] = []
@@ -95,12 +113,18 @@ func _ready() -> void:
 			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
 			AudioServer.set_bus_send(AudioServer.bus_count - 1, &"Master")
 	for i: int in MusicCrossfade.DECKS:
-		var deck := AudioStreamPlayer.new()
-		deck.name = "MusicDeck%d" % i
-		deck.bus = &"Music"
-		deck.volume_db = -80.0
-		add_child(deck)
-		_decks.append(deck)
+		var pair: Array[AudioStreamPlayer] = []
+		for slot: int in 2:
+			var voice := AudioStreamPlayer.new()
+			voice.name = "MusicDeck%d%s" % [i, "AB"[slot]]
+			voice.bus = &"Music"
+			voice.volume_db = -80.0
+			add_child(voice)
+			pair.append(voice)
+		_voices.append(pair)
+		_clocks.append([VoiceClock.new(OS.has_feature("web")), VoiceClock.new(OS.has_feature("web"))])
+	if OS.has_feature("web"):
+		RenderingServer.frame_post_draw.connect(_on_frame_drawn)
 	for i: int in SFX_POOL_SIZE:
 		var p := AudioStreamPlayer.new()
 		p.bus = &"SFX"
@@ -123,6 +147,12 @@ func use_data(db: GameDb) -> void:
 	cues = AudioCues.new(db)
 	_cfg = db.balance("audio") if db != null else {}
 	_amb_cfg = _cfg.get("ambience", {}) if _cfg.get("ambience") is Dictionary else {}
+	var tuned := VoiceClock.from_config(music_loop_config(), OS.has_feature("web"))
+	for pair: Array in _clocks:
+		for c: VoiceClock in pair:
+			c.lag_s = tuned.lag_s
+			c.resync_s = tuned.resync_s
+			c.floor_margin_s = tuned.floor_margin_s
 	var rain: Dictionary = _rain_cfg()
 	_rain.scale_smoothing_s = maxf(0.0, _numd(rain, "intensity_smoothing_s", 1.0))
 	if _rain_lowpass != null:
@@ -150,6 +180,8 @@ func play_sfx(cue: StringName) -> void:
 func play_music(cue: StringName, crossfade_s: float = -1.0) -> void:
 	var fade_in: float = crossfade_s if crossfade_s >= 0.0 else _num("crossfade_s", 1.6)
 	var fade_out: float = crossfade_s if crossfade_s >= 0.0 else _num("fade_out_s", 1.4)
+	if _scene_id != &"":
+		cue = StringName(remap_request(_cfg, _scene_id, int(act_provider.call()), str(kind_provider.call()), String(cue)))
 	var path: String = _stream_path(cue)
 	if path.is_empty():
 		_music_cue = &""
@@ -158,23 +190,29 @@ func play_music(cue: StringName, crossfade_s: float = -1.0) -> void:
 	_music_cue = cue
 	var act: Dictionary = _xfade.request(path, fade_in, fade_out)
 	if act["cut"] != -1:
-		_decks[act["cut"]].stop()
+		_silence_deck(act["cut"])
 	if act["action"] == MusicCrossfade.START:
-		var deck: AudioStreamPlayer = _decks[act["deck"]]
+		var d: int = act["deck"]
 		var s: AudioStream = load(path) as AudioStream
 		if s == null:
 			_xfade.request("", fade_in, fade_out)
 			return
 		_set_loop(s, bool(cues.entry(cue).get("loop", true)))
-		deck.stream = s
-		_deck_db[act["deck"]] = float(cues.entry(cue).get("volume_db", 0.0))
-		deck.volume_db = -80.0
-		deck.play()
+		_deck_stream[d] = s
+		_deck_cue[d] = cue
+		_deck_db[d] = float(cues.entry(cue).get("volume_db", 0.0))
+		for voice: AudioStreamPlayer in _voices[d]:
+			voice.volume_db = -80.0
+		_loops[d] = _new_loop()
+		_run(d, _loops[d].start(cue, 0.0))
 	elif act["action"] == MusicCrossfade.RESUME:
-		var deck: AudioStreamPlayer = _decks[act["deck"]]
-		deck.stream_paused = false
-		if not deck.playing:
-			deck.play()
+		var d: int = act["deck"]
+		var sounding: bool = false
+		for voice: AudioStreamPlayer in _voices[d]:
+			voice.stream_paused = false
+			sounding = sounding or voice.playing
+		if not sounding:
+			_run(d, _loops[d].start(_deck_cue[d], 0.0))
 	_apply_levels()
 
 
@@ -191,6 +229,32 @@ func music_cue() -> StringName:
 	return _music_cue
 
 
+## The loop rules for world music players ([code]balance.audio.music_loop[/code]).
+func music_loop_config() -> Dictionary:
+	return _cfg.get("music_loop", {}) if _cfg.get("music_loop") is Dictionary else {}
+
+
+## The music decks as they are now, for evidence and checks: per deck its
+## cue, crossfade level, active voice, the voices' positions as the loop
+## sees them and as the engine reports them, loop gains, whether it is
+## splicing and how many splices it has made.
+func music_state() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for d: int in _voices.size():
+		var pair: Array = _voices[d]
+		out.append({
+			"cue": _deck_cue[d] if not _xfade.deck_key(d).is_empty() else &"",
+			"level": _xfade.level(d),
+			"active": _loops[d].active_slot(),
+			"positions": _positions(d, VoiceClock.now()),
+			"reported": [(pair[0] as AudioStreamPlayer).get_playback_position(), (pair[1] as AudioStreamPlayer).get_playback_position()],
+			"gains": [_loops[d].gain(0), _loops[d].gain(1)],
+			"splicing": _loops[d].is_splicing(),
+			"passes": _loops[d].passes(),
+		})
+	return out
+
+
 ## The music cue that [param scene_id] asks for ([code]"keep"[/code] leaves the
 ## current music, "" is silence). Unlisted scenes keep.
 func music_for_scene(scene_id: StringName) -> String:
@@ -201,7 +265,7 @@ func music_for_scene(scene_id: StringName) -> String:
 ## (scene id, then node kind) wins over [code]scene_music[/code]; unlisted
 ## scenes keep; [code]{act}[/code] becomes [param act].
 ## [codeblock]
-## AudioDirector.resolve_scene_cue(cfg, &"combat_room", 1, "elite") # "music_elite"
+## AudioDirector.resolve_scene_cue(cfg, &"combat_room", 1, "elite") # "music_elite_act1"
 ## [/codeblock]
 static func resolve_scene_cue(cfg: Dictionary, scene_id: StringName, act: int, kind: String) -> String:
 	var cue: String = KEEP
@@ -217,6 +281,27 @@ static func resolve_scene_cue(cfg: Dictionary, scene_id: StringName, act: int, k
 	if cue.contains("{act}"):
 		cue = cue.replace("{act}", str(maxi(1, act)))
 	return cue
+
+
+## The cue to play when a room asks for [param cue] in scene
+## [param scene_id]: when [code]scene_music_by_kind[/code] gives this scene
+## its own cue for [param kind] and [param cue] is the scene's plain
+## [code]scene_music[/code] cue, the by-kind cue (an elite fight that asks
+## for the act music keeps the elite track); otherwise [param cue].
+## [codeblock]
+## AudioDirector.remap_request(cfg, &"combat_room", 1, "elite", "music_act1") # "music_elite_act1"
+## [/codeblock]
+static func remap_request(cfg: Dictionary, scene_id: StringName, act: int, kind: String, cue: String) -> String:
+	var by_kind: Variant = cfg.get("scene_music_by_kind", {})
+	if not (by_kind is Dictionary) or not ((by_kind as Dictionary).get(String(scene_id)) is Dictionary):
+		return cue
+	if not ((by_kind as Dictionary)[String(scene_id)] as Dictionary).has(kind):
+		return cue
+	var plain: String = resolve_scene_cue({"scene_music": cfg.get("scene_music", {})}, scene_id, act, kind)
+	if plain != cue:
+		return cue
+	var chosen: String = resolve_scene_cue(cfg, scene_id, act, kind)
+	return cue if chosen == KEEP or chosen.is_empty() else chosen
 
 
 ## Holds ([param on] true) or releases a duck named [param reason]. While any
@@ -307,9 +392,10 @@ func apply_settings(settings: Dictionary) -> void:
 
 func _exit_tree() -> void:
 	# Stop before the engine shuts down so no playback outlives its stream.
-	for deck: AudioStreamPlayer in _decks:
-		deck.stop()
-		deck.stream = null
+	for d: int in _voices.size():
+		_silence_deck(d)
+	if RenderingServer.frame_post_draw.is_connected(_on_frame_drawn):
+		RenderingServer.frame_post_draw.disconnect(_on_frame_drawn)
 	if _rain_player != null:
 		_rain_player.stop()
 		_rain_player.stream = null
@@ -320,8 +406,15 @@ func _process(delta: float) -> void:
 	_duck_db = _ease_duck(_duck_db, _ducks, delta, d)
 	_amb_duck_db = _ease_duck(_amb_duck_db, _amb_ducks, delta, d)
 	for deck: int in _xfade.step(delta):
-		_decks[deck].stop()
-		_decks[deck].stream = null
+		_silence_deck(deck)
+	var now: float = VoiceClock.now()
+	for k: int in _voices.size():
+		if _xfade.deck_key(k).is_empty():
+			continue
+		var pair: Array = _voices[k]
+		var a: AudioStreamPlayer = pair[0]
+		var b: AudioStreamPlayer = pair[1]
+		_run(k, _loops[k].step(delta, _positions(k, now), [a.playing, b.playing]))
 	_apply_levels()
 	_rain.step(delta)
 	if _rain_player.playing and not _rain.is_active():
@@ -391,16 +484,94 @@ static func _slope(db_per_octave: int) -> AudioEffectFilter.FilterDB:
 
 
 func _apply_levels() -> void:
-	for d: int in _decks.size():
+	for d: int in _voices.size():
 		if _xfade.deck_key(d).is_empty():
 			continue
 		var amp: float = _xfade.amplitude(d)
-		_decks[d].volume_db = _deck_db[d] + _duck_db + linear_to_db(maxf(amp, 0.0001))
+		for slot: int in 2:
+			var g: float = amp * _loops[d].gain(slot)
+			(_voices[d][slot] as AudioStreamPlayer).volume_db = _deck_db[d] + _duck_db + linear_to_db(maxf(g, 0.0001))
+
+
+# A loop for one deck, tuned by balance.audio.music_loop.
+func _new_loop() -> MusicLoop:
+	var cfg: Dictionary = _cfg.get("music_loop", {}) if _cfg.get("music_loop") is Dictionary else {}
+	var ml := MusicLoop.new(cfg, _track_info)
+	ml.manage_self = MusicLoop.manages(str(cfg.get("managed", "web")), OS.has_feature("web"))
+	return ml
+
+
+# Carries out a deck's loop commands on its voices.
+func _run(d: int, cmds: Array[Dictionary]) -> void:
+	for c: Dictionary in cmds:
+		match str(c["op"]):
+			"play":
+				var voice: AudioStreamPlayer = _voices[d][int(c["slot"])]
+				var s: AudioStream = _stream_for(d, StringName(c["cue"]))
+				if s == null:
+					continue
+				if voice.stream != s:
+					voice.stream = s
+				var from: float = maxf(0.0, float(c["from_s"]))
+				voice.play(from)
+				(_clocks[d][int(c["slot"])] as VoiceClock).start(from, VoiceClock.now(), VoiceClock.current_frame())
+			"stop":
+				(_voices[d][int(c["slot"])] as AudioStreamPlayer).stop()
+				(_clocks[d][int(c["slot"])] as VoiceClock).stop()
+
+
+# Each voice's position in its file on deck [param d] at [param now] (the
+# engine's report on desktop, the voice's clock on the web build).
+func _positions(d: int, now: float) -> Array:
+	var out: Array = []
+	for slot: int in 2:
+		var v: AudioStreamPlayer = _voices[d][slot]
+		out.append((_clocks[d][slot] as VoiceClock).position(now, v.get_playback_position(), VoiceClock.current_frame()))
+	return out
+
+
+# Web build: the frame that started a voice has ended, so it starts now.
+func _on_frame_drawn() -> void:
+	var now: float = VoiceClock.now()
+	for pair: Array in _clocks:
+		for c: VoiceClock in pair:
+			c.stamp(now)
+
+
+func _stream_for(d: int, cue: StringName) -> AudioStream:
+	if cue == _deck_cue[d] and _deck_stream[d] != null:
+		return _deck_stream[d]
+	var path: String = _stream_path(cue)
+	return load(path) as AudioStream if not path.is_empty() else null
+
+
+# Length, loop_offset and loop flag of a cue's stream (for MusicLoop).
+func _track_info(cue: StringName) -> Dictionary:
+	var s: AudioStream = null
+	for d: int in _deck_cue.size():
+		if _deck_cue[d] == cue and _deck_stream[d] != null:
+			s = _deck_stream[d]
+	if s == null:
+		var path: String = _stream_path(cue)
+		s = load(path) as AudioStream if not path.is_empty() else null
+	return MusicLoop.stream_info(s, bool(cues.entry(cue).get("loop", true)))
+
+
+func _silence_deck(d: int) -> void:
+	_loops[d].stop()
+	for voice: AudioStreamPlayer in _voices[d]:
+		voice.stop()
+		voice.stream = null
+	for c: VoiceClock in _clocks[d]:
+		c.stop()
+	_deck_stream[d] = null
+	_deck_cue[d] = &""
 
 
 func _on_transition_started(id: StringName) -> void:
 	_ducks.clear()
 	_amb_ducks.clear()
+	_scene_id = id
 	set_scene_ambience(id)
 	var cue: String = music_for_scene(id)
 	if cue == KEEP:

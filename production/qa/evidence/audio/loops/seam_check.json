@@ -1,0 +1,93 @@
+[
+ {
+  "name": "title",
+  "level_step_db": -1.27,
+  "dip_excess_db": -0.31,
+  "spectral_step": 0.0201,
+  "spectral_song_p90": 0.0071,
+  "onset_match": 0.4,
+  "onset_contrast": 0.031,
+  "harmony_match": 0.272,
+  "twin_match_db": -27.4,
+  "wrap_step": 0.0039,
+  "typical_step": 0.0883
+ },
+ {
+  "name": "tavern_lute",
+  "level_step_db": 1.07,
+  "dip_excess_db": -0.36,
+  "spectral_step": 0.0125,
+  "spectral_song_p90": 0.0162,
+  "onset_match": 0.186,
+  "onset_contrast": 0.133,
+  "harmony_match": 0.608,
+  "twin_match_db": -29.1,
+  "wrap_step": 0.0035,
+  "typical_step": 0.0311
+ },
+ {
+  "name": "tavern_lute_2",
+  "level_step_db": -0.16,
+  "dip_excess_db": -2.09,
+  "spectral_step": 0.0103,
+  "spectral_song_p90": 0.0137,
+  "onset_match": 0.323,
+  "onset_contrast": 0.31,
+  "harmony_match": 0.554,
+  "twin_match_db": -46.9,
+  "wrap_step": 0.008,
+  "typical_step": 0.0375
+ },
+ {
+  "name": "cellar",
+  "level_step_db": -1.93,
+  "dip_excess_db": -1.12,
+  "spectral_step": 0.0046,
+  "spectral_song_p90": 0.0056,
+  "onset_match": 0.111,
+  "onset_contrast": -0.025,
+  "harmony_match": 0.258,
+  "twin_match_db": -15.6,
+  "wrap_step": 0.0208,
+  "typical_step": 0.1145
+ },
+ {
+  "name": "elites",
+  "level_step_db": -4.96,
+  "dip_excess_db": -9.59,
+  "spectral_step": 0.0042,
+  "spectral_song_p90": 0.0036,
+  "onset_match": 0.57,
+  "onset_contrast": 0.59,
+  "harmony_match": 0.388,
+  "twin_match_db": -20.9,
+  "wrap_step": 0.1435,
+  "typical_step": 0.1558
+ },
+ {
+  "name": "drowned_cellar",
+  "level_step_db": -5.34,
+  "dip_excess_db": -0.79,
+  "spectral_step": 0.0198,
+  "spectral_song_p90": 0.0088,
+  "onset_match": 0.172,
+  "onset_contrast": -0.02,
+  "harmony_match": 0.423,
+  "twin_match_db": -20.4,
+  "wrap_step": 0.0097,
+  "typical_step": 0.1
+ },
+ {
+  "name": "last_stand",
+  "level_step_db": -8.05,
+  "dip_excess_db": 0.63,
+  "spectral_step": 0.0099,
+  "spectral_song_p90": 0.0066,
+  "onset_match": 0.071,
+  "onset_contrast": 0.021,
+  "harmony_match": 0.498,
+  "twin_match_db": -18.0,
+  "wrap_step": 0.0058,
+  "typical_step": 0.1089
+ }
+]

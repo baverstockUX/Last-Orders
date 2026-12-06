@@ -201,6 +201,21 @@ CORNER = [
     "kkk..",
 ]
 
+#: Tobin's quill on a Tale-pinned chamber's wall (9 x 10): Straw and Bone
+#: vane, Oak shaft, Ink nib and outline.
+QUILL = [
+    ".....kkk.",
+    "....ksssk",
+    "...ksbbsk",
+    "..ksbbosk",
+    "..ksbosk.",
+    ".ksbosk..",
+    ".kbosk...",
+    ".kook....",
+    "kokk.....",
+    "kk.......",
+]
+
 MARKS = [
     ("lantern_lit", LANTERN_LIT),
     ("lantern_dark", LANTERN_DARK),
@@ -209,5 +224,6 @@ MARKS = [
     ("chalk_question", CHALK_QUESTION),
     ("arrow", ARROW),
     ("corner", CORNER),
+    ("quill", QUILL),
 ]
 MARK_CELL = 12

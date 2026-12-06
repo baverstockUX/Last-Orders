@@ -1,12 +1,14 @@
 class_name EventArt
 extends RefCounted
 ## Paths, size and ambience rules for the painted event plates
-## (res://assets/art/events/<event_id>.png, 256 x 192 game pixels, drawn on
-## the master palette plus the act's accent ramp, art bible 4 and 6).
+## (res://assets/art/events/ui_event-<name>_256x192.png, 256 x 192 game
+## pixels, drawn on the master palette plus the act's accent ramp, art
+## bible 4 and 6; file names follow bible 8.4, see [method file_name]).
 ##
 ## Light points (flames in each plate, for the runtime flicker) live in
-## data/balance/ui.json at ui.events.plate_lights, as the plate build script
-## (assets/art/events/_wip/build_events.py) measured them.
+## data/balance/ui.json at ui.events.plate_lights, keyed by event id, as the
+## plate build scripts (assets/art/events/_wip/build_events.py and
+## r3_plates.py) measured them.
 ## [codeblock]
 ## if EventArt.has_art(event_id):
 ##     rect.texture = load(EventArt.path(event_id))
@@ -21,9 +23,27 @@ const PLATE_SIZE := Vector2i(256, 192)
 const EMBER_TALE: String = "ember_wedding"
 
 
+## Plates whose file name says more than their event id: the two Smith's
+## Mark plates are easily swapped otherwise (round 2 critic A).
+const FILE_NAMES: Dictionary = {
+	"smiths_mark": "tale-smiths-mark-pillar",
+	"a3_smiths_mark": "a3-smiths-mark-chain",
+}
+
+
+## The plate's file name for [param event_id], by art bible 8.4
+## (category_name_size, lowercase, hyphens inside a field):
+## ui_event-<event id with hyphens>_256x192.png, or the [constant FILE_NAMES]
+## entry in place of the id. The build script
+## (assets/art/events/_wip/plate_names.py) names the files the same way.
+static func file_name(event_id: String) -> String:
+	var stem: String = str(FILE_NAMES.get(event_id, event_id.replace("_", "-")))
+	return "ui_event-%s_%dx%d.png" % [stem, PLATE_SIZE.x, PLATE_SIZE.y]
+
+
 ## The plate file for [param event_id].
 static func path(event_id: String) -> String:
-	return DIR + event_id + ".png"
+	return DIR + file_name(event_id)
 
 
 ## True when a painted plate exists for [param event_id].

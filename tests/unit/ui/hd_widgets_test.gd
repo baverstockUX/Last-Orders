@@ -41,13 +41,22 @@ func test_die_numerals_never_below_minimum() -> void:
 
 
 func test_popup_sizes_rank_crit_over_level_over_plain() -> void:
-	var crit: int = RollPopup.font_size_for(&"crit")
-	var level: int = RollPopup.font_size_for(&"level")
-	var plain: int = RollPopup.font_size_for(&"plain")
+	# Smooth roles rank strictly; the pixel fonts snap Body, HUD and Micro to
+	# one 1x size, so there the order only never inverts.
+	var crit: int = RollPopup.font_size_for(&"crit", 100, UiFonts.SMOOTH)
+	var level: int = RollPopup.font_size_for(&"level", 100, UiFonts.SMOOTH)
+	var plain: int = RollPopup.font_size_for(&"plain", 100, UiFonts.SMOOTH)
 	assert_int(crit).is_greater(level)
 	assert_int(level).is_greater(plain)
-	assert_int(plain).is_greater(UiThemeBuilder.role_size(&"hud"))
-	assert_int(RollPopup.font_size_for(&"plain", 150)).is_greater(plain)
+	# Plain rolls are the small HUD-role number (hud-and-menus.md rule 4).
+	assert_int(plain).is_equal(UiThemeBuilder.role_size(&"hud", 100, UiFonts.SMOOTH))
+	assert_int(RollPopup.font_size_for(&"plain", 150, UiFonts.SMOOTH)).is_greater(plain)
+	var px: Array[int] = []
+	for kind: StringName in [&"crit", &"level", &"plain", &"save_ok"]:
+		px.append(RollPopup.font_size_for(kind, 100, UiFonts.PIXEL))
+	assert_int(px[0]).is_greater(px[1])
+	assert_int(px[1]).is_greater_equal(px[2])
+	assert_int(px[2]).is_greater_equal(px[3])
 
 
 func test_rebind_columns_grow_with_text_within_limits() -> void:

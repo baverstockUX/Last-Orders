@@ -64,6 +64,12 @@ const MOUTH_PITCH: float = 14.0
 ## far the hero's stand spot keeps from a floor mouth's centre.
 const HERO_HALF: float = 8.0
 const STAND_CLEAR: float = 12.0
+## How far the stand spot keeps from a ceiling hatch's centre when it can
+## (half the figure plus half a ladder and a pixel).
+const LADDER_CLEAR: float = 14.0
+## Room the hero leaves between himself and the prop for the lantern he
+## holds out on his leading side.
+const LANTERN_ROOM: float = 3.0
 ## The landing's crate stack (x from the room's left) and cask (x from its
 ## right), drawn by CutawayTerrain; mouths keep clear of them.
 const LANDING_CRATES := Vector2(15.0, 31.0)
@@ -370,6 +376,7 @@ func _build_passages(graph: MapGraph) -> void:
 		floor_slots[id] = _slots(c, true, down)
 		ceiling_slots[id] = _slots(c, false, up)
 	var floor_mouths: Dictionary = {}
+	var hatches: Dictionary = {}
 	for e: Array in edges:
 		var pa: Chamber = chamber(e[0])
 		var ch: Chamber = chamber(e[1])
@@ -410,9 +417,12 @@ func _build_passages(graph: MapGraph) -> void:
 		if not floor_mouths.has(e[0]):
 			floor_mouths[e[0]] = []
 		(floor_mouths[e[0]] as Array).append(p.a.x)
+		if not hatches.has(e[1]):
+			hatches[e[1]] = []
+		(hatches[e[1]] as Array).append(p.b.x)
 	for id: Variant in chambers:
 		var c: Chamber = chambers[id]
-		c.stand_x = _stand_spot(c, floor_mouths.get(id, []))
+		c.stand_x = _stand_spot(c, floor_mouths.get(id, []), hatches.get(id, []))
 
 
 ## The mouth and hatch x (x and y of the result) of a sloped passage from
@@ -643,13 +653,15 @@ func _fits(c: Chamber, on_floor: bool, slots: Array, i: int, x: float) -> bool:
 
 
 ## The hero's stand spot in [param c]: off the floor [param mouths] (x
-## centres), then as little in front of the prop as the floor allows, then
+## centres), then off the ladders and ropes that come down from the ceiling
+## [param hatches] (a figure in front of oak rails of his own hue loses his
+## outline), then as little in front of the prop as the floor allows, then
 ## as near the spot just left of the prop as possible.
-func _stand_spot(c: Chamber, mouths: Array) -> float:
+func _stand_spot(c: Chamber, mouths: Array, hatches: Array = []) -> float:
 	var lo: int = int(c.rect.position.x + HERO_HALF + 4.0)
 	var hi: int = int(c.rect.end.x - HERO_HALF - 4.0)
 	var keep: Array[Vector2] = keep_outs(c)
-	var want: float = c.prop_span().x - HERO_HALF if c.prop_w > 0.0 else c.centre().x - c.rect.size.x * 0.3
+	var want: float = c.prop_span().x - HERO_HALF - LANTERN_ROOM if c.prop_w > 0.0 else c.centre().x - c.rect.size.x * 0.3
 	var best: float = INF
 	var best_x: float = want
 	for xi: int in range(lo, hi + 1):
@@ -661,6 +673,9 @@ func _stand_spot(c: Chamber, mouths: Array) -> float:
 				cost += 1000.0
 			elif d < STAND_CLEAR:
 				cost += 20.0
+		for h: Variant in hatches:
+			if absf(x - float(h)) < LADDER_CLEAR:
+				cost += 40.0
 		for k: Vector2 in keep:
 			cost += maxf(0.0, minf(x + HERO_HALF, k.y) - maxf(x - HERO_HALF, k.x)) * 4.0
 		if cost < best:

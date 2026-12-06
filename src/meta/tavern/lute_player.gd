@@ -13,6 +13,13 @@ extends PatronView
 ## music's beat. The music itself is a [PositionalMusic] at the lute: loud
 ## beside him, quieter across the room, never silent.
 ##
+## Tobin knows more than one song ([code]balance.audio.lute.songs[/code]).
+## He picks one on his [member rng] (the tavern's cosmetic stream) when the
+## tavern opens and again each time the song comes round; a change of song
+## goes through the baked transition between them, so it never stops
+## ([MusicLoop], owner request 2026-12-06). Each song has its own beat for
+## the strum.
+##
 ## Usage (the tavern composition root):
 ## [codeblock]
 ## var tobin := LutePlayer.new()
@@ -37,6 +44,8 @@ const LUTE_POS := Vector2(5, -27)
 var beat_s: float = 0.3413
 ## The music player (null until [method setup_music]).
 var music: PositionalMusic = null
+## The songs Tobin plays: [code]{"cue": StringName, "beat_s": float}[/code].
+var songs: Array[Dictionary] = []
 
 var _art: AnimatedSprite2D = null
 var _frames: Array[ImageTexture] = []
@@ -67,10 +76,13 @@ func _ready() -> void:
 
 ## Starts the tune: a [PositionalMusic] at the lute, tuned by [param cfg]
 ## (balance.audio.lute), ducked through [param audio], measured from
-## [param listener]. [param stream] null plays nothing (no file yet).
+## [param listener]. With [code]cfg.songs[/code] and the director's cues,
+## Tobin picks among the songs on [member rng]; otherwise he plays
+## [param stream] (null plays nothing: no file yet).
 func setup_music(cfg: Dictionary, audio: Node, listener: Node2D, stream: AudioStream, cue_db: float) -> void:
 	var b: Variant = cfg.get("beat_s", beat_s)
 	beat_s = maxf(0.05, float(b)) if (b is float or b is int) else beat_s
+	songs = songs_from(cfg)
 	var nod: Variant = cfg.get("nod_every_s", [10, 16])
 	if nod is Array and (nod as Array).size() == 2:
 		idle_every_s = Vector2(float(nod[0]), float(nod[1]))
@@ -81,7 +93,22 @@ func setup_music(cfg: Dictionary, audio: Node, listener: Node2D, stream: AudioSt
 	add_child(music)
 	music.configure(cfg, audio, listener)
 	var fade: Variant = cfg.get("fade_in_s", 2.5)
-	music.start(stream, cue_db, float(fade) if (fade is float or fade is int) else 2.5)
+	var fade_s: float = float(fade) if (fade is float or fade is int) else 2.5
+	var lookup: Variant = audio.get(&"cues") if audio != null else null
+	if songs.is_empty() or not (lookup is AudioCues):
+		music.start(stream, cue_db, fade_s)
+		return
+	var cues: AudioCues = lookup
+	var stream_for := func(cue: StringName) -> AudioStream:
+		var path: String = str(cues.entry(cue).get("stream", ""))
+		return load(path) as AudioStream if ResourceLoader.exists(path) else null
+	var loop: MusicLoop = music.new_loop(func(cue: StringName) -> Dictionary:
+		return MusicLoop.stream_info(stream_for.call(cue), bool(cues.entry(cue).get("loop", true))))
+	loop.chooser = func(_current: StringName) -> StringName: return choose_song(songs, rng)
+	var first: StringName = choose_song(songs, rng)
+	beat_s = beat_for(songs, first, beat_s)
+	music.start_songs(first, cue_db, fade_s, loop, stream_for)
+	music.hold(song_cues(songs, music.loop_cfg))
 
 
 ## Fades the tune out over [param seconds] (the walk down the cellar stairs).
@@ -93,6 +120,55 @@ func fade_music(seconds: float) -> void:
 ## The tap target: the seated figure with its lute.
 func body_rect() -> Rect2:
 	return Rect2(position + Vector2(-ORIGIN_X, -FIG_H), Vector2(FIG_W - 4, FIG_H))
+
+
+## The songs in [param cfg] ([code]balance.audio.lute.songs[/code]: a list of
+## [code]{"cue", "beat_s"}[/code]); entries without a cue are skipped.
+static func songs_from(cfg: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var raw: Variant = cfg.get("songs", [])
+	if not (raw is Array):
+		return out
+	for e: Variant in raw:
+		if e is Dictionary and str((e as Dictionary).get("cue", "")) != "":
+			var bt: Variant = (e as Dictionary).get("beat_s", 0.0)
+			out.append({"cue": StringName(str(e["cue"])), "beat_s": float(bt) if (bt is float or bt is int) else 0.0})
+	return out
+
+
+## One of [param list]'s song cues, uniformly at random on [param random]
+## (&"" for an empty list).
+static func choose_song(list: Array[Dictionary], random: RandomNumberGenerator) -> StringName:
+	if list.is_empty():
+		return &""
+	return StringName(list[random.randi_range(0, list.size() - 1)]["cue"])
+
+
+## Every cue Tobin may play: the songs in [param list] and the transitions
+## between them named by [param loop_cfg]'s exits (balance.audio.music_loop).
+static func song_cues(list: Array[Dictionary], loop_cfg: Dictionary) -> Array[StringName]:
+	var out: Array[StringName] = []
+	var exits: Dictionary = loop_cfg.get("exits", {}) if loop_cfg.get("exits") is Dictionary else {}
+	for e: Dictionary in list:
+		out.append(StringName(e["cue"]))
+	for e: Dictionary in list:
+		var ex: Variant = exits.get(String(e["cue"]), {})
+		if not (ex is Dictionary):
+			continue
+		for to: Variant in (ex as Dictionary):
+			var via: Variant = (ex as Dictionary)[to].get("via", "") if (ex as Dictionary)[to] is Dictionary else ""
+			if str(via) != "" and out.find(StringName(str(via))) == -1:
+				out.append(StringName(str(via)))
+	return out
+
+
+## The beat of song [param cue] in [param list], or [param fallback] when the
+## cue is not a song (a transition between songs) or has no beat.
+static func beat_for(list: Array[Dictionary], cue: StringName, fallback: float) -> float:
+	for e: Dictionary in list:
+		if StringName(e["cue"]) == cue and float(e["beat_s"]) > 0.0:
+			return maxf(0.05, float(e["beat_s"]))
+	return fallback
 
 
 ## The procedural strum frame index (0 to 3) for [param seconds] into the
@@ -112,8 +188,9 @@ func _process(delta: float) -> void:
 		_art.flip_h = _sprite.flip_h
 		return
 	var t: float = _clock
-	if music != null and music.playing:
-		t = music.get_playback_position()
+	if music != null and music.is_sounding():
+		t = music.song_position()
+		beat_s = beat_for(songs, music.current_cue(), beat_s)
 	_set_frame(strum_frame(t, beat_s))
 
 

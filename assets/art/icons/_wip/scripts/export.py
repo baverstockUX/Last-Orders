@@ -18,13 +18,22 @@ def fname(kind, id_, size):
     return "icon_%s-%s_%dx%d.png" % (kind, id_.replace("_", "-"), size, size)
 
 
+def load_all():
+    """24 px specs and 16 px HUD specs. Round 3 redraws in specs/round3/
+    load after the round 2 files and replace their entries: files named
+    hud16*.py hold 16 px drawings, the rest 24 px ones."""
+    specs, hud = {}, {}
+    for d in (SPEC_DIR, os.path.join(SPEC_DIR, "round3")):
+        for f in sorted(glob.glob(os.path.join(d, "*.py"))):
+            b = os.path.basename(f)
+            if b == "test_specs.py":
+                continue
+            (hud if b.startswith("hud16") else specs).update(load(f))
+    return specs, hud
+
+
 def main():
-    specs = {}
-    for f in sorted(glob.glob(os.path.join(SPEC_DIR, "*.py"))):
-        if os.path.basename(f) in ("test_specs.py", "hud16.py"):
-            continue
-        specs.update(load(f))
-    hud = load(os.path.join(SPEC_DIR, "hud16.py"))
+    specs, hud = load_all()
     report = {}
     all24, all16 = [], []
     for key, spec in specs.items():

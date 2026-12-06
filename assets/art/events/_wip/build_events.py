@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Builds the event vignettes (assets/art/events/<event_id>.png, 256 x 192).
+"""Builds the event vignettes (256 x 192), as inputs to the round 3 passes
+(r3/base/<event_id>.png; r3_plates.py writes the shipped plates).
 
 Sources: gpt-image-2.5-sunburst generations on ElevenLabs flow
 0UyvxoXSk6WfiZa7FTRM (16:9, 1024 x 576 preview), saved in raw/ with the
@@ -45,7 +46,10 @@ sys.path.insert(0, HERE)
 import plate_passes as pp  # noqa: E402
 import vigpix as v  # noqa: E402
 
-OUT = os.path.abspath(os.path.join(HERE, ".."))
+# Round 3: this script now writes the pass inputs (r3/base/<event_id>.png);
+# r3_plates.py finishes them and writes the shipped plates under their art
+# bible 8.4 names. Rounds 1 and 2 wrote assets/art/events/<event_id>.png.
+OUT = os.path.join(HERE, "r3", "base")
 RAW = os.path.join(HERE, "raw")
 R = v.RAMPS
 N = R["N"].split()
@@ -113,6 +117,21 @@ def _paper_rule(lab, chroma, hue):
     return warm | ((chroma < 8) & (lab[..., 0] >= 40))
 
 
+# A spectral figure (the forged chit's clerk): pale blue-grey on Steel,
+# Deep to Ice, kept apart from the Neutral cloth by its cool hue.
+# The near-white shirt sleeves have almost no chroma, so inside the figure's
+# box any pale, nearly grey pixel joins the ghost as well.
+def _ghost_rule(lab, chroma, hue):
+    cool = (hue >= 200) & (hue <= 290) & (chroma >= 2.5) & (lab[..., 0] >= 35)
+    pale = (chroma < 6) & (lab[..., 0] >= 50)
+    fig = np.zeros(pale.shape, bool)
+    fig[40:112, 60:240] = True
+    return cool | (pale & fig)
+
+
+GHOST = ("ghost", ["142033", "1F3550", "2F5470", "4C7F94", "7FB3B8", "C2E3DC"], _ghost_rule)
+
+
 # Fire on the master Ember ramp (Dark oak, Oak, Flame, Gold, Spark).
 FIRE_F = ["5C3324", "85502F", "E0602F", "F7A13B", "FFE27A"]
 ACT3_LIGHTS = ["E0602F", "F7A13B", "FFE27A", "F2CF8C"]
@@ -175,8 +194,14 @@ EVENTS = {
     "a3_faceless_dealer": ("a3_faceless_dealer_v2_Sklh.jpg", "act3", dict(
         span=(0, 0.95), light_boxes=[(242, 0, 532, 75), (10, 38, 50, 58), (720, 38, 760, 58)],
         detail_boxes=[(102, 103, 156, 127), (118, 32, 140, 64), (80, 130, 166, 154)])),
-    "a3_forged_chit": ("a3_forged_chit_v2_CwVN.jpg", "act3", dict(
-        light_boxes=[(288, 0, 488, 66)], detail_boxes=[(102, 58, 134, 82), (110, 92, 160, 110)])),
+    # round 3: a fresh generation (prompts/r3/full_a3_forged_chit.txt) with
+    # no chandelier and the clerk's head on his arm, quill in hand (critic A
+    # 7, critic B 5); the ghost gets its own Steel material, the desk lamp
+    # is the one light. Round 2 used a3_forged_chit_v2_CwVN.jpg.
+    "a3_forged_chit": ("a3_forged_chit_r3_i2Vv.jpg", "act3", dict(
+        crop=(80, 0, 848, 576), materials=act3_mats(48)[:1] + [GHOST] + act3_mats(48)[1:],
+        light_boxes=[(100, 225, 160, 275)],
+        detail_boxes=[(160, 50, 216, 100), (62, 84, 100, 124), (176, 114, 196, 136)])),
     "a3_smiths_mark": ("a3_smiths_mark_r2_FOg2.jpg", "act3", dict(
         light_boxes=[(290, 0, 475, 100), (305, 150, 335, 215), (420, 150, 450, 215)],
         detail_boxes=[(44, 86, 62, 108), (146, 122, 166, 146), (206, 92, 226, 114)])),

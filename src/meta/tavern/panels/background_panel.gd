@@ -44,7 +44,9 @@ func _build() -> void:
 		btn.custom_minimum_size = Vector2(124, 22)
 		btn.disabled = not open
 		if id == current:
-			btn.text = "> " + btn.text
+			# The current background wears the kit's tick, not a typed "> ".
+			btn.icon = PixelIcon.make_texture(&"tick")
+			btn.accessibility_name = "%s, current" % btn.text
 		btn.focus_entered.connect(_show.bind(b, open))
 		btn.mouse_entered.connect(_show.bind(b, open))
 		btn.pressed.connect(_pick.bind(id))

@@ -186,13 +186,16 @@ static func kit_strip() -> PanelContainer:
 
 ## A dark kit inset slot holding [param tex] at 1x, centred: the icon gets
 ## [param pad] px of dark field on every side, so dark icons never sink
-## into brown or parchment cards. A null texture leaves an empty slot.
-static func icon_slot(tex: Texture2D, pad: int = 4) -> PanelContainer:
+## into brown or parchment cards, and the slot is never smaller than
+## [param min_side] (one slot size per row of cards, whatever the icon).
+## A null texture leaves an empty slot.
+static func icon_slot(tex: Texture2D, pad: int = 4, min_side: int = 0) -> PanelContainer:
 	var slot := PanelContainer.new()
 	slot.add_theme_stylebox_override(&"panel", UiKit.nine(&"panel-inset_normal"))
 	slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var edge: int = 24 if tex == null else maxi(int(tex.get_width()), int(tex.get_height()))
-	slot.custom_minimum_size = Vector2(edge + pad * 2, edge + pad * 2)
+	var side: int = maxi(edge + pad * 2, min_side)
+	slot.custom_minimum_size = Vector2(side, side)
 	var icon := TextureRect.new()
 	icon.texture = tex
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
@@ -214,6 +217,13 @@ static func entry_icon(kind: String, id: String) -> Texture2D:
 	return tex
 
 
+## Label variation per text role (UiThemeBuilder.TYPE_ROLES).
+const ROLE_VARIATIONS: Dictionary[StringName, StringName] = {
+	&"micro": &"LabelMicro", &"body": &"LabelBody", &"heading": &"LabelHeading",
+	&"title": &"LabelTitle", &"hud": &"LabelHud", &"number": &"LabelNumber",
+}
+
+
 ## A Label in text role [param role] (&"micro", &"body", &"heading",
 ## &"title", see [method UiThemeBuilder.role_size]) at the player's Text size.
 ## [param colour] is nudged along its palette ramp until it passes WCAG AA on
@@ -229,9 +239,17 @@ static func label(text: String, colour: Color = CANDLE, role: StringName = &"bod
 	if outline:
 		UiThemeBuilder.style_world_label(l, role, UiPalette.readable_on(colour, on))
 	else:
+		# Size and font come from the theme variation (decision 1), so the
+		# font switch and the Text size setting reach this label.
+		l.theme_type_variation = role_variation(role)
 		l.add_theme_color_override(&"font_color", UiPalette.readable_on(colour, on))
-		l.add_theme_font_size_override(&"font_size", UiThemeBuilder.live_role_size(role))
 	return l
+
+
+## The Label theme variation for text role [param role] (&"micro",
+## &"body", &"heading", &"title", &"hud" or &"number"); body for any other.
+static func role_variation(role: StringName) -> StringName:
+	return ROLE_VARIATIONS.get(role, &"LabelBody")
 
 
 ## [param colour] made readable on [param on] (WCAG AA body text), for

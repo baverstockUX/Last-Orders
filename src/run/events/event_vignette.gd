@@ -1,7 +1,7 @@
 class_name EventVignette
 extends Control
 ## Procedural scene card for an event when no painted art exists
-## (res://assets/art/events/<event_id>.png). A moody cellar wall in the act's
+## ([method EventArt.path]). A moody cellar wall in the act's
 ## accent ramp, a pool of candlelight that breathes, and a silhouette motif
 ## (events.json "motif"). Pure drawing: no randomness, palette colours only.
 

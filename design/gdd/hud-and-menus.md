@@ -25,9 +25,9 @@ A glance tells me how hurt I am, how much mana I have and how close the next lev
 ### Core Rules
 
 **1. Readability rules (all screens).**
-- Text roles at text size 100%, in viewport px (the 640x360 base): Micro 11 (captions, odds, status strips, save pop-ups), Body 13 (descriptions, dialogue, menu items, damage numbers), Heading 18 (screen and panel headings, speaker plates, crit numbers), Title 28 (title and results banners), HUD 12 (counters and prompts over the game world, tabular figures). Nothing smaller than 10 px is ever drawn. The project stretches with `canvas_items`, so text is rasterised at the screen's own resolution: Body is 39 px on a 1080p screen and about 14 CSS px on an 844x390 phone.
+- Text roles at text size 100%, in viewport px (the 640x360 base): Micro 11 (captions, odds, status strips, save cards), Body 13 (descriptions, dialogue, menu items, LEVEL UP), Heading 18 (screen and panel headings, speaker plates), Number 18 (big counters and the crit pop-up: pixel figures at 2x), Title 28 (title and results banners), HUD 12 (counters and prompts over the game world, plain roll pop-ups, tabular figures). Nothing smaller than 10 px is ever drawn. Damage numbers are not a font role: they are the hand-drawn `PixelNumerals` on the art grid (art bible 7), 1x (2x at text size 150%), crits one step bigger. The project stretches with `canvas_items`, so text is rasterised at the screen's own resolution: Body is 39 px on a 1080p screen and about 14 CSS px on an 844x390 phone.
 - Every role size comes from `UiThemeBuilder` (theme type variations, `role_size()` or `live_role_size()` for text built in code), never a literal, so the Text size setting (100%, 125%, 150%) reaches every screen.
-- Text drawn over the game world (HUD, prompts, room banners, damage numbers, save pop-ups, telegraph words) has an Ink outline (`WORLD_OUTLINE`, 3 px, thicker on damage numbers) and a soft drop shadow. Panel text needs contrast of at least 4.5:1 against its panel (`UiPalette.readable_on()` and `semantic_text()` nudge a colour along its own ramp until it passes), bar fills at least 3:1 against their backing.
+- Text drawn over the game world (HUD, prompts, room banners, combat pop-ups, telegraph words) has an Ink outline (`WORLD_OUTLINE`, 3 px) and a soft drop shadow in the smooth font, and a crisp 1 px Ink drop shadow in a pixel font. Damage numbers carry their own 1 px Ink outline and are drawn above the act's ambient tint, so their colours stay true. Save cards sit on their own oak card. Panel text needs contrast of at least 4.5:1 against its panel (`UiPalette.readable_on()` and `semantic_text()` nudge a colour along its own ramp until it passes), bar fills at least 3:1 against their backing.
 - UI scale setting: 100%, 125%, 150%. On touch devices the default is the smallest step that keeps Body text at 12 CSS px or more (Formula 1). Every screen must fit at 150% without clipping; panels wrap text and lists scroll.
 - Touch targets: when the device class is Touch, every tappable element is at least `ceil(44 / S)` viewport px in both dimensions (Formula 2). Mouse and pad layouts may be denser.
 - No screen-wide flash happens more than 3 times per second. "Reduce flashing" swaps flashes for outlines.
@@ -37,14 +37,14 @@ A glance tells me how hurt I am, how much mana I have and how close the next lev
 | Signal | Colour | Non-colour cue |
 |-|-|-|
 | Health / mana | red / blue | heart / droplet icon, separate rows, bar heights 10 and 6 px |
-| Critical / fumble | gold / grey | "CRIT" / "FUMBLE" word, burst shape / cracked die icon |
+| Critical / fumble | Spark / grey | "CRIT" / "FUMBLE" word, 8-ray crit star and starburst / cracked die icon |
 | Check success / failure | green / red | "SUCCESS" with tick icon / "FAIL" with cross icon |
 | Relic rarity | grey, green, blue, gold | rarity word on every card; border with 0, 1, 2 notches, boss relics a crown |
 | Map nodes | per type | unique icon silhouette per type, name in the focus tooltip |
 | Reachable / unreachable node | bright / dim | outline ring and pulse / no ring, 50% opacity |
 | Can / cannot afford | normal / red price | lock icon and "Not enough gold" |
 | Low health | red pulse | cracked heart icon, heartbeat sound |
-| Damage dealt / taken | white or gold / red | above enemy / above player with a minus sign |
+| Damage dealt / taken | Candle or Spark / Ember red | above the enemy / above the player with a minus sign |
 
 Palettes must also pass a deuteranopia, protanopia and tritanopia simulation (art-director owns the actual colours).
 
@@ -52,20 +52,20 @@ Palettes must also pass a deuteranopia, protanopia and tritanopia simulation (ar
 
 | Element | Position and size | Behaviour |
 |-|-|-|
-| Health | heart 12x12 at (6, 6); bar 120x10 at (20, 7); "84/110" Micro at (144, 6) | Damage leaves a pale "chip" segment that drains after 0.4 s. Below 25% the heart cracks and the bar pulses at 1 Hz |
-| Mana | droplet at (6, 20); bar 120x6 at (20, 23); value at (144, 19) | A tick mark on the bar shows the equipped spell's cost |
-| Level and XP | "Lv 3" Micro at (6, 32); bar 100x3 at (40, 36) | On level up the bar flashes once and "LEVEL UP" appears over the player |
+| Health | heart 12x12 at (6, 6); bar 120x10 at (20, 7); "84/110" Micro at (144, 6) | Ember red fill with a Flame top row and a Blood bottom row, over Ink with a Wine lip, in an oak frame with mirrored end caps; a 1 px Candle line marks the end of the fill. Damage leaves an Oak "chip" segment that drains after 0.4 s; a hit flashes the fill Candle. Below 25% the heart cracks, the bar pulses at 1 Hz and a 1 px red frame that steps in at the bar's cut corners shows in every mode (Reduce motion and Reduce flashing keep the frame and drop the pulse) |
+| Mana | droplet at (6, 20); bar 120x6 at (20, 23); value at (144, 19) | Slim bar with a Tan lip and a Slate lip over Deep. A tick mark on the bar shows the equipped spell's cost |
+| Level and XP | "Lv 3" Micro at (6, 32); bar 100x3 at (40, 36) | On level up the bar flashes once and "LEVEL UP" in Straw appears over the player beside its 16 px Honey and Straw chevron (Gold, Spark and the starburst belong to crits alone) |
 | Slots | weapon, spell, item, 20x20 each at x = 6, 30, 54, y = 44 | Spell slot hatched and dimmed when mana is short; input glyph under the spell and item slots (not on touch) |
 | Gold, Embers, Luck | right-aligned at x_r (Formula 3), y = 6 | Coin and ember icons with numbers; Luck as 3 clover pips, filled or hollow |
 | Relic strip | right-aligned at x_r, y = 22, 16x16 icons, 2 px gap | Up to 10 icons then "+N". A new relic pulses 2 s. Full list in Pause > Build |
-| Wave | "Wave 2/3" Micro, top-centre (320, 6) | Hidden outside Fight and Elite rooms |
-| Banner | centre band y = 120 to 180, Heading with outline | "Room cleared", "Wave 2" (prototype announce style), 1.2 s |
-| Boss bar | name Body centred at y = 330; bar 300x8 at (170, 344) | Notches mark phase thresholds; chip drain as health. Only in Boss rooms |
+| Wave | "Wave 2/3" Micro, top-centre (320, 6) | Hidden outside Fight and Elite rooms and while the boss bar shows |
+| Banner | centre band y = 120 to 180, the ribbon label on the kit ribbon; pushed down to clear the boss box when the two would meet, and lifted above the combat pop-up column when that reaches it (it gives way only when there is no room under the top clusters) | "Room cleared", "Wave 2" (prototype announce style), 1.2 s |
+| Boss bar | top centre, y = 4: the name (Body; Micro when it is wider than the bar) on an oak tag, the bar under it (up to 300x10, same colours as Health) and the phase studs off its right cap. Centred between the player's cluster (health, mana, XP badge) and the right cluster (Luck, Embers, gold, relics); it slides along the top when one side is wide, and drops under both clusters, centred, when the top is too full (large UI scale) | Notches mark phase thresholds; lit studs are the phases left; chip drain as health; a phase change flashes the fill Candle. Only in Boss rooms, where it takes the act line's place |
 | Interact prompt | world space, 8 px above the interactable | glyph plus verb, for example "[E] Open" |
 
 **4. d20 pop-ups.** Three sizes, by how much the roll matters.
-- **Attack rolls** (every swing): no pop-up unless something happened. Critical: "NAT 20! CRIT" or "CRIT 19" (crit range shown, for example "19-20"), gold, burst. Fumble: "FUMBLE", grey, cracked die. Floating text above the target, 0.8 s (prototype). Setting "Show every attack roll" adds a small number on each hit.
-- **Saving throws** (in combat, no pause): a 1.2 s card above the player: die icon, "SAVE 13 + Wits 2 = 15 vs 12: HALVED" or "FAILED".
+- **Attack rolls** (every swing): no pop-up unless something happened. Critical: "NAT 20! CRIT" or "CRIT 19" (crit range shown, for example "19-20") in Spark beside the hand-drawn 16 px crit star, while the hand-drawn 7-frame starburst (48x48, 40 ms a frame) plays on the target. Fumble: "FUMBLE", grey, cracked die. 0.8 s. Setting "Show every attack roll" adds a small number on each hit. Combat pop-ups (crits, fumbles, rolls, LEVEL UP, save cards) stack above the player, newest nearest the head, and never overlap; the column steps aside from the room banner, or the banner lifts above it. They take their sizes from theme variations only (crits Number, LEVEL UP Body, rolls HUD, save cards Micro) and scale with the UI scale and the text size.
+- **Saving throws** (in combat, no pause): a 1.2 s chamfered oak card with brass studs above the player: a 16 px die; what the save was against ("Save vs Spikes", or "Wits save" when the source has no name); then the natural roll, each modifier as a small tag with its stat icon and signed value ("+2"; a source that is not a stat shows its name, "+1 Old Hand"), "= 15 vs DC 12" (just "vs DC 12" with no modifiers), the verdict word (SAVED or FAILED) and a 2 px tick or cross. It is the only save readout: no world text repeats it.
 - **Skill checks** (events, dialogue, Fortune Roll): a centre panel, game paused. The die tumbles 0.8 s, lands, then each modifier slides in 0.15 s apart: "14 + Charm 2 + Silver Tongue 1 = 17", then "DC 16 (Hard)" and the verdict word. Natural 20 and natural 1 show "NATURAL 20" or "NATURAL 1" whatever the modifiers. Accept skips straight to the result. If the check failed, the player has Luck and the check allows rerolls (`d20-resolution.md`), the panel offers "Spend a Luck token to reroll? (Luck 2/3)" with "Keep result" focused by default.
 
 **5. Run map screen.** Opens after each node and from the `map` action (read-only, game paused). Header 24 px: act name, HP, gold, Luck. Rows run bottom (row 1) to top (boss) at the y values in Formula 4; nodes in a row are centred with 100 to 120 px spacing (positions from `run-map.md`). Node icons 24x24 with a 32 px focus ring. Taken path: solid line; possible paths: dotted; reachable nodes pulse. Focus moves only between reachable nodes; a tooltip at the bottom names the node and its reward type. Accept travels. On touch, the first tap focuses and shows the tooltip, a second tap on the same node or the "Go" button travels; only reachable nodes take taps, so overlapping hit areas of other rows never matter.
@@ -118,7 +118,8 @@ Reads player HP, mana, XP and level (`player-controller.md`, `progression.md`), 
 
 ## Edge Cases
 
-- **Two pop-ups at once** (a save during a crit): attack text is world space, the save card sits above the player; they never share a position. Skill checks never happen in real time.
+- **Two pop-ups at once** (a save during a crit): both stack above the player, the older pushed above the newer; they never share a position. The column steps aside from the room banner; when it cannot (a wide save card at text size 150%) the banner lifts above it. Skill checks never happen in real time.
+- **Many hits at once** (twin daggers, a crowd): each new damage number takes the first free slot beside or above the live ones, with 3 px of air side by side, so two numbers never overlap or read as one; when every slot is busy, the oldest number in the way ends early.
 - **Level-up during a boss fight**: the perk screen waits until the room is cleared; the "LEVEL UP" text still shows at once.
 - **Several level-ups at once**: perk screens queue; the header shows "Level 5! (1 of 2)".
 - **Relic gained while the strip is full**: the newest relic takes the last visible place for 2 s, then the strip shows "+N".
@@ -165,6 +166,11 @@ All in `data/balance.json` section `ui` unless stated.
 | Key hints on or off | `key_hints.enabled` | true | true or false | Whether the bottom key strip shows |
 | Key hints opacity | `key_hints.alpha` | 0.6 | 0.4 to 0.9 | How quiet the strip is |
 | Key hints per scene | `key_hints.scenes`, `key_hints.contexts` | see data | n/a | Which keys show where, and where the strip sits |
+| Starburst frame time | `combat.fx.crit_frame_s` (`data/balance/combat.json`) | 0.04 | 0.03 to 0.06 | How long the crit starburst holds (7 frames) |
+| Damage number rise | `combat.fx.number_rise_px`, `number_s`; crits `crit_number_rise_px`, `crit_number_s` | 8 px in 0.3 s; 12 px in 0.4 s | 4 to 16 px | How far numbers float before they fade |
+| Damage number hold | `combat.fx.number_hold_s` | 0.25 | 0.1 to 0.5 | How long a number stays after it stops rising |
+| Damage number stacking | `combat.fx.number_stagger_x_px`, `number_stagger_y_px`, `number_gap_px`, `number_rows` | 8, 10, 3, 4 | n/a | Where a new number goes when its spot is taken |
+| Boss bar width | `ui.hud.boss_bar_w`, `ui.hud.boss_bar_min_w` | 300, 120 | 200 to 300 | Widest boss bar, and the narrowest before it drops under the clusters |
 
 ## Visual/Audio Requirements
 
@@ -172,7 +178,7 @@ Art-director owns fonts (a pixel font legible at 10 px and clean at 125% and 150
 
 ## Game Feel
 
-Crits feel like a punch: gold text, burst, the prototype's longer hit-stop. A failed check should sting but read as fair: the modifiers are on screen before the verdict.
+Crits feel like a punch: Spark text beside the crit star, the hand-drawn starburst on the target, the prototype's longer hit-stop. A failed check should sting but read as fair: the modifiers are on screen before the verdict.
 
 ## UI Requirements
 
@@ -199,6 +205,9 @@ This document is the UI requirement. Per-screen UX specs may follow in `design/u
 13. The end-of-night summary's Ember line matches `run-economy.md`'s result for 0, 9, 10, 87 and 999 unspent gold.
 14. "Reduce flashing" on: no full-screen flash occurs during a crit, level-up or low-health state (screen capture review).
 15. On keyboard and mouse, every scene in the catalogue shows its key hints without overlapping a footer or button, the pause menu swaps them to menu keys, and a gamepad press swaps them to that pad's glyphs within one poll (unit tests of `KeyHintModel` plus screenshots in `production/qa/evidence/ui/key_hints/`).
+16. In a Boss room at UI scale 100%, 125% and 150%, at text size 150% and in a 640x360 window, the boss name, bar and phase studs sit at the top centre (or, when the top is too full, centred under the clusters) and overlap none of the health, mana and XP rows, the XP badge, the Luck tokens, the relic strip or the room banner (unit tests of `HudLayout.boss_box` and `HudLayout.banner_top`, plus screenshots in `production/qa/evidence/ui/hud/round3/`).
+17. Six damage numbers on one spot within 0.3 s give six numbers whose rects, and the space they still rise through, never overlap (unit test of `CombatFx.free_offset`); each fades as one piece.
+18. A save shows exactly one readout, the HUD save card, and it names what the save was against when the source has a name (screenshot).
 
 ## Open Questions
 

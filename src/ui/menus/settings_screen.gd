@@ -25,6 +25,13 @@ const VALUE_W: int = 170
 ## Viewport px kept free under the frame for the key hint strip (its keycaps
 ## are about 14 px tall, 3 px off the bottom edge).
 const KEY_HINT_CLEARANCE_PX: int = 23
+## Gap between setting rows, viewport px: room for the focus ring, which
+## reaches 2 px past a row.
+const ROW_SEP: int = 3
+## Air above the first row and below the last inside the scroll view, the
+## same as the gap between rows, so the band at either edge of the view
+## shows only a gap, never a sliver of the next row (see [RowWindow]).
+const LIST_PAD: int = ROW_SEP
 
 var model: SettingsModel
 
@@ -35,6 +42,10 @@ var _access: AccessibilityApplier
 var _tabs: TabBar
 var _list: VBoxContainer
 var _scroll: ScrollContainer
+var _view: Control
+var _first_row: int = 0
+var _rows_shown: int = 1
+var _last_offset: int = 0
 var _cancel: Button
 var _back: Button
 var _rebind: Button
@@ -51,6 +62,9 @@ func _ready() -> void:
 	var ui_defaults: Variant = _ui.get("settings_defaults", {})
 	model = SettingsModel.new(Profile.data.effective_settings(), ui_defaults if ui_defaults is Dictionary else {})
 	_applier = SettingsApplier.new(get_window(), AudioDirector, SceneRouter.input_service)
+	if OS.has_feature("web"):
+		# The browser can leave fullscreen by itself (Esc): show the real state.
+		model.set_value("display_mode", "fullscreen" if SettingsApplier.is_fullscreen(get_window()) else "windowed")
 	_access = AccessibilityApplier.new(THEME)
 	_touch = SceneRouter.input_service.scheme == InputService.SCHEME_TOUCH or DisplayServer.is_touchscreen_available() or OS.get_cmdline_user_args().has("--touch")
 	SceneRouter.input_service.mouse_motion_switches = true
@@ -87,7 +101,7 @@ func _commit(key: String) -> void:
 	var all: Dictionary = Profile.data.effective_settings()
 	match key:
 		"display_mode":
-			_applier.apply_display(all)
+			_applier.apply_fullscreen_now(str(v) == "fullscreen")
 		"pixel_perfect":
 			get_window().content_scale_stretch = AccessibilityApplier.content_stretch(v, AccessibilityApplier.project_stretch_mode())
 		"volume_master", "volume_music", "volume_sfx", "volume_ambience":
@@ -155,7 +169,8 @@ func _build() -> void:
 	for side: String in ["left", "right"]:
 		margin.add_theme_constant_override("margin_" + side, 40)
 	# The bottom margin leaves the key hint strip its own row under the
-	# frame (the hints used to sit on the frame's bottom edge).
+	# frame (the hints used to sit on the frame's bottom edge); the top one
+	# leaves room for the title ribbon that rises above the frame.
 	margin.add_theme_constant_override("margin_top", 8)
 	margin.add_theme_constant_override("margin_bottom", KEY_HINT_CLEARANCE_PX)
 	add_child(margin)
@@ -165,40 +180,51 @@ func _build() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override(&"separation", 4)
 	panel.add_child(box)
-	var head := HBoxContainer.new()
-	box.add_child(head)
-	var title := Label.new()
-	title.theme_type_variation = &"LabelHeading"
-	title.text = tr("Settings")
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(title)
-	# "[Q] [E] change tab" on a keyboard, the bumper glyphs on a pad.
-	var hint := PromptBar.make([[&"ui_tab_prev", ""], [&"ui_tab_next", "change tab"]],
-		THEME.get_font_size(&"font_size", &"LabelMicro"), UiPalette.BONE)
-	hint.gap = 2
-	hint.hidden_on = [InputService.SCHEME_TOUCH]
-	hint.visible = not _touch
-	head.add_child(hint)
-	# Keeps the prompt clear of the corner close button.
-	var corner := Control.new()
-	corner.custom_minimum_size = Vector2(16, 0)
-	corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	head.add_child(corner)
+	# The one title style: the kit's ribbon across the frame's top rail.
+	var ribbon: PanelContainer = ScreenTitle.crown(panel, box, tr("Settings"))
+	margin.add_theme_constant_override("margin_top", maxi(8, ScreenTitle.rise(ribbon) + 2))
+	# The tab keys sit at the ends of the tab bar as key caps (bumper glyphs
+	# on a pad), not as a bracketed line: the strip below names the rest.
+	var tab_row := HBoxContainer.new()
+	tab_row.add_theme_constant_override(&"separation", 4)
+	box.add_child(tab_row)
+	var cap_px: int = THEME.get_font_size(&"font_size", &"LabelMicro")
+	tab_row.add_child(TabKeyGlyph.make(&"ui_tab_prev", cap_px, UiPalette.BONE))
 	_tabs = TabBar.new()
 	for tab: StringName in SettingsModel.TABS:
 		_tabs.add_tab(tr(SettingsModel.TAB_NAMES[tab]))
 	_tabs.focus_mode = Control.FOCUS_NONE
+	# Every tab shows: no clipping into scroll arrows.
+	_tabs.clip_tabs = false
 	_tabs.tab_clicked.connect(_show_tab)
-	box.add_child(_tabs)
+	tab_row.add_child(_tabs)
+	tab_row.add_child(TabKeyGlyph.make(&"ui_tab_next", cap_px, UiPalette.BONE))
+	# The rows sit in a recessed kit well, in a view sized to whole rows and
+	# scrolled a whole row at a time (RowWindow): no row is cut in half at
+	# either edge, and the padding keeps the focus ring inside the view.
+	var well := PanelContainer.new()
+	well.theme_type_variation = &"PanelInset"
+	well.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	box.add_child(well)
+	_view = Control.new()
+	_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_view.mouse_filter = Control.MOUSE_FILTER_PASS
+	well.add_child(_view)
 	_scroll = ScrollContainer.new()
-	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_scroll.follow_focus = true
-	box.add_child(_scroll)
+	_scroll.follow_focus = false
+	_view.add_child(_scroll)
+	var pad := MarginContainer.new()
+	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for side: String in ["left", "top", "right", "bottom"]:
+		pad.add_theme_constant_override("margin_" + side, LIST_PAD)
+	_scroll.add_child(pad)
 	_list = VBoxContainer.new()
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list.add_theme_constant_override(&"separation", 2)
-	_scroll.add_child(_list)
+	_list.add_theme_constant_override(&"separation", ROW_SEP)
+	pad.add_child(_list)
+	_view.resized.connect(_fit_view)
+	_scroll.get_v_scroll_bar().value_changed.connect(_on_scrolled)
 	var foot := HBoxContainer.new()
 	foot.alignment = BoxContainer.ALIGNMENT_END
 	foot.add_theme_constant_override(&"separation", 6)
@@ -242,12 +268,15 @@ func _show_tab(i: int) -> void:
 		_rebind.accessibility_name = _rebind.text
 		_rebind.custom_minimum_size = Vector2(0, _row_h())
 		_rebind.pressed.connect(_on_rebind)
+		_rebind.focus_entered.connect(_reveal.bind(_rebind))
 		_list.add_child(_rebind)
 		# Chained where it sits (below the rows), so up and down on a pad
 		# move the way the screen reads; it still takes the first focus.
 		focusables.append(_rebind)
 	focusables.append(_cancel)
 	focusables.append(_back)
+	_first_row = 0
+	_fit_view()
 	var chain: Array[Control] = UiFocus.chain(focusables)
 	if _rebind != null:
 		_rebind.grab_focus()
@@ -314,8 +343,48 @@ func _add_row(key: String) -> Control:
 			row.add_child(stepper)
 			ctl = stepper
 	ctl.focus_entered.connect(func() -> void: AudioDirector.play_sfx(&"ui_move"))
+	ctl.focus_entered.connect(_reveal.bind(row))
 	_rows[key] = ctl
 	return ctl
+
+
+# Row pitch: one row and the gap under it.
+func _pitch() -> int:
+	return _row_h() + ROW_SEP
+
+
+# Sizes the scroll view to the whole rows that fit in the well.
+func _fit_view() -> void:
+	if _view == null or _scroll == null:
+		return
+	_rows_shown = RowWindow.rows_fit(_view.size.y, float(_pitch()), float(ROW_SEP), float(LIST_PAD))
+	var h: float = minf(RowWindow.window_height(_rows_shown, float(_pitch()), float(ROW_SEP), float(LIST_PAD)), _view.size.y)
+	_scroll.position = Vector2.ZERO
+	_scroll.size = Vector2(_view.size.x, h)
+	_scroll_to_first()
+
+
+# Scrolls just far enough to show [param row] (a direct child of the list).
+func _reveal(row: Control) -> void:
+	if row == null or row.get_parent() != _list:
+		return
+	_first_row = RowWindow.first_for(row.get_index(), _first_row, _rows_shown, _list.get_child_count())
+	_scroll_to_first()
+
+
+func _scroll_to_first() -> void:
+	_last_offset = _first_row * _pitch()
+	_scroll.scroll_vertical = _last_offset
+
+
+# A wheel or a drag of the bar lands between rows: snap it to a whole row
+# in the direction it moved.
+func _on_scrolled(value: float) -> void:
+	var snapped_px: int = RowWindow.snap(value, float(_pitch()), value > float(_last_offset))
+	_last_offset = snapped_px
+	_first_row = floori(float(snapped_px) / float(maxi(_pitch(), 1)))
+	if absf(float(snapped_px) - value) >= 0.5:
+		_scroll.scroll_vertical = snapped_px
 
 
 func _stepper_input(key: String, stepper: Button, e: InputEvent) -> void:

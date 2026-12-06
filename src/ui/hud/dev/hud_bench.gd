@@ -10,10 +10,14 @@ extends Node
 ## Moments: normal (a fight, a Luck token gained, gold picked up), low (HP
 ## under the low-health line), crit_save (a natural 20 and a failed save in
 ## the same frame, then a level up), boss (the boss room with its bar, a
-## phase change), banner (a room banner). Options: --hud-scale=125|150,
+## phase change), banner (a room banner), hits (a crit with its starburst
+## and damage numbers on the nearest enemy, three quick hits that stack, and
+## an enemy hit on the player that forces a save). Options: --hud-scale=125|150,
 ## --text=125|150, --on=<setting>[,<setting>] (switch toggles on, e.g.
 ## reduce_motion,reduce_flashing,colourblind_palette), --off=<setting>[,...]
 ## (switch toggles off, e.g. damage_numbers), --roll-speed=normal|fast|instant,
+## --player-x=<px> (stand the player there first), --banner=<text> (crit_save
+## with a room banner up),
 ## --at=<s,s,...> (shot
 ## times in seconds after the moment), --name=<prefix>, --shots=<dir>.
 
@@ -97,12 +101,18 @@ func _start() -> void:
 
 func _stage(moment: String) -> void:
 	var player: Node = get_tree().get_first_node_in_group(&"player")
+	if _args.has("player-x") and player is Node2D:
+		# Stand the player under the room banner (the save card must step aside).
+		(player as Node2D).global_position.x = float(_args["player-x"])
+		await get_tree().create_timer(0.3).timeout
 	match moment:
 		"low":
 			var h: Health = player.get(&"health") as Health if player != null else null
 			if h != null:
 				h.apply(h.hp - maxi(1, roundi(h.max_hp * 0.18)))
 		"crit_save":
+			if _args.has("banner"):
+				_hud.show_banner(str(_args["banner"]))
 			var crit := RollResult.new()
 			crit.kind = &"attack"
 			crit.natural = 20
@@ -139,6 +149,8 @@ func _stage(moment: String) -> void:
 				if brain is Object and (brain as Object).has_method(&"begin_phase_shift"):
 					(brain as Object).call(&"begin_phase_shift", 2, 1.5)
 			print("HudBench: boss found=%s" % [bh != null])
+		"hits":
+			_stage_hits(player)
 		"banner":
 			_hud.show_banner("Room cleared")
 		"normal":
@@ -158,6 +170,42 @@ func _stage(moment: String) -> void:
 		await RenderingServer.frame_post_draw
 		_shot("%s_%d" % [str(_args.get("name", moment)), i])
 		i += 1
+
+
+# A crit on the nearest enemy through the player's own CombatFx (starburst,
+# gold puff, a 2x Spark number), three quick hits on the same spot (the
+# numbers stack, never overlapping), then the enemy's Finesse save on the
+# player (one readout: the HUD's save card) and a red number on the player.
+func _stage_hits(player: Node) -> void:
+	if player == null:
+		return
+	var fx: CombatFx = player.get(&"fx") as CombatFx
+	var foe: Node2D = null
+	var best: float = INF
+	for e: Node in get_tree().get_nodes_in_group(&"enemies"):
+		var n2: Node2D = e as Node2D
+		if n2 != null and n2.global_position.distance_to((player as Node2D).global_position) < best:
+			best = n2.global_position.distance_to((player as Node2D).global_position)
+			foe = n2
+	var at: Vector2 = (foe.global_position if foe != null else (player as Node2D).global_position + Vector2(60, 0)) + Vector2(0, -18)
+	var crit := RollResult.new()
+	crit.kind = &"attack"
+	crit.natural = 20
+	crit.is_crit = true
+	Bus.roll_presented.emit(crit)
+	fx.spark(at, HitFeedback.STYLE_CRIT, 1)
+	fx.number(at + Vector2(10, -8), 34, true)
+	for i: int in 3:
+		fx.number(at + Vector2(10, -8), 7 + i)
+	# The enemy's own save path. Its world SavePopup is switched off here the
+	# way the Combat HUD lane asks combat_room.gd to (one save readout only).
+	if foe != null and foe.has_method(&"roll_save"):
+		var ctx: Object = foe.get(&"ctx") as Object
+		if ctx != null and &"show_save_popups" in ctx:
+			ctx.set(&"show_save_popups", false)
+		foe.call(&"roll_save", &"finesse", 14, 0, &"half")
+	var pp: Vector2 = (player as Node2D).global_position
+	fx.number(pp + Vector2(0, -40), 9, false, false, true)
 
 
 func _shot(name: String) -> void:

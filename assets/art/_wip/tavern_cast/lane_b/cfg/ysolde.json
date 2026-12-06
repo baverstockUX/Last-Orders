@@ -1,0 +1,10 @@
+{"cell": [96, 80], "anchor": [48, 79], "ink_l": 9, "median": 3, "chroma": 1.6,
+ "materials": {
+  "robe":  {"refs": ["3E3139", "392E34", "31262B", "281E23", "4A3B44"], "ramp": ["1C1622", "2E2536", "463B4F", "6A5E6E"], "torso": true},
+  "dark":  {"refs": ["231B20", "221417", "180F12"], "ramp": ["1C1622", "2E2536"]},
+  "velvet":{"refs": ["791A33", "A02443", "5C192A", "3E121B"], "ramp": ["631C55", "8E2C6E"]},
+  "skin":  {"refs": ["AE8969", "DAA771", "8A6A56", "C49A70"], "ramp": ["85502F", "B07444", "D9A066"]},
+  "hair":  {"refs": ["69483E", "8A8090", "6E6874"], "ramp": ["3A1F1A", "5C3324"]},
+  "bone":  {"refs": ["CFCCCA", "E6E0D8", "B8B0A8"], "ramp": ["988C94", "CBBFB8", "F4EDE1"]}
+ },
+ "rim": "FFB54D", "top_light": true, "ink_keep_in": ["skin"], "rim_depth": 0.4}

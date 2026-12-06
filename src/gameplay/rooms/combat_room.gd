@@ -261,6 +261,8 @@ func _setup_waves() -> void:
 	var ns: Dictionary = _run.node_state
 	_enemy_ctx = EnemyFactory.make_context(act, _db, _streams, _tale_id())
 	_enemy_ctx.arena = _bounds
+	# Saves read out once, on the HUD's save card (hud-and-menus.md rule 4).
+	_enemy_ctx.show_save_popups = false
 	_enemy_ctx.has_arena = true
 	_enemy_ctx.spawn_parent = _actors
 	_enemy_ctx.bus = _feedback

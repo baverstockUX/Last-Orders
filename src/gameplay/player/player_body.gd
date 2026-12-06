@@ -682,9 +682,12 @@ func _on_hurt(info: HitInfo) -> void:
 	if info.save_stat != &"":
 		var stat_value: int = calc.stat_mod(mods, info.save_stat)
 		var r: RollResult = d20.roll_save(info.save_stat, stat_value, info.save_dc, int(mods.get("save_bonus", 0)), RollModifiers.resolve_advantage(mods.get("advantage_sources", []), RollModifiers.CAT_SAVE))
-		var outcome: String = ("NEGATE" if info.on_save == &"negate" else "HALF") if r.success else "FAIL"
-		fx.word(global_position + Vector2(0, -params.body_size.y - 10), "SAVE %d VS %d: %s" % [r.total(), info.save_dc, outcome],
-			CombatPalette.LICHEN if r.success else CombatPalette.EMBER_RED, 1, 8.0, db.balance_float("d20", "save_popup_s", 0.8))
+		# One save readout only: the HUD's save card (hud-and-menus.md rule 4).
+		var against: String = _save_against(info)
+		if against != "":
+			r.set_meta(&"against", against)
+		if bus != null:
+			bus.emit_signal(&"roll_presented", r)
 		if r.success and info.on_save == &"negate":
 			motor.grant_invuln(db.balance_float("combat", "ward_absorb_invuln_s", 0.4))
 			hurtbox.invulnerable = true
@@ -703,6 +706,19 @@ func _on_hurt(info: HitInfo) -> void:
 			_play(&"ward_block")
 			return
 	_apply_damage_to_hp(dmg, info)
+
+
+# What a save forced by [param info] was against, for the save card: the
+# attacker's display name, else its element, else nothing.
+func _save_against(info: HitInfo) -> String:
+	var src: Object = info.source if info.source != null and is_instance_valid(info.source) else null
+	if src != null and &"display_name" in src:
+		var n: String = String(src.get(&"display_name"))
+		if n != "":
+			return n
+	if info.element != &"" and info.element != &"physical":
+		return String(info.element).capitalize()
+	return ""
 
 
 func _apply_damage_to_hp(dmg: int, info: HitInfo) -> void:

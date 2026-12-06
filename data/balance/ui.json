@@ -3,10 +3,13 @@
   "ui": {
     "_comment": "HUD and Menus tuning (hud-and-menus.md Tuning Knobs) Times in seconds. Settings defaults live in balance/settings.json.",
     "map": {
-      "_comment": "Run map cutaway look (run-map.md Presentation; src/run/map/map_view.gd). flame_fps: hearth, brazier and candle flame strips (art bible 6: 100 ms frames). cursor_pulse_hz: the selected chamber's corner brackets and arrow, and the pulse of other reachable chambers. cursor_bob_px: how far the arrow bobs (whole game px).",
+      "_comment": "Run map cutaway look (run-map.md Presentation; src/run/map/map_view.gd). flame_fps: hearth, brazier and candle flame strips (art bible 6: 100 ms frames). cursor_pulse_hz: the selected chamber's corner brackets and arrow, and the pulse of other reachable chambers. cursor_bob_px: how far the arrow bobs (whole game px). lantern_lift: how much of the lantern's colour lights the wall behind the hero (screened, in whole 0.1 bands; Ink is never lifted), over lantern_glow_px around him (full over the inner half, then banded; the figure itself is drawn above the light, so his Ink outline stays Ink at 3:1 or better against the lit wall). hint_clear_px: the band at the bottom of the cutaway kept for the key hint strip; the camera scrolls on until no chamber floor (where the props stand) lies in it.",
       "flame_fps": 10.0,
       "cursor_pulse_hz": 1.0,
-      "cursor_bob_px": 2
+      "cursor_bob_px": 2,
+      "lantern_lift": 0.5,
+      "lantern_glow_px": 44,
+      "hint_clear_px": 20
     },
     "scene_fade_s": 0.25,
     "toast_s": 2.5,
@@ -36,11 +39,11 @@
     "pause_dim_alpha": 0.6,
     "touch_min_target_css": 44,
     "hud": {
-      "_comment": "Combat HUD lane (hud-and-menus.md rule 3 and 4; art bible 7). Bars are the kit's bar frames and fills at 1x: hp_bar_w and mana_bar_w in game px (mana is the slim 6 px cut), boss_bar_w the boss bar, boss_gap_px the air between the boss bar and the key hint strip. Combat text stacks above the player: popup_anchor_px above the feet, popup_gap_px between pieces, at most popup_max on screen (the oldest fades). banner_drop_px is how far a room banner swings down from. hit_flash_s is how long a hit lights the HP bar and heart (never with Reduce flashing).",
+      "_comment": "Combat HUD lane (hud-and-menus.md rule 3 and 4; art bible 7). Bars are the kit's bar frames and fills at 1x: hp_bar_w and mana_bar_w in game px (mana is the slim 6 px cut), boss_bar_w the widest boss bar at the top centre and boss_bar_min_w the narrowest before it drops under the player's and the right clusters (round 3 decision 4). Combat text stacks above the player: popup_anchor_px above the feet, popup_gap_px between pieces, at most popup_max on screen (the oldest fades); the pieces scale with the UI scale. banner_drop_px is how far a room banner swings down from. hit_flash_s is how long a hit lights the HP bar and heart (never with Reduce flashing).",
       "hp_bar_w": 120,
       "mana_bar_w": 120,
       "boss_bar_w": 300,
-      "boss_gap_px": 2,
+      "boss_bar_min_w": 120,
       "popup_anchor_px": 54,
       "popup_gap_px": 2,
       "popup_max": 4,
@@ -48,18 +51,23 @@
       "hit_flash_s": 0.08
     },
     "screens": {
-      "_comment": "Screens lane (level-up, Training and Spoils cards; merchant, treasure, hearth; results). card_reveal: the choice cards drop in like hanging signs (art bible 7 UI motion): duration_s per card, stagger_s between cards, drop_px start height above the slot and overshoot_px swing past it, whole game px only. Reduce motion turns it into a plain fade of duration_s.",
+      "_comment": "Screens lane (level-up, Training and Spoils cards; merchant, treasure, hearth; results). card_reveal: the choice cards drop in like hanging signs (art bible 7 UI motion): duration_s per card, stagger_s between cards, drop_px start height above the slot and overshoot_px swing past it, whole game px only. Reduce motion turns it into a plain fade of duration_s. verdict_stamp_s: how long a roll's verdict plaque shows at twice its size before it settles (a stamp; whole scales only; none with Reduce motion).",
       "card_reveal": {
         "duration_s": 0.14,
         "stagger_s": 0.04,
         "drop_px": 8,
         "overshoot_px": 1
-      }
+      },
+      "verdict_stamp_s": 0.06
     },
     "ui_kit": {
       "_comment": "Shared UI kit (UiKit, FocusPulse). The focus ring breathes focus_pulse_hz times a second down to focus_pulse_low brightness (1 = full), and holds still under Reduce motion.",
       "focus_pulse_hz": 1.5,
       "focus_pulse_low": 0.78
+    },
+    "fonts": {
+      "_comment": "The UI font switch (UiFonts, art bible 7 typography). style: \"pixel\" (the bible: pixel body font for body text and numbers, Jacquard 12 for short titles at 12 or 24 px), \"mixed\" (Jacquard 12 titles and pixel numbers, smooth body text) or \"smooth\" (the old smooth font everywhere). Applied whenever the theme is built or the Text size changes.",
+      "style": "pixel"
     },
     "gamepad": {
       "_comment": "Controller lane (src/input/pad_router.gd). menu_dead_zone: radial left-stick dead zone for menu navigation (held directions repeat at balance.input.menu_repeat_delay_s and menu_repeat_rate_s). focus_grace_s: how long focus may be missing in a menu before it is put back. connect_quiet_s: pads reported this soon after start were already plugged in (no toast). rumble_hurt and rumble_crit: weak and strong motor strength 0 to 1 and length in seconds (strong is the low, heavy motor).",
@@ -90,6 +98,13 @@
       "alpha": 0.6,
       "poll_s": 0.2,
       "gap_px": 9,
+      "_layout_comment": "Kit look (KeyHintBar.plan): cap_gap_px between a keycap and its word; when the hints do not fit one row the gap between hints tightens to tight_gap_px, then the hints wrap onto up to max_rows rows (row_gap_px apart), and only then drop from the end. band_alpha and band_pad_px [x, y] set the faint Ink band behind the strip.",
+      "cap_gap_px": 3,
+      "tight_gap_px": 4,
+      "max_rows": 2,
+      "row_gap_px": 2,
+      "band_alpha": 0.45,
+      "band_pad_px": [4, 2],
       "paused_context": "menu",
       "defaults": {
         "align": "center",
@@ -235,10 +250,9 @@
         "a1_ratcatcher": [[78, 35, 24]],
         "a1_candle_shrine": [[97, 35, 26], [128, 15, 34], [163, 37, 27]],
         "a3_faceless_dealer": [[129, 7, 36]],
-        "a3_forged_chit": [[128, 8, 36]],
+        "a3_forged_chit": [[41, 77, 30]],
         "a3_smiths_mark": [[126, 14, 36]],
-        "a3_ysolde_token": [[129, 11, 36]],
-        "any_lost_verse": [[187, 48, 36]],
+        "any_lost_verse": [[187, 78, 36]],
         "quiet_corner": [[208, 99, 35]],
         "brewer_barrels": [[161, 45, 34]],
         "rat_court_audience": [[155, 18, 10], [167, 40, 19]],
