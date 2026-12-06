@@ -3,18 +3,27 @@ extends CanvasLayer
 ## The in-run HUD (hud-and-menus.md rule 3, art bible 7 "HUD visuals").
 ## CONTRACT: [method bind_player], [method show_boss], [method hide_boss].
 ##
-## Left: heart and HP bar with a damage trail and low-health warning, mana
-## bar with the spell-cost tick, level badge with an XP ring. Right (right
+## Left: heart and the kit's brass-capped HP bar with a damage trail and the
+## low-health warning, the slim mana bar with the spell-cost tick, the level
+## badge (a 1x brass medallion whose groove fills with XP). Right (right
 ## edge from Formula 3, moved in when touch controls show): gold with a coin,
-## pending Embers, Luck tokens as little d20 pips, and the relic strip with
-## tooltips. Top centre: act and row, and the wave counter. Bottom: the boss
-## bar with name, phase pips and phase notches. Crit, fumble and save popups
-## come from [code]Bus.roll_presented[/code].
+## pending Embers, Luck as up to three horseshoes, and the relic strip with
+## tooltips. Top centre: act and row, and the wave counter. Bottom, above the
+## key hint strip: the boss's name on an oak tag over the boss bar, with
+## brass phase studs. Room banners hang on the kit's ribbon.
 ##
+## Combat text (crits, fumbles, save cards, LEVEL UP) comes from
+## [code]Bus.roll_presented[/code] and stacks above the player through
+## [PopupStack], so no two pieces ever overlap.
+##
+## All HUD art is pixel art at 1x: positions are whole pixels, nothing
+## scales by a non-integer factor, and the HUD scale setting is rounded to a
+## whole number of screen pixels per art pixel ([method HudLayout.snapped_scale]).
 ## The HUD only reads state: [code]RunState.data[/code] each frame (cheap
-## integer compares), the bound player's signals and the boss's signals.
-## Everything scales with the HUD scale setting and re-reads settings on
-## [code]Bus.settings_changed[/code].
+## integer compares), the bound player's signals and the boss's signals. It
+## re-reads settings on [code]Bus.settings_changed[/code]: Text size, HUD
+## scale, colour-blind palette, Reduce flashing, Reduce motion, Screen
+## shake, Roll speed and Show every attack roll.
 ## [codeblock]
 ## var hud: Hud = preload("res://src/ui/hud/hud.tscn").instantiate()
 ## add_child(hud)
@@ -28,10 +37,13 @@ const LAYER: int = 10
 var _db: GameDb
 var _settings: Dictionary = {}
 var _ui: Dictionary = {}
+var _hud_cfg: Dictionary = {}
 var _safe: bool = false
+var _reduce_motion: bool = false
 var _player: Node2D
 var _boss: Node2D
 var _time: float = 0.0
+var _scale: float = 1.0
 
 # Cached run values, so the HUD reacts only to changes.
 var _gold: int = -1
@@ -65,8 +77,12 @@ var _relic_box: HBoxContainer
 var _relic_more: Label
 var _act_label: Label
 var _wave_label: Label
-var _banner: Label
+var _banner: PanelContainer
+var _banner_label: Label
+var _banner_tween: Tween
+var _banner_yielding: bool = false
 var _boss_box: Control
+var _boss_plate: PanelContainer
 var _boss_name: Label
 var _boss_bar: StatBar
 var _boss_phases: HBoxContainer
@@ -74,12 +90,31 @@ var _boss_phase: int = 1
 var _hp: int = 0
 var _hp_max: int = 1
 
+# Combat text, oldest first.
+var _stack: Array[RollPopup] = []
+# Whole-pixel juice: where layout put each node, and its hop or shake.
+var _home: Dictionary = {}
+var _hops: Dictionary = {}
+var _shakes: Dictionary = {}
+var _rises: Dictionary = {}
+var _hit_flash: float = 0.0
+
+
+# Drops the HUD's cached pixel textures as the room closes: they rebuild in
+# a few ms, and nothing static outlives the renderer when the game quits.
+func _exit_tree() -> void:
+	HudArt.clear_cache()
+	RollPopup.clear_cache()
+	LuckToken.clear_cache()
+
 
 func _ready() -> void:
 	layer = LAYER
 	UiShell.install(SceneRouter)
 	_db = GameData.db
 	_ui = _db.balance("ui") if _db != null else {}
+	var hc: Variant = _ui.get("hud", {})
+	_hud_cfg = hc if hc is Dictionary else {}
 	_build()
 	_read_settings()
 	Bus.roll_presented.connect(_on_roll_presented)
@@ -133,13 +168,7 @@ func show_boss(boss: CharacterBody2D) -> void:
 	var id: String = str(boss.get(&"enemy_id")) if boss.get(&"enemy_id") != null else ""
 	var boss_name: String = str(display) if display != null and str(display) != "" else str(_db.enemy(id).get("display_name", _db.enemy(id).get("name", id.capitalize()))) if _db != null else id
 	_boss_name.text = boss_name
-	# A name wider than the bar shrinks to Micro (hud-and-menus.md Edge Cases).
-	var font: Font = _boss_name.get_theme_font(&"font")
-	var heading: int = _boss_name.get_theme_font_size(&"font_size")
-	_boss_name.remove_theme_font_size_override(&"font_size")
-	if font.get_string_size(boss_name, HORIZONTAL_ALIGNMENT_LEFT, -1, heading).x > _boss_box.size.x:
-		_boss_name.add_theme_font_size_override(&"font_size", UiThemeBuilder.role_size(&"micro", AccessibilityApplier.text_scale_pct(_settings)))
-	_layout()
+	_fit_boss_name()
 	var health: Variant = boss.get(&"health")
 	if health is Health:
 		_boss_bar.reset((health as Health).hp, (health as Health).max_hp)
@@ -152,12 +181,17 @@ func show_boss(boss: CharacterBody2D) -> void:
 	if boss.has_signal(&"killed"):
 		boss.connect(&"killed", func(_b: Variant) -> void: hide_boss())
 	_boss_box.visible = true
-	_boss_box.modulate.a = 0.0
-	var t: Tween = create_tween()
-	_boss_box.position.y += 12
-	t.set_parallel(true)
-	t.tween_property(_boss_box, "modulate:a", 1.0, 0.25)
-	t.tween_property(_boss_box, "position:y", _boss_box.position.y - 12, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_layout()
+	_rise_in(_boss_box)
+
+
+# A name wider than the bar shrinks to Micro (hud-and-menus.md Edge Cases).
+func _fit_boss_name() -> void:
+	_boss_name.remove_theme_font_size_override(&"font_size")
+	var font: Font = _boss_name.get_theme_font(&"font")
+	var fs: int = _boss_name.get_theme_font_size(&"font_size")
+	if font.get_string_size(_boss_name.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > _boss_bar_w() - 24.0:
+		_boss_name.add_theme_font_size_override(&"font_size", UiThemeBuilder.role_size(&"micro", AccessibilityApplier.text_scale_pct(_settings)))
 
 
 # Phase thresholds as HP fractions: EnemyBody.phase_thresholds(), else a
@@ -192,17 +226,30 @@ func hide_boss() -> void:
 	_layout()
 
 
-## Shows a centre banner ("Room cleared", "Wave 2") for balance.ui.banner_s.
+## Shows a centre banner ("Room cleared", "Wave 2") on the kit's ribbon for
+## balance.ui.banner_s. It swings down like a hanging sign in whole pixels
+## with a 1 px overshoot (art bible 7 "UI motion"); with Reduce motion it
+## simply appears.
 func show_banner(text: String) -> void:
-	_banner.text = text
+	_banner_label.text = text
 	_banner.visible = true
+	_banner_yielding = false
 	_banner.modulate.a = 1.0
-	_banner.scale = Vector2(1.0, 0.0)
-	var t: Tween = create_tween()
-	t.tween_property(_banner, "scale", Vector2.ONE, _f("panel_swing_s", 0.14)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	t.tween_interval(_f("banner_s", 1.2))
-	t.tween_property(_banner, "modulate:a", 0.0, 0.2)
-	t.tween_callback(func() -> void: _banner.visible = false)
+	_layout()
+	if _banner_tween != null and _banner_tween.is_valid():
+		_banner_tween.kill()
+	var home: Vector2 = _home.get(_banner, _banner.position)
+	_banner_tween = create_tween()
+	if not _reduce_motion:
+		var swing: float = _f("panel_swing_s", 0.14)
+		var drop: float = float(_hud_i("banner_drop_px", 8))
+		_banner_tween.tween_method(func(v: float) -> void: _banner.position = home + Vector2(0, roundf(v)),
+			-drop, 1.0, swing * 0.75).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		_banner_tween.tween_method(func(v: float) -> void: _banner.position = home + Vector2(0, roundf(v)),
+			1.0, 0.0, swing * 0.25)
+	_banner_tween.tween_interval(_f("banner_s", 1.2))
+	_banner_tween.tween_property(_banner, "modulate:a", 0.0, 0.2)
+	_banner_tween.tween_callback(func() -> void: _banner.visible = false)
 
 
 ## Shows "Wave i/n" at the top centre; [param total] 0 hides it (outside
@@ -213,10 +260,19 @@ func set_wave(index: int, total: int) -> void:
 	_layout()
 
 
+## The combat text on screen now, oldest first (tests and the debug bench).
+func popups() -> Array[RollPopup]:
+	_prune_popups()
+	return _stack.duplicate()
+
+
 func _process(delta: float) -> void:
 	_time += delta
+	_hit_flash = maxf(_hit_flash - delta, 0.0)
 	_poll_run(false)
 	_animate_low_hp()
+	_animate_juice(delta)
+	_place_popups()
 	if absf(_gold_shown - _gold) > 0.01:
 		_gold_shown = move_toward(_gold_shown, _gold, maxf(absf(_gold - _gold_shown) * 8.0, 20.0) * delta)
 		var shown: String = str(roundi(_gold_shown))
@@ -227,26 +283,28 @@ func _process(delta: float) -> void:
 			_layout()
 
 
-# ------------------------------------------------------------------ build
+# Section: build
 
 func _build() -> void:
 	_root = Control.new()
 	_root.name = "Root"
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.theme = preload("res://assets/ui/theme.tres")
+	_root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(_root)
 	_popups = Control.new()
 	_popups.name = "Popups"
 	_popups.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_popups.theme = _root.theme
+	_popups.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(_popups)
 
 	_heart = _icon(&"heart", Vector2(6, 6))
-	_hp_bar = _bar(Vector2(20, 7), Vector2(120, 10))
+	_hp_bar = _bar(&"hp", _hud_i("hp_bar_w", 120), false)
 	_hp_bar.set_timing(_f("chip_delay_s", 0.4), _f("chip_drain_per_s", 1.5))
 	_hp_label = _label(Vector2(144, 6), "0/0")
 	_droplet = _icon(&"droplet", Vector2(6, 20))
-	_mana_bar = _bar(Vector2(20, 23), Vector2(120, 6))
+	_mana_bar = _bar(&"mana", _hud_i("mana_bar_w", 120), true)
 	_mana_label = _label(Vector2(144, 19), "0")
 	_ring = XpRing.new()
 	_root.add_child(_ring)
@@ -271,7 +329,8 @@ func _build() -> void:
 	_ember_label.theme_type_variation = &"LabelHud"
 	_right.add_child(_ember_label)
 	_luck_box = HBoxContainer.new()
-	_luck_box.add_theme_constant_override(&"separation", 1)
+	_luck_box.add_theme_constant_override(&"separation", 2)
+	_luck_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_right.add_child(_luck_box)
 	_relic_box = HBoxContainer.new()
 	_relic_box.add_theme_constant_override(&"separation", 2)
@@ -285,33 +344,40 @@ func _build() -> void:
 	_wave_label = _label(Vector2.ZERO, "")
 	_wave_label.visible = false
 
-	_banner = Label.new()
-	_banner.theme_type_variation = &"LabelTitle"
-	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_banner.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	# Room banner: a Heading on the kit's ribbon.
+	_banner = PanelContainer.new()
+	_banner.theme_type_variation = &"PanelRibbon"
+	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_banner.visible = false
 	_root.add_child(_banner)
+	_banner_label = Label.new()
+	_banner_label.theme_type_variation = &"LabelHeading"
+	_banner_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_banner_label.add_theme_color_override(&"font_color", UiPalette.readable_on(UiPalette.STRAW, UiKit.surface(&"ribbon")))
+	_banner.add_child(_banner_label)
 
+	# Boss: the name on an oak tag over the kit bar, phase studs at the right.
 	_boss_box = Control.new()
 	_boss_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_boss_box.visible = false
 	_root.add_child(_boss_box)
-	_boss_name = Label.new()
-	_boss_name.theme_type_variation = &"LabelHeading"
-	# Over the game world: the HUD's outline and drop shadow, Heading size.
-	_boss_name.add_theme_constant_override(&"outline_size", UiThemeBuilder.WORLD_OUTLINE)
-	_boss_name.add_theme_color_override(&"font_outline_color", UiPalette.INK)
-	_boss_name.add_theme_color_override(&"font_shadow_color", Color(UiPalette.INK, 0.6))
-	_boss_name.add_theme_constant_override(&"shadow_offset_y", 1)
-	_boss_name.add_theme_constant_override(&"shadow_outline_size", UiThemeBuilder.WORLD_OUTLINE)
-	_boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_boss_box.add_child(_boss_name)
 	_boss_bar = StatBar.new()
-	_boss_bar.configure(UiPalette.EMBER_RED, UiPalette.WINE, UiPalette.STRAW)
+	_boss_bar.setup(&"boss", _hud_i("boss_bar_w", 300))
 	_boss_bar.set_timing(_f("chip_delay_s", 0.4), _f("chip_drain_per_s", 1.5))
 	_boss_box.add_child(_boss_bar)
+	_boss_plate = PanelContainer.new()
+	_boss_plate.theme_type_variation = &"PanelTag"
+	_boss_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_boss_box.add_child(_boss_plate)
+	_boss_name = Label.new()
+	_boss_name.theme_type_variation = &"LabelBody"
+	_boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_boss_name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_boss_name.add_theme_color_override(&"font_color", UiPalette.readable_on(UiPalette.STRAW, UiKit.surface(&"tag")))
+	_boss_plate.add_child(_boss_name)
 	_boss_phases = HBoxContainer.new()
 	_boss_phases.add_theme_constant_override(&"separation", 2)
+	_boss_phases.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_boss_box.add_child(_boss_phases)
 
 
@@ -323,10 +389,9 @@ func _icon(id: StringName, at: Vector2) -> PixelIcon:
 	return i
 
 
-func _bar(at: Vector2, sz: Vector2) -> StatBar:
+func _bar(p_look: StringName, width: int, slim: bool) -> StatBar:
 	var b := StatBar.new()
-	b.position = at
-	b.size = sz
+	b.setup(p_look, width, slim)
 	_root.add_child(b)
 	return b
 
@@ -340,13 +405,15 @@ func _label(at: Vector2, text: String) -> Label:
 	return l
 
 
-# ------------------------------------------------------------------ layout
+# Section: layout
 
 func _layout() -> void:
 	if _root == null:
 		return
 	var vp: Vector2 = get_viewport().get_visible_rect().size
-	var s: float = AccessibilityApplier.ui_scale(_settings)
+	var screen_px: float = get_viewport().get_final_transform().get_scale().x
+	var s: float = HudLayout.snapped_scale(AccessibilityApplier.ui_scale(_settings), screen_px)
+	_scale = s
 	AccessibilityApplier.fit_scaled(_root, vp, s)
 	_popups.size = vp
 	var w: float = _root.size.x
@@ -356,36 +423,37 @@ func _layout() -> void:
 	var line_h: float = _line_h(_hp_label)
 	# Left cluster: HP row, mana row, level badge row (HudLayout).
 	var rows: PackedFloat32Array = HudLayout.left_rows(fs)
-	_heart.position = Vector2(6, rows[0] - 6)
-	_hp_bar.position = Vector2(20, rows[0] - 5)
-	_hp_label.position = Vector2(144, HudLayout.centred_y(rows[0], line_h))
-	_droplet.position = Vector2(6, rows[1] - 6)
-	_mana_bar.position = Vector2(20, rows[1] - 3)
-	_mana_label.position = Vector2(144, HudLayout.centred_y(rows[1], line_h))
-	_ring.position = Vector2(4, rows[2] - XpRing.SIZE / 2.0)
-	_lv_label.position = Vector2(4 + XpRing.SIZE + 4, HudLayout.centred_y(rows[2], line_h))
-	_xp_label.position = Vector2(_lv_label.position.x + _text_w(_lv_label) + 4, _lv_label.position.y)
+	_put(_heart, Vector2(6, rows[0] - 6))
+	_put(_hp_bar, Vector2(20, HudLayout.centred_y(rows[0], _hp_bar.size.y)))
+	var label_x: float = 20.0 + _hp_bar.size.x + 4.0
+	_put(_hp_label, Vector2(label_x, HudLayout.centred_y(rows[0], line_h)))
+	_put(_droplet, Vector2(6, rows[1] - 6))
+	_put(_mana_bar, Vector2(20, HudLayout.centred_y(rows[1], _mana_bar.size.y)))
+	_put(_mana_label, Vector2(label_x, HudLayout.centred_y(rows[1], line_h)))
+	_put(_ring, Vector2(4, rows[2] - XpRing.SIZE / 2.0))
+	_put(_lv_label, Vector2(4 + XpRing.SIZE + 4, HudLayout.centred_y(rows[2], line_h)))
+	_put(_xp_label, Vector2(_lv_label.position.x + _text_w(_lv_label) + 4, _lv_label.position.y))
 	var left_bottom: float = rows[2] + XpRing.SIZE / 2.0
 	# Formula 3 in viewport px, converted into the scaled root's space.
 	var x_r: float = w - (vp.x - UiFormat.right_edge(vp.x, touch, 1.0)) / s
-	# Right cluster row 1: [luck pips] [ember n] [coin gold], right-aligned.
+	# Right cluster row 1: [luck horseshoes] [ember n] [coin gold], right-aligned.
 	var label_y: float = HudLayout.centred_y(rows[0], line_h)
 	var x: float = x_r
 	x -= _text_w(_gold_label)
-	_gold_label.position = Vector2(roundf(x), label_y)
+	_put(_gold_label, Vector2(roundf(x), label_y))
 	x -= 14
-	_coin.position = Vector2(roundf(x), rows[0] - 6)
+	_put(_coin, Vector2(roundf(x), rows[0] - 6))
 	x -= 8 + _text_w(_ember_label)
-	_ember_label.position = Vector2(roundf(x), label_y)
+	_put(_ember_label, Vector2(roundf(x), label_y))
 	x -= 14
-	_ember_icon.position = Vector2(roundf(x), rows[0] - 6)
+	_put(_ember_icon, Vector2(roundf(x), rows[0] - 6))
 	_ember_icon.visible = _embers > 0
 	_ember_label.visible = _embers > 0
 	if _embers <= 0:
 		x = _coin.position.x
 	_luck_box.reset_size()
 	x -= 8 + _luck_box.size.x
-	_luck_box.position = Vector2(roundf(x), HudLayout.centred_y(rows[0], _luck_box.size.y))
+	_put(_luck_box, Vector2(roundf(x), HudLayout.centred_y(rows[0], _luck_box.size.y)))
 	# Row 2: relic strip, right-aligned under row 1.
 	_relic_box.reset_size()
 	_relic_box.position = Vector2(roundf(x_r - _relic_box.size.x), roundf(rows[0] + maxf(line_h / 2.0, 8.0) + 3.0))
@@ -401,21 +469,54 @@ func _layout() -> void:
 		l.size = Vector2(minf(w, 220.0) if crowded else w, line_h)
 	_act_label.position = Vector2(6, lines[0]) if crowded else Vector2(0, lines[0])
 	_wave_label.position = Vector2(6, lines[1]) if crowded else Vector2(0, lines[1])
-	# Banner band: the middle third's upper half (y 120 to 180 at 1x).
-	_banner.position = Vector2(0, roundf(h / 3.0))
-	_banner.size = Vector2(w, roundf(h / 6.0))
-	_banner.pivot_offset = (_banner.size / 2.0).floor()
-	# Boss bar: name over a 300x8 bar, 8 px above the bottom edge.
-	var bar_w: float = minf(300.0, w - 40.0)
-	var box: Dictionary = HudLayout.boss_box(h, _line_h(_boss_name))
-	_boss_box.position = Vector2(roundf((w - bar_w) / 2.0), box["top"])
+	# Banner band: centred on the middle third's upper half (y 150 at 1x).
+	_banner.reset_size()
+	var band_mid: float = roundf(h / 3.0 + h / 12.0)
+	_put(_banner, Vector2(roundf((w - _banner.size.x) / 2.0), roundf(band_mid - _banner.size.y / 2.0)))
+	# Boss box: tag and bar, kept clear of the key hint strip.
+	var bar_w: float = _boss_bar_w()
+	_boss_bar.set_width(int(bar_w))
+	_boss_plate.reset_size()
+	var reserve: float = maxf(_key_strip_reserve() / s, 8.0)
+	var box: Dictionary = HudLayout.boss_box(h, _line_h(_boss_name), reserve)
+	_put(_boss_box, Vector2(roundf((w - bar_w) / 2.0), box["top"]))
 	_boss_box.size = Vector2(bar_w, box["height"])
-	_boss_name.position = Vector2(0, 0)
-	_boss_name.size = Vector2(bar_w, box["bar_y"])
+	_boss_plate.size = Vector2(_boss_plate.size.x, box["plate_h"])
+	_boss_plate.position = Vector2(roundf((bar_w - _boss_plate.size.x) / 2.0), 0)
 	_boss_bar.position = Vector2(0, box["bar_y"])
-	_boss_bar.size = Vector2(bar_w, box["bar_h"])
 	_boss_phases.reset_size()
-	_boss_phases.position = Vector2(bar_w - _boss_phases.size.x, float(box["bar_y"]) - 6.0)
+	# Phase studs sit just right of the name plate, read with the name.
+	_boss_phases.position = Vector2(minf(_boss_plate.position.x + _boss_plate.size.x + 3.0, bar_w - _boss_phases.size.x),
+		roundf((float(box["plate_h"]) - _boss_phases.size.y) / 2.0))
+
+
+# Places [param node] at its layout home (whole px); juice offsets it from there.
+func _put(node: Control, at: Vector2) -> void:
+	var p: Vector2 = at.round()
+	_home[node] = p
+	node.position = p
+
+
+func _boss_bar_w() -> float:
+	var w: float = _root.size.x if _root != null else 640.0
+	return floorf(minf(float(_hud_i("boss_bar_w", 300)), w - 40.0))
+
+
+# Viewport px the key hint strip takes along the bottom of this scene
+# (balance.ui.key_hints: placement and size, hidden on touch or when off).
+func _key_strip_reserve() -> float:
+	var kh: Variant = _ui.get("key_hints", {})
+	if not (kh is Dictionary):
+		return 0.0
+	var cfg: Dictionary = kh
+	var shown: bool = bool(cfg.get("enabled", true)) and SceneRouter.input_service.scheme != InputService.SCHEME_TOUCH
+	var place: Dictionary = (cfg.get("defaults", {}) as Dictionary).duplicate() if cfg.get("defaults") is Dictionary else {}
+	var scenes: Variant = cfg.get("scenes", {})
+	var sid: String = String(SceneRouter.current_id())
+	if scenes is Dictionary and (scenes as Dictionary).get(sid) is Dictionary:
+		place.merge((scenes as Dictionary)[sid] as Dictionary, true)
+	var word_px: int = UiThemeBuilder.role_size(&"micro", AccessibilityApplier.text_scale_pct(_settings))
+	return HudLayout.key_strip_reserve(shown, word_px, PadGlyphs.GLYPH_PX, float(place.get("bottom_px", 2.0)), float(_hud_i("boss_gap_px", 2)))
 
 
 # Line height of a label's font at its current size.
@@ -431,7 +532,7 @@ func _text_w(l: Label) -> float:
 	return ceilf(font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x) + 2.0
 
 
-# ---------------------------------------------------------------- run state
+# Section: run state
 
 func _poll_run(force: bool) -> void:
 	if not RunState.has_run() and not force:
@@ -442,7 +543,7 @@ func _poll_run(force: bool) -> void:
 	var changed_layout: bool = false
 	if run.gold != _gold:
 		if _gold >= 0 and run.gold > _gold:
-			_bounce(_coin)
+			_hop(_coin)
 		_gold = run.gold
 		if force:
 			_gold_shown = _gold
@@ -450,7 +551,7 @@ func _poll_run(force: bool) -> void:
 		changed_layout = true
 	if run.embers_pending != _embers:
 		if _embers >= 0 and run.embers_pending > _embers:
-			_bounce(_ember_icon)
+			_hop(_ember_icon)
 		_embers = run.embers_pending
 		_ember_label.text = str(_embers)
 		changed_layout = true
@@ -488,16 +589,16 @@ func _relic_signature(relics: Array[Dictionary]) -> String:
 func _set_luck(n: int, animate: bool) -> void:
 	var cap: int = _db.balance_int("luck", "luck_max", 3) if _db != null else 3
 	for c: Node in _luck_box.get_children():
+		_luck_box.remove_child(c)
 		c.queue_free()
 	for i: int in cap:
-		var pip := D20Glyph.new()
-		pip.die_size = 14
-		pip.face = 0
-		pip.look = &"crit" if i < n else &"hollow"
-		pip.accessibility_name = "Luck token" if i < n else "Empty Luck slot"
-		_luck_box.add_child(pip)
+		var token := LuckToken.new()
+		token.filled = i < n
+		token.accessibility_name = "Luck token" if i < n else "Empty Luck slot"
+		token.tooltip_text = "Luck %d/%d" % [n, cap]
+		_luck_box.add_child(token)
 		if animate and i < n and i >= _luck:
-			_bounce(pip)
+			_hop(token)
 	_luck = n
 
 
@@ -508,10 +609,11 @@ func _update_xp(levelled: bool) -> void:
 	_lv_label.text = "Lv %d" % _level
 	_xp_label.text = "MAX" if need <= 0 else UiFormat.fraction(_xp, need)
 	if levelled:
-		_ring.flash = 0.0 if _reduce_flashing() else 1.0
-		var t: Tween = create_tween()
-		t.tween_property(_ring, "flash", 0.0, 0.5)
-		_popup(&"level", "LEVEL UP", _player_screen_pos(Vector2(0, -52)))
+		if not _reduce_flashing():
+			_ring.flash = 1.0
+			var t: Tween = create_tween()
+			t.tween_property(_ring, "flash", 0.0, 0.5)
+		_popup(&"level", "LEVEL UP", _f("float_text_s", 0.8) + 0.4)
 
 
 # XP to go from level L to L+1 (progression.md F1: round(base x L^exp),
@@ -552,7 +654,7 @@ func _rebuild_relics(relics: Array[Dictionary], newest_pulses: bool) -> void:
 		_relic_box.add_child(_relic_more)
 
 
-# ----------------------------------------------------------- player signals
+# Section: player signals
 
 func _on_hp_changed(hp: int, max_hp: int) -> void:
 	var hurt: bool = hp < _hp
@@ -561,7 +663,10 @@ func _on_hp_changed(hp: int, max_hp: int) -> void:
 	_hp_bar.set_value(hp, _hp_max)
 	_hp_label.text = UiFormat.fraction(hp, max_hp)
 	if hurt:
-		_shake_node(_hp_bar)
+		_shake(_hp_bar)
+		_shake(_heart)
+		if not _reduce_flashing():
+			_hit_flash = _f_hud("hit_flash_s", 0.08)
 
 
 func _on_mana_changed(mana: int, max_mana: int) -> void:
@@ -576,31 +681,42 @@ func _update_spell_tick() -> void:
 		_mana_bar.tick_value = -1.0
 		return
 	_mana_bar.tick_value = float(_db.spell(run.spell_id).get("mana_cost", -1))
-	_mana_bar.queue_redraw()
 
 
+# Low health: the heart cracks; the bar's fill steps one shade hotter on each
+# beat (1 Hz) and the heart hops 1 px. Reduce flashing: a steady outline in
+# the failure colour instead. A hit flashes the fill two shades hotter and
+# the heart Candle for a few frames (not with Reduce flashing).
 func _animate_low_hp() -> void:
 	var low: bool = UiFormat.is_low(_hp, _hp_max, _f("low_hp_pct", 0.25))
 	var want: StringName = &"heart_cracked" if low else &"heart"
 	if _heart.icon != want:
 		_heart.icon = want
-	if not low:
-		_hp_bar.pulse = 0.0
-		_hp_bar.alert_outline = Color(0, 0, 0, 0)
-		_heart.scale = Vector2.ONE
-		return
-	if _reduce_flashing():
-		_hp_bar.pulse = 0.0
-		_hp_bar.alert_outline = UiPalette.semantic(&"failure", _safe)
-	else:
+	var flash: bool = _hit_flash > 0.0
+	var colours: Dictionary = _heart_colours(flash)
+	if colours != _heart.recolour:
+		_heart.recolour = colours
+	var beat: bool = false
+	if low and not _reduce_flashing():
 		var hz: float = _f("low_hp_pulse_hz", 1.0)
-		var beat: float = maxf(sin(_time * TAU * hz), 0.0)
-		_hp_bar.pulse = beat
-		_heart.pivot_offset = Vector2(6, 6)
-		_heart.scale = Vector2.ONE * (1.0 + 0.25 * roundf(beat))
+		beat = fposmod(_time * hz, 1.0) < 0.25
+	_hp_bar.bright = 2 if flash else (1 if beat else 0)
+	_hp_bar.alert_outline = UiPalette.semantic(&"failure", _safe) if low and _reduce_flashing() else Color(0, 0, 0, 0)
+	if low and beat and not _reduce_motion and not _hops.has(_heart):
+		_heart.position.y = float(_home.get(_heart, _heart.position).y) - 1.0
+	elif not _hops.has(_heart) and not _shakes.has(_heart):
+		_heart.position = _home.get(_heart, _heart.position)
 
 
-# ------------------------------------------------------------- boss signals
+func _heart_colours(flash: bool) -> Dictionary:
+	if flash:
+		return {"R": UiPalette.CANDLE, "r": UiPalette.BONE, "w": UiPalette.CANDLE}
+	if _safe:
+		return {"R": UiPalette.semantic(&"hp", true).lightened(0.15)}
+	return {}
+
+
+# Section: boss signals
 
 func _on_boss_hp(hp: int, max_hp: int) -> void:
 	_boss_bar.set_value(hp, maxi(max_hp, 1))
@@ -609,26 +725,34 @@ func _on_boss_hp(hp: int, max_hp: int) -> void:
 func _on_boss_phase(phase: int) -> void:
 	_boss_phase = phase
 	_rebuild_phase_pips(maxi(_boss_phases.get_child_count(), phase))
-	_shake_node(_boss_box)
+	_shake(_boss_box)
 	if not _reduce_flashing():
-		_boss_bar.pulse = 1.0
-		var t: Tween = create_tween()
-		t.tween_property(_boss_bar, "pulse", 0.0, 0.4)
+		_boss_bar.bright = 1
+		get_tree().create_timer(0.4).timeout.connect(_end_phase_flash)
+
+
+func _end_phase_flash() -> void:
+	if is_instance_valid(_boss_bar):
+		_boss_bar.bright = 0
 
 
 func _rebuild_phase_pips(count: int) -> void:
 	for c: Node in _boss_phases.get_children():
+		_boss_phases.remove_child(c)
 		c.queue_free()
 	if count <= 1:
 		return
 	for i: int in count:
-		var pip := ColorRect.new()
-		pip.custom_minimum_size = Vector2(4, 4)
-		pip.color = UiPalette.GOLD if i < _boss_phase else UiPalette.UMBRA
-		_boss_phases.add_child(pip)
+		var stud := TextureRect.new()
+		stud.texture = HudArt.stud(i < _boss_phase)
+		stud.stretch_mode = TextureRect.STRETCH_KEEP
+		stud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		stud.accessibility_name = "Phase %d of %d" % [i + 1, count]
+		_boss_phases.add_child(stud)
+	_layout()
 
 
-# -------------------------------------------------------------------- rolls
+# Section: rolls
 
 func _on_roll_presented(result: RefCounted) -> void:
 	var r := result as RollResult
@@ -641,23 +765,69 @@ func _on_roll_presented(result: RefCounted) -> void:
 			if text.is_empty():
 				return
 			var kind: StringName = &"crit" if r.is_crit else (&"fumble" if r.is_fumble else &"plain")
-			_popup(kind, text, _player_screen_pos(Vector2(0, -40)), life)
+			_popup(kind, text, life)
 		&"save":
-			_popup(&"save_ok" if r.success else &"save_fail", RollText.save_card(r), _player_screen_pos(Vector2(0, -60)), _f("save_card_s", 1.2))
+			_popup(&"save_ok" if r.success else &"save_fail", RollText.save_card(r), _f("save_card_s", 1.2))
 
 
-func _popup(kind: StringName, text: String, at: Vector2, life: float = 0.8) -> void:
+func _popup(kind: StringName, text: String, life: float = 0.8) -> void:
 	var p := RollPopup.new()
 	p.rise_px = int(_f("float_text_rise_px", 12))
-	p.pop_scale = _f("popup_pop_scale", 2.0)
 	p.pop_s = _f("popup_pop_s", 0.12)
+	p.speed_factor = _roll_speed_factor()
 	p.reduce_flashing = _reduce_flashing()
+	p.reduce_motion = _reduce_motion
 	p.safe_palette = _safe
 	p.text_scale_pct = AccessibilityApplier.text_scale_pct(_settings)
 	_popups.add_child(p)
+	p.play(kind, text, life)
+	_stack.append(p)
+	var drop: int = PopupStack.overflow(_stack.size(), _hud_i("popup_max", 4))
+	for i: int in drop:
+		_stack[i].expire()
+	_place_popups()
+
+
+func _prune_popups() -> void:
+	var keep: Array[RollPopup] = []
+	for p: RollPopup in _stack:
+		if is_instance_valid(p) and not p.is_queued_for_deletion() and not p.finished():
+			keep.append(p)
+	_stack = keep
+
+
+# Moves the combat text into its stack over the player's head.
+func _place_popups() -> void:
+	_prune_popups()
+	if _stack.is_empty():
+		return
+	var sizes: Array[Vector2] = []
+	var rises := PackedFloat32Array()
+	for p: RollPopup in _stack:
+		sizes.append(p.size)
+		rises.append(p.rise_px_now())
 	var vp: Vector2 = _popups.size
-	at = at.clamp(Vector2(40, 16), vp - Vector2(40, 16))
-	p.play(kind, text, at, life)
+	var margin: float = 4.0
+	var bounds := Rect2(margin, margin, vp.x - margin * 2.0, vp.y - margin * 2.0)
+	var anchor: Vector2 = _player_screen_pos(Vector2(0, -float(_hud_i("popup_anchor_px", 54)))).round()
+	var at: PackedVector2Array = PopupStack.place(anchor, sizes, rises, float(_hud_i("popup_gap_px", 2)), bounds)
+	for i: int in _stack.size():
+		_stack[i].position = at[i]
+	# Combat text outranks a room banner: a banner under the stack fades now.
+	if _banner.visible and not _banner_yielding:
+		var g: Rect2 = _banner.get_global_rect()
+		if PopupStack.hits(at, sizes, Rect2(g.position - _popups.global_position, g.size)):
+			_yield_banner()
+
+
+# Fades the room banner out at once (alpha only, 0.1 s).
+func _yield_banner() -> void:
+	_banner_yielding = true
+	if _banner_tween != null and _banner_tween.is_valid():
+		_banner_tween.kill()
+	_banner_tween = create_tween()
+	_banner_tween.tween_property(_banner, "modulate:a", 0.0, 0.1)
+	_banner_tween.tween_callback(func() -> void: _banner.visible = false)
 
 
 func _player_screen_pos(offset: Vector2) -> Vector2:
@@ -666,40 +836,92 @@ func _player_screen_pos(offset: Vector2) -> Vector2:
 	return Vector2(_popups.size.x / 2.0, 120) + offset * 0.0
 
 
-# ------------------------------------------------------------------- juice
+func _roll_speed_factor() -> float:
+	var factors: Variant = _ui.get("roll_speed_factors", {})
+	var key: String = str(_settings.get("roll_speed", "normal"))
+	if factors is Dictionary and (factors as Dictionary).has(key):
+		return float((factors as Dictionary)[key])
+	return 1.0
 
-func _bounce(node: Control) -> void:
-	if node == null:
+
+# Section: juice
+# Whole-pixel motion only (art bible 7): hops and shakes offset a node from
+# its layout home by integer px and put it back.
+
+func _hop(node: Control) -> void:
+	if node == null or _reduce_motion:
 		return
-	node.pivot_offset = (node.size / 2.0).floor()
-	var t: Tween = create_tween()
-	node.scale = Vector2(1.5, 1.5)
-	t.tween_property(node, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_hops[node] = 0.0
 
 
-func _shake_node(node: Control) -> void:
-	var amp: float = 2.0 * AccessibilityApplier.shake_multiplier(_settings)
-	if amp <= 0.0:
+func _shake(node: Control) -> void:
+	if node == null or roundf(2.0 * AccessibilityApplier.shake_multiplier(_settings)) <= 0.0:
 		return
-	var base: Vector2 = node.position
-	var t: Tween = create_tween()
-	t.tween_property(node, "position", base + Vector2(roundf(amp), 0), 0.03)
-	t.tween_property(node, "position", base - Vector2(roundf(amp), 0), 0.04)
-	t.tween_property(node, "position", base, 0.03)
+	_shakes[node] = 0.0
 
 
-# ----------------------------------------------------------------- settings
+# Fades [param node] in over 0.3 s, settling from above (not with Reduce
+# motion, which shows it at once).
+func _rise_in(node: Control) -> void:
+	if _reduce_motion:
+		node.modulate.a = 1.0
+		return
+	node.modulate.a = 0.0
+	_rises[node] = 0.0
+
+
+func _animate_juice(delta: float) -> void:
+	var amp: float = roundf(2.0 * AccessibilityApplier.shake_multiplier(_settings))
+	for node: Control in _shakes.keys():
+		var t: float = float(_shakes[node]) + delta
+		if not is_instance_valid(node) or t >= 0.1:
+			_shakes.erase(node)
+			if is_instance_valid(node):
+				node.position = _home.get(node, node.position)
+			continue
+		_shakes[node] = t
+		var dx: float = amp if t < 0.03 else (-amp if t < 0.07 else 0.0)
+		node.position = Vector2(_home.get(node, node.position)) + Vector2(dx, 0)
+	for node: Control in _hops.keys():
+		var t: float = float(_hops[node]) + delta
+		if not is_instance_valid(node) or t >= 0.25:
+			_hops.erase(node)
+			if is_instance_valid(node):
+				node.position = _home.get(node, node.position)
+			continue
+		_hops[node] = t
+		node.position = Vector2(_home.get(node, node.position)) - Vector2(0, roundf(3.0 * sin(PI * t / 0.25)))
+	var rise_s: float = 0.3
+	for node: Control in _rises.keys():
+		var t: float = float(_rises[node]) + delta
+		if not is_instance_valid(node) or t >= rise_s:
+			_rises.erase(node)
+			if is_instance_valid(node):
+				node.position = _home.get(node, node.position)
+				node.modulate.a = 1.0
+			continue
+		_rises[node] = t
+		# Settles from 8 px higher and fades in, in whole px: it never dips
+		# below its home, so it never crosses the key-hint strip.
+		var k: float = 1.0 - t / rise_s
+		node.position = Vector2(_home.get(node, node.position)) - Vector2(0, roundf(8.0 * k * k))
+		node.modulate.a = 1.0 - k
+
+
+# Section: settings
 
 func _read_settings() -> void:
 	var defaults: Variant = _ui.get("settings_defaults", {})
 	_settings = (defaults as Dictionary).duplicate() if defaults is Dictionary else {}
 	_settings.merge(Profile.data.effective_settings(), true)
 	_safe = AccessibilityApplier.colourblind(_settings)
-	_hp_bar.configure(UiPalette.semantic(&"hp", _safe), UiPalette.semantic(&"hp_back", _safe), UiPalette.semantic(&"hp_chip", _safe))
-	_mana_bar.configure(UiPalette.semantic(&"mana", _safe), UiPalette.semantic(&"mana_back", _safe), UiPalette.FROST)
-	_heart.recolour = {"R": UiPalette.semantic(&"hp", _safe).lightened(0.15)} if _safe else {}
+	_reduce_motion = AccessibilityApplier.motion_reduced(_settings)
+	_hp_bar.safe_palette = _safe
+	_mana_bar.safe_palette = _safe
+	_boss_bar.safe_palette = false
 	if _relic_key != "":
 		_rebuild_relics(RunState.data.relics, false)
+	_fit_boss_name()
 	_layout()
 
 
@@ -710,3 +932,12 @@ func _reduce_flashing() -> bool:
 func _f(key: String, fallback: float) -> float:
 	var v: Variant = _ui.get(key, fallback)
 	return float(v) if (v is float or v is int) else fallback
+
+
+func _f_hud(key: String, fallback: float) -> float:
+	var v: Variant = _hud_cfg.get(key, fallback)
+	return float(v) if (v is float or v is int) else fallback
+
+
+func _hud_i(key: String, fallback: int) -> int:
+	return int(_f_hud(key, float(fallback)))

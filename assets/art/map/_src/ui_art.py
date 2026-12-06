@@ -63,19 +63,28 @@ def sign(act: int, w: int, h: int, board_w: int, board_h: int) -> Canvas:
     c.vline(gx1, gy0 + 1, gy1 - 1, "c")
     c.hline(gx0 + 1, gx1 - 1, gy0 + 1, "t")
     c.vline(gx0 + 1, gy0 + 2, gy1 - 1, "t")
-    # Gilded inner line.
-    c.hline(gx0 + 3, gx1 - 3, gy0 + 3, "G")
-    c.hline(gx0 + 3, gx1 - 3, gy1 - 2, "G")
-    # A recessed dark panel between the roundels for the carved lettering.
+    # Inner bead: Honey where the light catches it (top), Char beneath
+    # (art bible 7 panels). Gold is kept for the studs alone.
+    c.hline(gx0 + 3, gx1 - 3, gy0 + 3, "h")
+    c.hline(gx0 + 3, gx1 - 3, gy1 - 2, "c")
+    # A recessed panel between the roundels for the carved lettering: cut
+    # in (Char on its top and left inner edges, Oak on its bottom and right,
+    # as the key light from above falls into it) with a little grain kept to
+    # its top and bottom rows and its ends, so the lettering band stays calm.
     px0, py0, px1, py1 = sign_text_box(bx, by, board_w, board_h)
     c.rect(px0, py0, px1 - px0 + 1, py1 - py0 + 1, "n")
     c.hline(px0, px1, py0, "c")
     c.vline(px0, py0, py1, "c")
-    c.hline(px0 + 1, px1, py0 + 1, "c")
-    c.hline(px0, px1, py1, "t")
-    c.vline(px1, py0 + 1, py1, "t")
-    for gx in (px0 - 2, px1 + 2):
-        c.vline(gx, py0, py1, "G")
+    c.hline(px0 + 1, px1 - 1, py0 + 1, "c")
+    c.vline(px0 + 1, py0 + 1, py1 - 1, "c")
+    c.hline(px0 + 1, px1, py1, "o")
+    c.vline(px1, py0 + 1, py1, "o")
+    pw = px1 - px0
+    for gx, gy, ln in ((0.06, py0 + 3, 12), (0.74, py0 + 3, 16), (0.12, py1 - 2, 18), (0.80, py1 - 3, 10), (0.04, py1 - 5, 8)):
+        x = px0 + 3 + int(gx * pw)
+        c.hline(x, min(x + ln, px1 - 3), gy, "c")
+    c.vline(px0 - 2, py0, py1, "h")
+    c.vline(px1 + 2, py0, py1, "c")
     # Brass studs at the corners (Gold with a Spark pixel, art bible 7).
     for sx, sy in ((bx + 2, by + 2), (bx + board_w - 5, by + 2), (bx + 2, by + board_h - 5), (bx + board_w - 5, by + board_h - 5)):
         c.rect(sx, sy, 3, 3, "G")
@@ -135,20 +144,33 @@ def _arch_inside(x: int, y: int) -> bool:
     return ((x - cx) / rx) ** 2 + dy * dy <= 1.0
 
 
-def _vignette_room(seed: int, light: tuple[int, int], warm: bool) -> Canvas:
+#: The card niche per act (art bible 4.4): rock, its dark specks and lit
+#: pebbles, then four wall levels, darkest first. Act 1 cool mauve stone;
+#: Act 2 Drowned Teal brick on Slate mortar (not navy); Act 3 Velvet brick
+#: on Velvet-dark mortar, lit to V4 in the pool.
+ROOM = {
+    1: {"rock": "u", "speck": "x", "pebble": "d", "levels": ["x", "u", "d", "a"]},
+    2: {"rock": "i", "speck": "1", "pebble": "j", "levels": ["1", "j", "2", "3"]},
+    3: {"rock": "1", "speck": "k", "pebble": "2", "levels": ["1", "2", "3", "4"]},
+}
+
+
+def _vignette_room(seed: int, light: tuple[int, int], act: int) -> Canvas:
     c = Canvas(VIG_W, VIG_H)
     rng = random.Random(seed)
     lx, ly = light
+    pal = ROOM[act]
+    l0, l1, l2, l3 = pal["levels"]
     # Rock around the cutaway.
-    c.rect(0, 0, VIG_W, VIG_H, "T")
+    c.rect(0, 0, VIG_W, VIG_H, pal["rock"])
     for _ in range(160):
         x, y = rng.randrange(VIG_W), rng.randrange(VIG_H)
-        c.px(x, y, "S")
-        c.px(x + 1, y, "S")
+        c.px(x, y, pal["speck"])
+        c.px(x + 1, y, pal["speck"])
     for _ in range(60):
         x, y = rng.randrange(VIG_W), rng.randrange(VIG_H)
-        c.hline(x, x + 2, y, "U")
-        c.hline(x, x + 2, y + 1, "S")
+        c.hline(x, x + 2, y, pal["pebble"])
+        c.hline(x, x + 2, y + 1, pal["speck"])
     # Back wall: brick courses lit in hard bands around the light.
     for y in range(VIG_H):
         for x in range(VIG_W):
@@ -160,38 +182,82 @@ def _vignette_room(seed: int, light: tuple[int, int], warm: bool) -> Canvas:
             d = math.hypot((x - lx) * 0.8, (y - ly) * 1.15)
             band = 0 if d < 30 else (1 if d < 50 else 2)
             if mortar:
-                c.px(x, y, ("T", "S", "S")[band])
+                c.px(x, y, (l1, l0, l0)[band])
             else:
                 top_row = (y - 4) % 5 == 0
-                body = ("U", "T", "S")[band]
+                body = (l2, l1, l0)[band]
                 if top_row and band < 2:
-                    body = ("V", "U")[band]
+                    body = (l3, l2)[band]
                 c.px(x, y, body)
     # Ceiling shadow under the arch.
     for x in range(VIG_W):
         for y in range(VIG_H):
             if _arch_inside(x, y) and not _arch_inside(x, y - 1):
-                c.px(x, y, "S")
-                c.px(x, y + 1, "S")
+                c.px(x, y, l0)
+                c.px(x, y + 1, l0)
                 break
     # Floor: flagstones, lit near the light.
     for y in range(FLOOR_Y, FLOOR_Y + 4):
         for x in range(5, VIG_W - 5):
             d = abs(x - lx)
-            c.px(x, y, "U" if d < 40 else "T")
+            c.px(x, y, l2 if d < 40 else l1)
     for x in range(5, VIG_W - 5):
-        c.px(x, FLOOR_Y, "V" if abs(x - lx) < 40 else "U")
+        c.px(x, FLOOR_Y, l3 if abs(x - lx) < 40 else l2)
     for x in range(9, VIG_W - 6, 13):
-        c.vline(x, FLOOR_Y + 1, FLOOR_Y + 3, "S")
+        c.vline(x, FLOOR_Y + 1, FLOOR_Y + 3, l0)
+    _act_dressing(c, act, rng)
     # Outside walls of the cavity: Ink cut line.
     for y in range(VIG_H):
         for x in range(VIG_W):
             if not _arch_inside(x, y) and (_arch_inside(x + 1, y) or _arch_inside(x - 1, y) or _arch_inside(x, y + 1)):
                 if y < FLOOR_Y + 4:
                     c.px(x, y, "k")
-    c.rect(0, FLOOR_Y + 4, VIG_W, VIG_H - FLOOR_Y - 4, "S")
+    c.rect(0, FLOOR_Y + 4, VIG_W, VIG_H - FLOOR_Y - 4, pal["speck"] if act != 1 else "x")
     c.hline(0, VIG_W - 1, FLOOR_Y + 4, "k")
     return c
+
+
+def _act_dressing(c: Canvas, act: int, rng: random.Random) -> None:
+    """What each act adds to the niche: mould at the wall base (Act 1),
+    water dripping from the arch (Act 2), a velvet swag with a chandelier
+    glint and gold veins in the rock (Act 3)."""
+    if act == 1:
+        # A few irregular mould clusters low on the wall, never in pairs.
+        for cx, cy in ((14, FLOOR_Y - 3), (31, FLOOR_Y - 2), (118, FLOOR_Y - 4), (133, FLOOR_Y - 2)):
+            for dx, dy, col in ((0, 0, "3"), (1, 0, "3"), (1, -1, "4"), (2, 0, "2"), (0, 1, "2"), (1, 1, "2"), (-1, 1, "2")):
+                if _arch_inside(cx + dx, cy + dy):
+                    c.px(cx + dx, cy + dy, col)
+    elif act == 2:
+        # Drips hanging from the arch, and a wet sheen along the floor.
+        for x in (17, 40, 61, 98, 121, 133):
+            for y in range(VIG_H):
+                if _arch_inside(x, y):
+                    c.px(x, y + 2, "4")
+                    c.px(x, y + 3, "5")
+                    break
+        for x in range(20, VIG_W - 20, 9):
+            c.hline(x, x + 3, FLOOR_Y + 2, "3")
+    else:
+        # A velvet swag across the top of the arch, its folds lit V5.
+        cx = VIG_W // 2
+        for x in range(14, VIG_W - 14):
+            t = (x - 14) / (VIG_W - 29)
+            y = int(round(9 + math.sin(t * math.pi) * 6))
+            for dy in range(3):
+                if _arch_inside(x, y + dy):
+                    c.px(x, y + dy, "3" if dy < 2 else "2")
+            if _arch_inside(x, y) and x % 9 == 4:
+                c.px(x, y, "5")
+        # One chandelier glint at the top centre on its chain.
+        c.vline(cx, 4, 6, "k")
+        c.stamp(cx - 2, 6, ["kGkGk", ".kkk."])
+        c.px(cx - 1, 5, "G")
+        c.px(cx + 1, 5, "G")
+        # Gold veins in the rock (1 x 2 runs).
+        for x, y in ((3, 30), (2, 50), (VIG_W - 4, 26), (VIG_W - 3, 56), (40, 1), (100, 2)):
+            if not _arch_inside(x, y) and not _arch_inside(x, y + 1):
+                c.px(x, y, "G")
+                c.px(x, y + 1, "G")
 
 
 def _frame(c: Canvas) -> None:
@@ -216,13 +282,46 @@ def _eyes(c: Canvas, pts: list[tuple[int, int]]) -> None:
         c.px(x + 3, y, "R")
 
 
+CRATE = [
+    "kkkkkkkkkkkkkk",
+    "kttttttttttttk",
+    "kcoooooooooock",
+    "kcoooooooooock",
+    "kcccccccccccck",
+    "kcoooooooooock",
+    "kcoooooooooock",
+    "kcnnnnnnnnnnck",
+    "kcccccccccccck",
+    "kcoooooooooock",
+    "kcnnnnnnnnnnck",
+    "kkkkkkkkkkkkkk",
+]
+
+CASK = [
+    "..kkkkkk..",
+    ".kttoooonk",
+    "kaaaaaaaak",
+    "kttooooonk",
+    "ktooooonnk",
+    "kaaaaaaaak",
+    "ktooooonnk",
+    ".kooonnnk.",
+    "..kkkkkk..",
+]
+
+
 def vignette(kind: str, act: int) -> Canvas:
     seed = sum(ord(ch) for ch in kind) * 31 + act
     cx = VIG_W // 2
+    if kind == "final" and act != 3:
+        # The Final Hand only exists in Act 3 (the Croupier's vault): this
+        # cell is never shown in Acts 1 and 2 and stays empty.
+        return Canvas(VIG_W, VIG_H)
     if kind == "unknown":
-        c = _vignette_room(seed, (cx, 200), False)
+        c = _vignette_room(seed, (cx, 200), act)
+        l0, l1, l2, l3 = ROOM[act]["levels"]
         # Darkness: lower everything one more step.
-        dark = c.mapped({"V": "T", "U": "S", "T": "S"})
+        dark = c.mapped({l3: l1, l2: l0, l1: l0})
         dark.stamp(cx - 4, 24, fx.CHALK_QUESTION)
         # Cobwebs in the corners.
         for i in range(8):
@@ -230,20 +329,16 @@ def vignette(kind: str, act: int) -> Canvas:
             dark.px(VIG_W - 7 - i, 22 - i, "a")
         _frame(dark)
         return dark
-    c = _vignette_room(seed, (cx, FLOOR_Y - 18), kind == "hearth")
+    c = _vignette_room(seed, (cx, FLOOR_Y - 18), act)
     if kind in ("boss", "final"):
-        p = props.boss("lit", act) if kind == "boss" else props.final("lit")
-        crop_top = max(0, p.h - (FLOOR_Y + 1 - 3))
-        sub = Canvas(p.w, p.h - crop_top)
-        for y in range(sub.h):
-            sub.g[y] = list(p.g[y + crop_top])
-        c.blit(sub, cx - p.w // 2, FLOOR_Y - sub.h + 1)
+        p = props.boss("lit", act, card=True) if kind == "boss" else props.final("lit")
+        c.blit(p, cx - p.w // 2, FLOOR_Y - p.h + 1)
     else:
-        p = props.PROPS[kind]("lit")
+        p = props.PROPS[kind]("lit", act)
         px0 = cx - p.w // 2
         c.blit(p, px0, FLOOR_Y - p.h + 1)
         if kind == "hearth":
-            f = fx.flame_frames(12, 16, 8, 1.6, 4.6)[0]
+            f = fx.campfire_frames("F")[0]
             fx0 = px0 + props.HEARTH_FIRE[0] - 6
             fy0 = FLOOR_Y - p.h + 1 + props.HEARTH_FIRE[1] - 16
             c.blit(f, fx0, fy0)
@@ -267,23 +362,11 @@ def vignette(kind: str, act: int) -> Canvas:
         for i in range(-30, 31, 4):
             c.px(cx + i, FLOOR_Y + 1, "b")
     elif kind == "merchant":
-        for x in (10, 120):
-            c.stamp(x, FLOOR_Y - 13, [
-                "kkkkkkkkkkkkkkkkk"[:16],
-                "kttttttttttttttk",
-                "konnnnnnonnnnnok",
-                "kononnononnnnonk",
-                "konnnonnnnnonnok",
-                "kononnnnnonnnonk",
-                "konnnnnnonnnnnok",
-                "konnnonnnnnonnok",
-                "kononnnnnonnnonk",
-                "konnnnnnonnnnnok",
-                "konnnonnnnnonnok",
-                "knnnnnnnnnnnnnnk",
-                "kkkkkkkkkkkkkkkk",
-                "................",
-            ])
+        # Slatted crates and a cask of stock either side of the stall.
+        c.stamp(10, FLOOR_Y - 11, CRATE)
+        c.stamp(124, FLOOR_Y - 11, CRATE)
+        c.stamp(24, FLOOR_Y - 8, CASK)
+        c.stamp(13, FLOOR_Y - 20, CASK)
         for x in (34, 108):
             c.vline(x + 3, 5, 12, "a")
             c.stamp(x, 13, fx.LANTERN_LIT)

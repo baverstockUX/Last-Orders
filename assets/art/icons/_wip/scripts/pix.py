@@ -22,7 +22,7 @@ MAT = {
     "p": ["N3", "N4", "N5", "N6", "N7"],      # pewter, stone
     "s": ["N4", "N5", "N6", "N7", "N8"],      # steel, silver
     "b": ["N4", "N6", "N7", "N8", "N8"],      # bone, white cloth, foam
-    "g": ["W2", "W3", "F5", "F6", "N8"],      # gold (base dark set by test)
+    "g": ["W2", "W3", "F5", "F6", "W6"],      # gold; glints are Straw (Gold, Spark and Candle together mean a crit)
     "c": ["W1", "W2", "W3", "F4", "W5"],      # copper
     "r": ["F1", "F1", "F2", "F3", "F4"],      # red: wine, blood
     "R": ["F1", "F2", "F3", "F4", "F5"],      # bright red
@@ -107,14 +107,15 @@ def shade_region(pts, mode, solid):
     return tones
 
 def render(spec):
-    """spec: dict(map=[24 str], modes={letter: mode}, px={colour_or_tone: [(x,y),...]},
-    mats={letter: [5 ids]} overrides)."""
-    grid = [list(r.ljust(24, ".")[:24]) for r in spec["map"]]
-    while len(grid) < 24:
-        grid.append(["."] * 24)
+    """spec: dict(map=[N str], modes={letter: mode}, px={colour_or_tone: [(x,y),...]},
+    mats={letter: [5 ids]} overrides, size=N (24 default; 16 for HUD icons))."""
+    n = int(spec.get("size", 24))
+    grid = [list(r.ljust(n, ".")[:n]) for r in spec["map"]]
+    while len(grid) < n:
+        grid.append(["."] * n)
     mats = dict(MAT); mats.update(spec.get("mats", {}))
     modes = spec.get("modes", {})
-    h, w = 24, 24
+    h, w = n, n
     img = np.zeros((h, w, 4), np.uint8)
     matof = {}
     for ch in set(c for r in grid for c in r):

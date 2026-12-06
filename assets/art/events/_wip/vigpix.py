@@ -18,8 +18,10 @@ grey rats to Mould), so this stage quantises by material instead:
 4. Lights: only pixels that are bright, saturated flame colours on the
    source and inside the plate's light boxes become light colours (bible 4.6.6).
 5. Clean: 3 x 3 majority, clusters under 3 px merged, cleanpix straighten.
-6. Edge: two hard rings step the corners down their own ramp, so the plate
-   falls into darkness at its edges without a painted gradient (bible 4.6.5).
+6. Edge (off since round 2; edges=True brings it back): two hard rings
+   step the corners down their own ramp. The critics read these rings as a
+   baked, stepped vignette (bible 4.6.5), so the event page now darkens the
+   plate edges at run time instead.
 7. Orphans: any pixel that matches none of its eight neighbours takes the
    commonest colour around it, so no single-pixel cluster is left.
 
@@ -249,11 +251,16 @@ def deorphan(a, passes=3, protect=None):
 
 
 def build(src, materials, crop=None, light_boxes=None, light_rule=None, median=3, smooth=5, lo=1.0, hi=99.5,
-          gamma=1.0, lift=1.0, span=(0.0, 1.0), min_cluster=3, clean=True, edges=True, ramps=("N",),
-          light_hex=None, fixes=None, detail_boxes=None, sharpen=0.0):
+          gamma=1.0, lift=1.0, span=(0.0, 1.0), min_cluster=3, clean=True, edges=False, ramps=("N",),
+          light_hex=None, fixes=None, detail_boxes=None, sharpen=0.0, pre=None):
     """detail_boxes: plate-pixel boxes (faces, hands, small props) kept free
-    of the median, majority and cluster filters so 1 px features survive."""
+    of the median, majority and cluster filters so 1 px features survive.
+    pre: optional callable(small) -> small on the 256 x 192 float source
+    before quantising (a light pool's falloff, for example), so any change
+    of value follows the painted forms instead of being stepped on after."""
     raw, small = load_square(src, crop, median, detail_boxes, sharpen)
+    if pre is not None:
+        small = pre(small)
     keep = np.zeros((H, W), bool)
     for (x0, y0, x1, y1) in detail_boxes or []:
         keep[y0:y1, x0:x1] = True

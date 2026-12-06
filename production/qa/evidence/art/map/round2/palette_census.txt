@@ -1,0 +1,46 @@
+char_newcomer-map_fall_strip02.png             64x36  colours 15 off-palette 0 soft-alpha 0 orphans 0 ramp -
+char_newcomer-map_idle_strip01.png             32x36  colours 13 off-palette 0 soft-alpha 0 orphans 0 ramp -
+char_newcomer-map_run_strip08.png             256x36  colours 17 off-palette 0 soft-alpha 0 orphans 0 ramp -
+icon_map-chambers_160x16.png                  160x16  colours 19 off-palette 0 soft-alpha 0 orphans 0 ramp -
+icon_map-rewards_96x12.png                     96x12  colours 13 off-palette 0 soft-alpha 0 orphans 0 ramp -
+prop_map-chambers_act1_264x108.png            264x108 colours 26 off-palette 0 soft-alpha 0 orphans 0 ramp M
+prop_map-chambers_act2_264x108.png            264x108 colours 30 off-palette 0 soft-alpha 0 orphans 0 ramp T
+prop_map-chambers_act3_264x108.png            264x108 colours 26 off-palette 0 soft-alpha 0 orphans 0 ramp V
+prop_map-final-hand_act3_192x60.png           192x60  colours 14 off-palette 0 soft-alpha 0 orphans 0 ramp V
+prop_map-lair_act1_384x76.png                 384x76  colours 18 off-palette 0 soft-alpha 0 orphans 0 ramp M
+prop_map-lair_act2_384x76.png                 384x76  colours 23 off-palette 0 soft-alpha 0 orphans 0 ramp T
+prop_map-lair_act3_384x76.png                 384x76  colours 18 off-palette 0 soft-alpha 0 orphans 0 ramp V
+prop_map-marks_84x12.png                       84x12  colours 11 off-palette 0 soft-alpha 0 orphans 0 ramp -
+ui_map-act-card_act1_328x78.png               328x78  colours 16 off-palette 0 soft-alpha 0 orphans 0 ramp M
+ui_map-act-card_act2_328x78.png               328x78  colours 18 off-palette 0 soft-alpha 0 orphans 0 ramp T
+ui_map-act-card_act3_328x78.png               328x78  colours 15 off-palette 0 soft-alpha 0 orphans 0 ramp V
+ui_map-act-sign_act1_232x54.png               232x54  colours 16 off-palette 0 soft-alpha 0 orphans 0 ramp M
+ui_map-act-sign_act2_232x54.png               232x54  colours 18 off-palette 0 soft-alpha 0 orphans 0 ramp T
+ui_map-act-sign_act3_232x54.png               232x54  colours 15 off-palette 0 soft-alpha 0 orphans 0 ramp V
+ui_map-vignettes_act1_1332x76.png            1332x76  colours 26 off-palette 0 soft-alpha 0 orphans 0 ramp M
+ui_map-vignettes_act2_1332x76.png            1332x76  colours 31 off-palette 0 soft-alpha 0 orphans 0 ramp T
+ui_map-vignettes_act3_1332x76.png            1332x76  colours 27 off-palette 0 soft-alpha 0 orphans 0 ramp V
+vfx_map-brazier_strip06.png                    48x12  colours  4 off-palette 0 soft-alpha 0 orphans 0 ramp -
+vfx_map-campfire_strip08.png                   96x16  colours  4 off-palette 0 soft-alpha 0 orphans 0 ramp H
+vfx_map-candle_strip06.png                     18x4   colours  3 off-palette 0 soft-alpha 0 orphans 0 ramp -
+
+Legend icons (16 x 16), colours per cell:
+  fight     8
+  elite     7
+  event     6
+  merchant  8
+  hearth    8
+  treasure  8
+  boss      8
+  final     3
+  unknown   5
+  start     5
+Reward pips (12 x 12), colours per cell:
+  xp        4
+  gold      4
+  embers    4
+  relic     7
+  rest      5
+  check     4
+  wares     6
+  loot      6

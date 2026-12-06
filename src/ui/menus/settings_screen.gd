@@ -22,6 +22,9 @@ const REBIND_SCENE: String = "res://src/ui/menus/rebind_screen.tscn"
 const THEME: Theme = preload("res://assets/ui/theme.tres")
 ## Width of every value control, so the column lines up.
 const VALUE_W: int = 170
+## Viewport px kept free under the frame for the key hint strip (its keycaps
+## are about 14 px tall, 3 px off the bottom edge).
+const KEY_HINT_CLEARANCE_PX: int = 23
 
 var model: SettingsModel
 
@@ -151,8 +154,10 @@ func _build() -> void:
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	for side: String in ["left", "right"]:
 		margin.add_theme_constant_override("margin_" + side, 40)
-	for side: String in ["top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 12)
+	# The bottom margin leaves the key hint strip its own row under the
+	# frame (the hints used to sit on the frame's bottom edge).
+	margin.add_theme_constant_override("margin_top", 8)
+	margin.add_theme_constant_override("margin_bottom", KEY_HINT_CLEARANCE_PX)
 	add_child(margin)
 	var panel := PanelContainer.new()
 	panel.theme_type_variation = &"PanelOak"

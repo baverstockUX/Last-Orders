@@ -11,7 +11,10 @@ extends Control
 ## seeded demo run ([code]--demo=levelup[/code] also queues a perk choice);
 ## [code]--shot=<png> --seconds=<s>[/code] saves a screenshot and quits;
 ## [code]--demo_act=<1..3>[/code], [code]--demo_walk=<n>[/code] and
-## [code]--demo_go=<s>[/code] pick the act, the depth and an automatic Go.
+## [code]--demo_go=<s>[/code] pick the act, the depth and an automatic Go;
+## [code]--demo_final=1[/code] opens the Final Hand, [code]--demo_lair=1[/code]
+## steps into the boss lair and [code]--demo=bottom[/code] looks at the
+## bottom of the cutaway.
 
 const LEVEL_UP_PANEL: PackedScene = preload("res://src/run/progression/level_up_panel.tscn")
 ## The shared UI kit (theme type variations PanelParchment, LabelInk, LabelMicro, Button).
@@ -73,8 +76,19 @@ func _start_demo() -> void:
 		RunState.data.row = 0
 		RunState.data.visited.clear()
 		RunState.data.run_flags[RunFlow.FLAG_ACT_INTRO] = act
+	if RunShot.arg("demo_final") != "":
+		# --demo_final=1: three hands won, so Act 3 ends in the Final Hand vault.
+		RunState.data.run_flags["hands_won_at_start"] = GameData.db.balance_int("progression", "hands_won_max", 3)
 	var steps: int = int(RunShot.arg("demo_walk")) if RunShot.arg("demo_walk") != "" else 3
 	_flow.debug_walk(steps)
+	if RunShot.arg("demo_lair") != "":
+		# --demo_lair=1: step on into the boss lair once it is next (the vault
+		# beyond it then lit and reachable).
+		var next: Array[MapNode] = _flow.current_graph().reachable(RunState.data.node_id)
+		if not next.is_empty() and next[0].type == MapNode.BOSS:
+			RunState.data.node_id = next[0].id()
+			RunState.data.row = next[0].row
+			RunState.data.visited.append(next[0].id())
 	for id: String in ["weighted_die", "wine_stained_kerchief"]:
 		_flow.add_relic(id)
 	RunState.data.hp = roundi(RunState.data.max_hp * 0.72)
@@ -171,6 +185,8 @@ func _open_choice_or_unlock() -> void:
 	_view.grab_focus()
 	if OS.is_debug_build() and RunShot.arg("demo") == "top":
 		_view.scroll_to_top()
+	if OS.is_debug_build() and RunShot.arg("demo") == "bottom":
+		_view.scroll_to_bottom()
 	if OS.is_debug_build() and RunShot.arg("demo_go") != "":
 		# --demo_go=<s>: confirm the selected chamber after s seconds (walk evidence).
 		get_tree().create_timer(float(RunShot.arg("demo_go"))).timeout.connect(_view.confirm_selected)
@@ -323,6 +339,8 @@ class _InfoCard:
 		_vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		body.add_child(_vignette)
 		_title = _label(body, &"LabelInkHeading")
+		# Long boss names wrap inside the slip instead of widening the card.
+		_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_blurb = _label(body, &"LabelInkMicro")
 		_blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_rewards = HFlowContainer.new()
@@ -487,23 +505,34 @@ class _ActIntro:
 
 	var _act: int = 0
 	var _name: String = ""
+	## Backdrop dim, 0 to 1.
 	var _k: float = 0.0
-	var _fade: float = 0.0
+	## Card travel: -1 above the view, 0 hanging in place.
+	var _off: float = -1.0
+	## The 1 px overshoot at the end of the swing.
+	var _bump: float = 0.0
 
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		visible = false
 
+	## Swings the card for [param p_act] down over the cutaway, holds it,
+	## and swings it back up (art bible 7: no alpha fade on the card).
 	func play(p_act: int, act_name: String) -> void:
 		_act = p_act
 		_name = act_name
 		visible = true
-		modulate.a = 1.0
 		_k = 0.0
+		_off = -1.0
+		_bump = 0.0
 		var t := create_tween()
-		t.tween_property(self, "_k", 1.0, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		t.tween_interval(1.4)
-		t.tween_property(self, "modulate:a", 0.0, 0.4)
+		t.tween_property(self, "_off", 0.0, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		t.parallel().tween_property(self, "_k", 1.0, 0.14)
+		t.tween_property(self, "_bump", 1.0, 0.02)
+		t.tween_property(self, "_bump", 0.0, 0.03)
+		t.tween_interval(1.5)
+		t.tween_property(self, "_off", -1.0, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		t.parallel().tween_property(self, "_k", 0.0, 0.16)
 		t.tween_callback(func() -> void:
 			visible = false
 			finished.emit())
@@ -517,8 +546,9 @@ class _ActIntro:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(P2.N1, 0.55 * clampf(_k, 0.0, 1.0)))
 		var tex: Texture2D = MapArt.sign_texture(_act, true)
 		var cs := Vector2(MapArt.CARD_SIZE)
-		var drop: float = roundf((1.0 - _k) * -(size.y * 0.5 + cs.y))
-		var origin := Vector2(roundf(size.x * 0.5 - cs.x * 0.5), roundf(size.y * 0.42 - cs.y * 0.5) + drop)
+		# Centred on the cutaway, clear of the side card.
+		var home := Vector2(roundf(VIEW_RECT.get_center().x - cs.x * 0.5), roundf(VIEW_RECT.position.y + VIEW_RECT.size.y * 0.42 - cs.y * 0.5))
+		var origin := home + Vector2(0.0, roundf(_off * (home.y + cs.y + 4.0)) + roundf(_bump))
 		draw_texture(tex, origin)
 		var area := Rect2(origin + Vector2(MapArt.CARD_TEXT.position), Vector2(MapArt.CARD_TEXT.size))
 		var font: Font = get_theme_font(&"font", &"LabelTitle")

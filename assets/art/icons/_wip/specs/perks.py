@@ -2,6 +2,7 @@ import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
 from pix import Map, d20, cube
 SPECS = {}
+FACETS = dict(face="F", ul="A", ur="B", l="B", r="D", bl="C", b="D", br="E")
 
 
 def heart(m, ch, cx=11.5, top=3, w=20, h=18):
@@ -35,35 +36,37 @@ SPECS["perk/keen_edge"] = dict(
     post={"N8": [(9, 8), (9, 7), (9, 9), (8, 8), (10, 8), (9, 6), (9, 10), (7, 8), (11, 8)], "C6": [(8, 7), (10, 9), (10, 7), (8, 9)]},
 )
 
-# 35. Light Feet: a boot with a small white wing at the heel.
+# 35. Light Feet: a big white wing sweeping back from the heel of a low
+# shoe; the wing is the shape that reads (the Soft-soled Boots are the boot).
 SPECS["perk/light_feet"] = dict(
-    modes={"l": "bevel", "b": "bevel", "n": "flat"},
+    modes={"l": "bevel", "b": "bevel", "n": "flat", "w": "bevel"},
     map=[
 "........................",
-"........................",
-"..b.....................",
-"..bb.....hhhhhh.........",
-"...bbb...hhhhhh.........",
-"..bbbbb..llllll.........",
-"...bbbbbbllllll.........",
-"....bbbbblllll#.........",
-".....bbbbllllll.........",
-"......bbblllll#.........",
-"........llllll#.........",
-"........lllllll.........",
-"........llllllll........",
-"........lllllllllll.....",
-"........lllllllllllll...",
-"........llllllllllllll..",
-"........llllllllllllll..",
-"........nnnnnnnnnnnnnn..",
-".........nnnnnnnnnnnn...",
+".bb.....................",
+".bbbb...................",
+"..bbbbb.................",
+"..wwwwbbb...............",
+"...wwwwbbbb.............",
+"...bbbwwwbbb............",
+"....bbbbwwbbb...........",
+".....wwwbbwbbb..........",
+"......wwwwbbbbb.........",
+".......bbbbbbbbb........",
+"........bbbbbbbbl.......",
+"..........bbbblllll.....",
+"...........llllllllll...",
+"..........llllllllllll..",
+"..........lllllllllllll.",
+"..........lllllllllllll.",
+"..........nnnnnnnnnnnnn.",
+"...........nnnnnnnnnnn..",
 "........................",
 "........................",
 "........................",
 "........................",
 "........................"],
-    px={"N6": [(4, 6), (5, 7), (6, 8), (3, 4), (4, 5)], "W5": [(9, 3), (10, 3)]},
+    mats={"w": ["N4", "N5", "N6", "N6", "N7"]},
+    px={"W5": [(13, 13), (14, 13)], "W2": [(15, 14), (17, 14), (19, 14)], "N6": [(11, 17), (12, 17)]},
 )
 
 # 36. Deep Reserves: a tall mana crystal.
@@ -73,11 +76,10 @@ m.poly([(11.5, 1), (11.5, 22), (6, 17), (6, 6)], "L")
 m.poly([(11.5, 1), (14, 7), (14, 16), (11.5, 22), (9, 16), (9, 7)], "M")
 SPECS["perk/deep_reserves"] = dict(
     map=m.rows(),
-    mats={"B": ["C1", "C1", "C2", "C3", "C4"], "L": ["C1", "C3", "C4", "C5", "C6"], "M": ["C1", "C2", "C3", "C4", "C5"]},
+    mats={"B": ["C1", "C2", "C3", "C4", "C5"], "L": ["C2", "C4", "C5", "C6", "C6"], "M": ["C1", "C3", "C4", "C5", "C6"]},
     modes={"B": "flat", "L": "flat", "M": "bevel"},
-    post={"N8": [(8, 7), (8, 8), (7, 9)], "C6": [(19, 3), (20, 2), (18, 2), (19, 1)], "N8_": []},
+    post={"N8": [(8, 7), (8, 8), (7, 9)]},
 )
-del SPECS["perk/deep_reserves"]["post"]["N8_"]
 
 # 37. Hearty Meal: a roast leg on a round loaf.
 m = Map()
@@ -89,7 +91,7 @@ SPECS["perk/hearty_meal"] = dict(
     map=m.rows(),
     mats={"c": ["W1", "W2", "W3", "F4", "W5"], "h": ["W2", "W3", "W4", "W5", "W6"]},
     modes={"c": "round", "h": "round", "b": "bevel"},
-    px={"W3": [(7, 17), (8, 18), (12, 17), (13, 18), (17, 17), (18, 18)], "W6": [(5, 8), (6, 7), (7, 7)], "F3": [(9, 12), (12, 11)]},
+    px={"W3": [(7, 17), (8, 18), (12, 17), (13, 18), (17, 17), (18, 18)], "W6": [(5, 8), (6, 7), (7, 7)], "F2": [(9, 12), (12, 11)]},
 )
 
 # 38. Quick Study: an open book with a quill standing in it.
@@ -140,43 +142,40 @@ SPECS["perk/light_fingers"] = dict(
     post={"N6": [(3, 7), (2, 8)], "N5": [(8, 4), (9, 5)]},
 )
 
-# 40. Old Hand: a weathered hand cupping a bone die.
+# 40. Old Hand: a weathered hand side-on, thumb pressing a bone die against
+# curled fingers, a slate sleeve at the wrist.
 SPECS["perk/old_hand"] = dict(
-    modes={"h": "bevel", "o": "flat"},
     map=[
 "........................",
 "........................",
 "........................",
+"...............TTTTT....",
+"..............TTTTTTS...",
+"..........ttt.FFFFFSS...",
+"........ttttttFFFFFSS...",
+"...ss..ttttt..FFFFFSS...",
+"..sssshhhhhh..FFFFFS....",
+"..sssshhhhhhhhhhhhhhh...",
+"..sssshhhhhhhhhhhhhhhh..",
+"..sssshhhhhhhhh#hhhhh...",
+"..sssshhhhhhhhhhhhhhhh..",
+"..sssshhhhhhhh#hhhhhh...",
+"..sssshhhhhhhhhhhhhhh...",
+"..sssshhhhhhh#hhhhhh....",
+"...ssshhhhhhhhhhhhh.....",
+"......hhhhhhh#hhhh......",
+".......hhhhhhhhhh.......",
 "........................",
-"........................",
-"........................",
-"........................",
-"........................",
-"..hh..............hh....",
-"..hhh............hhh....",
-"..hhhh..........hhhh....",
-"...hhhh.........hhh.....",
-"...hhhhhhhhhhhhhhhh.....",
-"...hhhhhhhhhhhhhhhh.....",
-"....hhhhhhhhhhhhhh......",
-".....hhhhhhhhhhhh.......",
-"......hhhhhhhhhh........",
-"......oooooooooo........",
-"......oooooooooo........",
-"......oooooooooo........",
 "........................",
 "........................",
 "........................",
 "........................"],
-    mats={"h": ["W1", "W3", "W4", "W5", "W5"]},
-    px={"W3": [(5, 13), (8, 15), (12, 15), (15, 14)]},
+    mats={"h": ["W2", "W3", "W4", "W5", "W5"], "t": ["W2", "W3", "W4", "W5", "W5"], "T": ["N5", "N8", "N8", "N8", "N8"],
+          "F": ["N4", "N7", "N7", "N7", "N8"], "S": ["N3", "N5", "N5", "N5", "N6"], "s": ["N1", "C2", "C3", "C3", "C4"]},
+    modes={"h": "bevel", "t": "bevel", "T": "flat", "F": "flat", "S": "flat", "s": "bevel"},
+    px={"N2": [(16, 6), (18, 8), (17, 7)], "W2": [(16, 11), (17, 11), (18, 11), (15, 13), (16, 13), (17, 13), (14, 15), (15, 15), (16, 15),
+               (10, 10), (9, 12), (11, 14), (8, 9)], "W1": [(13, 8), (12, 8)]},
 )
-m = Map(SPECS["perk/old_hand"]["map"])
-cube(m, 8, 5, 6, 3, "T", "F", "S")
-SPECS["perk/old_hand"]["map"] = m.rows()
-SPECS["perk/old_hand"]["mats"].update({"T": ["N5", "N8", "N8", "N8", "N8"], "F": ["N4", "N7", "N7", "N7", "N8"], "S": ["N3", "N5", "N5", "N5", "N6"]})
-SPECS["perk/old_hand"]["modes"].update({"T": "flat", "F": "flat", "S": "flat"})
-SPECS["perk/old_hand"]["px"]["N1"] = [(9, 9), (11, 11), (13, 13), (16, 8)]
 
 # 41. Lucky Charm: an iron horseshoe, gold nails, open end up.
 m = Map()
@@ -192,19 +191,27 @@ SPECS["perk/lucky_charm"] = dict(
         "F6": [(3, 7), (20, 7)]},
 )
 
-# 42. Graceful Recovery: a cracked die, mended with a bandage.
+# 42. Graceful Recovery: the fumble die (art bible 4.3: Pewter and Ash, a
+# crack across the face), bound up with a Honey bandage.
 m = Map()
-cube(m, 2, 2, 13, 5, "T", "F", "S")
-m.rect(2, 12, 14, 15, "y")
-m.poly([(15, 12), (20, 7), (20, 11), (15, 16)], "Y")
+d20(m, 11.5, 11.5, 19, 21, FACETS)
+crack = [(8, 3), (8, 4), (9, 5), (9, 6), (10, 7), (11, 8), (11, 9), (12, 10), (12, 11), (13, 12), (14, 13), (14, 14), (15, 15), (15, 16), (16, 17)]
+band = []
+for x in range(3, 21):
+    yc = 14.2 - (x - 3) * 0.5
+    for y in range(24):
+        if abs(y - yc) <= 1.4 and m.get(x, y) != ".":
+            band.append((x, y, y - yc))
+inband = {(x, y) for (x, y, d) in band}
 SPECS["perk/graceful_recovery"] = dict(
     map=m.rows(),
-    mats={"T": ["N5", "N8", "N8", "N8", "N8"], "F": ["N4", "N7", "N7", "N7", "N8"], "S": ["N3", "N5", "N5", "N5", "N6"],
-          "Y": ["W3", "W4", "W4", "W5", "W5"]},
-    modes={"T": "flat", "F": "flat", "S": "flat", "y": "bevel", "Y": "flat"},
-    px={"N1": [(4, 9), (5, 9), (12, 18), (13, 18), (16, 4), (8, 3)],
-        "N4": [(9, 3), (10, 4), (10, 5), (11, 6), (10, 7), (9, 8), (9, 9), (10, 10), (10, 11)],
-        "W3": [(4, 13), (5, 14), (8, 13), (9, 14), (12, 13), (13, 14), (17, 11), (18, 11)]},
+    mats={"F": ["N4", "N6", "N6", "N6", "N7"], "A": ["N4", "N6", "N6", "N7", "N7"], "B": ["N4", "N5", "N5", "N6", "N7"],
+          "C": ["N3", "N5", "N5", "N5", "N6"], "D": ["N3", "N4", "N4", "N5", "N6"], "E": ["N2", "N3", "N3", "N4", "N5"]},
+    modes={k: "flat" for k in "FABCDE"},
+    px={"N1": [p for p in crack if p not in inband],
+        "W6": [(x, y) for (x, y, d) in band if d < -0.6],
+        "W5": [(x, y) for (x, y, d) in band if -0.6 <= d <= 0.6],
+        "W4": [(x, y) for (x, y, d) in band if d > 0.6]},
 )
 
 # 43. Deflection: a blade turning an arrow back the way it came.
@@ -219,9 +226,9 @@ m.poly([(8, 9), (11, 9), (12, 11), (9, 11)], "R")
 m.poly([(8, 14), (11, 14), (12, 12), (9, 12)], "R")
 SPECS["perk/deflection"] = dict(
     map=m.rows(),
-    mats={"s": ["N4", "N5", "N6", "N7", "N8"]},
+    mats={"s": ["N4", "N5", "N6", "N7", "N8"], "R": ["W3", "W4", "W5", "W6", "W6"]},
     modes={"s": "bevel", "o": "flat", "p": "bevel", "R": "bevel"},
-    post={"F6": [(6, 10), (6, 12), (7, 11), (5, 11)], "N8": [(6, 11)], "F5": [(7, 9), (7, 13)]},
+    post={"F6": [(6, 10), (6, 12), (7, 11), (5, 11)], "W6": [(6, 11)], "F5": [(7, 9), (7, 13)]},
 )
 
 # 44. Shrug It Off: an oak buckler with an iron rim, dented, a blow glancing off.
@@ -236,25 +243,26 @@ SPECS["perk/shrug_it_off"] = dict(
     modes={"i": "round", "o": "round", "s": "round", "q": "flat"},
     px={"W1": [(7, 8), (7, 9), (7, 10), (7, 14), (7, 15), (16, 13), (16, 14), (16, 15), (16, 16)],
         "W5": [(15, 7)], "N6": [(5, 4), (4, 6), (11, 2), (2, 11)], "N5": [(3, 12), (19, 17), (11, 21), (20, 12)]},
-    post={"F6": [(20, 2), (21, 3), (19, 1), (21, 1)], "N8": [(20, 2)]},
 )
 
-# 45. Arcane Echo: a rune circle with its echo ringing out around it.
+# 45. Arcane Echo: an arcane orb, lit from the top, its echo rippling out in
+# three fading arcs (Blink is the portal; this is the repeat).
+import math
 m = Map()
-m.ring(11.5, 11.5, 7.6, 7.6, 1.6, "a")
-m.ellipse(11.5, 11.5, 6.0, 6.0, "d")
-m.ring(11.5, 11.5, 11, 11, 1.2, "A")
-for y in range(24):
-    for x in range(24):
-        if m.get(x, y) == "A" and not ((x + y < 15) or (x + y > 31)):
-            m.put(x, y, ".")
+for r, ch in [(15.0, "c"), (11.8, "b"), (8.6, "A")]:
+    for y in range(24):
+        for x in range(24):
+            d = math.hypot(x - 6.5, y - 12.0)
+            ang = math.degrees(math.atan2(y - 12.0, x - 6.5))
+            if r - 1.6 <= d <= r and -46 <= ang <= 46:
+                m.put(x, y, ch)
+m.ellipse(6.5, 12.0, 5.2, 5.2, "a")
 SPECS["perk/arcane_echo"] = dict(
     map=m.rows(),
-    mats={"a": ["A1", "A2", "A3", "A3", "N8"], "A": ["A1", "A1", "A2", "A2", "A3"], "d": ["A1", "A1", "A1", "A1", "A2"]},
-    modes={"a": "bevel", "A": "flat", "d": "flat"},
-    px={"A3": [(11, 7), (12, 7), (11, 8), (12, 8), (11, 15), (12, 15), (11, 16), (12, 16), (8, 11), (8, 12), (15, 11), (15, 12),
-               (10, 10), (13, 10), (10, 13), (13, 13), (11, 11), (12, 12), (11, 12), (12, 11)],
-        "N8": [(11, 11), (12, 12)], "A2": [(9, 9), (14, 9), (9, 14), (14, 14)]},
+    mats={"a": ["A1", "A1", "A2", "A3", "N8"], "A": ["A1", "A3", "A3", "A3", "A3"], "b": ["A1", "A2", "A2", "A2", "A2"],
+          "c": ["A1", "A1", "A1", "A1", "A2"]},
+    modes={"a": "round", "A": "flat", "b": "flat", "c": "flat"},
+    px={"N8": [(4, 9), (5, 8)]},
 )
 
 # 46. Silver Tongue: a grin with red lips and a silver tongue out, glinting.
@@ -313,22 +321,37 @@ SPECS["perk/eagle_eye"] = dict(
 "........................",
 "........................"],
     mats={"b": ["W2", "W4", "F5", "F6", "N8"]},
-    px={"F5": [(12, 7), (13, 7), (12, 8), (13, 8), (11, 7), (11, 8), (12, 6), (12, 9)], "N1": [(12, 7), (12, 8)], "N8": [(13, 7)],
+    px={"F5": [(12, 7), (13, 7), (12, 8), (13, 8), (11, 7), (11, 8), (12, 6), (12, 9)], "N1": [(12, 7), (12, 8)], "W6": [(13, 7)],
         "W2": [(10, 6), (11, 5), (12, 5), (13, 5), (14, 6)],
-        "W5": [(5, 12), (4, 14), (6, 13), (3, 17), (5, 16), (7, 15), (4, 19), (6, 18), (8, 17)],
-        "W1": [(9, 11), (10, 12), (8, 14), (9, 15), (11, 14), (10, 17), (12, 16), (13, 19), (11, 19)]},
+        "W5": [(5, 12), (6, 12), (4, 15), (5, 15), (8, 14), (9, 14), (3, 18), (4, 18), (7, 17), (8, 17)],
+        "W1": [(9, 11), (10, 12), (11, 15), (12, 15), (10, 18), (11, 18), (13, 19), (14, 19)]},
 )
 
-# 48. Fate's Favour: a spindle wound with golden thread, one strand loose.
+# 48. Fate's Favour: a shield (the save) behind two d20s rolled together, the
+# lower die dropped and greyed (advantage, as the roll panel shows it).
+N4_ = ((1, 0), (-1, 0), (0, 1), (0, -1))
+def overlay(m, part):
+    pts = {(x, y) for y in range(part.n) for x in range(part.n) if part.get(x, y) != "."}
+    for (x, y) in pts:
+        for dx, dy in N4_:
+            q = (x + dx, y + dy)
+            if q not in pts and m.get(*q) != ".":
+                m.put(q[0], q[1], "k")
+    for (x, y) in pts:
+        m.put(x, y, part.get(x, y))
+FACETS = dict(face="F", ul="A", ur="B", l="B", r="D", bl="C", b="D", br="E")
+BONE20 = {"F": ["N5", "N8", "N8", "N8", "N8"], "A": ["N5", "N7", "N7", "N8", "N8"], "B": ["N5", "N6", "N6", "N7", "N8"],
+          "C": ["N4", "N6", "N6", "N6", "N7"], "D": ["N4", "N5", "N5", "N6", "N7"], "E": ["N3", "N4", "N4", "N5", "N6"]}
+GREY20 = {"f": ["N3", "N6", "N6", "N6", "N6"], "a": ["N3", "N5", "N5", "N5", "N6"], "b": ["N3", "N4", "N4", "N5", "N6"],
+          "c": ["N2", "N4", "N4", "N4", "N5"], "d": ["N2", "N3", "N3", "N4", "N5"], "e": ["N2", "N3", "N3", "N3", "N4"]}
 m = Map()
-m.ellipse(11.5, 4, 7.5, 2.5, "o")
-m.rect(7, 4, 16, 18, "g")
-m.ellipse(11.5, 19, 7.5, 2.5, "o")
-m.rect(11, 1, 12, 2, "o"); m.rect(11, 21, 12, 22, "o")
-m.line(16, 12, 19, 14, "g"); m.line(19, 14, 21, 18, "g"); m.line(21, 18, 20, 21, "g")
+m.poly([(1.5, 1.5), (14.5, 1.5), (14.5, 10), (8, 18.5), (1.5, 10)], "i")
+m.poly([(3.5, 3.5), (12.5, 3.5), (12.5, 9.5), (8, 15.5), (3.5, 9.5)], "o")
+p = Map(); d20(p, 15.5, 9.0, 10, 11, {k: v.lower() for k, v in FACETS.items()}); overlay(m, p)
+p = Map(); d20(p, 13.5, 16.0, 11, 12, FACETS); overlay(m, p)
 SPECS["perk/fates_favour"] = dict(
     map=m.rows(),
-    modes={"o": "bevel", "g": "cylv"},
-    px={"W3": [(x, y) for y in (6, 9, 12, 15) for x in range(8, 16) if (x + y) % 3 == 0], "F6": [(8, 7), (8, 10), (8, 13), (8, 16)]},
-    post={"F6": [(21, 21), (22, 20)]},
+    mats=dict(BONE20, **GREY20, i=["N2", "N3", "N4", "N5", "N6"], o=["W1", "W2", "W3", "W4", "W4"]),
+    modes=dict({k: "flat" for k in "FABCDEfabcde"}, i="bevel", o="bevel"),
+    px={"W4": [(4, 4), (5, 4), (4, 5)]},
 )

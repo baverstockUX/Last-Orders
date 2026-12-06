@@ -16,7 +16,7 @@ func _init(p_unlocks: Unlocks, p_current: String) -> void:
 	unlocks = p_unlocks
 	current = p_current
 	title = "Who were you, before the rain?"
-	frame_size = Vector2(500, 250)
+	frame_size = Vector2(500, 204)
 	footer = "Confirm: choose    Cancel: not yet"
 
 
@@ -29,9 +29,14 @@ func _build() -> void:
 	grid.add_theme_constant_override("h_separation", 4)
 	grid.add_theme_constant_override("v_separation", 3)
 	row.add_child(grid)
-	_detail = para("", 220, 12, P.N7)
+	# The background's story and kit sit on the kit's inset panel.
+	var well := PanelContainer.new()
+	well.theme_type_variation = &"PanelInset"
+	well.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	row.add_child(well)
+	_detail = para("", 208, 12, P.N7)
 	_detail.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	row.add_child(_detail)
+	well.add_child(_detail)
 	for b: Dictionary in unlocks.backgrounds():
 		var id: String = str(b["id"])
 		var open: bool = unlocks.is_background_unlocked(id)

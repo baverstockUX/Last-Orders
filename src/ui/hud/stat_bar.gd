@@ -1,31 +1,57 @@
 class_name StatBar
 extends Control
-## A framed HUD bar with a damage trail (hud-and-menus.md rule 3 and Formula 6;
-## art bible 7 "HUD visuals"): 1 px Ink frame, backing colour, fill, a pale
-## chip segment from [BarChip], optional notches (boss phases) and a tick
-## (spell cost). Whole pixels only.
+## A HUD bar on the UI kit (hud-and-menus.md rule 3 and Formula 6; art bible 7
+## "HUD visuals"): the kit's brass-capped bar frame and fill at 1x on the
+## pixel grid, cut to the bar's width by [HudArt]. A drop leaves a pale chip
+## segment ([BarChip], the kit's honey fill) that drains after a delay.
+## Optional notches (boss phase thresholds, an Ink cut with a brass rivet on
+## the rail) and a tick (the equipped spell's cost, a Candle line). Whole
+## pixels only: the size is rounded and every rect is integer.
+##
+## Looks: [code]&"hp"[/code] (10 px), [code]&"mana"[/code] (slim, 6 px: the
+## colour-blind cue "bar heights 10 and 6"), [code]&"boss"[/code] (the health
+## frame with the fill one step hotter on the Ember ramp, hostile not ours).
 ## [codeblock]
-## bar.configure(UiPalette.BLOOD, UiPalette.WINE, UiPalette.STRAW)
-## bar.set_value(84, 110)
+## var bar := StatBar.new()
+## bar.setup(&"mana", 120, true)
+## bar.set_value(18, 50)
 ## [/codeblock]
 
-## Fill colour.
-var fill_colour: Color = UiPalette.BLOOD
-## Backing colour (the empty part).
-var back_colour: Color = UiPalette.WINE
-## Damage trail colour.
-var chip_colour: Color = UiPalette.STRAW
-## Highlight line along the top of the fill (one pixel), or transparent.
-var shine_colour: Color = Color(1, 1, 1, 0.22)
-## Fractions 0..1 where notches are drawn (boss phase thresholds).
-var notches: PackedFloat32Array = PackedFloat32Array()
+## Bar look (a key of [constant HudArt.BAR_PIECES]).
+var look: StringName = &"hp"
+## True for the 6 px bar.
+var slim: bool = false
+## Colour-blind safe palette.
+var safe_palette: bool = false:
+	set(v):
+		safe_palette = v
+		queue_redraw()
+## Fractions 0..1 where notches are drawn (boss phases).
+var notches: PackedFloat32Array = PackedFloat32Array():
+	set(v):
+		notches = v
+		queue_redraw()
 ## A tick mark at this value (spell cost), or a negative number for none.
-var tick_value: float = -1.0
-## Pulse strength 0..1 applied to the fill (low health pulse).
-var pulse: float = 0.0
-## Steady outline colour used instead of a pulse when flashing is reduced.
-var alert_outline: Color = Color(0, 0, 0, 0)
+var tick_value: float = -1.0:
+	set(v):
+		tick_value = v
+		queue_redraw()
+## Steps the fill brighter along its ramp (0 none; the low-health beat and
+## the boss phase flash set 1).
+var bright: int = 0:
+	set(v):
+		if v != bright:
+			bright = v
+			queue_redraw()
+## A steady 1 px ring around the frame in this colour (Reduce flashing's
+## stand-in for the pulse), or transparent for none.
+var alert_outline: Color = Color(0, 0, 0, 0):
+	set(v):
+		if v != alert_outline:
+			alert_outline = v
+			queue_redraw()
 
+## The damage trail state.
 var chip: BarChip = BarChip.new()
 
 
@@ -33,11 +59,18 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-## Sets the three colours.
-func configure(fill: Color, back: Color, trail: Color) -> void:
-	fill_colour = fill
-	back_colour = back
-	chip_colour = trail
+## Sets the look, [param width] in px and the slim cut; the height follows
+## from the kit piece (10, or 6 when slim).
+func setup(p_look: StringName, width: int, p_slim: bool = false) -> void:
+	look = p_look
+	slim = p_slim
+	set_width(width)
+
+
+## Sets the bar width in whole px (the height stays the kit's).
+func set_width(width: int) -> void:
+	custom_minimum_size = Vector2(maxi(width, 12), HudArt.bar_height(look, slim))
+	size = custom_minimum_size
 	queue_redraw()
 
 
@@ -59,41 +92,52 @@ func reset(v: float, max_v: float) -> void:
 	queue_redraw()
 
 
+## Width in px of the fill for the current value (Formula 6 on the inner width).
+func fill_px() -> int:
+	return UiFormat.bar_fill(inner_width(), chip.value, chip.max_value)
+
+
+## Width in px of the fill area between the caps.
+func inner_width() -> int:
+	var cap: Vector2i = HudArt.caps(look)
+	return maxi(int(size.x) - cap.x - cap.y, 1)
+
+
 func _process(delta: float) -> void:
 	if chip.has_chip():
 		chip.tick(delta)
-		queue_redraw()
-	elif pulse > 0.0:
 		queue_redraw()
 
 
 func _draw() -> void:
 	var w: int = int(size.x)
 	var h: int = int(size.y)
-	if w < 3 or h < 3:
+	if w < 8 or h < 4:
 		return
-	var inner_w: int = w - 2
-	var inner_h: int = h - 2
-	draw_rect(Rect2(0, 0, w, h), UiPalette.INK)
-	draw_rect(Rect2(1, 1, inner_w, inner_h), back_colour)
+	var cap: Vector2i = HudArt.caps(look)
+	var rows: Vector2i = HudArt.inner_rows(look, slim)
+	var inner_w: int = inner_width()
+	draw_texture(HudArt.bar_frame(look, w, slim, safe_palette), Vector2.ZERO)
 	var chip_w: int = UiFormat.bar_fill(inner_w, chip.chip, chip.max_value)
 	var fill_w: int = UiFormat.bar_fill(inner_w, chip.value, chip.max_value)
 	if chip_w > fill_w:
-		draw_rect(Rect2(1 + fill_w, 1, chip_w - fill_w, inner_h), chip_colour)
+		var trail: Texture2D = HudArt.bar_fill(&"chip", w, slim, false)
+		var src := Rect2(cap.x + fill_w, 0, chip_w - fill_w, h)
+		draw_texture_rect_region(trail, src, src)
 	if fill_w > 0:
-		var c: Color = fill_colour
-		if pulse > 0.0:
-			c = c.lerp(UiPalette.CANDLE, pulse * 0.45)
-		draw_rect(Rect2(1, 1, fill_w, inner_h), c)
-		if inner_h >= 3:
-			draw_rect(Rect2(1, 1, fill_w, 1), Color(c.lightened(0.35), 1.0))
-			draw_rect(Rect2(1, inner_h, fill_w, 1), c.darkened(0.3))
+		var fill: Texture2D = HudArt.bar_fill(look, w, slim, safe_palette, bright)
+		var src := Rect2(cap.x, 0, fill_w, h)
+		draw_texture_rect_region(fill, src, src)
 	for f: float in notches:
-		var x: int = 1 + floori(inner_w * clampf(f, 0.0, 1.0))
-		draw_rect(Rect2(x, 0, 1, h), UiPalette.INK)
-		draw_rect(Rect2(x, 1, 1, 1), UiPalette.CANDLE)
+		var x: int = cap.x + clampi(floori(inner_w * clampf(f, 0.0, 1.0)), 1, inner_w - 1)
+		draw_rect(Rect2(x, rows.x, 1, rows.y), UiPalette.INK)
+		if not slim and rows.x >= 2:
+			draw_rect(Rect2(x, 1, 1, 1), UiPalette.SPARK)
 	if tick_value >= 0.0 and chip.max_value > 0.0:
-		var tx: int = 1 + floori(inner_w * clampf(tick_value / chip.max_value, 0.0, 1.0))
-		draw_rect(Rect2(tx, 0, 1, h), UiPalette.CANDLE)
+		var tx: int = cap.x + clampi(floori(inner_w * clampf(tick_value / chip.max_value, 0.0, 1.0)), 0, inner_w - 1)
+		draw_rect(Rect2(tx, rows.x, 1, rows.y), UiPalette.CANDLE)
 	if alert_outline.a > 0.0:
-		draw_rect(Rect2(0.5, 0.5, w - 1, h - 1), alert_outline, false, 1.0)
+		draw_rect(Rect2(-1, -1, w + 2, 1), alert_outline)
+		draw_rect(Rect2(-1, h, w + 2, 1), alert_outline)
+		draw_rect(Rect2(-1, 0, 1, h), alert_outline)
+		draw_rect(Rect2(w, 0, 1, h), alert_outline)

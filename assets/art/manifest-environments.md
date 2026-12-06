@@ -290,3 +290,93 @@ and menu zone x 176 to 639, y 0 to 91 Deep and Slate only.
 Scores: palette 8, silhouette 9, technical 8, line 7.5, cleanliness 8, light 8, value 8,
 style 8, originality 8.5. Weak: warm light pools round the door and cellar lanterns are still
 painted; isolated pixels 0.09%.
+
+## Acts 2 and 3 layers (wave 2, Acts 2 and 3 art lane, 2026-12-06)
+
+Files `assets/art/backgrounds/act2/{far,mid}.png` and `assets/art/backgrounds/act3/{far,mid}.png`,
+640 x 360 RGBA each, the same structure, size and import settings as Act 1 (far opaque, mid
+with transparent openings; `.import` parameters identical to `act1/far.png.import` apart from
+paths and uids). `rooms.json` already names the `act2` and `act3` backdrops, so `RoomBackdrop`
+loads them with no code change. Model `gpt-image-2.5-sunburst` (16:9, 1K, high).
+**Generations: 8** (4 prompts, 2 variations each); log and ids in
+`assets/art/_wip/acts23/gens.log`; the 768 px previews in `assets/art/_wip/acts23/raw/` are the
+only source pixels (the full-resolution host was not used). Build:
+`cd assets/art/_wip/acts23 && python3 build_bg.py act2_far act2_mid act3_far act3_mid`, then
+`python3 census.py` for the evidence. No scores here: the critics score.
+
+Chain per layer: crop the preview to a whole number of its own repeat periods with both edges
+through a symmetry centre (column or pilaster middle, measured by autocorrelation and mirror
+symmetry), 3 x 3 median, area resample to 640 x 360; **value quantiser instead of the
+restricted-palette quantiser** (the scenepix palette pass gave camouflage blotches on these
+sources): each hue class (stone, velvet, gold, weed) maps its own luminance percentiles onto an
+ordered ramp under the N4 cap; `scenepix.majority` and `min_cluster` (4 to 5 px); the seam made
+exact (column 639 mirrors column 0); light sources placed by hand on the grid. Cap: 0 pixels
+above N4 outside the light colours in all four layers; 0 semi-alpha; 8 to 11 colours per layer
+(`production/qa/evidence/art/acts23/palette_census.md`).
+
+### bg_act2_far
+Prompt (G1, used `yaWEgYWB4GAafolnDFWK`): "Far-distance parallax background layer [...] the far
+depths of a vast drowned underground cistern built in antiquity, almost black. Three rows of tall
+slender stone columns with plain block capitals carrying tall round arches; each row further back
+is smaller, fainter and bluer [...] The lower fifth of the image is still black flood water with
+the columns reflected as short broken horizontal dashes. High up, faint wavering caustic light
+ripples on the underside of the vaulted ceiling. Five tiny glowing pale aqua wisps of light [...]
+Colours: near-black navy, deep teal, slate blue-grey, all cold [...]" (style block and negatives
+as the Act 1 layers; full text in flow `i2U7vrBPZ2k0hfSzf5kB`).
+Processing: crop (85, 8, 682, 344); ramp N1, T1, C1, T2, C2, T3; the source's glow halos round
+its wisps removed (bible 4.6 rule 5), six wisps placed on the grid (T6 core, T5 and C6, a T4 drip
+of light below). Opaque.
+
+### bg_act2_mid
+Prompt (G3, used `BhO8uyvqRsgCHKaP8FJ3`): "Middle-distance parallax background layer [...] on a
+flat solid pure magenta background [...] the inner wall of a drowned antique underground
+waterworks seen straight on [...] Two very tall, narrow round-headed arch openings on tall
+slender stone columns with carved capitals; between them a heavy riveted iron sluice gate [...]
+three thin threads of water falling straight down [...] long strands of dark hanging weed [...]
+The left and right image edges cut exactly through the middle of a column so the image repeats
+sideways. The tall arch openings are empty flat magenta." (full text in flow
+`BOi3vZIfkiM0iT2uQ1OR`).
+Processing: crop (12, 0, 753, 417); magenta keyed to alpha (islands under 8 px cleaned); ramp N1,
+T1, C1, T2, N3, C2, T3; weed in Lichen L1 and T1 (the Act 1 Mould ramp is not used); the water
+threads lost with the key redrawn at x 105 and 528 (T3 body, T2 edge, broken drops).
+
+### bg_act3_far
+Prompt (G5, used `SWeCj9iwZhpETBi6LV90`): "Far-distance parallax background layer [...]
+symmetrical composition [...] the far depths of a vast underground counting-house vault turned
+gaming hall, almost black. In the distance a dark wall with three enormous round vault doors
+[...] In front of them, receding heaps and tall stepped towers of stacked gold coins, mostly in
+silhouette, and a few tall stacks of gaming chips. High above, three distant chandeliers as tiny
+clusters of warm candle points [...] Colours: near-black plum and wine-purple darkness, dim violet
+stone, dull old gold on the coins only where the light falls [...]" (full text in flow
+`TEonugeNqCzcXWzUOdQL`).
+Processing: crop (92, 4, 672, 330), two vault-door periods with the seam through a door centre;
+the painted light cones under the chandeliers flattened (most of the large-scale light field
+subtracted before quantising); classes gold (W1, W1, W2, W2), velvet (V1, V2, V2, V3), stone
+(N1, V1, N2, N3); every coin heap gets a lit W2 top edge; candle points (F6 core, F5 flame, H4
+base) on the three chandeliers. Opaque.
+
+### bg_act3_mid
+Prompt (G7, used `JvKG7cC7C5K4K8aWwf49`): "Middle-distance parallax background layer [...] on a
+flat solid pure magenta background [...] the wall of a lavish gaming hall inside a vault [...] a
+huge wheel of chance mounted on the wall [...] heavy deep crimson-violet velvet curtains drawn
+back in big S-shaped folds and tied with gold tasselled ropes [...] tall dark polished pilasters
+with diamond-shaped gilt inlays. A scalloped velvet pelmet with a short gold fringe [...] The
+left and right image edges cut exactly through the middle of a pilaster [...] The gaps between
+the curtains and pilasters are empty flat magenta. Sharp triangles, diamonds and perfect
+symmetry." (full text in flow `VsrWnLRugMqFvXdGKId0`).
+Processing: crop (24, 16, 743, 420), pilaster centre to pilaster centre; magenta keyed to alpha;
+classes gold (W1, W2, W2), velvet (V1, V2, V3, V3), stone (N1, N2, V1, N3, N4). The gilt trim
+sits at W2 because the cap allows nothing brighter outside light sources.
+
+### Notes for code (Acts 2 and 3 layers)
+
+- The brief asked for three layers "to the standard of act1"; Act 1 ships two (`far`, `mid`) and
+  `RoomBackdrop` loads only those two, so Acts 2 and 3 match that. A near layer would need a
+  `near.png` load in `room_backdrop.gd` (the tavern has one) and a balance entry for its factor.
+- Act 2 and Act 3 tiles are still procedural (`assets/art/tiles/act2|act3` do not exist; not in
+  this lane).
+- `enemy_arena.gd` draws the Act 1 layers for every act (`BG` constant), so arena shots of Act 2
+  and 3 enemies sit on the cellar.
+- Evidence: `production/qa/evidence/art/acts23/backgrounds/` (each layer tiled twice at 1x and a
+  4x crop round the seam), line-ups `lineup_act2_*.png` and `lineup_act3_*.png`, in-game rooms at
+  1x and 3x in `ingame/`.

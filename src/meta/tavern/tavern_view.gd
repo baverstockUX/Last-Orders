@@ -1333,7 +1333,8 @@ func _save(reason: StringName) -> void:
 # --- Debug demo (screenshots) ------------------------------------------------------
 
 ## Debug-only arguments after [code]--[/code]:
-## [code]--tavern-shot=<png path>[/code] save a 2x screenshot and quit;
+## [code]--tavern-shot=<png path>[/code] save a screenshot (2x when the window is at the
+## 640x360 base) and quit;
 ## [code]--tavern-shot-at=<seconds>[/code] when (default 2.5);
 ## [code]--tavern-demo=<dialogue|forge|fortune|tales|background|pip|blessing>[/code] open that;
 ## [code]--tavern-runs=<n>[/code] [code]--tavern-hands=<n>[/code] [code]--tavern-embers=<n>[/code]
@@ -1424,7 +1425,9 @@ func _run_demo() -> void:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	var img: Image = get_viewport().get_texture().get_image()
-	img.resize(img.get_width() * 2, img.get_height() * 2, Image.INTERPOLATE_NEAREST)
+	var k: int = UiShot.upscale_for(img.get_size())
+	if k > 1:
+		img.resize(img.get_width() * k, img.get_height() * k, Image.INTERPOLATE_NEAREST)
 	var path: String = str(_demo["shot"])
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	img.save_png(path)

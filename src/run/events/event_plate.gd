@@ -4,8 +4,10 @@ extends Control
 ## (res://assets/art/events/<event_id>.png, 256 x 192, shown at 1x so every
 ## art pixel is a whole number of screen pixels), framed like a printed book
 ## plate (an ink rule, a strip of page, a heavier ink rule), with a quiet
-## idle ambience on top: candle and lamp flames breathe (an additive glow,
-## bible 4.6 rule 4 and 5), and dust, drips, gilt or embers drift by.
+## idle ambience on top: candle and lamp flames breathe (an additive glow
+## with a soft falloff and no rim, bible 4.6 rule 4 and 5), dust, drips,
+## gilt or embers drift by, and a soft Ink fall-off darkens the plate's
+## corners at run time (the plates themselves carry no painted ring).
 ##
 ## Without a painted file the procedural [EventVignette] is drawn instead.
 ## Reduce motion (settings or the system preference) stills the motes and
@@ -31,6 +33,10 @@ const MOTE_COLOURS: Dictionary = {
 	&"gilt": [Color("#FFE27A"), Color("#F7A13B")],
 	&"ember": [Color("#FFB54D"), Color("#E07B23")],
 }
+## Pixel size of the glow and edge textures (drawn with linear filtering).
+const GLOW_TEXTURE_PX: int = 64
+## Stops sampled along the glow's radius.
+const GLOW_STOPS: int = 9
 ## Glow tint per kind (Hearthlight for flames, Spark for the vault's lamps).
 const GLOW_COLOURS: Dictionary = {
 	&"dust": Color("#FFB54D"), &"gilt": Color("#FFE27A"), &"ember": Color("#E07B23"), &"drip": Color("#A6E0CC"),
@@ -89,6 +95,7 @@ func setup(p_event_id: String, act: int, event: Dictionary, cfg: Dictionary, red
 		v.size = inner
 		_art = v
 	clip.add_child(_art)
+	_build_edge(clip)
 	_ambience = Control.new()
 	_ambience.size = inner
 	_ambience.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -137,7 +144,7 @@ func _build_glows(parent: Control) -> void:
 	if _flames.is_empty():
 		return
 	_glow_alpha = float(_cfg.get("glow_alpha", 0.2))
-	var tex: Texture2D = TitleLightsLayer.glow_texture(64)
+	var tex: Texture2D = glow_texture(GLOW_TEXTURE_PX, float(_cfg.get("glow_falloff_end", 0.85)))
 	var add := CanvasItemMaterial.new()
 	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	var tint: Color = GLOW_COLOURS.get(kind, GLOW_COLOURS[&"dust"])
@@ -157,6 +164,81 @@ func _build_glows(parent: Control) -> void:
 		_flickers.append(FireFlicker.new(hash(event_id) + i * 31, float(_cfg.get("flicker_rate_hz", 3.0)),
 			float(_cfg.get("flicker_smoothing_s", 0.12)), float(_cfg.get("flicker_depth", 0.18))))
 		i += 1
+
+
+## Glow strength at [param t] of the radius (0 centre, 1 rim): it falls as
+## (1 - t / end) squared and is nothing from [param end] outward, so the
+## light has no visible rim (critic: the old glow showed a hard ring).
+static func glow_falloff(t: float, end: float) -> float:
+	if end <= 0.0 or t >= end:
+		return 0.0
+	var u: float = 1.0 - maxf(t, 0.0) / end
+	return u * u
+
+
+## A soft round glow texture [param px] across whose alpha follows
+## [method glow_falloff] (runtime light may be soft: art bible 4.6 rule 5).
+static func glow_texture(px: int, end: float) -> GradientTexture2D:
+	var g := Gradient.new()
+	var offsets := PackedFloat32Array()
+	var colours := PackedColorArray()
+	for i: int in GLOW_STOPS:
+		var t: float = float(i) / float(GLOW_STOPS - 1)
+		offsets.append(t)
+		colours.append(Color(1, 1, 1, glow_falloff(t, end)))
+	g.offsets = offsets
+	g.colors = colours
+	var tex := GradientTexture2D.new()
+	tex.gradient = g
+	tex.width = px
+	tex.height = px
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(1.0, 0.5)
+	return tex
+
+
+## Edge darkening at [param t] (0 centre, 1 a corner of the plate): none
+## inside [param start], then rising smoothly to [param alpha] at the
+## corners. The plates carry no painted ring (critic round 1); this is the
+## only edge fall-off, soft and at run time.
+static func edge_falloff(t: float, start: float, alpha: float) -> float:
+	if t <= start or start >= 1.0:
+		return 0.0
+	var u: float = clampf((t - start) / (1.0 - start), 0.0, 1.0)
+	return alpha * u * u * (3.0 - 2.0 * u)
+
+
+# A soft Ink fall-off over the plate's edges (balance ui.events
+# edge_falloff_alpha, 0 for none, and edge_falloff_start).
+func _build_edge(parent: Control) -> void:
+	var alpha: float = float(_cfg.get("edge_falloff_alpha", 0.0))
+	if alpha <= 0.0 or not painted:
+		return
+	var start: float = float(_cfg.get("edge_falloff_start", 0.6))
+	var g := Gradient.new()
+	var offsets := PackedFloat32Array()
+	var colours := PackedColorArray()
+	for i: int in GLOW_STOPS:
+		var t: float = float(i) / float(GLOW_STOPS - 1)
+		offsets.append(t)
+		colours.append(Color(UiPalette.INK, edge_falloff(t, start, alpha)))
+	g.offsets = offsets
+	g.colors = colours
+	var tex := GradientTexture2D.new()
+	tex.gradient = g
+	tex.width = GLOW_TEXTURE_PX
+	tex.height = GLOW_TEXTURE_PX
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(1.0, 1.0)
+	var r := TextureRect.new()
+	r.texture = tex
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	r.size = Vector2(EventArt.PLATE_SIZE)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(r)
 
 
 func _process(delta: float) -> void:

@@ -182,3 +182,122 @@ Evidence `production/qa/evidence/art/lute_player/`: `raw.jpg` (L-2), `raw_alt_un
 - Barrel Brute attack frame 2 has a dust burst baked in at ground level in front; a runtime dust VFX would double it.
 - Cellar Warden walk is 10 % smaller than round 2 (matches the idle); a hurtbox sized from the old walk frames is too tall.
 - lute_player: cell 96 x 80, anchor [48, 79], faces right (towards the hearth). Play `nod` once (non-looping) when the player enters range, then `idle_play`; use `pause` (looping) while his dialogue is open. `idle` is an alias of `idle_play`. Every frame stays inside x 31 to 65 of the cell.
+
+## Acts 2 and 3 enemies (wave 2, Acts 2 and 3 art lane, 2026-12-06)
+
+Eight enemies that pointed at the procedural fallback now have sprite folders under `assets/art/sprites/<id>/` and `data/enemies.json` `sprite` points at their `sprite.json` (`SpriteLibrary` picks a folder up by `art_id` on its own). Card Knight, Dice Imp, Rat King, Lantern-Keeper and the Croupier stay procedural on purpose: see the notes for code below.
+
+**No image generations for these sprites.** They are drawn in code, a rig per enemy: `assets/art/_wip/acts23/enemies/<id>.py` (parts as masks, each with a material ramp; top-key shading per column, occlusion shadows under front parts, selective lines between parts, 1 px Ink outline, act or elite rim, Candle flash on windup frames 1 and 2 with the F3 eye kept, F3 glint on frame 4, smears). Shared code: `pix.py` (palette, canvas, renderer), `enemies/rig.py` (IK, tubes, smears, glints). Build: `cd assets/art/_wip/acts23 && python3 common.py <id>`; it writes the strips, `sprite.json` and the evidence. Palette: the 32-colour master plus the act's accent ramp only (Act 2 Drowned Teal T, Act 3 Velvet V); 0 pixels outside that set and 0 semi-alpha pixels in every strip (`production/qa/evidence/art/acts23/palette_census.md` and each `<id>/check.md`). Timings: the round 3 baseline (normal and elite: idle 4 x 150, move 6 x 100, windup [60, 100, 100, 300], attack [70, 70, 80, 80], hurt 2 x 80, death 6 x 80 + 400; bosses: idle 8 x 120, windup [60, 120, 140, 300], attack [70, 70, 80, 120], death 7 x 80 + 500). Faces right; anchor = feet, bottom centre. No scores here: the critics score.
+
+Evidence per enemy in `production/qa/evidence/art/acts23/<id>/`: `contact_1x.png` and `contact_4x.png` (every strip), a 4x GIF per animation at the frame_ms timings, `check.md` (height, bottom row, off-palette, semi-alpha and 1 px cluster counts per frame). Line-ups over the new layers: `lineup_act2_{1x,3x}.png`, `lineup_act3_{1x,3x}.png`. In game at 1x and 3x: `ingame/`.
+
+### drowned_thrall (Drowned Thrall (Act 2, 46 px))
+
+Cell 96 x 80, anchor [48, 79]. Rig `assets/art/_wip/acts23/enemies/drowned_thrall.py`. Hunched drowned deckhand: Ash/Pewter skin (N4 to N7), Drowned Teal rag wrap, iron manacle (W ramp), weed and barnacles on the hump; arms long enough to drag the knuckles (bible dominant trait). Tell: both arms swing up over the hump. Rim T6 1 px.
+
+| Animation | File | Frames | fps | frame_ms | Loop |
+|:-|:-|:-|:-|:-|:-|
+| idle | `enemy_drowned-thrall_idle_strip04.png` | 4 | 6.67 | [150, 150, 150, 150] | True |
+| move | `enemy_drowned-thrall_move_strip06.png` | 6 | 10.0 | [100, 100, 100, 100, 100, 100] | True |
+| windup | `enemy_drowned-thrall_windup_strip04.png` | 4 | 7.14 | [60, 100, 100, 300] | False |
+| attack | `enemy_drowned-thrall_attack_strip04.png` | 4 | 13.33 | [70, 70, 80, 80] | False |
+| hurt | `enemy_drowned-thrall_hurt_strip02.png` | 2 | 12.5 | [80, 80] | False |
+| death | `enemy_drowned-thrall_death_strip07.png` | 7 | 7.95 | [80, 80, 80, 80, 80, 80, 400] | False |
+
+### eel_lurker (Eel Lurker (Act 2, head 24 px above water))
+
+Cell 96 x 176, anchor [48, 175]. Rig `assets/art/_wip/acts23/enemies/eel_lurker.py`. S-curved eel rising from the water: Drowned Teal back, Frost belly, fin crest, lure bulb; ripples at the waterline. **Cell 96 x 176, not the bible's 128 x 48**, so the 150 px lunge fits; the brain hides it in move and windup (ripples are runtime). Rim T6 1 px.
+
+| Animation | File | Frames | fps | frame_ms | Loop |
+|:-|:-|:-|:-|:-|:-|
+| idle | `enemy_eel-lurker_idle_strip04.png` | 4 | 6.67 | [150, 150, 150, 150] | True |
+| move | `enemy_eel-lurker_move_strip06.png` | 6 | 10.0 | [100, 100, 100, 100, 100, 100] | True |
+| windup | `enemy_eel-lurker_windup_strip04.png` | 4 | 7.14 | [60, 100, 100, 300] | False |
+| attack | `enemy_eel-lurker_attack_strip04.png` | 4 | 13.33 | [70, 70, 80, 80] | False |
+| hurt | `enemy_eel-lurker_hurt_strip02.png` | 2 | 12.5 | [80, 80] | False |
+| death | `enemy_eel-lurker_death_strip07.png` | 7 | 7.95 | [80, 80, 80, 80, 80, 80, 400] | False |
+
+### choir_wisp (Choir Wisp (Act 2, 20 px))
+
+Cell 48 x 48, anchor [24, 47]. Rig `assets/art/_wip/acts23/enemies/choir_wisp.py`. Floating teardrop of pale aqua light with hollow eyes, Ember pupils and an open singing mouth, short upward tail; attack frames grow a light orb at the mouth (muzzle about [0, -12]). Rim T6 1 px.
+
+| Animation | File | Frames | fps | frame_ms | Loop |
+|:-|:-|:-|:-|:-|:-|
+| idle | `enemy_choir-wisp_idle_strip04.png` | 4 | 6.67 | [150, 150, 150, 150] | True |
+| move | `enemy_choir-wisp_move_strip06.png` | 6 | 10.0 | [100, 100, 100, 100, 100, 100] | True |
+| windup | `enemy_choir-wisp_windup_strip04.png` | 4 | 7.14 | [60, 100, 100, 300] | False |
+| attack | `enemy_choir-wisp_attack_strip04.png` | 4 | 13.33 | [70, 70, 80, 80] | False |
+| hurt | `enemy_choir-wisp_hurt_strip02.png` | 2 | 12.5 | [80, 80] | False |
+| death | `enemy_choir-wisp_death_strip07.png` | 7 | 7.95 | [80, 80, 80, 80, 80, 80, 400] | False |
+
+### siren_matron (Siren Matron (Act 2 elite, 80 px))
+
+Cell 160 x 112, anchor [80, 111]. Rig `assets/art/_wip/acts23/enemies/siren_matron.py`. Siren queen on a scaled tail with a fan fin, pale Frost skin, shell crown (Bone), a mass of Arcane hair with three thick locks streaming back, wider than her body (bible dominant trait); singing mouth, Ember eye. Tell: slapping arm drawn back, mouth open. Rim Gold F5 1 px.
+
+| Animation | File | Frames | fps | frame_ms | Loop |
+|:-|:-|:-|:-|:-|:-|
+| idle | `enemy_siren-matron_idle_strip04.png` | 4 | 6.67 | [150, 150, 150, 150] | True |
+| move | `enemy_siren-matron_move_strip06.png` | 6 | 10.0 | [100, 100, 100, 100, 100, 100] | True |
+| windup | `enemy_siren-matron_windup_strip04.png` | 4 | 7.14 | [60, 100, 100, 300] | False |
+| attack | `enemy_siren-matron_attack_strip04.png` | 4 | 13.33 | [70, 70, 80, 80] | False |
+| hurt | `enemy_siren-matron_hurt_strip02.png` | 2 | 12.5 | [80, 80] | False |
+| death | `enemy_siren-matron_death_strip07.png` | 7 | 7.95 | [80, 80, 80, 80, 80, 80, 400] | False |
+
+### hollow_cantor (Hollow Cantor (Act 2 elite, 76 px))
+
+Cell 160 x 112, anchor [80, 111]. Rig `assets/art/_wip/acts23/enemies/hollow_cantor.py`. Drowned chorister: Drowned Teal cassock with a ragged dripping hem, torn linen surplice, pointed hood over a hollow face (void, two Ember eyes, open mouth), bone ruff, hymn book in the rear hand, brass hand-bell in the front hand. Tell: bell overhead, mouth wide. Attack: bell tolls down and forward; Hollow Note rings drawn on frames 3 and 4. Rim Gold F5 1 px.
+
+| Animation | File | Frames | fps | frame_ms | Loop |
+|:-|:-|:-|:-|:-|:-|
+| idle | `enemy_hollow-cantor_idle_strip04.png` | 4 | 6.67 | [150, 150, 150, 150] | True |
+| move | `enemy_hollow-cantor_move_strip06.png` | 6 | 10.0 | [100, 100, 100, 100, 100, 100] | True |
+| windup | `enemy_hollow-cantor_windup_strip04.png` | 4 | 7.14 | [60, 100, 100, 300] | False |
+| attack | `enemy_hollow-cantor_attack_strip04.png` | 4 | 13.33 | [70, 70, 80, 80] | False |
+| hurt | `enemy_hollow-cantor_hurt_strip02.png` | 2 | 12.5 | [80, 80] | False |
+| death | `enemy_hollow-cantor_death_strip07.png` | 7 | 7.95 | [80, 80, 80, 80, 80, 80, 400] | False |
+
+### drowned_choirmaster (The Drowned Choirmaster (Act 2 boss, 176 px))
+
+Cell 320 x 224, anchor [160, 223]. Rig `assets/art/_wip/acts23/enemies/drowned_choirmaster.py`. Tall drowned choirmaster: Drowned Teal cope with brass orphrey bands, grey alb, a tall collar rising behind the head like a chapel arch, gaunt grey face, Moss weed beard, bone baton; weed tatters, barnacles, drips from the hem. Tell: both arms up, baton high. Attack: baton cuts down and forward. Rim T6 2 px. Drawn standing on the floor in every phase (see notes for code: the procedural pulpit of phase 1 is not in the sprite).
+
+| Animation | File | Frames | fps | frame_ms | Loop |
+|:-|:-|:-|:-|:-|:-|
+| idle | `boss_drowned-choirmaster_idle_strip08.png` | 8 | 8.33 | [120, 120, 120, 120, 120, 120, 120, 120] | True |
+| move | `boss_drowned-choirmaster_move_strip06.png` | 6 | 10.0 | [100, 100, 100, 100, 100, 100] | True |
+| windup | `boss_drowned-choirmaster_windup_strip04.png` | 4 | 6.45 | [60, 120, 140, 300] | False |
+| attack | `boss_drowned-choirmaster_attack_strip04.png` | 4 | 11.76 | [70, 70, 80, 120] | False |
+| hurt | `boss_drowned-choirmaster_hurt_strip02.png` | 2 | 12.5 | [80, 80] | False |
+| death | `boss_drowned-choirmaster_death_strip08.png` | 8 | 7.55 | [80, 80, 80, 80, 80, 80, 80, 500] | False |
+
+### debt_collector (Debt Collector (Act 3 elite, 76 px))
+
+Cell 160 x 112, anchor [80, 111]. Rig `assets/art/_wip/acts23/enemies/debt_collector.py`. Gaunt collector in a long Velvet frock coat with pointed tails, brass diamond buttons, bone collar points, tall stovepipe hat with a velvet band, long-nosed pale face, Ember eye, leather ledger on a chain wound to the rear hand (bible dominant traits: tall coat, tall hat, chained ledger). Tell: ledger overhead. Attack: ledger slams down in front with dust. Rim Gold F5 1 px.
+
+| Animation | File | Frames | fps | frame_ms | Loop |
+|:-|:-|:-|:-|:-|:-|
+| idle | `enemy_debt-collector_idle_strip04.png` | 4 | 6.67 | [150, 150, 150, 150] | True |
+| move | `enemy_debt-collector_move_strip06.png` | 6 | 10.0 | [100, 100, 100, 100, 100, 100] | True |
+| windup | `enemy_debt-collector_windup_strip04.png` | 4 | 7.14 | [60, 100, 100, 300] | False |
+| attack | `enemy_debt-collector_attack_strip04.png` | 4 | 13.33 | [70, 70, 80, 80] | False |
+| hurt | `enemy_debt-collector_hurt_strip02.png` | 2 | 12.5 | [80, 80] | False |
+| death | `enemy_debt-collector_death_strip07.png` | 7 | 7.95 | [80, 80, 80, 80, 80, 80, 400] | False |
+
+### croupiers_champion (The Croupier's Champion (Act 3 boss, 160 px))
+
+Cell 320 x 224, anchor [160, 223]. Rig `assets/art/_wip/acts23/enemies/croupiers_champion.py`. The House's duellist: Velvet tailcoat, gold diamond epaulettes, brass waistcoat with diamond pattern, bone domino mask, velvet eyeshade, a croupier's rake forged into a T-bladed polearm, a fan of three cards in the rear hand. Tell (Cut): drops low, rake drawn back. Attack: long forward cut with a V5/V6 smear. Rim V6 2 px.
+
+| Animation | File | Frames | fps | frame_ms | Loop |
+|:-|:-|:-|:-|:-|:-|
+| idle | `boss_croupiers-champion_idle_strip08.png` | 8 | 8.33 | [120, 120, 120, 120, 120, 120, 120, 120] | True |
+| move | `boss_croupiers-champion_move_strip06.png` | 6 | 10.0 | [100, 100, 100, 100, 100, 100] | True |
+| windup | `boss_croupiers-champion_windup_strip04.png` | 4 | 6.45 | [60, 120, 140, 300] | False |
+| attack | `boss_croupiers-champion_attack_strip04.png` | 4 | 11.76 | [70, 70, 80, 120] | False |
+| hurt | `boss_croupiers-champion_hurt_strip02.png` | 2 | 12.5 | [80, 80] | False |
+| death | `boss_croupiers-champion_death_strip08.png` | 8 | 7.55 | [80, 80, 80, 80, 80, 80, 80, 500] | False |
+
+### Notes for code (Acts 2 and 3 enemies)
+
+- `EnemyVisual` draws a sprite whenever the folder exists and then ignores `ProceduralEnemyArt.extra`. That is why five enemies stay procedural: the **Lantern-Keeper**'s lantern is the moving hurtbox (high [40, -150], low [48, -40]) and its chains show which one takes damage; the **Card Knight**'s card shield moves above its head when `guard_up` (blocks from above); the **Dice Imp** shows the rolled `die_face` during its windup; **the Croupier** holds the current hand's prop (`hand`: dice, cards, wheel); the **Rat King** sits on his court mound until `dismounted`. A sprite for any of them would hide a tell. To give them sprites, `EnemyVisual` needs either state-named animations (for example play `idle_guard` when `guard_up` and the sprite has it) or the procedural state props (lantern and chains, card shield, die face, hand prop, throne) drawn over or under the sprite.
+- The Drowned Choirmaster sprite stands on the floor in every phase; the procedural art raised him 60 px on a pulpit in phase 1 (visual only, his hurtbox did not move). If the pulpit matters, draw it as a room prop in `a2_boss_choir_basin` or as an underlay in phase 1.
+- Eel Lurker cell is 96 x 176 (bible 5.1 says 128 x 48) so the 150 px lunge stays inside the cell.
+- Glint and muzzle points are drawn where the existing offsets expect them (Choir Wisp orb at about [0, -12]; boss baton and rake tips at the end of the swing).

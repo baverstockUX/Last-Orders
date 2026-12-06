@@ -175,27 +175,33 @@ func _build_stage() -> void:
 	var ui := CanvasLayer.new()
 	ui.layer = 20
 	add_child(ui)
+	# The vignette caption on the kit's small parchment note, in dark ink
+	# (art bible 7). A CanvasLayer does not pass the theme down, so the
+	# root of this layer takes the shared theme itself.
+	var ui_root := Control.new()
+	ui_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ui_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui_root.theme = UiKit.shared_theme()
+	ui.add_child(ui_root)
 	_caption_panel = PanelContainer.new()
-	var st := StyleBoxFlat.new()
-	st.bg_color = Color(P.N1, 0.8)
-	st.border_color = P.W3
-	st.set_border_width_all(1)
-	st.content_margin_left = 10
-	st.content_margin_right = 10
-	st.content_margin_top = 6
-	st.content_margin_bottom = 6
-	_caption_panel.add_theme_stylebox_override("panel", st)
-	_caption_panel.position = Vector2(80, 296)
-	_caption_panel.custom_minimum_size = Vector2(480, 0)
+	_caption_panel.theme_type_variation = &"PanelNote"
+	# Pinned to the bottom edge and growing upwards, so the patrons' feet
+	# stay clear and the key hint at the bottom right is not covered.
+	_caption_panel.anchor_top = 1.0
+	_caption_panel.anchor_bottom = 1.0
+	_caption_panel.offset_left = 80.0
+	_caption_panel.offset_right = 540.0
+	_caption_panel.offset_bottom = -5.0
+	_caption_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_caption_panel.modulate.a = 0.0
-	ui.add_child(_caption_panel)
+	ui_root.add_child(_caption_panel)
 	_caption = Label.new()
 	_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_caption.custom_minimum_size = Vector2(460, 0)
+	_caption.custom_minimum_size = Vector2(444, 0)
 	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_caption.add_theme_font_size_override("font_size", 12)
-	_caption.add_theme_color_override("font_color", P.N8)
+	_caption.add_theme_font_size_override("font_size", UiThemeBuilder.live_role_size(&"body"))
 	_caption_panel.add_child(_caption)
+	UiKit.use_ink(_caption_panel)
 
 
 func _figure(id: String, x: float) -> void:
@@ -305,7 +311,9 @@ func _shoot() -> void:
 	await get_tree().create_timer(float(_demo.get("shot-at", "3.0"))).timeout
 	await RenderingServer.frame_post_draw
 	var img: Image = get_viewport().get_texture().get_image()
-	img.resize(img.get_width() * 2, img.get_height() * 2, Image.INTERPOLATE_NEAREST)
+	var k: int = UiShot.upscale_for(img.get_size())
+	if k > 1:
+		img.resize(img.get_width() * k, img.get_height() * k, Image.INTERPOLATE_NEAREST)
 	var path: String = str(_demo["shot"])
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	img.save_png(path)

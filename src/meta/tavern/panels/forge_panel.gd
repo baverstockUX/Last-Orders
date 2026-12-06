@@ -46,14 +46,19 @@ func _build() -> void:
 	_list.add_theme_constant_override("separation", 1)
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_list)
+	# The chosen piece's details sit on the kit's inset panel.
+	var well := PanelContainer.new()
+	well.theme_type_variation = &"PanelInset"
+	well.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	row.add_child(well)
 	var detail := VBoxContainer.new()
-	detail.custom_minimum_size = Vector2(250, 0)
+	detail.custom_minimum_size = Vector2(238, 0)
 	detail.add_theme_constant_override("separation", 4)
-	row.add_child(detail)
+	well.add_child(detail)
 	_detail_name = label("", 16, P.H5)
 	_detail_kind = label("", 10, P.F5)
-	_detail_text = para("", 250, 12, P.N7)
-	_detail_state = para("", 250, 12, P.N8)
+	_detail_text = para("", 238, 12, P.N7)
+	_detail_state = para("", 238, 12, P.N8)
 	for n: Control in [_detail_name, _detail_kind, _detail_text, _detail_state]:
 		detail.add_child(n)
 	_flash = ColorRect.new()
@@ -91,6 +96,7 @@ func _refresh() -> void:
 		b.tooltip_text = str(e.get("name", id))
 		var price := label(parts[1], 12, P.H5 if st == Forge.AVAILABLE and forge.can_buy(id) else P.N5)
 		price.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		price.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		price.anchor_left = 1.0
 		price.anchor_right = 1.0
 		price.anchor_bottom = 1.0

@@ -1,59 +1,143 @@
 class_name ChoiceCard
 extends Button
-## One card of the level-up and boss relic panels: a parchment card in a
-## rarity frame (progression.md: Common pewter, Uncommon green-bronze, Rare
-## gold) with a vector glyph, a name, the effect text and a footer (stacks
-## "1 of 3", or the rarity). A Button, so keyboard, gamepad, mouse and touch
-## all select and press it.
+## One card of the level-up, Training and Spoils panels, built from the UI
+## kit (art bible 7): the kit card frame of its rarity (square iron,
+## notched steel, gilded with a gem, horned, leafy, thorned), lit while it
+## is focused or hovered, with the shared focus ring around it; a dark inset
+## slot holding the 1x pixel icon; the name in dark ink (a long name wraps
+## and pushes the rules text down); a brass divider; the rules text and a
+## footer (stacks "1 of 3", or the rarity). Disabled cards use the greyed
+## kit frame. A Button, so keyboard, gamepad, mouse and touch all select and
+## press it. Nothing scales: focus is told by the lit frame and the ring.
+## [codeblock]
+## var c := ChoiceCard.new()
+## row.add_child(c)
+## c.setup("Keen Edge", "+8% damage.", Vector2(132, 184))
+## c.rarity = "rare"
+## c.icon_texture = IconLibrary.texture_or_fallback(&"perk", "keen_edge")
+## [/codeblock]
 
+## Content margins inside the kit card frame (the frame's corner trims sit
+## in its 16 px slices), game px.
+const PAD := Vector4(12, 12, 12, 10)
+## Height of the row that holds the icon slot, so names line up across cards
+## whatever the icon size.
+const SLOT_ROW: int = 32
+## The inset slot is the icon plus this many px on every side (the kit inset
+## frame is 3 px deep), and never smaller than [constant SLOT_MIN].
+const SLOT_PAD: int = 4
+const SLOT_MIN: int = 20
 
-var rarity: String = "common"
-var glyph: String = "die"
+## Card rarity, one of [constant UiKit.RARITIES]; picks the frame.
+var rarity: String = "common":
+	set(v):
+		rarity = v
+		_apply_frame()
+## The pixel icon shown in the slot (24 px item icon, 16 px stat icon or a
+## 12 px glyph), drawn at 1x.
+var icon_texture: Texture2D:
+	set(v):
+		icon_texture = v
+		_apply_icon()
+## The stat a Training card raises ("" for other cards); kept for callers.
 var stat_name: String = ""
+## Footer text; see [method set_footer].
 var footer: String = ""
-var dice_badge: bool = false
+## Shows a small bone d20 in the top corner (relics that touch the dice).
+var dice_badge: bool = false:
+	set(v):
+		dice_badge = v
+		if _badge != null:
+			_badge.visible = v
 
+var _col: VBoxContainer
+var _slot: PanelContainer
+var _icon: TextureRect
 var _name_label: Label
 var _body_label: Label
 var _foot_label: Label
+var _badge: D20Glyph
+var _lit: bool = false
 
 
-## Fills the card. [param card_size] in pixels.
+## Fills the card with [param title] and [param body]. [param card_size] in
+## game px.
 func setup(title: String, body: String, card_size: Vector2) -> void:
 	custom_minimum_size = card_size
 	size = card_size
-	pivot_offset = card_size * 0.5
-	flat = true
 	focus_mode = Control.FOCUS_ALL
 	accessibility_name = title
-	var empty := StyleBoxEmpty.new()
-	for st: StringName in [&"normal", &"hover", &"pressed", &"focus", &"disabled", &"hover_pressed"]:
-		add_theme_stylebox_override(st, empty)
-	_name_label = _label(title, 12, RunPalette.N1, Rect2(8, 54, card_size.x - 16, 30))
-	_body_label = _label(body, 9, RunPalette.N3, Rect2(9, 84, card_size.x - 18, card_size.y - 108))
-	_foot_label = _label(footer, 8, RunPalette.W2, Rect2(6, card_size.y - 20, card_size.x - 12, 12))
-	focus_entered.connect(_on_focus.bind(true))
-	focus_exited.connect(_on_focus.bind(false))
+	text = ""
+	_col = VBoxContainer.new()
+	_col.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_col.offset_left = PAD.x
+	_col.offset_top = PAD.y
+	_col.offset_right = -PAD.z
+	_col.offset_bottom = -PAD.w
+	_col.add_theme_constant_override(&"separation", 2)
+	_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_col)
+	var slot_row := CenterContainer.new()
+	slot_row.custom_minimum_size = Vector2(0, SLOT_ROW)
+	slot_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_col.add_child(slot_row)
+	_slot = PanelContainer.new()
+	_slot.theme_type_variation = &"PanelInset"
+	_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# The icon sits exactly in the slot: no panel content margins.
+	var inset: StyleBox = UiKit.nine(&"panel-inset_normal")
+	_slot.add_theme_stylebox_override(&"panel", inset)
+	slot_row.add_child(_slot)
+	_icon = TextureRect.new()
+	_icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_slot.add_child(_icon)
+	_name_label = _label(title, &"LabelInkHeading", &"body")
+	_col.add_child(_name_label)
+	var rule := HSeparator.new()
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rule.add_theme_constant_override(&"separation", 5)
+	_col.add_child(rule)
+	_body_label = _label(body, &"LabelInk", &"micro")
+	_body_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_col.add_child(_body_label)
+	_foot_label = _label(footer, &"LabelInkMicro", &"micro")
+	_col.add_child(_foot_label)
+	_badge = D20Glyph.new()
+	_badge.die_size = 16
+	_badge.face = 0
+	_badge.position = Vector2(card_size.x - PAD.z - 18, PAD.y + 2)
+	_badge.visible = dice_badge
+	add_child(_badge)
+	focus_entered.connect(_refresh_lit)
+	focus_exited.connect(_refresh_lit)
 	mouse_entered.connect(func() -> void:
 		if not disabled:
-			grab_focus())
+			grab_focus()
+		_refresh_lit())
+	mouse_exited.connect(_refresh_lit)
+	_apply_frame()
+	_apply_icon()
 
 
-func _label(text_value: String, font_size: int, col: Color, r: Rect2) -> Label:
+func _label(text_value: String, variation: StringName, role: StringName) -> Label:
 	var l := Label.new()
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size = Vector2(r.size.x, 0)
-	l.position = r.position
-	l.size = r.size
+	l.theme_type_variation = variation
 	l.text = text_value
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	l.add_theme_font_size_override(&"font_size", font_size)
-	l.add_theme_color_override(&"font_color", col)
+	l.add_theme_font_size_override(&"font_size", UiThemeBuilder.live_role_size(role))
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(l)
-	l.size = r.size
 	return l
+
+
+## Changes the card's size after [method setup] (a narrower row).
+func resize_card(card_size: Vector2) -> void:
+	custom_minimum_size = card_size
+	size = card_size
+	if _badge != null:
+		_badge.position = Vector2(card_size.x - PAD.z - 18, PAD.y + 2)
 
 
 ## Updates the footer line.
@@ -63,46 +147,54 @@ func set_footer(text_value: String) -> void:
 		_foot_label.text = text_value
 
 
-func _on_focus(on: bool) -> void:
-	var t := create_tween()
-	t.tween_property(self, "scale", Vector2.ONE * (1.06 if on else 1.0), 0.08).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	queue_redraw()
+## The card's name as shown (for bots and accessibility checks).
+func title_text() -> String:
+	return _name_label.text if _name_label != null else ""
 
 
-func _draw() -> void:
-	var r := Rect2(Vector2.ZERO, size)
-	var frame: Color = RunPalette.RARITY_COLOURS.get(rarity, RunPalette.N6)
-	if stat_name != "":
-		frame = RunPalette.STAT_COLOURS.get(stat_name, RunPalette.N6)
-	draw_rect(Rect2(r.position + Vector2(3, 4), r.size), Color(RunPalette.N1, 0.55))
-	if has_focus():
-		draw_rect(r.grow(3), Color(RunPalette.F6, 0.9), false, 2.0)
-	draw_rect(r, frame)
-	draw_rect(r, RunPalette.N1, false, 1.0)
-	var inner := r.grow(-4)
-	draw_rect(inner, RunPalette.W6)
-	draw_rect(Rect2(inner.position, Vector2(inner.size.x, 46)), frame.darkened(0.45))
-	draw_rect(Rect2(inner.position + Vector2(0, 45), Vector2(inner.size.x, 1)), RunPalette.N1)
-	draw_rect(inner, RunPalette.N2, false, 1.0)
-	# Corner rivets.
-	for corner: Vector2 in [inner.position, inner.position + Vector2(inner.size.x, 0), inner.end, inner.position + Vector2(0, inner.size.y)]:
-		draw_circle(corner, 2.0, frame.lightened(0.3))
-	var c := Vector2(size.x * 0.5, 26)
-	draw_circle(c, 16, RunPalette.N2)
-	draw_arc(c, 16, 0, TAU, 28, frame.lightened(0.2), 2.0)
-	if stat_name != "":
-		MapIcons.draw_stat_icon(self, stat_name, c, 1.6)
+## Re-reads [member BaseButton.disabled] (greyed frame and ink); call it
+## after changing [member BaseButton.disabled].
+func refresh_look() -> void:
+	_refresh_lit()
+
+
+## True while the card shows its lit frame (focused or hovered and enabled).
+func is_lit() -> bool:
+	return _lit
+
+
+func _apply_frame() -> void:
+	theme_type_variation = UiKit.card_type(rarity)
+	_refresh_lit()
+
+
+func _apply_icon() -> void:
+	if _icon == null:
+		return
+	_icon.texture = icon_texture
+	var edge: int = 0 if icon_texture == null else maxi(int(icon_texture.get_width()), int(icon_texture.get_height()))
+	var side: int = maxi(edge + SLOT_PAD * 2, SLOT_MIN)
+	_slot.custom_minimum_size = Vector2(side, side)
+	_icon.custom_minimum_size = Vector2(edge, edge)
+	_slot.visible = icon_texture != null
+
+
+func _refresh_lit() -> void:
+	var lit: bool = not disabled and (has_focus() or is_hovered())
+	_lit = lit
+	if lit:
+		add_theme_stylebox_override(&"normal", UiKit.card_style(rarity, true))
 	else:
-		MapIcons.draw_glyph(self, glyph, c, 1.4)
-	if dice_badge:
-		MapIcons.draw_d20(self, Vector2(size.x - 16, 16), 6.0, RunPalette.N8)
-	if rarity == "rare" or rarity == "boss":
-		var shimmer: float = 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.004)
-		draw_rect(r.grow(1), Color(frame, 0.35 * shimmer), false, 1.0)
-	if disabled:
-		draw_rect(r, Color(RunPalette.N1, 0.55))
+		remove_theme_stylebox_override(&"normal")
+	_tint_text()
 
 
-func _process(_delta: float) -> void:
-	if rarity == "rare" or rarity == "boss":
-		queue_redraw()
+func _tint_text() -> void:
+	if _name_label == null:
+		return
+	var dim: bool = disabled
+	for l: Label in [_name_label, _body_label, _foot_label]:
+		if dim:
+			l.add_theme_color_override(&"font_color", UiPalette.readable_on(UiPalette.DUSK, UiKit.surface(&"card_disabled")))
+		else:
+			l.remove_theme_color_override(&"font_color")

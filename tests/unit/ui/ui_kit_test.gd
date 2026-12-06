@@ -154,6 +154,8 @@ func test_built_theme_declares_every_kit_variation() -> void:
 		&"ButtonPrimary": &"Button", &"ButtonDanger": &"Button", &"ButtonSmall": &"Button",
 		&"LabelInk": &"Label", &"LabelInkHeading": &"Label", &"LabelInkMicro": &"Label",
 		&"BarHealth": &"ProgressBar", &"BarMana": &"ProgressBar", &"BarXp": &"ProgressBar",
+		&"PanelParchmentBurnt": &"PanelContainer", &"PanelRibbonHearth": &"PanelContainer",
+		&"BarXpLine": &"ProgressBar",
 	}
 	for rarity: StringName in UiKit.RARITIES:
 		expected[UiKit.card_type(rarity)] = &"Button"
@@ -270,3 +272,313 @@ func test_button_side_edges_tile_without_splitting_a_nail() -> void:
 			var first: Color = img.get_pixel(x, m.y)
 			for y: int in range(m.y + 1, img.get_height() - m.w):
 				assert_that(img.get_pixel(x, y)).override_failure_message("%s side strip changes at %d,%d" % [piece, x, y]).is_equal(first)
+
+
+# ------------------------------------------------- round 2 kit art and API
+
+static func _hex(c: Color) -> String:
+	return c.to_html(false).to_lower()
+
+
+## Opaque pixel counts by lower-case hex inside [param rect].
+static func _counts(img: Image, rect: Rect2i) -> Dictionary:
+	var out: Dictionary = {}
+	for y: int in range(rect.position.y, rect.end.y):
+		for x: int in range(rect.position.x, rect.end.x):
+			var c: Color = img.get_pixel(x, y)
+			if c.a < 0.99:
+				continue
+			var k: String = _hex(c)
+			out[k] = int(out.get(k, 0)) + 1
+	return out
+
+
+static func _most_common(counts: Dictionary) -> String:
+	var best: String = ""
+	var best_n: int = -1
+	for k: String in counts:
+		if int(counts[k]) > best_n:
+			best = k
+			best_n = int(counts[k])
+	return best
+
+
+## The tiled centre of a 9-slice piece.
+static func _centre_tile(piece: StringName) -> Rect2i:
+	var tex: Texture2D = UiKit.texture(piece)
+	var m: Vector4i = UiKit.margins(piece)
+	return Rect2i(m.x, m.y, tex.get_width() - m.x - m.z, tex.get_height() - m.y - m.w)
+
+
+## Opaque pixels on the outside of the art (an edge or a clear 4-neighbour)
+## that are not Ink.
+static func _non_ink_edge_pixels(img: Image) -> int:
+	var w: int = img.get_width()
+	var h: int = img.get_height()
+	var bad: int = 0
+	for y: int in h:
+		for x: int in w:
+			var c: Color = img.get_pixel(x, y)
+			if c.a < 0.99:
+				continue
+			var outside: bool = false
+			for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var q := Vector2i(x, y) + d
+				if q.x < 0 or q.y < 0 or q.x >= w or q.y >= h or img.get_pixelv(q).a < 0.5:
+					outside = true
+			if outside and c != UiPalette.INK:
+				bad += 1
+	return bad
+
+
+## The pixel [param depth] px in from side [param side] (0 top, 1 bottom,
+## 2 left, 3 right) at position [param i] along it.
+static func _edge_pixel(side: int, i: int, depth: int, w: int, h: int) -> Vector2i:
+	match side:
+		0:
+			return Vector2i(i, depth)
+		1:
+			return Vector2i(i, h - 1 - depth)
+		2:
+			return Vector2i(depth, i)
+	return Vector2i(w - 1 - depth, i)
+
+
+func test_old_tab_names_still_resolve() -> void:
+	assert_bool(UiKit.texture(&"tab_unselected") == UiKit.texture(&"tab_normal")).is_true()
+	assert_bool(UiKit.texture(&"tab_hovered") == UiKit.texture(&"tab_hover")).is_true()
+	assert_that(UiKit.margins(&"tab_hovered")).is_equal(UiKit.margins(&"tab_hover"))
+	assert_that(UiKit.margins(&"tab_unselected")).is_equal(UiKit.margins(&"tab_normal"))
+	var t: Theme = UiThemeBuilder.build()
+	for state: StringName in [&"tab_selected", &"tab_unselected", &"tab_hovered", &"tab_disabled"]:
+		assert_bool(t.has_stylebox(state, &"TabBar")).override_failure_message("TabBar %s" % state).is_true()
+
+
+func test_ribbon_moods_and_the_xp_line_map_to_their_variations() -> void:
+	assert_str(str(UiKit.ribbon_type(&"hearth"))).is_equal("PanelRibbonHearth")
+	assert_str(str(UiKit.ribbon_type(&"blood"))).is_equal("PanelRibbon")
+	assert_str(str(UiKit.ribbon_type(&"gloomy"))).is_equal("PanelRibbon")
+	assert_str(str(UiKit.bar_type(&"xp_line"))).is_equal("BarXpLine")
+	var t: Theme = UiThemeBuilder.build()
+	var line: StyleBox = t.get_stylebox(&"background", &"BarXpLine")
+	assert_float(line.get_minimum_size().y).is_less_equal(4.0)
+
+
+func test_divider_is_a_kit_rule_that_ignores_the_mouse() -> void:
+	for ornament: bool in [true, false]:
+		var rule: Control = auto_free(UiKit.divider(ornament, 64.0))
+		assert_str(str(rule.name)).is_equal("KitDivider")
+		assert_that(rule.custom_minimum_size).is_equal(Vector2(64, 7))
+		assert_int(rule.mouse_filter).is_equal(Control.MOUSE_FILTER_IGNORE)
+		assert_int(rule.size_flags_horizontal).is_equal(Control.SIZE_EXPAND_FILL)
+	assert_int(UiKit.texture(&"divider-knot").get_height()).is_equal(UiKit.texture(&"divider_h").get_height())
+
+
+func test_buttons_and_focus_ring_keep_an_ink_outer_edge_in_every_state() -> void:
+	# Art bible 8.2: Ink outside, then the highlight. The hover Candle ring
+	# sits inside the Ink so the edge holds on parchment (critics A4, B7).
+	var checked: int = 0
+	for piece: StringName in UiKit.SLICES:
+		var p: String = str(piece)
+		if not (p.begins_with("btn") or p.begins_with("focus-ring")):
+			continue
+		var bad: int = _non_ink_edge_pixels(_image(piece))
+		assert_int(bad).override_failure_message("%s: %d outer pixels are not Ink" % [piece, bad]).is_equal(0)
+		checked += 1
+	assert_int(checked).is_equal(11)
+
+
+func test_hover_buttons_light_the_inner_ring_with_candle() -> void:
+	for piece: StringName in [&"btn_hover", &"btn-primary_hover", &"btn-danger_hover"]:
+		var img: Image = _image(piece)
+		var w: int = img.get_width()
+		var h: int = img.get_height()
+		var mid_y: int = h >> 1
+		var mid_x: int = w >> 1
+		for pair: Array in [[Vector2i(0, mid_y), Vector2i(1, mid_y)], [Vector2i(w - 1, mid_y), Vector2i(w - 2, mid_y)],
+				[Vector2i(mid_x, 0), Vector2i(mid_x, 1)], [Vector2i(mid_x, h - 1), Vector2i(mid_x, h - 2)]]:
+			assert_that(img.get_pixelv(pair[0])).override_failure_message("%s outer at %s" % [piece, pair[0]]).is_equal(UiPalette.INK)
+			assert_that(img.get_pixelv(pair[1])).override_failure_message("%s inner at %s" % [piece, pair[1]]).is_equal(UiPalette.CANDLE)
+
+
+func test_primary_and_danger_faces_carry_grain() -> void:
+	for piece: StringName in [&"btn-primary_normal", &"btn-primary_hover", &"btn-primary_pressed",
+			&"btn-danger_normal", &"btn-danger_hover", &"btn-danger_pressed", &"btn_normal"]:
+		# The grain runs in streaks just under the lit row and just over the
+		# underside, in the edge strips that tile along the button (critics
+		# A4 and B5); the middle stays clear for the label.
+		var m: Vector4i = UiKit.margins(piece)
+		var size := Vector2i(UiKit.texture(piece).get_size())
+		var tile := Rect2i(m.x, 2, size.x - m.x - m.z, size.y - 6)
+		var counts: Dictionary = _counts(_image(piece), tile)
+		var face: String = _most_common(counts)
+		var grain: float = 1.0 - float(counts[face]) / float(tile.get_area())
+		assert_int(counts.size()).override_failure_message("%s face is flat" % piece).is_greater(1)
+		assert_float(grain).override_failure_message("%s grain covers %.3f" % [piece, grain]).is_between(0.01, 0.35)
+
+
+func test_focus_ring_is_hearth_amber_between_ink_lines() -> void:
+	var img: Image = _image(&"focus-ring_normal")
+	var counts: Dictionary = _counts(img, Rect2i(Vector2i.ZERO, img.get_size()))
+	var allowed: Array[String] = [_hex(UiPalette.INK), _hex(UiPalette.HEARTH_5), _hex(UiPalette.HEARTH_3), _hex(UiPalette.HEARTH_6)]
+	for k: String in counts:
+		assert_bool(allowed.has(k)).override_failure_message("focus ring holds #%s" % k).is_true()
+	assert_bool(counts.has(_hex(UiPalette.HEARTH_5))).is_true()
+	assert_bool(counts.has(_hex(UiPalette.HEARTH_3))).is_true()
+	# The deep band holds on parchment, the bright band on dark wood.
+	assert_float(UiPalette.contrast_ratio(UiPalette.HEARTH_3, UiKit.surface(&"parchment"))).is_greater_equal(UiPalette.AA_LARGE)
+	assert_float(UiPalette.contrast_ratio(UiPalette.HEARTH_5, UiKit.surface(&"oak"))).is_greater_equal(UiPalette.AA_LARGE)
+
+
+func test_no_kit_piece_spends_the_natural_twenty_trio_or_mixes_accent_ramps() -> void:
+	# Art bible 4.3: Gold, Spark and Candle together belong to the natural 20.
+	var trio: Array[String] = [_hex(UiPalette.GOLD), _hex(UiPalette.SPARK), _hex(UiPalette.CANDLE)]
+	var hearth: Dictionary = {}
+	var velvet: Dictionary = {}
+	for h: String in HEARTH_HEX:
+		hearth[h.to_lower()] = true
+	for v: String in VELVET_HEX:
+		velvet[v.to_lower()] = true
+	for piece: StringName in UiKit.SLICES:
+		var img: Image = _image(piece)
+		var counts: Dictionary = _counts(img, Rect2i(Vector2i.ZERO, img.get_size()))
+		var all_three: bool = trio.all(func(k: String) -> bool: return counts.has(k))
+		assert_bool(all_three).override_failure_message("%s holds Gold, Spark and Candle together" % piece).is_false()
+		var uses_h: bool = counts.keys().any(func(k: Variant) -> bool: return hearth.has(k))
+		var uses_v: bool = counts.keys().any(func(k: Variant) -> bool: return velvet.has(k))
+		assert_bool(uses_h and uses_v).override_failure_message("%s mixes two accent ramps" % piece).is_false()
+
+
+func test_radio_is_a_round_symmetric_disc() -> void:
+	# 12 px circle, runs 4, 2, 1, 1 per quarter (critic A5).
+	var widths: Array[int] = [0, 4, 8, 10, 10, 12, 12, 12, 12, 10, 10, 8, 4, 0]
+	for piece: StringName in [&"radio_off", &"radio_on", &"radio_off-disabled", &"radio_on-disabled"]:
+		var img: Image = _image(piece)
+		var w: int = img.get_width()
+		var h: int = img.get_height()
+		var mismatched: int = 0
+		var rows: Array[int] = []
+		for y: int in h:
+			var row: int = 0
+			for x: int in w:
+				var a: bool = img.get_pixel(x, y).a > 0.5
+				if a:
+					row += 1
+				if a != (img.get_pixel(w - 1 - x, y).a > 0.5) or a != (img.get_pixel(x, h - 1 - y).a > 0.5):
+					mismatched += 1
+			rows.append(row)
+		assert_int(mismatched).override_failure_message("%s is not symmetric" % piece).is_equal(0)
+		assert_array(rows).override_failure_message("%s rows %s" % [piece, rows]).is_equal(widths)
+
+
+func test_felt_nap_is_short_strokes_never_single_pixels() -> void:
+	for piece: StringName in [&"felt_velvet", &"felt_moss"]:
+		var img: Image = _image(piece)
+		var tile: Rect2i = _centre_tile(piece)
+		var base: String = _most_common(_counts(img, tile))
+		var nap: int = 0
+		var lone: int = 0
+		for y: int in range(tile.position.y, tile.end.y):
+			for x: int in range(tile.position.x, tile.end.x):
+				var k: String = _hex(img.get_pixel(x, y))
+				if k == base:
+					continue
+				nap += 1
+				var paired: bool = false
+				for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+					# the centre tiles, so its neighbours wrap
+					var qx: int = tile.position.x + posmod(x + d.x - tile.position.x, tile.size.x)
+					var qy: int = tile.position.y + posmod(y + d.y - tile.position.y, tile.size.y)
+					if _hex(img.get_pixel(qx, qy)) == k:
+						paired = true
+				if not paired:
+					lone += 1
+		assert_int(lone).override_failure_message("%s has %d lone nap pixels" % [piece, lone]).is_equal(0)
+		assert_float(float(nap) / float(tile.get_area())).override_failure_message("%s nap share" % piece).is_between(0.01, 0.05)
+
+
+func test_parchment_edges_tear_in_steps_of_one_pixel_up_to_two_deep() -> void:
+	# Art bible 7: a 2 px torn edge. Along every tiled side the Ink edge sits
+	# 0, 1 or 2 px in, moves 1 px at a time (also across the tile seam) and
+	# holds each depth for at least 3 px, so there are no lone nubs.
+	for piece: StringName in [&"panel-parchment_normal", &"panel-parchment_burnt", &"panel-parchment_small"]:
+		var img: Image = _image(piece)
+		var m: Vector4i = UiKit.margins(piece)
+		var w: int = img.get_width()
+		var h: int = img.get_height()
+		for side: int in 4:
+			var along_x: bool = side < 2
+			var lo: int = m.x if along_x else m.y
+			var hi: int = (w - m.z) if along_x else (h - m.w)
+			var depths: Array[int] = []
+			var not_ink: int = 0
+			for i: int in range(lo, hi):
+				var d: int = 0
+				while d < 6 and img.get_pixelv(_edge_pixel(side, i, d, w, h)).a < 0.5:
+					d += 1
+				depths.append(d)
+				if img.get_pixelv(_edge_pixel(side, i, d, w, h)) != UiPalette.INK:
+					not_ink += 1
+			var n: int = depths.size()
+			var step: int = 0
+			var start: int = -1
+			for i: int in n:
+				step = maxi(step, absi(depths[i] - depths[(i + 1) % n]))
+				if start < 0 and depths[i] != depths[(i + n - 1) % n]:
+					start = i
+			var shortest: int = n
+			if start >= 0:
+				var run: int = 0
+				for j: int in n:
+					var i: int = (start + j) % n
+					if j > 0 and depths[i] != depths[(i + n - 1) % n]:
+						shortest = mini(shortest, run)
+						run = 0
+					run += 1
+				shortest = mini(shortest, run)
+			var where: String = "%s side %d %s" % [piece, side, depths]
+			assert_int(not_ink).override_failure_message(where + " edge not Ink").is_equal(0)
+			assert_int(depths.max()).override_failure_message(where + " too deep").is_less_equal(2)
+			assert_int(step).override_failure_message(where + " jumps").is_less_equal(1)
+			assert_int(shortest).override_failure_message(where + " has a nub").is_greater_equal(3)
+
+
+func test_parchment_centre_holds_sparse_fibres_on_straw() -> void:
+	# Critics A3 and B9: a little fibre and foxing (under 4 per cent), no
+	# Hearthlight specks.
+	for piece: StringName in [&"panel-parchment_normal", &"panel-parchment_burnt"]:
+		var tile: Rect2i = _centre_tile(piece)
+		var counts: Dictionary = _counts(_image(piece), tile)
+		assert_str(_most_common(counts)).is_equal(_hex(UiPalette.STRAW))
+		var other: float = 1.0 - float(counts[_hex(UiPalette.STRAW)]) / float(tile.get_area())
+		assert_float(other).override_failure_message("%s texture %.4f" % [piece, other]).is_between(0.005, 0.04)
+		for h: String in HEARTH_HEX:
+			assert_bool(counts.has(h.to_lower())).override_failure_message("%s has a #%s speck" % [piece, h]).is_false()
+
+
+func test_ribbon_cloth_matches_its_surface_and_headings_read_on_it() -> void:
+	for pair: Array in [[&"ribbon_normal", &"ribbon"], [&"ribbon_hearth", &"ribbon_hearth"]]:
+		var counts: Dictionary = _counts(_image(pair[0]), Rect2i(20, 7, 56, 14))
+		var cloth: Color = UiKit.surface(pair[1])
+		assert_str(_most_common(counts)).override_failure_message("%s cloth" % pair[0]).is_equal(_hex(cloth))
+		# LabelHeading (Straw, 18 px) is large text; body labels are Candle.
+		var t: Theme = UiThemeBuilder.build()
+		assert_float(UiPalette.contrast_ratio(t.get_color(&"font_color", &"LabelHeading"), cloth)).is_greater_equal(UiPalette.AA_LARGE)
+		assert_float(UiPalette.contrast_ratio(t.get_color(&"font_color", &"Label"), cloth)).is_greater_equal(UiPalette.AA_BODY)
+
+
+func test_boss_trim_reads_on_soot_with_an_ember_pinstripe() -> void:
+	# Critic A2: Pewter top light (5.5:1 on Soot) and an F3 pinstripe inside
+	# the Ink.
+	var img: Image = _image(&"card-boss_normal")
+	var x: int = img.get_width() >> 1
+	var y: int = 0
+	while img.get_pixel(x, y).a < 0.5:
+		y += 1
+	assert_that(img.get_pixel(x, y)).is_equal(UiPalette.INK)
+	var light: Color = img.get_pixel(x, y + 1)
+	assert_float(UiPalette.contrast_ratio(light, UiPalette.SOOT)).is_greater_equal(UiPalette.AA_LARGE)
+	y += 1
+	while img.get_pixel(x, y) != UiPalette.INK:
+		y += 1
+	assert_that(img.get_pixel(x, y + 1)).is_equal(UiPalette.EMBER_RED)

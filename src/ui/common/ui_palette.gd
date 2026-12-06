@@ -48,7 +48,10 @@ const LICHEN := Color("#94B04A")
 const ARCANE_DEEP := Color("#3D2459")
 const ARCANE := Color("#6B3F8C")
 const ARCANE_LIGHT := Color("#A574C9")
-# Hearthlight accent ramp (allowed in UI)
+# Hearthlight accent ramp (allowed in UI). H1 and H2 are kit shadows and the
+# Hearthlight ribbon's cloth; [member ramps] starts the family at H3.
+const HEARTH_1 := Color("#2A140F")
+const HEARTH_2 := Color("#5E2A12")
 const HEARTH_3 := Color("#A84A18")
 const HEARTH_4 := Color("#E07B23")
 const HEARTH_5 := Color("#FFB54D")

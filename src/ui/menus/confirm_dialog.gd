@@ -15,6 +15,10 @@ extends Control
 ## The player answered; the dialog frees itself afterwards.
 signal answered(yes: bool)
 
+## Margin each side of the question, viewport px: the corner close button's
+## disc reaches about 18 px into the panel, past the panel's 12 px padding.
+const QUESTION_SIDE_PX: int = 12
+
 var _label: Label
 var _yes: Button
 var _no: Button
@@ -44,12 +48,21 @@ func _ready() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override(&"separation", 8)
 	panel.add_child(box)
+	# The question keeps clear of the corner close button: an even margin
+	# each side (the text stays centred) wider than the disc's reach into
+	# the panel.
+	var pad := MarginContainer.new()
+	var side: int = QUESTION_SIDE_PX
+	pad.add_theme_constant_override(&"margin_left", side)
+	pad.add_theme_constant_override(&"margin_right", side)
+	pad.add_theme_constant_override(&"margin_top", 2)
+	box.add_child(pad)
 	_label = Label.new()
 	_label.theme_type_variation = &"LabelBody"
 	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_label.custom_minimum_size = Vector2(284, 0)
-	box.add_child(_label)
+	_label.custom_minimum_size = Vector2(284 - side * 2, 0)
+	pad.add_child(_label)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override(&"separation", 8)

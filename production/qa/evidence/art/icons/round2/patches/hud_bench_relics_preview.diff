@@ -1,0 +1,13 @@
+--- a/src/ui/hud/dev/hud_bench.gd
++++ b/src/ui/hud/dev/hud_bench.gd
+@@ -72,6 +72,10 @@
+ 	run.spell_id = "firebolt"
+ 	run.relics = [{"id": "weighted_die", "state": {}}, {"id": "cellar_lantern", "state": {}},
+ 		{"id": "tavern_tankard", "state": {}}]
++	if _args.has("relics"):
++		run.relics = []
++		for rid: String in str(_args["relics"]).split(",", false):
++			run.relics.append({"id": rid, "state": {}})
+ 	run.node_state = {"kind": "boss" if boss else "fight", "act": 1, "row": run.row}
+ 	RunState.begin(run)
+ 

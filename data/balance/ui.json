@@ -35,6 +35,27 @@
     "rebind_timeout_s": 5.0,
     "pause_dim_alpha": 0.6,
     "touch_min_target_css": 44,
+    "hud": {
+      "_comment": "Combat HUD lane (hud-and-menus.md rule 3 and 4; art bible 7). Bars are the kit's bar frames and fills at 1x: hp_bar_w and mana_bar_w in game px (mana is the slim 6 px cut), boss_bar_w the boss bar, boss_gap_px the air between the boss bar and the key hint strip. Combat text stacks above the player: popup_anchor_px above the feet, popup_gap_px between pieces, at most popup_max on screen (the oldest fades). banner_drop_px is how far a room banner swings down from. hit_flash_s is how long a hit lights the HP bar and heart (never with Reduce flashing).",
+      "hp_bar_w": 120,
+      "mana_bar_w": 120,
+      "boss_bar_w": 300,
+      "boss_gap_px": 2,
+      "popup_anchor_px": 54,
+      "popup_gap_px": 2,
+      "popup_max": 4,
+      "banner_drop_px": 8,
+      "hit_flash_s": 0.08
+    },
+    "screens": {
+      "_comment": "Screens lane (level-up, Training and Spoils cards; merchant, treasure, hearth; results). card_reveal: the choice cards drop in like hanging signs (art bible 7 UI motion): duration_s per card, stagger_s between cards, drop_px start height above the slot and overshoot_px swing past it, whole game px only. Reduce motion turns it into a plain fade of duration_s.",
+      "card_reveal": {
+        "duration_s": 0.14,
+        "stagger_s": 0.04,
+        "drop_px": 8,
+        "overshoot_px": 1
+      }
+    },
     "ui_kit": {
       "_comment": "Shared UI kit (UiKit, FocusPulse). The focus ring breathes focus_pulse_hz times a second down to focus_pulse_low brightness (1 = full), and holds still under Reduce motion.",
       "focus_pulse_hz": 1.5,
@@ -86,7 +107,7 @@
         "hearth": {"context": "run_menu", "align": "right", "bottom_px": 8, "side_px": 26},
         "treasure": {"context": "run_menu", "align": "right", "bottom_px": 8, "side_px": 26},
         "run_results": {"context": "confirm", "align": "right", "side_px": 10},
-        "ending": {"context": "menu_select", "align": "right", "side_px": 10}
+        "ending": {"context": "confirm", "align": "right", "side_px": 10}
       },
       "contexts": {
         "title": [
@@ -194,7 +215,7 @@
       }
     },
     "events": {
-      "_comment": "Event page (src/run/events, events lane). Plate ambience over the 256 x 192 painted plate: motes per kind (dust Act 1, drip Act 2, gilt Act 3, ember for the Ember Wedding) at mote_speed_px_s; flames listed in plate_lights ([x, y, glow radius] in plate px, measured by assets/art/events/_wip/measure_lights.py) breathe as an additive Hearthlight glow of glow_alpha with a FireFlicker (flicker_rate_hz, flicker_smoothing_s, flicker_depth). Reduce motion: motes times reduced_motes_scale (0 hides them), flicker rate and depth times reduced_flicker_scale, the page fades in without its swing. page_swing_s: the page's entrance (bible 7, 120 to 160 ms).",
+      "_comment": "Event page (src/run/events, events lane). Plate ambience over the 256 x 192 painted plate: motes per kind (dust Act 1, drip Act 2, gilt Act 3, ember for the Ember Wedding) at mote_speed_px_s; flames listed in plate_lights ([x, y, glow radius] in plate px, measured by assets/art/events/_wip/measure_lights.py) breathe as an additive Hearthlight glow of glow_alpha with a FireFlicker (flicker_rate_hz, flicker_smoothing_s, flicker_depth). Reduce motion: motes times reduced_motes_scale (0 hides them), flicker rate and depth times reduced_flicker_scale, the page fades in without its swing. page_swing_s: the page's entrance (bible 7, 120 to 160 ms). glow_falloff_end: the fraction of a glow's radius where it fades to nothing ((1 - t / end) squared, so no rim). edge_falloff_alpha and edge_falloff_start: the plates carry no painted edge ring, so the only edge fall-off is a soft Ink gradient over the plate at run time, nothing inside start (fraction of the centre-to-corner distance) and edge_falloff_alpha at the corners (0 turns it off).",
       "page_swing_s": 0.16,
       "motes": {"dust": 10, "drip": 5, "gilt": 9, "ember": 12},
       "mote_speed_px_s": {"dust": 3.0, "drip": 6.0, "gilt": 2.5, "ember": 5.0},
@@ -204,26 +225,28 @@
       "flicker_smoothing_s": 0.12,
       "flicker_depth": 0.2,
       "reduced_flicker_scale": 0.35,
+      "glow_falloff_end": 0.85,
+      "edge_falloff_alpha": 0.3,
+      "edge_falloff_start": 0.6,
       "plate_lights": {
         "a1_leaking_cask": [[59, 39, 36]],
         "a1_rat_dice": [[90, 79, 30]],
         "a1_strongbox": [[226, 51, 29]],
-        "a1_ratcatcher": [[236, 88, 26]],
+        "a1_ratcatcher": [[78, 35, 24]],
         "a1_candle_shrine": [[97, 35, 26], [128, 15, 34], [163, 37, 27]],
         "a3_faceless_dealer": [[129, 7, 36]],
         "a3_forged_chit": [[128, 8, 36]],
         "a3_smiths_mark": [[126, 14, 36]],
         "a3_ysolde_token": [[129, 11, 36]],
-        "any_lost_verse": [[175, 42, 36]],
+        "any_lost_verse": [[187, 48, 36]],
         "quiet_corner": [[208, 99, 35]],
         "brewer_barrels": [[161, 45, 34]],
         "rat_court_audience": [[155, 18, 10], [167, 40, 19]],
         "collectors_notice": [[205, 87, 35]],
-        "edrics_cellar": [[61, 153, 36]],
-        "smiths_mark": [[221, 91, 8]],
-        "brides_ring": [[219, 51, 36]],
-        "grooms_toast": [[92, 23, 29]],
-        "dealers_table": [[86, 45, 8], [128, 9, 36], [170, 45, 8]],
+        "edrics_cellar": [[59, 151, 36], [71, 135, 8]],
+        "brides_ring": [[218, 53, 36]],
+        "grooms_toast": [[87, 16, 32]],
+        "dealers_table": [[67, 120, 36]],
         "deed_room": [[127, 25, 36]]
       }
     }

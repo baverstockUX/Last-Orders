@@ -29,7 +29,7 @@ func _init() -> void:
 ## grown to the 44 CSS px finger minimum.
 func keeper_rect() -> Rect2:
 	var counter_y: float = size.y - 18.0
-	var r := Rect2(size.x * 0.5 - 46.0, counter_y - 92.0, 92.0, 94.0)
+	var r := Rect2(size.x * 0.5 - 46.0, counter_y - 84.0, 92.0, 86.0)
 	return TapTargeting.ensure_min(r, TapTargeting.min_target_px(TapTargeting.MIN_TARGET_CSS, TapTargeting.live_css_scale()))
 
 
@@ -57,10 +57,18 @@ func _draw() -> void:
 	var counter_y: float = h - 18.0
 	# Back wall and shelves.
 	draw_rect(Rect2(0, 0, w, counter_y), NodeUiKit.CHAR)
+	var breath: int = 1 if sin(_t * 2.1) > 0.0 else 0
+	_halo(Vector2(roundf(w * 0.5 + 70), 29), 18 + breath * 2, NodeUiKit.DARK_OAK)
 	for i: int in 3:
 		var sy: float = 14.0 + float(i) * 26.0
 		draw_rect(Rect2(8, sy + 16, w - 16, 3), NodeUiKit.DARK_OAK)
 		draw_rect(Rect2(8, sy + 19, w - 16, 1), NodeUiKit.INK)
+		# The board catches the lantern light where the pool falls on it.
+		var halo_r: int = 18 + breath * 2
+		var dy: float = sy + 16 - 29
+		if absf(dy) <= halo_r:
+			var half: float = floorf(sqrt(float(halo_r * halo_r) - dy * dy))
+			draw_rect(Rect2(roundf(w * 0.5 + 70) - half, sy + 16, half * 2 + 1, 1), NodeUiKit.OAK)
 		var x: float = 14.0 + float((i * 11) % 17)
 		var k: int = 0
 		while x < w - 24:
@@ -68,14 +76,14 @@ func _draw() -> void:
 				_bottle(Vector2(x, sy + 16), k + i, ramp)
 			x += 15.0 + float((k * 7 + i * 3) % 9)
 			k += 1
-	# Hanging lantern with a breathing glow.
-	var lx: float = w * 0.5 + 70
-	var glow: float = 0.85 + 0.15 * sin(_t * 2.1)
-	for r: int in 4:
-		draw_circle(Vector2(lx, 30), (34.0 - float(r) * 7.0) * glow, Color(NodeUiKit.HEARTH[4], 0.05 + 0.03 * float(r)))
-	draw_line(Vector2(lx, 0), Vector2(lx, 22), NodeUiKit.ASH, 1.0)
-	draw_rect(Rect2(lx - 5, 22, 10, 14), NodeUiKit.DARK_OAK, false, 2.0)
-	draw_rect(Rect2(lx - 3, 25, 6, 9), NodeUiKit.HEARTH[4])
+	# Hanging lantern: a stepped pool of warm light on the wall (solid
+	# palette rings, whole pixels), breathing by one ring.
+	var lx: float = roundf(w * 0.5 + 70)
+	draw_rect(Rect2(lx, 0, 1, 22), NodeUiKit.ASH)
+	draw_rect(Rect2(lx - 5, 22, 10, 14), NodeUiKit.INK)
+	draw_rect(Rect2(lx - 4, 23, 8, 12), NodeUiKit.DARK_OAK)
+	draw_rect(Rect2(lx - 3, 25, 6, 9), NodeUiKit.GOLD)
+	draw_rect(Rect2(lx - 1, 27, 2, 5), NodeUiKit.SPARK)
 	# Shopkeeper: hood, shoulders, eyes.
 	var cx: float = w * 0.5
 	var sway: float = roundf(sin(_t * 0.9) * 1.5)
@@ -83,17 +91,20 @@ func _draw() -> void:
 	draw_colored_polygon(PackedVector2Array([Vector2(cx - 44, counter_y), Vector2(cx + 44, counter_y),
 		Vector2(cx + 26 + sway, counter_y - 46 + dip), Vector2(cx - 26 + sway, counter_y - 46 + dip)]), NodeUiKit.WINE)
 	draw_colored_polygon(PackedVector2Array([Vector2(cx - 20 + sway, counter_y - 44 + dip), Vector2(cx + 20 + sway, counter_y - 44 + dip),
-		Vector2(cx + 14 + sway, counter_y - 78 + dip), Vector2(cx + sway, counter_y - 88 + dip), Vector2(cx - 14 + sway, counter_y - 78 + dip)]), NodeUiKit.BLOOD)
+		Vector2(cx + 14 + sway, counter_y - 72 + dip), Vector2(cx + sway, counter_y - 80 + dip), Vector2(cx - 14 + sway, counter_y - 72 + dip)]), NodeUiKit.BLOOD)
 	draw_colored_polygon(PackedVector2Array([Vector2(cx - 11 + sway, counter_y - 50 + dip), Vector2(cx + 11 + sway, counter_y - 50 + dip),
-		Vector2(cx + 8 + sway, counter_y - 74 + dip), Vector2(cx - 8 + sway, counter_y - 74 + dip)]), NodeUiKit.INK)
+		Vector2(cx + 8 + sway, counter_y - 68 + dip), Vector2(cx - 8 + sway, counter_y - 68 + dip)]), NodeUiKit.INK)
 	var blink: bool = fmod(_t, 4.3) < 0.12
 	if not blink:
-		draw_rect(Rect2(cx - 6 + sway, counter_y - 64 + dip, 3, 2), NodeUiKit.GOLD)
-		draw_rect(Rect2(cx + 3 + sway, counter_y - 64 + dip, 3, 2), NodeUiKit.GOLD)
+		draw_rect(Rect2(cx - 6 + sway, counter_y - 60 + dip, 3, 2), NodeUiKit.GOLD)
+		draw_rect(Rect2(cx + 3 + sway, counter_y - 60 + dip, 3, 2), NodeUiKit.GOLD)
 	# Scales on the counter.
-	draw_line(Vector2(cx - 74, counter_y - 2), Vector2(cx - 74, counter_y - 22), NodeUiKit.GOLD, 1.0)
+	draw_rect(Rect2(cx - 74, counter_y - 22, 1, 20), NodeUiKit.GOLD)
 	var tilt: float = roundf(sin(_t * 1.3) * 2.0)
-	draw_line(Vector2(cx - 88, counter_y - 20 + tilt), Vector2(cx - 60, counter_y - 20 - tilt), NodeUiKit.GOLD, 1.0)
+	# The beam as whole-pixel steps, so it stays on the pixel grid as it tips.
+	for i: int in 28:
+		var by: float = counter_y - 20 + roundf(lerpf(tilt, -tilt, float(i) / 27.0))
+		draw_rect(Rect2(cx - 88 + i, by, 1, 1), NodeUiKit.GOLD)
 	draw_rect(Rect2(cx - 92, counter_y - 16 + tilt, 8, 2), NodeUiKit.GOLD)
 	draw_rect(Rect2(cx - 64, counter_y - 16 - tilt, 8, 2), NodeUiKit.GOLD)
 	# Counter.
@@ -114,5 +125,12 @@ func _bottle(base: Vector2, k: int, ramp: Array) -> void:
 		draw_rect(Rect2(base.x - 4, base.y - 8, 8, 1), NodeUiKit.STRAW)
 		return
 	draw_rect(Rect2(base.x - 3, base.y - tall, 6, tall), colour)
-	draw_rect(Rect2(base.x - 1, base.y - tall - 3, 2, 3), colour.darkened(0.3))
-	draw_rect(Rect2(base.x - 2, base.y - tall + 1, 1, tall - 3), Color(NodeUiKit.CANDLE, 0.35))
+	draw_rect(Rect2(base.x - 1, base.y - tall - 3, 2, 3), NodeUiKit.DARK_OAK)
+	draw_rect(Rect2(base.x - 2, base.y - tall + 1, 1, 2), NodeUiKit.CANDLE)
+
+
+## A stepped disc of [param colour] (whole-pixel rows), for light pools.
+func _halo(c: Vector2, r: int, colour: Color) -> void:
+	for dy: int in range(-r, r + 1):
+		var half: int = int(floor(sqrt(float(r * r - dy * dy))))
+		draw_rect(Rect2(c.x - half, c.y + dy, half * 2 + 1, 1), colour)

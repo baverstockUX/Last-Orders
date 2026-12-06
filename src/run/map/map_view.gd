@@ -6,8 +6,10 @@ extends Control
 ## joined by ladders, rope drops, stairs and crawl tunnels. The hero's
 ## lantern lights the chambers near them; visited chambers keep a dim glow
 ## and a chalk mark; chambers more than two rows ahead sit in darkness as
-## silhouettes marked "?". The hero (SpriteLibrary "newcomer") walks the
-## passage to the chosen chamber, and any confirm skips the walk.
+## silhouettes marked "?". The hero (the Newcomer's 1x map figure, see
+## [method MapArt.hero_frames]) walks the passage to the chosen chamber, and
+## any confirm skips the walk. Nothing is drawn over the hero: the darkness
+## leaves the lantern's pool clear and the footprints keep off his spot.
 ##
 ## Input: left / right move between reachable chambers, accept or attack
 ## confirms, up / down and the wheel look ahead; the mouse hovers to select
@@ -33,8 +35,6 @@ const TAP_SLOP: float = 8.0
 ## Extra hit area around chambers for the mouse and for touch (game px).
 const HIT_PAD_MOUSE: float = 8.0
 const HIT_PAD_TOUCH: float = 16.0
-## Hero sprite scale (2 screen pixels per art pixel at 1080p).
-const HERO_SCALE: float = 2.0 / 3.0
 ## Walk speed along a passage (game px per second) and the cap on the walk
 ## as a multiple of the data's move time.
 const WALK_SPEED: float = 150.0
@@ -136,6 +136,11 @@ func scroll_to_top() -> void:
 	_scroll_target = 0.0
 
 
+## Scrolls to the bottom of the cutaway (the lair and anything below it).
+func scroll_to_bottom() -> void:
+	_scroll_target = _max_scroll()
+
+
 ## The selected reachable node, or null.
 func selected_node() -> MapNode:
 	return cursor.selected() if cursor != null else null
@@ -182,12 +187,14 @@ func _build_layers() -> void:
 		_fx.draw.connect(_draw_fx)
 		_hero = Node2D.new()
 		_world.add_child(_hero)
-		_sprite = SpriteLibrary.make_sprite("newcomer")
-		if _sprite != null:
-			_sprite.scale = Vector2(HERO_SCALE, HERO_SCALE)
-			_hero.add_child(_sprite)
-		else:
-			_hero.add_child(_HeroFigure.new())
+		# The map figure at 1x, on the same pixel grid as every prop.
+		_sprite = AnimatedSprite2D.new()
+		_sprite.sprite_frames = MapArt.hero_frames()
+		_sprite.centered = false
+		_sprite.offset = MapArt.hero_offset()
+		_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_sprite.play(&"idle")
+		_hero.add_child(_sprite)
 		_shade = ColorRect.new()
 		_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_shade.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -202,9 +209,15 @@ func _build_layers() -> void:
 		_marks.draw.connect(_draw_marks)
 	_world.size = plan.world_size
 	_fx.size = plan.world_size
-	_shade.size = size
+	# The shade follows the view through its anchors; only the shader needs
+	# telling the size.
 	_mat.set_shader_parameter(&"rect_size", size)
 	_mat.set_shader_parameter(&"dark_colour", _th.dark)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED and _mat != null:
+		_mat.set_shader_parameter(&"rect_size", size)
 
 
 func _refresh_tiers() -> void:
@@ -295,10 +308,7 @@ func _place_hero() -> void:
 	if _hero == null:
 		return
 	_hero.position = _hero_pos.round()
-	if _sprite != null:
-		_sprite.flip_h = _facing < 0.0
-	else:
-		_hero.scale = Vector2(_facing, 1.0)
+	_sprite.flip_h = _facing < 0.0
 
 
 func _update_lights() -> void:
@@ -333,8 +343,11 @@ func _update_lights() -> void:
 			CutawayCursor.Tier.CURRENT:
 				add.call(c.centre(), span * 0.9, 1.0, H[4], 0.2)
 			CutawayCursor.Tier.LIT:
+				# Two rows ahead still reads: a pool nearly as strong as the
+				# next row's (the velvet of Act 3 swallows a weaker one).
 				var near: bool = c.row <= cur_row + 1
-				add.call(c.centre(), span * (0.85 if near else 0.75), 0.95 if near else 0.7, H[4], 0.12)
+				var far_k: float = 0.95 if _th.act == 3 else 0.88
+				add.call(c.centre(), span * (0.85 if near else 0.8), 0.95 if near else far_k, H[4], 0.12)
 			CutawayCursor.Tier.VISITED:
 				add.call(c.centre(), span * 0.6, 0.5, H[3], 0.35)
 			CutawayCursor.Tier.PASSED:
@@ -508,7 +521,7 @@ func _walk_at(k: float, total: float) -> void:
 
 
 func _animate(anim: StringName) -> void:
-	if _sprite != null and _sprite.sprite_frames.has_animation(anim) and _sprite.animation != anim:
+	if _sprite.sprite_frames.has_animation(anim) and _sprite.animation != anim:
 		_sprite.play(anim)
 
 
@@ -579,9 +592,10 @@ func _draw_fx() -> void:
 			var x: float = c.rect.position.x + 12.0 + float(posmod(c.look >> 5, int(c.rect.size.x) - 24))
 			var y: float = c.rect.position.y + 16.0 + ph * ph * (c.rect.size.y - 20.0)
 			_fx.draw_rect(Rect2(Vector2(x, y).round(), Vector2(1, 2)), _th.accent[5])
-	# The hero's lantern, hanging at the belt and swinging.
+	# The hero's lantern, held at the belt on the leading side and swinging
+	# (behind the figure, so nothing is drawn over him).
 	var swing: float = sin(t * 3.0) * 0.8 + (sin(t * 14.0) * 1.2 if _walking else 0.0)
-	var lp: Vector2 = (_hero_pos + Vector2(_facing * 7.0 + swing, -11.0)).round()
+	var lp: Vector2 = (_hero_pos + Vector2(_facing * 9.0 + swing, -13.0)).round()
 	_fx.draw_rect(Rect2(lp + Vector2(-2, -3), Vector2(5, 6)), RunPalette.N1)
 	_fx.draw_rect(Rect2(lp + Vector2(-1, -2), Vector2(3, 4)), RunPalette.F6)
 	_fx.draw_rect(Rect2(lp + Vector2(-1, -4), Vector2(3, 1)), RunPalette.N5)
@@ -632,7 +646,9 @@ func _draw_marks() -> void:
 	_marks.draw_set_transform(Vector2.ZERO)
 
 
-## Gold footprints along the passage to the selected chamber.
+## Gold footprints along the way to the selected chamber: on the floor
+## line across a room (below the props, which stand on that line), down
+## the ladders and stairs in the lanes beside them, and never on the hero.
 func _draw_route(sel: MapNode) -> void:
 	if sel == null or _walking:
 		return
@@ -642,16 +658,21 @@ func _draw_route(sel: MapNode) -> void:
 	var step: float = 7.0
 	var march: float = fmod(_time * 14.0, step)
 	var acc: float = 0.0
+	var hero := Rect2(_hero_pos + Vector2(-10.0, -38.0), Vector2(20.0, 44.0))
 	for i: int in path.size() - 1:
 		var a: Vector2 = path[i]
 		var b: Vector2 = path[i + 1]
 		var seg: float = a.distance_to(b)
+		# Across a floor the prints sit in the floor strip, under the feet line.
+		var sink := Vector2(0.0, 2.0) if is_equal_approx(a.y, b.y) else Vector2.ZERO
 		var d: float = fmod(step - fmod(acc, step), step) + march
 		while d < seg:
-			var p: Vector2 = a.lerp(b, d / seg).round()
-			_marks.draw_rect(Rect2(p - Vector2(1, 1), Vector2(3, 3)), Color(RunPalette.N1, 0.6))
-			_marks.draw_rect(Rect2(p - Vector2(0.5, 0.5), Vector2(2, 2)), RunPalette.F6)
+			var p: Vector2 = a.lerp(b, d / seg).round() + sink
 			d += step
+			if hero.has_point(p):
+				continue
+			_marks.draw_rect(Rect2(p - Vector2(1, 1), Vector2(3, 3)), Color(RunPalette.N1, 0.6))
+			_marks.draw_rect(Rect2(p - Vector2(1, 1), Vector2(2, 2)), RunPalette.F6)
 		acc += seg
 
 
@@ -762,22 +783,3 @@ func _glyph(t: String, centre: Vector2, font_size: int, col: Color, outline: boo
 ## Roman numeral for acts 1 to 5 (results screen and the HUD strip use it too).
 static func _roman(n: int) -> String:
 	return ["", "I", "II", "III", "IV", "V"][clampi(n, 0, 5)]
-
-
-## Procedural stand-in for the Newcomer when no sprite art is present:
-## Steel tunic, Honey scarf, Straw rim light, Ink outline (art bible 5.2).
-class _HeroFigure:
-	extends Node2D
-
-	func _draw() -> void:
-		var P := RunPalette
-		draw_rect(Rect2(-4, -3, 3, 3), P.N1)
-		draw_rect(Rect2(1, -3, 3, 3), P.N1)
-		draw_rect(Rect2(-5, -16, 10, 14), P.N1)
-		draw_rect(Rect2(-4, -15, 8, 12), P.C3)
-		draw_rect(Rect2(-4, -15, 1, 12), P.W6)
-		draw_rect(Rect2(-5, -17, 10, 3), P.W5)
-		draw_rect(Rect2(-4, -24, 8, 8), P.N1)
-		draw_rect(Rect2(-3, -23, 6, 6), P.W4)
-		draw_rect(Rect2(-3, -23, 6, 2), P.W2)
-		draw_rect(Rect2(1, -20, 1, 1), P.N1)

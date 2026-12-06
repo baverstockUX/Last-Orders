@@ -13,15 +13,19 @@ extends RefCounted
 ##
 ## Theme variations (set [member Control.theme_type_variation]):
 ## [br]- PanelContainer: [code]PanelOak[/code] (the default), [code]PanelInset[/code]
-##   (the lighter nested panel), [code]PanelParchment[/code], [code]PanelNote[/code]
-##   (small parchment), [code]PanelTag[/code], [code]PanelRibbon[/code] (header
-##   banner), [code]PanelFelt[/code] and [code]PanelFeltMoss[/code] (dice tables),
+##   (the lighter nested panel), [code]PanelParchment[/code], [code]PanelParchmentBurnt[/code]
+##   (charred rim, for the run results), [code]PanelNote[/code] (small parchment),
+##   [code]PanelTag[/code], [code]PanelRibbon[/code] (Blood header banner, Spoils
+##   and boss rewards), [code]PanelRibbonHearth[/code] (Hearthlight banner, Level
+##   up), [code]PanelFelt[/code] and [code]PanelFeltMoss[/code] (dice tables),
 ##   [code]PanelCard<Rarity>[/code], [code]PanelClear[/code]
 ## [br]- Button: [code]ButtonPrimary[/code], [code]ButtonDanger[/code],
 ##   [code]ButtonSmall[/code], [code]Card<Rarity>[/code] (a whole card as a button)
 ## [br]- Label: [code]LabelInk[/code], [code]LabelInkHeading[/code],
 ##   [code]LabelInkMicro[/code] (dark ink on parchment) besides the role labels
-## [br]- ProgressBar: [code]BarHealth[/code], [code]BarMana[/code], [code]BarXp[/code]
+## [br]- ProgressBar: [code]BarHealth[/code], [code]BarMana[/code], [code]BarXp[/code],
+##   [code]BarXpLine[/code] (the slim 2 px Honey line)
+## [br]- A shared rule with a centre knot: [method divider].
 ## [br]Rarity is one of [constant RARITIES]: Common, Uncommon, Rare, Boss,
 ## Boon, Curse.
 ## [codeblock]
@@ -38,7 +42,8 @@ const THEME_PATH: String = "res://assets/ui/theme.tres"
 const SLICES: Dictionary[StringName, Array] = {
 	&"panel-oak_normal": ["frames/ui_panel-oak_normal_64x64.png", 12, 12, 12, 12],
 	&"panel-inset_normal": ["frames/ui_panel-inset_normal_32x32.png", 6, 6, 6, 6],
-	&"panel-parchment_normal": ["frames/ui_panel-parchment_normal_64x64.png", 12, 12, 12, 12],
+	&"panel-parchment_normal": ["frames/ui_panel-parchment_normal_96x96.png", 12, 12, 12, 12],
+	&"panel-parchment_burnt": ["frames/ui_panel-parchment_burnt_96x96.png", 12, 12, 12, 12],
 	&"panel-parchment_small": ["frames/ui_panel-parchment_small_24x24.png", 6, 6, 6, 6],
 	&"panel-tag_normal": ["frames/ui_panel-tag_normal_16x16.png", 4, 4, 4, 4],
 	&"card-common_normal": ["frames/ui_card-common_normal_56x56.png", 16, 16, 16, 16],
@@ -54,22 +59,23 @@ const SLICES: Dictionary[StringName, Array] = {
 	&"card-curse_normal": ["frames/ui_card-curse_normal_56x56.png", 16, 16, 16, 16],
 	&"card-curse_lit": ["frames/ui_card-curse_lit_56x56.png", 16, 16, 16, 16],
 	&"card-disabled_normal": ["frames/ui_card-disabled_normal_56x56.png", 16, 16, 16, 16],
-	&"btn_normal": ["frames/ui_btn_normal_48x24.png", 6, 6, 6, 6],
-	&"btn_hover": ["frames/ui_btn_hover_48x24.png", 6, 6, 6, 6],
-	&"btn_pressed": ["frames/ui_btn_pressed_48x24.png", 6, 6, 6, 6],
-	&"btn_disabled": ["frames/ui_btn_disabled_48x24.png", 6, 6, 6, 6],
-	&"btn-primary_normal": ["frames/ui_btn-primary_normal_48x24.png", 6, 6, 6, 6],
-	&"btn-primary_hover": ["frames/ui_btn-primary_hover_48x24.png", 6, 6, 6, 6],
-	&"btn-primary_pressed": ["frames/ui_btn-primary_pressed_48x24.png", 6, 6, 6, 6],
-	&"btn-danger_normal": ["frames/ui_btn-danger_normal_48x24.png", 6, 6, 6, 6],
-	&"btn-danger_hover": ["frames/ui_btn-danger_hover_48x24.png", 6, 6, 6, 6],
-	&"btn-danger_pressed": ["frames/ui_btn-danger_pressed_48x24.png", 6, 6, 6, 6],
+	&"btn_normal": ["frames/ui_btn_normal_96x24.png", 6, 6, 6, 6],
+	&"btn_hover": ["frames/ui_btn_hover_96x24.png", 6, 6, 6, 6],
+	&"btn_pressed": ["frames/ui_btn_pressed_96x24.png", 6, 6, 6, 6],
+	&"btn_disabled": ["frames/ui_btn_disabled_96x24.png", 6, 6, 6, 6],
+	&"btn-primary_normal": ["frames/ui_btn-primary_normal_96x24.png", 6, 6, 6, 6],
+	&"btn-primary_hover": ["frames/ui_btn-primary_hover_96x24.png", 6, 6, 6, 6],
+	&"btn-primary_pressed": ["frames/ui_btn-primary_pressed_96x24.png", 6, 6, 6, 6],
+	&"btn-danger_normal": ["frames/ui_btn-danger_normal_96x24.png", 6, 6, 6, 6],
+	&"btn-danger_hover": ["frames/ui_btn-danger_hover_96x24.png", 6, 6, 6, 6],
+	&"btn-danger_pressed": ["frames/ui_btn-danger_pressed_96x24.png", 6, 6, 6, 6],
 	&"focus-ring_normal": ["frames/ui_focus-ring_normal_24x24.png", 6, 6, 6, 6],
 	&"tab_selected": ["frames/ui_tab_selected_24x24.png", 6, 6, 6, 6],
-	&"tab_unselected": ["frames/ui_tab_unselected_24x24.png", 6, 6, 6, 6],
-	&"tab_hovered": ["frames/ui_tab_hovered_24x24.png", 6, 6, 6, 6],
+	&"tab_normal": ["frames/ui_tab_normal_24x24.png", 6, 6, 6, 6],
+	&"tab_hover": ["frames/ui_tab_hover_24x24.png", 6, 6, 6, 6],
 	&"tab_disabled": ["frames/ui_tab_disabled_24x24.png", 6, 6, 6, 6],
 	&"ribbon_normal": ["frames/ui_ribbon_normal_96x32.png", 20, 8, 20, 10],
+	&"ribbon_hearth": ["frames/ui_ribbon_hearth_96x32.png", 20, 8, 20, 10],
 	&"divider_h": ["frames/ui_divider_h_48x7.png", 10, 0, 10, 0],
 	&"divider_v": ["frames/ui_divider_v_7x48.png", 0, 10, 0, 10],
 	&"scroll-track_v": ["frames/ui_scroll-track_v_6x16.png", 2, 3, 2, 3],
@@ -89,6 +95,8 @@ const SLICES: Dictionary[StringName, Array] = {
 	&"bar-fill_mana": ["frames/ui_bar-fill_mana_24x10.png", 4, 2, 4, 2],
 	&"bar-frame_xp": ["frames/ui_bar-frame_xp_24x10.png", 4, 2, 4, 2],
 	&"bar-fill_xp": ["frames/ui_bar-fill_xp_24x10.png", 4, 2, 4, 2],
+	&"bar-frame_xp-line": ["frames/ui_bar-frame_xp-line_24x4.png", 2, 1, 2, 1],
+	&"bar-fill_xp-line": ["frames/ui_bar-fill_xp-line_24x4.png", 2, 1, 2, 1],
 	&"felt_velvet": ["frames/ui_felt_velvet_64x64.png", 12, 12, 12, 12],
 	&"felt_moss": ["frames/ui_felt_moss_64x64.png", 12, 12, 12, 12],
 	&"knob_normal": ["widgets/ui_knob_normal_13x13.png", 0, 0, 0, 0],
@@ -107,6 +115,13 @@ const SLICES: Dictionary[StringName, Array] = {
 	&"switch_off-disabled": ["widgets/ui_switch_off-disabled_24x12.png", 0, 0, 0, 0],
 	&"switch_on-disabled": ["widgets/ui_switch_on-disabled_24x12.png", 0, 0, 0, 0],
 	&"arrow_down": ["widgets/ui_arrow_down_9x6.png", 0, 0, 0, 0],
+	&"divider-knot": ["widgets/ui_divider-knot_15x7.png", 0, 0, 0, 0],
+}
+
+## Old piece names that still work ([method texture] and [method margins]
+## resolve them): the tab states were renamed to match the buttons'.
+const ALIASES: Dictionary[StringName, StringName] = {
+	&"tab_unselected": &"tab_normal", &"tab_hovered": &"tab_hover",
 }
 
 ## Card and relic rarities with a frame (art bible 7 and 4.3; every colour
@@ -114,8 +129,15 @@ const SLICES: Dictionary[StringName, Array] = {
 ## horned, leafy with a plus, thorned with a cross).
 const RARITIES: Array[StringName] = [&"common", &"uncommon", &"rare", &"boss", &"boon", &"curse"]
 
-## Progress bar kinds and their ProgressBar variations.
-const BARS: Dictionary[StringName, StringName] = {&"hp": &"BarHealth", &"mana": &"BarMana", &"xp": &"BarXp"}
+## Progress bar kinds and their ProgressBar variations. [code]xp_line[/code]
+## is art bible 7's slim XP bar: a 2 px Honey line in an Ink sleeve.
+const BARS: Dictionary[StringName, StringName] = {
+	&"hp": &"BarHealth", &"mana": &"BarMana", &"xp": &"BarXp", &"xp_line": &"BarXpLine",
+}
+
+## Header ribbons by mood: Blood for Spoils and boss rewards, Hearthlight
+## for Level up and other good news (red keeps meaning harm).
+const RIBBONS: Dictionary[StringName, StringName] = {&"blood": &"PanelRibbon", &"hearth": &"PanelRibbonHearth"}
 
 ## How far the focus ring is drawn outside a control (viewport px).
 const FOCUS_EXPAND: int = 2
@@ -127,7 +149,8 @@ const SURFACES: Dictionary[StringName, Color] = {
 	&"tag": UiPalette.SOOT, &"card": UiPalette.STRAW, &"card_disabled": UiPalette.BONE,
 	&"button": UiPalette.DARK_OAK, &"button_hover": UiPalette.OAK,
 	&"button_primary": UiPalette.GOLD, &"button_danger": UiPalette.BLOOD,
-	&"ribbon": UiPalette.BLOOD, &"felt": Color("#3A1238"), &"felt_moss": UiPalette.MOSS_DARK,
+	&"ribbon": UiPalette.BLOOD, &"ribbon_hearth": UiPalette.HEARTH_2, &"parchment_burnt": UiPalette.STRAW,
+	&"felt": Color("#3A1238"), &"felt_moss": UiPalette.MOSS_DARK,
 }
 
 static var _textures: Dictionary = {}
@@ -138,6 +161,7 @@ static var _ink: Theme
 ## A missing file logs an error and returns a 1x1 Ink texture, so a bad
 ## name never crashes a screen.
 static func texture(piece: StringName) -> Texture2D:
+	piece = ALIASES.get(piece, piece)
 	if _textures.has(piece):
 		return _textures[piece]
 	var row: Array = SLICES.get(piece, [])
@@ -155,7 +179,7 @@ static func texture(piece: StringName) -> Texture2D:
 
 ## Texture margins (left, top, right, bottom) of [param piece].
 static func margins(piece: StringName) -> Vector4i:
-	var row: Array = SLICES.get(piece, ["", 0, 0, 0, 0])
+	var row: Array = SLICES.get(ALIASES.get(piece, piece), ["", 0, 0, 0, 0])
 	return Vector4i(int(row[1]), int(row[2]), int(row[3]), int(row[4]))
 
 
@@ -179,7 +203,7 @@ static func nine(piece: StringName, content: Vector4 = Vector4.ZERO) -> StyleBox
 	return sb
 
 
-## The shared focus ring: candle gold between two Ink lines, drawn
+## The shared focus ring: hearth amber between two Ink lines, drawn
 ## [constant FOCUS_EXPAND] px outside the control so it reads on dark wood,
 ## parchment and bright scene art alike. [FocusPulse] breathes it.
 static func focus_ring() -> StyleBoxTexture:
@@ -214,9 +238,40 @@ static func card_style(rarity: String, lit: bool = false, disabled: bool = false
 	return t.get_stylebox(&"hover" if lit else &"normal", type_name)
 
 
-## The ProgressBar variation for bar [param kind] (&"hp", &"mana", &"xp").
+## The ProgressBar variation for bar [param kind] (&"hp", &"mana", &"xp",
+## &"xp_line").
 static func bar_type(kind: StringName) -> StringName:
 	return BARS.get(kind, &"BarXp")
+
+
+## The PanelContainer variation for a header ribbon of [param mood]
+## (&"blood" or &"hearth"); anything else gets the Blood ribbon.
+static func ribbon_type(mood: StringName) -> StringName:
+	return RIBBONS.get(mood, &"PanelRibbon")
+
+
+## A horizontal rule from the kit at least [param min_width] px wide: the
+## carved groove with brass finials ([code]divider_h[/code]) and, when
+## [param ornament] is true, the brass knot ([code]divider-knot[/code]) at its
+## centre, snapped to whole pixels. Use it wherever a page needs a divider,
+## so every page shares one rule.
+## [codeblock]
+## page_column.add_child(UiKit.divider())
+## [/codeblock]
+static func divider(ornament: bool = true, min_width: float = 48.0) -> Control:
+	var rule := Control.new()
+	rule.name = &"KitDivider"
+	rule.custom_minimum_size = Vector2(min_width, 7)
+	rule.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var groove: StyleBoxTexture = nine(&"divider_h")
+	var knot: Texture2D = texture(&"divider-knot") if ornament else null
+	rule.draw.connect(func() -> void:
+		rule.draw_style_box(groove, Rect2(Vector2.ZERO, Vector2(rule.size.x, 7)))
+		if knot != null:
+			var at := Vector2(floorf((rule.size.x - knot.get_width()) * 0.5), 0.0)
+			rule.draw_texture(knot, at))
+	return rule
 
 
 ## The colour behind text on kit [param surface] (a key of [constant SURFACES]);

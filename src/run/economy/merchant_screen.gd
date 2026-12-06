@@ -10,10 +10,11 @@ extends Control
 
 const SEC: String = "economy"
 const COLUMNS: int = 5
-const KIND_COLOURS: Dictionary = {"relic": NodeUiKit.FROST, "spell_scroll": NodeUiKit.ARCANE_LIGHT,
-	"consumable": NodeUiKit.LICHEN, "luck_token": NodeUiKit.SPARK, "weapon": NodeUiKit.PEWTER,
-	"whet": NodeUiKit.FLAME, "debt": NodeUiKit.EMBER_RED}
-const RARITY_COLOURS: Dictionary = {"common": NodeUiKit.PEWTER, "uncommon": NodeUiKit.FROST, "rare": NodeUiKit.GOLD}
+## One stock tile (kit plank frame, dark icon slot, price, full name), game px.
+const TILE := Vector2(118, 72)
+## The counter scene and the row the tiles start on.
+const COUNTER_RECT := Rect2(15, 32, 610, 96)
+const GRID_Y: float = 140.0
 
 var _db: GameDb
 var _run: RunData
@@ -60,16 +61,14 @@ func _build() -> void:
 	add_child(backdrop)
 	_counter = ShopCounterView.new()
 	_counter.act = _run.act
-	_counter.position = Vector2(15, 30)
-	_counter.size = Vector2(610, 100)
+	_counter.position = COUNTER_RECT.position
+	_counter.size = COUNTER_RECT.size
 	# A tap on the shopkeeper (owner playtest 2026-12-06): a nod and a word.
 	_counter.tapped.connect(func() -> void: _flash("Take your time. Pick anything off the counter.", NodeUiKit.CANDLE))
+	# The scene is drawn inside its frame only.
+	_counter.clip_contents = true
 	add_child(_counter)
-	var frame: PanelContainer = NodeUiKit.panel(NodeUiKit.outline_box(NodeUiKit.OAK))
-	frame.position = Vector2(14, 29)
-	frame.size = Vector2(612, 102)
-	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(frame)
+	add_child(NodeUiKit.kit_frame(COUNTER_RECT))
 	var title: Label = NodeUiKit.label("The Merchant", NodeUiKit.STRAW, &"heading", true)
 	title.position = Vector2(16, 2)
 	add_child(title)
@@ -89,14 +88,17 @@ func _build() -> void:
 
 	_grid = GridContainer.new()
 	_grid.columns = COLUMNS
-	_grid.position = Vector2(15, 136)
+	_grid.position = Vector2(15, GRID_Y)
 	_grid.add_theme_constant_override(&"h_separation", 5)
 	_grid.add_theme_constant_override(&"v_separation", 4)
 	add_child(_grid)
 
-	var info: PanelContainer = NodeUiKit.panel(NodeUiKit.frame_box(NodeUiKit.SOOT, NodeUiKit.DARK_OAK))
-	info.position = Vector2(15, 282)
-	info.size = Vector2(610, 48)
+	# The focused item's full description and price, on the kit inset plate.
+	var info := PanelContainer.new()
+	info.theme_type_variation = &"PanelInset"
+	info.add_theme_stylebox_override(&"panel", UiKit.nine(&"panel-inset_normal", Vector4(8, 3, 8, 3)))
+	info.position = Vector2(15, GRID_Y + TILE.y * 2 + 8)
+	info.size = Vector2(610, 42)
 	add_child(info)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override(&"separation", 0)
@@ -113,13 +115,18 @@ func _build() -> void:
 	_info_body.custom_minimum_size = Vector2(596, 0)
 	col.add_child(_info_body)
 
-	_status = NodeUiKit.label("", NodeUiKit.CANDLE, &"micro")
-	_status.position = Vector2(18, 336)
-	add_child(_status)
+	var strip: PanelContainer = NodeUiKit.kit_strip()
+	strip.position = Vector2(15, 336)
+	strip.size = Vector2(200, 20)
+	add_child(strip)
+	_status = NodeUiKit.label("", NodeUiKit.CANDLE, &"micro", false, UiKit.surface(&"inset"))
+	strip.add_child(_status)
+	# Flash messages sit above the info plate's right end, clear of the key
+	# hint strip along the bottom.
 	_toast = NodeUiKit.label("", NodeUiKit.SPARK, &"body", true)
-	_toast.position = Vector2(200, 336)
-	_toast.size = Vector2(420, 16)
-	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_toast.position = Vector2(220, 336)
+	_toast.size = Vector2(160, 16)
+	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	add_child(_toast)
 	# Corner close button: Leave, finger-sized on a phone. Esc stays the
 	# pause key here, as before.
@@ -165,55 +172,65 @@ func _make_card(slot: int) -> Button:
 	var it: Dictionary = _shop.item(slot)
 	var reason: String = _shop.unavailable_reason(slot)
 	var sold: bool = bool(it.get("sold", false))
+	var face: Color = UiKit.surface(&"button")
+	# A kit plank tile: icon slot and price on top, the full name below.
 	var b := Button.new()
-	b.custom_minimum_size = Vector2(118, 44)
-	b.clip_text = true
+	b.custom_minimum_size = TILE
 	b.text = ""
-	var col := VBoxContainer.new()
-	col.set_anchors_preset(Control.PRESET_FULL_RECT)
-	col.offset_left = 10
-	col.offset_top = 3
-	col.offset_right = -4
-	col.add_theme_constant_override(&"separation", 0)
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(col)
-	var name_l: Label = NodeUiKit.label(_shop.display_name(slot), NodeUiKit.ASH if sold else NodeUiKit.CANDLE, &"micro")
-	name_l.clip_text = true
-	name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(name_l)
-	var price_l: Label = NodeUiKit.label("", NodeUiKit.GOLD, &"body", true)
-	price_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var slot_box: PanelContainer = NodeUiKit.icon_slot(NodeUiKit.entry_icon(str(it.get("kind", "")), str(it.get("id", ""))))
+	slot_box.position = Vector2(5, 5)
+	b.add_child(slot_box)
 	if sold:
-		price_l.text = "Sold"
-		price_l.add_theme_color_override(&"font_color", NodeUiKit.text_colour(NodeUiKit.ASH, NodeUiKit.DARK_OAK))
+		slot_box.modulate = NodeUiKit.ASH
+	var price_col := VBoxContainer.new()
+	price_col.position = Vector2(41, 6)
+	price_col.size = Vector2(TILE.x - 46, 30)
+	price_col.add_theme_constant_override(&"separation", 0)
+	price_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(price_col)
+	var price_l: Label = NodeUiKit.label("", NodeUiKit.GOLD, &"body", false, face)
+	price_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	price_col.add_child(price_l)
+	var note_l: Label = NodeUiKit.label("", NodeUiKit.BONE, &"micro", false, face)
+	note_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	price_col.add_child(note_l)
+	var price_text: String = ""
+	if sold:
+		price_text = "Sold"
+		price_l.add_theme_color_override(&"font_color", NodeUiKit.text_colour(NodeUiKit.PEWTER, UiKit.surface(&"button")))
 	else:
 		var p: int = _shop.price_of(slot)
-		price_l.text = "%d gold" % p
+		price_text = "%d gold" % p
 		if p > _run.gold:
-			price_l.add_theme_color_override(&"font_color", NodeUiKit.text_colour(NodeUiKit.EMBER_RED, NodeUiKit.DARK_OAK))
+			price_l.add_theme_color_override(&"font_color", NodeUiKit.text_colour(NodeUiKit.EMBER_RED, face))
 		if not str(it.get("haggle", "")).is_empty():
-			price_l.text += "  haggled" if str(it["haggle"]) != "fumble" else "  marked up"
-	col.add_child(price_l)
-	var stripe := ColorRect.new()
-	stripe.color = _stripe_colour(it)
-	stripe.position = Vector2(3, 4)
-	stripe.size = Vector2(3, 36)
-	stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(stripe)
+			note_l.text = "haggled" if str(it["haggle"]) != "fumble" else "marked up"
+	price_l.text = price_text
+	var name_l: Label = NodeUiKit.label(_shop.display_name(slot), _name_colour(it) if not sold else NodeUiKit.PEWTER, &"micro", false, face)
+	name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	name_l.max_lines_visible = 2
+	# Tight leading so a two-line name stays inside the plank's rim.
+	name_l.add_theme_constant_override(&"line_spacing", 0)
+	name_l.position = Vector2(5, 37)
+	name_l.size = Vector2(TILE.x - 10, 30)
+	name_l.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(name_l)
 	b.disabled = sold
 	b.tooltip_text = _shop.description(slot) + ("" if reason.is_empty() else "\n" + reason)
-	b.accessibility_name = "%s, %s" % [_shop.display_name(slot), price_l.text]
+	b.accessibility_name = "%s, %s" % [_shop.display_name(slot), price_text]
 	b.pressed.connect(_on_card.bind(slot))
 	b.focus_entered.connect(_show_info.bind(slot))
 	b.mouse_entered.connect(_show_info.bind(slot))
 	return b
 
 
-func _stripe_colour(it: Dictionary) -> Color:
+## Relics name their tier by colour on the tile (and in words on the info
+## plate); other stock keeps Candle.
+func _name_colour(it: Dictionary) -> Color:
 	if str(it.get("kind", "")) == "relic":
-		return RARITY_COLOURS.get(str(_db.relic(str(it.get("id", ""))).get("rarity", "")), NodeUiKit.PEWTER)
-	return KIND_COLOURS.get(str(it.get("kind", "")), NodeUiKit.BONE)
+		return {"uncommon": NodeUiKit.FROST, "rare": NodeUiKit.GOLD}.get(str(_db.relic(str(it.get("id", ""))).get("rarity", "")), NodeUiKit.CANDLE)
+	return NodeUiKit.CANDLE
 
 
 func _show_info(slot: int) -> void:
@@ -267,8 +284,10 @@ func _confirm(slot: int) -> void:
 	layer.add_child(dim)
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	# A CanvasLayer stops theme inheritance: give the dialog the kit theme.
+	NodeUiKit.apply_theme(center)
 	layer.add_child(center)
-	var box: PanelContainer = NodeUiKit.panel(NodeUiKit.frame_box(NodeUiKit.SOOT, NodeUiKit.OAK))
+	var box := PanelContainer.new()
 	center.add_child(box)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override(&"separation", 6)
@@ -284,6 +303,7 @@ func _confirm(slot: int) -> void:
 	row.add_theme_constant_override(&"separation", 8)
 	col.add_child(row)
 	var yes := Button.new()
+	yes.theme_type_variation = &"ButtonPrimary"
 	yes.text = "Buy"
 	yes.custom_minimum_size = Vector2(80, 22)
 	var no := Button.new()

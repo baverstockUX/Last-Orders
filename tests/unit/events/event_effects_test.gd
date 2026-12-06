@@ -124,3 +124,11 @@ func test_lint_flags_missing_zero_risk_and_big_damage() -> void:
 
 func test_lint_passes_fixture_events() -> void:
 	assert_array(Array(EventLint.new(Fx.db()).check_all())).is_empty()
+
+
+func test_heal_logs_a_plus_line() -> void:
+	var run := Fx.run()
+	run.hp = 100
+	var ctx := _ctx(run)
+	Fx.registry().apply({"type": "heal_pct", "pct": 10}, ctx)
+	assert_array(ctx.extra["log"]).contains(["+%d HP" % (run.hp - 100)])

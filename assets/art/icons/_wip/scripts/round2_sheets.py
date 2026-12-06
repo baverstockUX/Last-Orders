@@ -1,0 +1,143 @@
+"""Round 2 evidence sheets for the icons: contact sheets (24 px and 16 px, 1x
+and 4x, on Soot, Dark oak and Parchment), a labelled index, a before and
+after sheet of the redrawn icons, and a census table in Markdown.
+Usage: round2_sheets.py out_dir [before_root] [before_census.json]"""
+import sys, os, json
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+sys.path.insert(0, os.path.dirname(__file__))
+from contact import REPO, ORDER, sheet
+from census import census
+
+SOOT, OAK, PARCH = (0x1C, 0x16, 0x22, 255), (0x5C, 0x33, 0x24, 255), (0xF2, 0xCF, 0x8C, 255)
+FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+
+# The icons the critics named, in their ranked order, then the look-alike pairs,
+# the palette fixes, and the other icons redrawn this round.
+REDRAWN = [
+    ("relic", "hals_lantern"), ("relic", "bent_copper_penny"), ("relic", "drowned_hymnal"),
+    ("relic", "rattling_cup"), ("relic", "ember_vow"), ("spell", "ward"),
+    ("perk", "graceful_recovery"), ("perk", "fates_favour"), ("perk", "old_hand"),
+    ("perk", "last_stand"), ("spell", "blink"), ("perk", "arcane_echo"),
+    ("relic", "wine_stained_kerchief"), ("relic", "croupiers_marked_card"),
+    ("relic", "twin_faced_coin"), ("spell", "firebolt"), ("weapon", "spear"),
+    ("perk", "deflection"), ("relic", "the_loaded_die"), ("weapon", "shortsword"),
+    ("relic", "chipped_whetstone"), ("relic", "steady_grip"), ("relic", "silver_tongue_lozenge"),
+    ("relic", "merchants_ledger_page"), ("perk", "light_feet"), ("consumable", "healing_draught"),
+    ("consumable", "mana_tonic"), ("consumable", "flagon_ale"),
+]
+
+
+def names():
+    out = {}
+    for kind in ["relic", "perk", "consumable", "spell", "weapon"]:
+        for e in json.load(open(os.path.join(REPO, "data", kind + "s.json")))[kind + "s"]:
+            out[(kind, e["id"])] = e.get("name", e["id"])
+    return out
+
+
+def icon(root, kind, id_, size):
+    p = os.path.join(root, kind + "s", "icon_%s-%s_%dx%d.png" % (kind, id_.replace("_", "-"), size, size))
+    return Image.open(p).convert("RGBA") if os.path.exists(p) else None
+
+
+def up(im, s):
+    return im.resize((im.width * s, im.height * s), Image.NEAREST)
+
+
+def index_sheet(out, nm, root):
+    """Every icon at 3x with its name; relics show the 16 px drawing beside."""
+    f = ImageFont.truetype(FONT, 11)
+    cols, cw, ch = 6, 210, 92
+    rows = (len(ORDER) + cols - 1) // cols
+    im = Image.new("RGBA", (cols * cw + 8, rows * ch + 8), SOOT)
+    d = ImageDraw.Draw(im)
+    for i, (k, id_) in enumerate(ORDER):
+        x, y = 8 + (i % cols) * cw, 8 + (i // cols) * ch
+        a = icon(root, k, id_, 24)
+        im.alpha_composite(up(a, 3), (x, y))
+        im.alpha_composite(a, (x + 78, y + 48))
+        if k == "relic":
+            b = icon(root, k, id_, 16)
+            im.alpha_composite(up(b, 3), (x + 108, y))
+            im.alpha_composite(b, (x + 160, y + 48))
+        d.text((x, y + 74), "%s (%s)" % (nm[(k, id_)], k), font=f, fill=(0xE8, 0xD8, 0xB0, 255))
+    im.save(out)
+
+
+def before_after(out, nm, before):
+    f = ImageFont.truetype(FONT, 11)
+    rows, rh = len(REDRAWN), 112
+    W = 820
+    im = Image.new("RGBA", (W, rows * rh + 30), SOOT)
+    d = ImageDraw.Draw(im)
+    d.text((8, 6), "round 1 (left)  |  round 2 (right).  4x and 1x; relics also at 16 px", font=f, fill=(0xE8, 0xD8, 0xB0, 255))
+    for r, (k, id_) in enumerate(REDRAWN):
+        y = 30 + r * rh
+        x = 8
+        for root, tag in ((before, "r1"), (os.path.join(REPO, "assets/art/icons"), "r2")):
+            for size in ((24, 16) if k == "relic" else (24,)):
+                a = icon(root, k, id_, size)
+                if a is None:
+                    continue
+                im.alpha_composite(up(a, 4), (x, y))
+                im.alpha_composite(a, (x + size * 4 + 4, y + size * 4 - size))
+                x += size * 4 + size + 14
+            x = max(x, 8 + 390) if tag == "r1" else x
+        d.text((8, y + 98), nm[(k, id_)], font=f, fill=(0xE8, 0xD8, 0xB0, 255))
+        d.line([(400, y), (400, y + 96)], fill=(0x5C, 0x33, 0x24, 255))
+    im.save(out)
+
+
+def census_md(out, root, before_json):
+    rows = {}
+    for k, id_ in ORDER:
+        for size in ((24, 16) if k == "relic" else (24,)):
+            p = os.path.join(root, k + "s", "icon_%s-%s_%dx%d.png" % (k, id_.replace("_", "-"), size, size))
+            rows["%s-%s_%dx%d" % (k, id_.replace("_", "-"), size, size)] = census(np.array(Image.open(p).convert("RGBA")))
+    before = json.load(open(before_json)) if before_json and os.path.exists(before_json) else {}
+    check = json.load(open(os.path.join(REPO, "assets/art/icons/_wip/check.json")))
+    off = sum(v["off"] for v in check.values())
+    alpha = sum(v["alpha_bad"] for v in check.values())
+    ramps = sorted({r for v in check.values() for r in v["ramps"]})
+    used = sorted({c for v in rows.values() for c in v["used"]})
+    L = ["# Icons round 2: palette and colour-count census", "",
+         "Generated by `assets/art/icons/_wip/scripts/round2_sheets.py` from the shipped PNGs.", "",
+         "## Totals", "",
+         "- Files: %d (64 at 24 px, 32 at 16 px)" % len(rows),
+         "- Pixels off the master palette: %d" % off,
+         "- Pixels with partial alpha: %d" % alpha,
+         "- Accent ramps used: %s" % (", ".join(ramps) if ramps else "none"),
+         "- Palette entries used across the set (%d): %s" % (len(used), " ".join(used)),
+         "- 16 px icons over 8 colours: %s" % (", ".join(k for k, v in rows.items() if k.endswith("16x16") and v["colours"] > 8) or "none"),
+         "- Gold, Spark and Candle together: %s" % (", ".join(k for k, v in rows.items() if v["trio"]) or "none"),
+         "- Ember red (F3) present: %s" % (", ".join("%s (%d px)" % (k, v["f3"]) for k, v in rows.items() if v["f3"]) or "none"),
+         "- Opaque non-Ink pixels on the canvas edge: %s" % (", ".join(k for k, v in rows.items() if v["edge"]) or "none"),
+         "", "## Per icon", "",
+         "| Icon | Size | Colours (r1) | Colours (r2) | Trio r1 / r2 | F3 px r1 / r2 | Edge px r1 / r2 | Palette entries (r2) |",
+         "|---|---|---|---|---|---|---|---|"]
+    for key, v in rows.items():
+        b = before.get(key, {})
+        L.append("| %s | %s | %s | %d | %s / %s | %s / %d | %s / %d | %s |" % (
+            key.rsplit("_", 1)[0], key.rsplit("_", 1)[1], b.get("colours", "-"), v["colours"],
+            "yes" if b.get("trio") else "no", "yes" if v["trio"] else "no",
+            b.get("f3", "-"), v["f3"], len(b.get("edge", [])) if b else "-", len(v["edge"]), " ".join(v["used"])))
+    open(out, "w").write("\n".join(L) + "\n")
+
+
+if __name__ == "__main__":
+    out = sys.argv[1]
+    before = sys.argv[2] if len(sys.argv) > 2 else None
+    bjson = sys.argv[3] if len(sys.argv) > 3 else None
+    os.makedirs(out, exist_ok=True)
+    rel = [o for o in ORDER if o[0] == "relic"]
+    for tag, bg in (("soot", SOOT), ("oak", OAK), ("parchment", PARCH)):
+        for s in (1, 4):
+            sheet(s, os.path.join(out, "contact_24_%dx_%s.png" % (s, tag)), bg=bg)
+            sheet(s, os.path.join(out, "contact_16_%dx_%s.png" % (s, tag)), size=16, items=rel, bg=bg)
+    nm = names()
+    root = os.path.join(REPO, "assets/art/icons")
+    index_sheet(os.path.join(out, "index_labelled.png"), nm, root)
+    if before:
+        before_after(os.path.join(out, "before_after_redrawn.png"), nm, before)
+    census_md(os.path.join(out, "census.md"), root, bjson)

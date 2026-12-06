@@ -44,13 +44,9 @@ func _build() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	body.add_child(row)
+	# The dice well: the kit's velvet felt with its stitched rim (art bible 7).
 	var cloth := PanelContainer.new()
-	var cloth_style := StyleBoxFlat.new()
-	cloth_style.bg_color = P.V1
-	cloth_style.border_color = P.V3
-	cloth_style.set_border_width_all(1)
-	cloth_style.set_corner_radius_all(3)
-	cloth.add_theme_stylebox_override("panel", cloth_style)
+	cloth.theme_type_variation = &"PanelFelt"
 	row.add_child(cloth)
 	_die = FortuneDie.new()
 	_die.tumble_s = tumble_s
@@ -193,5 +189,9 @@ func _set_buttons(specs: Array) -> void:
 		_buttons.add_child(b)
 		if first == null:
 			first = b
+	# The step's settling action (throw, let it stand, done) is the last
+	# button and wears the kit's primary look; a reroll stays plain.
+	if _buttons.get_child_count() > 0:
+		(_buttons.get_child(_buttons.get_child_count() - 1) as Button).theme_type_variation = &"ButtonPrimary"
 	if first != null:
 		first.grab_focus.call_deferred()
