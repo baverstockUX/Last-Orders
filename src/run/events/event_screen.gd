@@ -4,8 +4,10 @@ extends Control
 ## event out as a page of an illustrated tale: a parchment leaf (theme
 ## PanelParchment) with the title and a printer's rule, the painted plate
 ## ([EventPlate], assets/art/events/<event_id>.png, with the procedural
-## [EventVignette] as fallback) and its odds caption, then the typewriter
-## text and the choices with their odds ("Finesse 12: need 11+, 50%").
+## [EventVignette] as fallback) and its odds caption ([EventCaption], with
+## the stat's icon), then the typewriter text and the choices with their stat
+## icon and odds ("DC 12: need 11+, 50%"). [EventPageDressing] rules the
+## margin, stains the leaf and pins its corners.
 ## Page text uses the theme's LabelInk, so the shared UI kit restyles it;
 ## outcome lines print in ink, or in their colour darkened to read on the
 ## parchment. Plate ambience knobs: data/balance/ui.json ui.events.
@@ -20,9 +22,22 @@ extends Control
 ## the typewriter to finish).
 
 const SEC: String = "economy"
-## The parchment page (viewport px) and where its plate sits.
+## The parchment page (viewport px) and where its plate sits: the plate and
+## its caption are centred in the band between the title rule and the footer
+## rule, so no quarter of the leaf is left empty.
 const PAGE_RECT := Rect2(8, 4, 624, 328)
-const PLATE_POS := Vector2(20, 58)
+const PLATE_POS := Vector2(20, 69)
+## The band the page's content is centred in (viewport y), and the footer rule.
+const CONTENT_TOP: float = 54.0
+const CONTENT_BOTTOM: float = 314.0
+const FOOTER_Y: float = 318.0
+const FOOTER_W: float = 120.0
+## Caption under the plate: gap above it, height of one line, the stat icon.
+const CAPTION_GAP: float = 4.0
+const CAPTION_LINE_H: float = 17.0
+const ICON_PX: int = 16
+## Where the dried ale stains sit (viewport px, top-left of each stain).
+const STAINS: Array[Vector2] = [Vector2(586, 296), Vector2(30, 302)]
 
 var _db: GameDb
 var _run: RunData
@@ -39,6 +54,9 @@ var _title: Label
 var _text: TypewriterLabel
 var _choices: VBoxContainer
 var _hint: Label
+var _hint_row: HBoxContainer
+var _hint_icon: TextureRect
+var _hint_more: Label
 var _result_box: VBoxContainer
 var _status: Label
 var _busy: bool = false
@@ -109,6 +127,10 @@ func _build() -> void:
 	leaf.size = PAGE_RECT.size
 	leaf.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_page.add_child(leaf)
+	var plate_w: float = float(EventArt.PLATE_SIZE.x + EventPlate.FRAME * 2)
+	var dressing := EventPageDressing.new()
+	dressing.setup(PAGE_RECT, PLATE_POS.x + plate_w + 7.0, STAINS, CONTENT_TOP + 2.0, CONTENT_BOTTOM)
+	_page.add_child(dressing)
 
 	_title = _ink_label(_runner.title(), &"heading", HORIZONTAL_ALIGNMENT_CENTER)
 	_title.position = Vector2(PAGE_RECT.position.x + 12, PAGE_RECT.position.y + 6)
@@ -128,16 +150,37 @@ func _build() -> void:
 	_page.add_child(_plate)
 	_plate.setup(_event_id, _run.act, _runner.event(), _cfg, _motion_reduced(), hash(_event_id) ^ _run.run_seed)
 
-	# Under the plate: the odds of the focused choice, like a caption.
+	# Under the plate: the odds of the focused choice, like a caption, with
+	# the stat's icon ahead of it (bible 4.3: the shape backs up the colour).
+	var cap_y: float = PLATE_POS.y + _plate.size.y + CAPTION_GAP
+	_hint_row = HBoxContainer.new()
+	_hint_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_hint_row.add_theme_constant_override(&"separation", 3)
+	_hint_row.position = Vector2(PLATE_POS.x, cap_y)
+	_hint_row.size = Vector2(_plate.size.x, CAPTION_LINE_H)
+	_hint_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_page.add_child(_hint_row)
+	_hint_icon = _stat_icon(&"")
+	_hint_row.add_child(_hint_icon)
 	_hint = _ink_label("", &"micro", HORIZONTAL_ALIGNMENT_CENTER)
-	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_hint.position = Vector2(PLATE_POS.x, PLATE_POS.y + _plate.size.y + 6)
-	_hint.size = Vector2(_plate.size.x, 54)
-	_page.add_child(_hint)
+	_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_hint_row.add_child(_hint)
+	_hint_more = _ink_label("", &"micro", HORIZONTAL_ALIGNMENT_CENTER)
+	_hint_more.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_hint_more.position = Vector2(PLATE_POS.x, cap_y + CAPTION_LINE_H)
+	_hint_more.size = Vector2(_plate.size.x, CAPTION_LINE_H * 2.0)
+	_page.add_child(_hint_more)
+	_set_hint_visible(false)
+
+	var footer := EventPageRule.new()
+	footer.position = Vector2(roundf(PAGE_RECT.get_center().x - FOOTER_W / 2.0), FOOTER_Y)
+	footer.size = Vector2(FOOTER_W, 5)
+	_page.add_child(footer)
 
 	var right := VBoxContainer.new()
-	right.position = Vector2(PLATE_POS.x + _plate.size.x + 14, PLATE_POS.y)
-	right.size = Vector2(PAGE_RECT.end.x - 12 - right.position.x, PAGE_RECT.end.y - 8 - PLATE_POS.y)
+	right.position = Vector2(PLATE_POS.x + _plate.size.x + 14, CONTENT_TOP)
+	right.size = Vector2(PAGE_RECT.end.x - 12 - right.position.x, CONTENT_BOTTOM - CONTENT_TOP)
+	right.alignment = BoxContainer.ALIGNMENT_CENTER
 	right.add_theme_constant_override(&"separation", 6)
 	_page.add_child(right)
 	_column_w = right.size.x
@@ -257,10 +300,17 @@ func _make_choice(v: Dictionary) -> Button:
 	b.text = "  " + str(v["text"])
 	b.disabled = not bool(v["available"])
 	b.tooltip_text = _hint_text(v)
-	b.set_meta(&"hint", _hint_text(v))
+	b.set_meta(&"view", v)
+	# The odds sit at the right of the button, the stat's icon ahead of them.
+	var tail := HBoxContainer.new()
+	tail.set_anchors_preset(Control.PRESET_FULL_RECT)
+	tail.offset_right = -8
+	tail.alignment = BoxContainer.ALIGNMENT_END
+	tail.add_theme_constant_override(&"separation", 3)
+	tail.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(tail)
+	tail.add_child(_stat_icon(EventCaption.stat(v)))
 	var odds := Label.new()
-	odds.set_anchors_preset(Control.PRESET_FULL_RECT)
-	odds.offset_right = -8
 	odds.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	odds.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	odds.add_theme_font_size_override(&"font_size", UiThemeBuilder.live_role_size(&"micro"))
@@ -269,7 +319,8 @@ func _make_choice(v: Dictionary) -> Button:
 		odds.text = str(v["reason"])
 		odds.add_theme_color_override(&"font_color", NodeUiKit.text_colour(NodeUiKit.ASH, NodeUiKit.DARK_OAK))
 	elif bool(v["has_check"]):
-		odds.text = "%s %d: need %d+, %d%%" % [String(v["stat"]).capitalize(), int(v["dc"]), int(v["need"]), roundi(float(v["chance"]) * 100.0)]
+		# The icon names the stat, so the odds keep to the numbers.
+		odds.text = "DC %d: need %d+, %d%%" % [int(v["dc"]), int(v["need"]), roundi(float(v["chance"]) * 100.0)]
 		odds.add_theme_color_override(&"font_color", NodeUiKit.text_colour(NodeUiKit.STAT_COLOURS.get(String(v["stat"]), NodeUiKit.CANDLE), NodeUiKit.DARK_OAK))
 	elif int(v["cost_gold"]) > 0:
 		odds.text = "%d gold" % int(v["cost_gold"])
@@ -277,8 +328,8 @@ func _make_choice(v: Dictionary) -> Button:
 	else:
 		odds.text = "Certain"
 		odds.add_theme_color_override(&"font_color", NodeUiKit.text_colour(NodeUiKit.PEWTER, NodeUiKit.DARK_OAK))
-	b.add_child(odds)
-	b.accessibility_name = "%s. %s" % [str(v["text"]), odds.text]
+	tail.add_child(odds)
+	b.accessibility_name = "%s. %s" % [str(v["text"]), str(v.get("label", odds.text)) if bool(v["has_check"]) else odds.text]
 	var id := StringName(str(v["id"]))
 	b.pressed.connect(_on_choice.bind(id))
 	b.focus_entered.connect(_show_hint.bind(b))
@@ -288,35 +339,58 @@ func _make_choice(v: Dictionary) -> Button:
 	return b
 
 
+# The whole caption as one string (the choice's tooltip).
 func _hint_text(v: Dictionary) -> String:
-	if not bool(v["available"]):
-		return str(v["reason"])
-	var s: String = ""
-	if bool(v["has_check"]):
-		var parts: PackedStringArray = []
-		for p: Dictionary in v["parts"]:
-			if int(p["value"]) != 0 or parts.is_empty():
-				parts.append("%+d %s" % [int(p["value"]), str(p["label"])])
-		s = "%s  ·  DC %d %s  ·  %d%% (%d%% with a Luck reroll)" % [", ".join(parts), int(v["dc"]), str(v["dc_name"]),
-			roundi(float(v["chance"]) * 100.0), roundi(float(v["chance_luck"]) * 100.0)]
-		if int(v.get("advantage", 0)) > 0:
-			s += "  ·  Advantage"
-		elif int(v.get("advantage", 0)) < 0:
-			s += "  ·  Disadvantage"
-	else:
-		s = "No roll. The outcome is certain."
-	if bool(v.get("warn_low_hp", false)):
-		s += "\nYou are badly hurt, and this could end in a fight."
+	var s: String = EventCaption.text(v)
+	if EventCaption.warns(v):
+		s += "\n" + EventCaption.LOW_HP
 	return s
 
 
+# A stat icon at 1x for the caption or a choice (empty and hidden for none).
+func _stat_icon(stat: StringName) -> TextureRect:
+	var r := TextureRect.new()
+	r.custom_minimum_size = Vector2(ICON_PX, ICON_PX)
+	r.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.texture = StatIcons.texture(stat) if stat != &"" else null
+	r.visible = r.texture != null
+	return r
+
+
 func _show_hint(b: Button) -> void:
-	_hint.text = str(b.get_meta(&"hint", ""))
-	# Ink from the theme; the low-HP warning alone is Ember red (bible 4.3).
-	if bool(b.get_meta(&"warn", false)):
-		_hint.add_theme_color_override(&"font_color", NodeUiKit.text_colour(NodeUiKit.EMBER_RED, NodeUiKit.STRAW))
+	var v: Dictionary = b.get_meta(&"view", {})
+	var stat: StringName = EventCaption.stat(v)
+	_hint_icon.texture = StatIcons.texture(stat) if stat != &"" else null
+	_hint_icon.visible = _hint_icon.texture != null
+	# One line when it fits beside the icon; else the odds go to a second
+	# line whole, so no lone word wraps on its own.
+	var one: String = EventCaption.text(v)
+	var room: float = _plate.size.x - (float(ICON_PX) + 3.0 if _hint_icon.visible else 0.0)
+	var font: Font = _hint.get_theme_font(&"font")
+	var fsize: int = _hint.get_theme_font_size(&"font_size")
+	var more: PackedStringArray = []
+	if font == null or font.get_string_size(one, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize).x <= room:
+		_hint.text = one
 	else:
-		_hint.remove_theme_color_override(&"font_color")
+		var l: PackedStringArray = EventCaption.lines(v)
+		_hint.text = l[0]
+		more.append(l[1])
+	_hint.remove_theme_color_override(&"font_color")
+	_hint_more.remove_theme_color_override(&"font_color")
+	if EventCaption.warns(v):
+		# The low-HP warning alone is Ember red (bible 4.3).
+		more.append(EventCaption.LOW_HP)
+		if more.size() == 1:
+			_hint_more.add_theme_color_override(&"font_color", NodeUiKit.text_colour(NodeUiKit.EMBER_RED, NodeUiKit.STRAW))
+	_hint_more.text = "\n".join(more)
+	_set_hint_visible(true)
+
+
+func _set_hint_visible(on: bool) -> void:
+	_hint_row.visible = on
+	_hint_more.visible = on
 
 
 func _on_choice(option_id: StringName) -> void:
@@ -324,6 +398,8 @@ func _on_choice(option_id: StringName) -> void:
 		return
 	_busy = true
 	_text.complete()
+	# The caption belonged to the focused choice; the roll panel speaks now.
+	_set_hint_visible(false)
 	for c: Node in _choices.get_children():
 		(c as Button).disabled = true
 	var roll: RollResult = _runner.choose(option_id)
@@ -349,7 +425,7 @@ func _reroll() -> RollResult:
 func _show_outcome(outcome: Dictionary) -> void:
 	_refresh_status()
 	_choices.visible = false
-	_hint.text = ""
+	_set_hint_visible(false)
 	var narration: PackedStringArray = []
 	for n: Variant in outcome.get("narration", []):
 		narration.append(str(n))

@@ -1,0 +1,118 @@
+class_name KitCard
+extends Button
+## A compact choice card for the node screens (Hearth comforts, Treasure
+## offers), built from the UI kit (art bible 7): the kit card frame of its
+## tier, lit while focused or hovered, with the shared focus ring; a dark
+## inset slot with the 1x pixel icon at the top left and the name and a tag
+## beside it in dark ink; the rules text below; and an optional note line
+## (a reason it cannot be chosen, or "Taken"). Text wraps inside the card
+## and pushes the lines below it down; nothing is cut off with an ellipsis.
+## Disabled cards take the greyed kit frame.
+## [codeblock]
+## var c := KitCard.new()
+## c.setup(Vector2(148, 104), "common", icon, "Rest", "", "Heal 30 HP")
+## c.set_note("Luck full", UiPalette.EMBER_RED)
+## [/codeblock]
+
+## Content margins inside the card frame (its corner trims sit in 16 px
+## slices), game px.
+const PAD := Vector4(12, 11, 12, 9)
+
+var _rarity: String = "common"
+var _name_label: Label
+var _tag_label: Label
+var _body_label: Label
+var _note_label: Label
+
+
+## Builds the card at [param card_size] with the frame of [param rarity]
+## (one of [constant UiKit.RARITIES]), [param icon] in the slot (null for
+## none), [param title], an optional [param tag] line and [param body].
+func setup(card_size: Vector2, rarity: String, icon: Texture2D, title: String, tag: String, body: String) -> void:
+	_rarity = rarity
+	theme_type_variation = UiKit.card_type(rarity)
+	custom_minimum_size = card_size
+	focus_mode = Control.FOCUS_ALL
+	text = ""
+	accessibility_name = title
+	var col := VBoxContainer.new()
+	col.set_anchors_preset(Control.PRESET_FULL_RECT)
+	col.offset_left = PAD.x
+	col.offset_top = PAD.y
+	col.offset_right = -PAD.z
+	col.offset_bottom = -PAD.w
+	col.add_theme_constant_override(&"separation", 1)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(col)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override(&"separation", 5)
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(top)
+	if icon != null:
+		var slot: PanelContainer = NodeUiKit.icon_slot(icon)
+		slot.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		top.add_child(slot)
+	var head := VBoxContainer.new()
+	head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.alignment = BoxContainer.ALIGNMENT_CENTER
+	head.add_theme_constant_override(&"separation", 0)
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(head)
+	_name_label = _label(title, &"LabelInkHeading", &"body")
+	head.add_child(_name_label)
+	_tag_label = _label(tag, &"LabelInkMicro", &"micro")
+	_tag_label.visible = not tag.is_empty()
+	head.add_child(_tag_label)
+	_body_label = _label(body, &"LabelInk", &"micro")
+	_body_label.visible = not body.is_empty()
+	col.add_child(_body_label)
+	_note_label = _label("", &"LabelInkMicro", &"micro")
+	_note_label.visible = false
+	col.add_child(_note_label)
+	focus_entered.connect(_refresh)
+	focus_exited.connect(_refresh)
+	mouse_entered.connect(_refresh)
+	mouse_exited.connect(_refresh)
+	_refresh()
+
+
+## Shows [param note] under the body in [param colour] (made readable on
+## the card face); an empty note hides the line.
+func set_note(note: String, colour: Color = UiPalette.DARK_OAK) -> void:
+	_note_label.text = note
+	_note_label.visible = not note.is_empty()
+	var face: Color = UiKit.surface(&"card_disabled" if disabled else &"card")
+	_note_label.add_theme_color_override(&"font_color", UiPalette.readable_on(colour, face))
+
+
+## Re-reads [member BaseButton.disabled]; call after changing it.
+func refresh_look() -> void:
+	_refresh()
+
+
+## The card's name (for bots and tests).
+func title_text() -> String:
+	return _name_label.text
+
+
+func _label(value: String, variation: StringName, role: StringName) -> Label:
+	var l := Label.new()
+	l.theme_type_variation = variation
+	l.text = value
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_font_size_override(&"font_size", UiThemeBuilder.live_role_size(role))
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+
+func _refresh() -> void:
+	if not disabled and (has_focus() or is_hovered()):
+		add_theme_stylebox_override(&"normal", UiKit.card_style(_rarity, true))
+	else:
+		remove_theme_stylebox_override(&"normal")
+	var dim: Color = UiPalette.readable_on(UiPalette.DUSK, UiKit.surface(&"card_disabled"))
+	for l: Label in [_name_label, _tag_label, _body_label]:
+		if disabled:
+			l.add_theme_color_override(&"font_color", dim)
+		else:
+			l.remove_theme_color_override(&"font_color")

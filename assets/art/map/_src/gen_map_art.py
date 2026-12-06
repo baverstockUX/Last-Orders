@@ -17,7 +17,10 @@ Outputs (art bible 8.4 names, sizes in the file names):
   ui_map-act-sign_act{1,2,3}_232x54.png     the act sign over the cutaway
   ui_map-act-card_act{1,2,3}_328x78.png     the act title card
   ui_map-vignettes_act{1,2,3}_1332x76.png   card headers: fight elite event merchant hearth
-                                            treasure boss final unknown, 148 x 76 each
+                                            treasure boss final unknown, 148 x 76 each (the
+                                            final cell is empty in Acts 1 and 2)
+  char_newcomer-map_{idle,run,fall}_stripNN.png  the Newcomer at map scale on whole
+                                            pixels, 32 x 36 cells, feet at (16, 35)
 
 Checks (observations, printed): palette (master plus the act's one ramp),
 binary alpha, the gilded trio (Gold, Spark and Candle never together), orphans.
@@ -30,6 +33,7 @@ import sys
 from PIL import Image
 
 import fx
+import hero
 import icons
 import pix
 import props
@@ -65,9 +69,10 @@ def build() -> None:
         cells = []
         for state in ("lit", "spent", "ghost"):
             for kind in KINDS:
-                cv = props.PROPS[kind]("spent" if state == "ghost" else state)
                 if state == "ghost":
-                    cv = props.PROPS[kind]("lit").mapped(ghost)
+                    cv = props.PROPS[kind]("lit", act).mapped(ghost)
+                else:
+                    cv = props.PROPS[kind](state, act)
                 cells.append(cv.image(act))
         save("prop_map-chambers_act%d_264x108.png" % act, sheet(cells, props.W, props.H, 6), ramp)
         lair = [props.boss("lit", act), props.boss("spent", act), props.boss("lit", act).mapped(ghost)]
@@ -81,8 +86,8 @@ def build() -> None:
     ghost3 = pix.ghost_table(3)
     fin = [props.final("lit"), props.final("spent"), props.final("lit").mapped(ghost3)]
     save("prop_map-final-hand_act3_192x60.png", sheet([c.image(3) for c in fin], props.FINAL_W, props.FINAL_H, 3), "V")
-    save("vfx_map-campfire_strip08.png", sheet([c.image(1) for c in fx.flame_frames(12, 16, 8, 1.6, 4.6)], 12, 16, 8), None)
-    save("vfx_map-brazier_strip06.png", sheet([c.image(1) for c in fx.flame_frames(8, 12, 6, 1.0, 3.0)], 8, 12, 6), None)
+    save("vfx_map-campfire_strip08.png", sheet([c.image(0) for c in fx.campfire_frames()], 12, 16, 8), "H")
+    save("vfx_map-brazier_strip06.png", sheet([c.image(1) for c in fx.brazier_frames()], 8, 12, 6), None)
     save("vfx_map-candle_strip06.png", sheet([c.image(1) for c in fx.candle_frames()], 3, 4, 6), None)
     marks = []
     for _, rows in fx.MARKS:
@@ -91,6 +96,8 @@ def build() -> None:
         marks.append(cv.image(1))
     save("prop_map-marks_84x12.png", sheet(marks, fx.MARK_CELL, fx.MARK_CELL, len(marks)), None)
     save("icon_map-chambers_160x16.png", sheet([icons.icon(n).image(1) for n, _ in icons.ICONS], 16, 16, len(icons.ICONS)), None)
+    for anim, (_, frames) in hero.ANIMS.items():
+        save("char_newcomer-map_%s_strip%02d.png" % (anim, len(frames)), hero.strip(anim), None)
     save("icon_map-rewards_96x12.png", sheet([icons.reward(n).image(1) for n, _ in icons.REWARDS], 12, 12, len(icons.REWARDS)), None)
 
 

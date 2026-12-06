@@ -8,14 +8,16 @@ extends Control
 ## or leave. Continue calls [code]RunState.flow.complete_node({"opened": true})[/code].
 ## State is saved in [code]RunData.node_state["treasure"][/code] after each step.
 ##
-## Debug: [code]-- --route=treasure --demo --act=N --locked --auto=finesse|might|open
+## Debug: [code]-- --route=treasure --demo --act=N --locked|--unlocked --auto=finesse|might|open
 ## --shot=<png> --seconds=N[/code].
 
 const LOCK_STATS: Array[StringName] = [&"finesse", &"might"]
 const OFFER_KINDS: Array[StringName] = [&"relic", &"scroll", &"weapon"]
-const OFFER_SIZE := Vector2(196, 66)
+const OFFER_SIZE := Vector2(196, 100)
 ## Widest an offer card grows when the chest holds fewer than three offers.
 const OFFER_MAX_W: float = 280.0
+## The chest scene; the caption and the offers sit below its frame.
+const VIEW_RECT := Rect2(15, 32, 610, 140)
 
 var _db: GameDb
 var _run: RunData
@@ -41,6 +43,8 @@ func _ready() -> void:
 	var args: Dictionary = NodeUiKit.user_args()
 	if OS.is_debug_build() and args.has("locked") and not bool(_chest.state.get("opened", false)):
 		_chest.state["locked"] = true
+	elif OS.is_debug_build() and args.has("unlocked") and not bool(_chest.state.get("opened", false)):
+		_chest.state["locked"] = false
 	_run.node_state["treasure"] = _chest.state
 	_build()
 	if bool(_chest.state.get("opened", false)):
@@ -75,36 +79,35 @@ func _build() -> void:
 	_view = ChestView.new()
 	_view.act = _run.act
 	_view.locked = _chest.is_locked()
-	_view.position = Vector2(15, 30)
-	_view.size = Vector2(610, 170)
+	_view.position = VIEW_RECT.position
+	_view.size = VIEW_RECT.size
 	_view.tapped.connect(_on_chest_tapped)
+	# The scene is drawn inside its frame only.
+	_view.clip_contents = true
 	add_child(_view)
-	var frame: PanelContainer = NodeUiKit.panel(NodeUiKit.outline_box(NodeUiKit.OAK))
-	frame.position = Vector2(14, 29)
-	frame.size = Vector2(612, 172)
-	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(frame)
+	add_child(NodeUiKit.kit_frame(VIEW_RECT))
+	var cap_y: float = VIEW_RECT.end.y + NodeUiKit.FRAME_OUTSET + 2
 	_caption = NodeUiKit.label("", NodeUiKit.CANDLE, &"body", true)
-	_caption.position = Vector2(15, 206)
+	_caption.position = Vector2(15, cap_y)
 	_caption.size = Vector2(610, 16)
 	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_caption)
 	_panel = VBoxContainer.new()
-	_panel.position = Vector2(15, 226)
-	_panel.size = Vector2(610, 104)
-	_panel.add_theme_constant_override(&"separation", 6)
+	_panel.position = Vector2(15, cap_y + 20)
+	_panel.size = Vector2(610, 330 - (cap_y + 20))
+	_panel.add_theme_constant_override(&"separation", 5)
 	add_child(_panel)
-	var strip: PanelContainer = NodeUiKit.panel(NodeUiKit.strip_box())
+	var strip: PanelContainer = NodeUiKit.kit_strip()
 	strip.position = Vector2(15, 334)
-	strip.size = Vector2(610, 20)
+	strip.size = Vector2(200, 20)
 	add_child(strip)
-	var row := HBoxContainer.new()
-	strip.add_child(row)
-	_status = NodeUiKit.label("", NodeUiKit.CANDLE, &"micro")
-	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(_status)
-	_toast = NodeUiKit.label("", NodeUiKit.SPARK, &"micro")
-	row.add_child(_toast)
+	_status = NodeUiKit.label("", NodeUiKit.CANDLE, &"micro", false, UiKit.surface(&"inset"))
+	strip.add_child(_status)
+	# Flash messages sit beside the status plate, clear of the key hints.
+	_toast = NodeUiKit.label("", NodeUiKit.SPARK, &"micro", true)
+	_toast.position = Vector2(222, 336)
+	_toast.size = Vector2(170, 16)
+	add_child(_toast)
 	_refresh_status()
 
 
@@ -146,6 +149,7 @@ func _show_lock() -> void:
 		var v: Dictionary = _chest.lock_view(stat)
 		var verb: String = "Pick the lock" if stat == &"finesse" else "Force it"
 		var b: Button = _button("%s  (%s)" % [verb, v["label"]], _try_lock.bind(stat), 280.0)
+		b.icon = StatIcons.texture(stat)
 		b.add_theme_color_override(&"font_color", NodeUiKit.text_colour(NodeUiKit.STAT_COLOURS.get(String(stat), NodeUiKit.CANDLE), NodeUiKit.DARK_OAK))
 		b.add_theme_font_size_override(&"font_size", UiThemeBuilder.live_role_size(&"micro"))
 		b.accessibility_name = "%s. %s check, DC %d, need %d or more, %d percent." % [verb, String(stat).capitalize(),
@@ -234,6 +238,7 @@ func _show_loot() -> void:
 		if first == null and not b.disabled:
 			first = b
 	var cont: Button = _button("Continue", _finish, 160.0)
+	cont.theme_type_variation = &"ButtonPrimary"
 	cont.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_panel.add_child(cont)
 	(first if first != null else cont).grab_focus.call_deferred()
@@ -257,68 +262,46 @@ func _offer(kind: StringName) -> Dictionary:
 				return {}
 			var r: Dictionary = _db.relic(id)
 			return {"name": str(r.get("name", id)), "tag": "%s relic" % str(r.get("rarity", "")).capitalize(),
-				"body": str(r.get("description", "")), "colour": NodeUiKit.ARCANE_LIGHT}
+				"rarity": str(r.get("rarity", "common")), "icon": NodeUiKit.entry_icon("relic", id),
+				"body": str(r.get("description", ""))}
 		&"scroll":
 			var id: String = str(_chest.state.get("scroll_id", ""))
 			if id.is_empty():
 				return {}
-			return {"name": "%s scroll" % str(_db.spell(id).get("name", id)), "tag": "Spell",
-				"body": "Replaces %s." % str(_db.spell(_run.spell_id).get("name", _run.spell_id)), "colour": NodeUiKit.ARCANE}
+			var taken: bool = _is_taken(kind)
+			var current: String = "" if _run.spell_id.is_empty() else str(_db.spell(_run.spell_id).get("name", _run.spell_id))
+			var old_id: String = _chest.replaced_id(kind)
+			var old_name: String = "" if old_id.is_empty() else str(_db.spell(old_id).get("name", old_id))
+			return {"name": "%s scroll" % str(_db.spell(id).get("name", id)), "tag": "Spell scroll", "rarity": "common",
+				"icon": NodeUiKit.entry_icon("spell", id), "body": TreasureRoll.replace_line(kind, current, taken, old_name)}
 		&"weapon":
 			var id: String = str(_chest.state.get("weapon_id", ""))
 			if id.is_empty():
 				return {}
+			var taken: bool = _is_taken(kind)
+			var current: String = "" if _run.weapon_id.is_empty() else str(_db.weapon(_run.weapon_id).get("name", _run.weapon_id))
+			var old_id: String = _chest.replaced_id(kind)
+			var old_name: String = "" if old_id.is_empty() else str(_db.weapon(old_id).get("name", old_id))
 			return {"name": str(_db.weapon(id).get("name", id)), "tag": "Weapon, tier %d" % int(_chest.state.get("weapon_tier", 0)),
-				"body": "Replaces your %s." % str(_db.weapon(_run.weapon_id).get("name", _run.weapon_id)), "colour": NodeUiKit.FLAME}
+				"rarity": "common", "icon": NodeUiKit.entry_icon("weapon", id),
+				"body": TreasureRoll.replace_line(kind, current, taken, old_name)}
 	return {}
 
 
+func _is_taken(kind: StringName) -> bool:
+	return bool((_chest.state.get("taken", {}) as Dictionary).get(String(kind), false))
+
+
 func _offer_card(kind: StringName, offer: Dictionary, width: float) -> Button:
-	var taken: bool = bool((_chest.state.get("taken", {}) as Dictionary).get(String(kind), false))
-	var b := Button.new()
-	b.custom_minimum_size = Vector2(width, OFFER_SIZE.y)
+	var taken: bool = _is_taken(kind)
+	var b := KitCard.new()
 	b.disabled = taken
-	b.add_theme_stylebox_override(&"normal", NodeUiKit.oak_box(NodeUiKit.DARK_OAK))
-	b.add_theme_stylebox_override(&"hover", NodeUiKit.oak_box(NodeUiKit.OAK, NodeUiKit.SPARK))
-	b.add_theme_stylebox_override(&"focus", NodeUiKit.outline_box(NodeUiKit.SPARK))
-	b.add_theme_stylebox_override(&"pressed", NodeUiKit.oak_box(NodeUiKit.TAN, NodeUiKit.SPARK))
-	b.add_theme_stylebox_override(&"disabled", NodeUiKit.oak_box(NodeUiKit.UMBRA, NodeUiKit.DUSK))
-	var stripe := ColorRect.new()
-	stripe.color = offer["colour"]
-	stripe.position = Vector2(3, 3)
-	stripe.size = Vector2(3, OFFER_SIZE.y - 6)
-	stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(stripe)
-	var col := VBoxContainer.new()
-	col.set_anchors_preset(Control.PRESET_FULL_RECT)
-	col.offset_left = 10
-	col.offset_top = 3
-	col.offset_right = -5
-	col.add_theme_constant_override(&"separation", 0)
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(col)
-	var top := HBoxContainer.new()
-	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(top)
-	var name_l: Label = NodeUiKit.label(str(offer["name"]), NodeUiKit.ASH if taken else NodeUiKit.STRAW, &"body", true)
-	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name_l.clip_text = true
-	name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top.add_child(name_l)
-	var act_l: Label = NodeUiKit.label("Taken" if taken else "Take", NodeUiKit.LICHEN if taken else NodeUiKit.GOLD, &"micro", false, NodeUiKit.UMBRA if taken else NodeUiKit.DARK_OAK)
-	act_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top.add_child(act_l)
-	var tag: Label = NodeUiKit.label(str(offer["tag"]), NodeUiKit.PEWTER, &"micro", false, NodeUiKit.UMBRA if taken else NodeUiKit.DARK_OAK)
-	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(tag)
-	var body: Label = NodeUiKit.label(str(offer["body"]), NodeUiKit.BONE if not taken else NodeUiKit.ASH, &"micro", false, NodeUiKit.UMBRA if taken else NodeUiKit.DARK_OAK)
-	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body.custom_minimum_size = Vector2(width - 16, 0)
-	body.max_lines_visible = 2
-	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(body)
-	b.accessibility_name = "Take %s. %s. %s" % [offer["name"], offer["tag"], offer["body"]]
+	# A taken offer says so on its tag line, so the card keeps room for
+	# three lines of rules text.
+	var tag: String = "%s, taken" % str(offer["tag"]) if taken else str(offer["tag"])
+	b.setup(Vector2(width, OFFER_SIZE.y), str(offer.get("rarity", "common")), offer.get("icon") as Texture2D,
+		str(offer["name"]), tag, str(offer["body"]))
+	b.accessibility_name = "%s %s. %s. %s" % ["Taken:" if taken else "Take", offer["name"], offer["tag"], offer["body"]]
 	b.pressed.connect(_take.bind(kind))
 	return b
 

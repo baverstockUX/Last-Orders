@@ -8,7 +8,8 @@ extends Node
 ## pause, abandon, settings, settings_display, settings_audio, settings_controls,
 ## rebind, rebind_swap, toasts, errors, fader, kit (panels, buttons in every
 ## state, widgets), kit_cards (rarity cards, felt tables, dice), kit_focus
-## (the focus ring on every kind of background). Options: --text=125|150,
+## (the focus ring on every kind of background), kit_pages (full-size
+## parchment and burnt pages, both header ribbons, the shared divider). Options: --text=125|150,
 ## --hud-scale=125|150, --touch, --settle=<seconds> (wait before the shot),
 ## --pixel-perfect=auto|on|off (window stretch; "off" is what the browser
 ## build does on a phone), --on=<setting>[,<setting>] (switch toggles on
@@ -142,7 +143,7 @@ func _show(screen: String) -> void:
 				'DATA ERROR [relics.json] relics[2] id=lucky_coin effects[0]: unknown effect type "luck_add"',
 				'DATA WARNING [events.json] events[4] id=dice_game: unknown field "odds"',
 			]), 2, 50)
-		"kit", "kit_cards", "kit_focus":
+		"kit", "kit_cards", "kit_focus", "kit_pages":
 			if screen == "kit_focus":
 				_tavern_backdrop()
 			else:
@@ -331,6 +332,8 @@ func _kit(screen: String) -> void:
 			_kit_cards(root)
 		"kit_focus":
 			_kit_focus(root)
+		"kit_pages":
+			_kit_pages(root)
 	await get_tree().process_frame
 
 
@@ -444,6 +447,25 @@ func _kit_main(root: Control) -> void:
 	slider2.editable = false
 	slider2.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	slider_row.add_child(slider2)
+	left.add_child(UiKit.divider())
+	var ribbons := _kit_row(left, 8)
+	for mood: StringName in [&"blood", &"hearth"]:
+		var rb := PanelContainer.new()
+		rb.theme_type_variation = UiKit.ribbon_type(mood)
+		rb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var rbl := _kit_label("SPOILS" if mood == &"blood" else "LEVEL 2", &"LabelHeading")
+		rbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		rb.add_child(rbl)
+		ribbons.add_child(rb)
+	var xp_row := _kit_row(left, 6)
+	xp_row.add_child(_kit_label("XP line"))
+	var xp_line := ProgressBar.new()
+	xp_line.theme_type_variation = UiKit.bar_type(&"xp_line")
+	xp_line.custom_minimum_size = Vector2(160, 4)
+	xp_line.show_percentage = false
+	xp_line.value = 61
+	xp_line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	xp_row.add_child(xp_line)
 	# Right: parchment, ribbon, tabs, scroll, bars, tooltip, close discs.
 	var right := _kit_col(cols, 5)
 	right.custom_minimum_size = Vector2(228, 0)
@@ -611,6 +633,81 @@ func _kit_focus(root: Control) -> void:
 	# The live one: real focus, breathing (FocusPulse).
 	var live := _kit_button("Live focus (breathes)", &"", "focus")
 	col.add_child(live)
+
+
+func _kit_pages(root: Control) -> void:
+	var cols := _kit_row(root, 10)
+	# An event-sized parchment page: fibres, torn edge, the shared divider,
+	# oak buttons pinned to it, a focused one.
+	var page := PanelContainer.new()
+	page.theme_type_variation = &"PanelParchment"
+	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	UiKit.use_ink(page)
+	cols.add_child(page)
+	var pv := _kit_col(page, 5)
+	var rb := PanelContainer.new()
+	rb.theme_type_variation = UiKit.ribbon_type(&"hearth")
+	var rbl := _kit_label("LEVEL 2", &"LabelHeading")
+	rbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rbl.add_theme_color_override(&"font_color", UiPalette.STRAW)
+	rb.add_child(rbl)
+	pv.add_child(rb)
+	pv.add_child(_kit_label("The Dice Game", &"LabelHeading"))
+	var body := _kit_label("Three cellar hands crouch over a barrel lid. One of them slides a die towards you and grins: double or nothing, newcomer.", &"LabelBody")
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.custom_minimum_size = Vector2(250, 0)
+	pv.add_child(body)
+	pv.add_child(UiKit.divider())
+	var opts := _kit_col(pv, 6)
+	opts.add_child(_kit_button("Roll with them (Charm 14)", &"", "focus"))
+	opts.add_child(_kit_button("Pay them off: 12 gold", &"ButtonPrimary", "normal"))
+	opts.add_child(_kit_button("Walk away", &"", "normal"))
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	pv.add_child(spacer)
+	pv.add_child(_kit_label("Ledger, page 7", &"LabelMicro"))
+	# The burnt page: what the run results are built from.
+	var right := _kit_col(cols, 8)
+	right.custom_minimum_size = Vector2(260, 0)
+	var burnt := PanelContainer.new()
+	burnt.theme_type_variation = &"PanelParchmentBurnt"
+	burnt.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	UiKit.use_ink(burnt)
+	right.add_child(burnt)
+	var bv := _kit_col(burnt, 5)
+	var red := PanelContainer.new()
+	red.theme_type_variation = UiKit.ribbon_type(&"blood")
+	var redl := _kit_label("THE NIGHT IS OVER", &"LabelHeading")
+	redl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	redl.add_theme_color_override(&"font_color", UiPalette.STRAW)
+	red.add_child(redl)
+	bv.add_child(red)
+	bv.add_child(_kit_label("Fell in the cellars, row 6", &"LabelBody"))
+	bv.add_child(UiKit.divider(false))
+	var well := PanelContainer.new()
+	well.theme_type_variation = &"PanelInset"
+	var wl := _kit_label("Embers earned: 31", &"LabelBody")
+	wl.add_theme_color_override(&"font_color", UiPalette.readable_on(UiPalette.FLAME, UiKit.surface(&"inset")))
+	well.add_child(wl)
+	bv.add_child(well)
+	var bspace := Control.new()
+	bspace.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	bv.add_child(bspace)
+	bv.add_child(_kit_button("Back to the tavern", &"ButtonPrimary", "normal"))
+	var notes := _kit_row(right, 8)
+	var tip := PanelContainer.new()
+	tip.add_theme_stylebox_override(&"panel", KIT_THEME.get_stylebox(&"panel", &"TooltipPanel"))
+	var tl := _kit_label("Tooltip: +2 on Charm checks", &"")
+	tl.add_theme_color_override(&"font_color", KIT_THEME.get_color(&"font_color", &"TooltipLabel"))
+	tl.add_theme_font_size_override(&"font_size", UiThemeBuilder.role_size(&"micro"))
+	tip.add_child(tl)
+	notes.add_child(tip)
+	var tag := PanelContainer.new()
+	tag.theme_type_variation = &"PanelTag"
+	var tag_l := _kit_label("-1 Luck", &"LabelBody")
+	tag_l.add_theme_color_override(&"font_color", UiPalette.readable_on(UiPalette.EMBER_RED, UiKit.surface(&"tag")))
+	tag.add_child(tag_l)
+	notes.add_child(tag)
 
 
 ## Draws the theme's focus ring over [param ctrl] as if it had focus.

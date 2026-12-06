@@ -1,41 +1,66 @@
 class_name XpRing
 extends Control
-## The level badge with an XP ring (hud-and-menus.md rule 3, Level and XP):
-## a ring that fills clockwise from the top in Honey around the level number.
-## Drawn with anti-aliased arcs rather than per-pixel squares, so with the
-## canvas_items stretch mode it is as crisp as the text beside it at any
-## screen resolution.
+## The level badge with an XP ring (hud-and-menus.md rule 3, Level and XP;
+## art bible 7): a brass medallion drawn at 1x on the pixel grid, an Ink
+## outline, a brass rim lit from the top left like the kit's bar caps, an Ink
+## line, then a 2 px groove that fills clockwise from twelve o'clock in Straw
+## over Honey, one whole pixel at a time, round a Soot centre holding the
+## level number.
+## The pixel art is rebuilt only when the filled pixel count changes.
+## [codeblock]
+## var ring := XpRing.new()
+## ring.level = 3
+## ring.progress = 0.4
+## [/codeblock]
 
 ## Ring progress 0..1.
 var progress: float = 0.0:
 	set(v):
 		progress = clampf(v, 0.0, 1.0)
-		queue_redraw()
+		_refresh()
 ## The level shown in the middle.
 var level: int = 1:
 	set(v):
 		level = v
 		queue_redraw()
-## Draws a one-frame bright ring (level up), unless flashing is reduced.
+## Level-up flash 0..1: above 0.5 the groove shows in Spark and Candle
+## (Reduce flashing keeps it at 0).
 var flash: float = 0.0:
 	set(v):
 		flash = v
-		queue_redraw()
-## Fill colour.
-var fill_colour: Color = UiPalette.HONEY
+		_refresh()
 
-## Badge diameter in viewport px.
-const SIZE: int = 22
-## Ring thickness in viewport px.
-const RING_W: float = 3.0
-## Arc segments for a full circle (smooth at 4x).
-const SEGMENTS: int = 64
+## Badge diameter in px.
+const SIZE: int = 24
+## Pixel classes of [method pixel_class].
+const PX_CLEAR: int = 0
+const PX_OUTLINE: int = 1
+const PX_RIM_LIT: int = 2
+const PX_RIM: int = 3
+const PX_RIM_DARK: int = 4
+const PX_GROOVE_OUTER: int = 5
+const PX_GROOVE_INNER: int = 6
+const PX_INNER_INK: int = 7
+const PX_CENTRE: int = 8
+const PX_SEPARATOR: int = 9
+
+## Radii (px from the centre to a pixel's centre) where each band ends.
+const R_OUTLINE: float = 12.0
+const R_RIM: float = 11.0
+const R_SEPARATOR: float = 10.0
+const R_GROOVE_OUTER: float = 9.0
+const R_GROOVE_INNER: float = 8.0
+const R_INNER_INK: float = 7.0
+
+var _tex: Texture2D
+var _key: String = ""
 
 
 func _init() -> void:
 	custom_minimum_size = Vector2(SIZE, SIZE)
 	size = custom_minimum_size
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_refresh()
 
 
 ## The filled arc for [param fraction] as (start, end) angles in radians,
@@ -45,22 +70,117 @@ static func arc_angles(fraction: float) -> Vector2:
 	return Vector2(-PI / 2.0, -PI / 2.0 + TAU * f)
 
 
+## Where pixel ([param x], [param y]) of a [param s] px badge lies round the
+## ring, 0..1 clockwise from twelve o'clock (by the pixel's centre).
+static func pixel_fraction(x: int, y: int, s: int = SIZE) -> float:
+	var c: float = s / 2.0
+	var a: float = atan2(y + 0.5 - c, x + 0.5 - c) - arc_angles(0.0).x
+	return fposmod(a, TAU) / TAU
+
+
+## The class of pixel ([param x], [param y]) of a [param s] px badge (one
+## of the PX_ constants), by its centre's distance from the badge centre.
+static func pixel_class(x: int, y: int, s: int = SIZE) -> int:
+	var c: float = s / 2.0
+	var d: Vector2 = Vector2(x + 0.5 - c, y + 0.5 - c)
+	var r: float = d.length() * (SIZE / float(s))
+	if r > R_OUTLINE:
+		return PX_CLEAR
+	if r > R_RIM:
+		return PX_OUTLINE
+	if r > R_SEPARATOR:
+		# Lit from the top left, like the kit's brass caps.
+		var lit: float = (-d.x - d.y) / maxf(d.length(), 0.001)
+		if lit > 0.8:
+			return PX_RIM_LIT
+		return PX_RIM if lit > -0.45 else PX_RIM_DARK
+	if r > R_GROOVE_OUTER:
+		return PX_SEPARATOR
+	if r > R_GROOVE_INNER:
+		return PX_GROOVE_OUTER
+	if r > R_INNER_INK:
+		return PX_GROOVE_INNER
+	if r > R_INNER_INK - 1.0:
+		return PX_INNER_INK
+	return PX_CENTRE
+
+
+## True when the groove pixel ([param x], [param y]) is filled at
+## [param fraction] (always false for pixels off the groove).
+static func is_filled(x: int, y: int, fraction: float, s: int = SIZE) -> bool:
+	var k: int = pixel_class(x, y, s)
+	if k != PX_GROOVE_OUTER and k != PX_GROOVE_INNER:
+		return false
+	if fraction >= 1.0:
+		return true
+	return pixel_fraction(x, y, s) < fraction
+
+
+## Number of filled groove pixels at [param fraction] (the art only changes
+## when this does).
+static func filled_count(fraction: float, s: int = SIZE) -> int:
+	var n: int = 0
+	for y: int in s:
+		for x: int in s:
+			if is_filled(x, y, fraction, s):
+				n += 1
+	return n
+
+
+## The badge as an [param s] px RGBA image at [param fraction], master
+## palette only, alpha 0 or 1. [param lit] draws the groove in Spark and
+## Candle (the level-up flash).
+static func image(fraction: float, lit: bool = false, s: int = SIZE) -> Image:
+	var img := Image.create_empty(s, s, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	for y: int in s:
+		for x: int in s:
+			var k: int = pixel_class(x, y, s)
+			var c: Color = Color(0, 0, 0, 0)
+			match k:
+				PX_OUTLINE, PX_INNER_INK, PX_SEPARATOR:
+					c = UiPalette.INK
+				PX_RIM_LIT:
+					c = UiPalette.SPARK
+				PX_RIM:
+					c = UiPalette.GOLD
+				PX_RIM_DARK:
+					c = UiPalette.HEARTH_3
+				PX_GROOVE_OUTER:
+					if is_filled(x, y, fraction, s):
+						c = UiPalette.CANDLE if lit else UiPalette.STRAW
+					else:
+						c = UiPalette.UMBRA
+				PX_GROOVE_INNER:
+					if is_filled(x, y, fraction, s):
+						c = UiPalette.SPARK if lit else UiPalette.HONEY
+					else:
+						c = UiPalette.SOOT
+				PX_CENTRE:
+					c = UiPalette.SOOT
+			if c.a > 0.0:
+				img.set_pixel(x, y, c)
+	return img
+
+
+func _refresh() -> void:
+	var lit: bool = flash > 0.5
+	var key: String = "%d|%d" % [filled_count(progress), int(lit)]
+	if key == _key:
+		return
+	_key = key
+	_tex = ImageTexture.create_from_image(image(progress, lit))
+	queue_redraw()
+
+
 func _draw() -> void:
-	var c := Vector2(SIZE, SIZE) / 2.0
-	var r_out: float = SIZE / 2.0
-	var r_mid: float = r_out - 1.0 - RING_W / 2.0
-	draw_circle(c, r_out, UiPalette.INK, true, -1.0, true)
-	draw_circle(c, r_mid - RING_W / 2.0, UiPalette.SOOT, true, -1.0, true)
-	draw_arc(c, r_mid, 0.0, TAU, SEGMENTS, UiPalette.UMBRA, RING_W, true)
-	var fill: Color = fill_colour.lerp(UiPalette.CANDLE, flash) if flash > 0.0 else fill_colour
-	if progress > 0.0:
-		var a: Vector2 = arc_angles(progress)
-		var n: int = maxi(ceili(SEGMENTS * progress), 2)
-		draw_arc(c, r_mid, a.x, a.y, n, fill, RING_W, true)
+	if _tex != null:
+		draw_texture(_tex, Vector2.ZERO)
 	var font: Font = get_theme_font(&"font", &"LabelHud")
 	var fs: int = UiThemeBuilder.role_size(&"micro")
 	var text: String = str(level)
 	var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var pos := Vector2(c.x - w / 2.0, c.y + (font.get_ascent(fs) - font.get_descent(fs)) / 2.0)
+	var c := Vector2(SIZE, SIZE) / 2.0
+	var pos := Vector2(roundf(c.x - w / 2.0), roundf(c.y + (font.get_ascent(fs) - font.get_descent(fs)) / 2.0))
 	draw_string_outline(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 2, UiPalette.INK)
 	draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiPalette.STRAW)

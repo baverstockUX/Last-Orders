@@ -364,12 +364,22 @@ func _barrel(b: Vector2) -> void:
 # --- Passages -----------------------------------------------------------------
 
 func _carve_passage(p: CutawayLayout.Passage) -> void:
+	# Shafts run on down to where the child's ceiling really is: under an
+	# arch or the lair's ragged roof that is lower than the room's top.
+	var ch: CutawayLayout.Chamber = _plan.chamber(p.to_id)
 	if p.is_vertical():
-		var r := Rect2(p.a.x - p.bore * 0.5, p.a.y - 3.0, p.bore, p.b.y - p.a.y + 6.0)
+		var drop: float = ceiling_drop(ch, p.b.x - p.bore * 0.5, p.b.x + p.bore * 0.5)
+		var r := Rect2(p.a.x - p.bore * 0.5, p.a.y - 3.0, p.bore, p.b.y - p.a.y + 6.0 + drop)
 		draw_rect(r.grow_individual(1, 0, 1, 0), P.N1)
 		draw_rect(r, _th.cavity)
 		draw_rect(Rect2(r.position.x, r.position.y, 2, r.size.y), _th.cavity.darkened(0.25))
 	else:
+		var hole: float = 5.0
+		var drop_b: float = ceiling_drop(ch, p.b.x - hole, p.b.x + hole)
+		if drop_b > 0.0:
+			var rb := Rect2(p.b.x - hole, p.b.y - 2.0, hole * 2.0, drop_b + 5.0)
+			draw_rect(rb.grow_individual(1, 0, 1, 0), P.N1)
+			draw_rect(rb, _th.cavity)
 		# Sloped bores are cut column by column on whole pixels (a stepped
 		# edge at game scale, never a smooth line at screen scale), with
 		# capsule ends that open into the chambers.
@@ -410,8 +420,16 @@ func _furnish_passage(p: CutawayLayout.Passage) -> void:
 	var pa: CutawayLayout.Chamber = _plan.chamber(p.from_id)
 	var ch: CutawayLayout.Chamber = _plan.chamber(p.to_id)
 	var child_floor: float = ch.floor_y() - 1.0
+	# Open the hatch: no cut edge across the shaft where it meets the ceiling.
+	var open_half: float = p.bore * 0.5 if p.is_vertical() else 5.0
+	var ox: float = roundf(p.b.x - open_half)
+	while ox < p.b.x + open_half:
+		var d: float = ceiling_drop(ch, ox, ox + 1.0)
+		var shade: bool = p.is_vertical() and ox < p.b.x - open_half + 2.0
+		draw_rect(Rect2(ox, p.b.y - 3.0, 1, d + 7.0), _th.cavity.darkened(0.25) if shade else _th.cavity)
+		ox += 1.0
 	# Inside the child the way down is kept dim, so the vignette reads first.
-	var inner_top: float = ch.rect.position.y + 2.0
+	var inner_top: float = ch.rect.position.y + ceiling_drop(ch, p.b.x - 5.0, p.b.x + 5.0) + 2.0
 	match p.kind:
 		CutawayLayout.LADDER:
 			_ladder(p.a.x, p.a.y - 1.0, inner_top, 9.0)
@@ -434,10 +452,27 @@ func _furnish_passage(p: CutawayLayout.Passage) -> void:
 		draw_rect(Rect2(p.a.x - hw - 3.0, fy - 6.0, hw * 2.0 + 6.0, 3.0), P.W2)
 		draw_rect(Rect2(p.a.x - hw - 3.0, fy - 6.0, hw * 2.0 + 6.0, 1.0), P.W3)
 		draw_rect(Rect2(p.a.x - 1.0, fy - 6.0, 2.0, 3.0), P.W5)
-	# The hatch in the child's ceiling: two timber stubs.
-	var cy: float = p.b.y
-	draw_rect(Rect2(p.b.x - hw - 2.0, cy - 1.0, 3.0, 3.0), P.W2)
-	draw_rect(Rect2(p.b.x + hw - 1.0, cy - 1.0, 3.0, 3.0), P.W2)
+	# The hatch in the child's ceiling: two timber stubs on the cut edge.
+	var cl: float = p.b.y + ceiling_drop(ch, p.b.x - hw - 2.0, p.b.x - hw + 1.0)
+	var cr: float = p.b.y + ceiling_drop(ch, p.b.x + hw - 1.0, p.b.x + hw + 2.0)
+	draw_rect(Rect2(p.b.x - hw - 2.0, cl - 1.0, 3.0, 3.0), P.W2)
+	draw_rect(Rect2(p.b.x + hw - 1.0, cr - 1.0, 3.0, 3.0), P.W2)
+
+
+## How far below [param c]'s top its ceiling comes down anywhere between
+## [param x0] and [param x1] (whole px): nothing under a flat roof, more
+## towards the springing of an arch or under the lair's ragged roof.
+static func ceiling_drop(c: CutawayLayout.Chamber, x0: float, x1: float) -> float:
+	var pts: PackedVector2Array = outline_of(c)
+	var deepest: float = 0.0
+	var x: float = floorf(x0)
+	while x < x1:
+		var d: float = 0.0
+		while d < 40.0 and not Geometry2D.is_point_in_polygon(Vector2(x + 0.5, c.rect.position.y + d + 0.5), pts):
+			d += 1.0
+		deepest = maxf(deepest, d)
+		x += 1.0
+	return deepest
 
 
 func _ladder(x: float, y0: float, y1: float, wide: float, dim: bool = false) -> void:
@@ -493,50 +528,63 @@ func _rope(x: float, y0: float, y1: float) -> void:
 
 
 func _stairs(p: CutawayLayout.Passage) -> void:
-	# Cut stone steps along the bore's floor, each a whole-pixel block: a lit
-	# tread, the block in floor stone, and an ink riser on the downhill side.
+	# Timber stairs cut into the bore: a solid sawtooth on a stringer. Each
+	# step is a 5 or 6 px tread with a lit W4 lip over a W2 block, its riser
+	# edge in W1, the W1 stringer under the teeth and an Ink underside
+	# against the rock.
 	var dir: float = signf(p.b.x - p.a.x)
 	var dx: float = absf(p.b.x - p.a.x)
 	var slope: float = (p.b.y - p.a.y) / maxf(dx, 1.0)
-	var half: float = p.bore * 0.5 * sqrt(1.0 + slope * slope)
-	var tread: float = clampf(6.0 / maxf(slope, 0.4), 4.0, 8.0)
-	var steps: int = maxi(2, floori(dx / tread))
+	var half: float = roundf(p.bore * 0.5 * sqrt(1.0 + slope * slope)) - 1.0
+	var tread: float = clampf(4.0 / maxf(slope, 0.1), 5.0, 6.0)
+	var steps: int = maxi(2, roundi(dx / tread))
 	var tw: float = dx / float(steps)
 	for i: int in steps:
 		var xa: float = roundf(p.a.x + dir * tw * float(i))
 		var xb: float = roundf(p.a.x + dir * tw * float(i + 1))
 		var left: float = minf(xa, xb)
-		var w: float = absf(xb - xa)
-		var yt: float = roundf(p.a.y + slope * tw * float(i) + half - 1.0)
-		var depth: float = maxf(3.0, roundf(slope * tw) + 2.0)
-		draw_rect(Rect2(left, yt, w, depth), _th.floor_col[0])
-		draw_rect(Rect2(left, yt, w, 1), _th.floor_col[1])
-		var riser_x: float = xb - 1.0 if dir > 0.0 else xb
-		draw_rect(Rect2(riser_x, yt, 1, depth), P.N1)
-		draw_rect(Rect2(left, yt + depth - 1.0, w, 1), P.N1)
+		var right: float = maxf(xa, xb)
+		var top: float = roundf(p.a.y + half + slope * absf(xa - p.a.x))
+		var x: float = left
+		while x < right:
+			# The stringer line under this column, then the block above it.
+			var line: float = roundf(p.a.y + half + slope * absf(x + 0.5 - p.a.x))
+			if line > top:
+				draw_rect(Rect2(x, top, 1, line - top), P.W2)
+			draw_rect(Rect2(x, maxf(line, top), 1, 2), P.W1)
+			draw_rect(Rect2(x, maxf(line, top) + 2.0, 1, 1), P.N1)
+			x += 1.0
+		# The riser edge at the step's downhill end, the lip along its tread.
+		var nose: float = right - 1.0 if dir > 0.0 else left
+		var riser_bottom: float = roundf(p.a.y + half + slope * absf(nose + 0.5 - p.a.x))
+		if riser_bottom > top + 1.0:
+			draw_rect(Rect2(nose, top + 1.0, 1, riser_bottom - top - 1.0), P.W1)
+		draw_rect(Rect2(left, top, right - left, 1), P.W4)
+		draw_rect(Rect2(nose, top, 1, 1), P.W5)
 
 
 func _tunnel(p: CutawayLayout.Passage) -> void:
-	# A shored mine tunnel: a plank floor stepping down with the bore, and
-	# upright timber props under a cap beam every few paces.
+	# A shored crawl tunnel: a lit plank walkway stepping down with the bore
+	# is the read; the roof boards and the posts holding them up stay dark
+	# and sparse behind it, so the bore never reads as a railing or a ladder.
 	var span: Vector2 = _bore_span(p)
 	var x: float = span.x
 	while x < span.y:
 		var col: Vector2 = _bore_column(p, x)
-		draw_rect(Rect2(x, col.x + col.y - 2.0, 1, 2), P.W2)
-		draw_rect(Rect2(x, col.x + col.y - 2.0, 1, 1), P.W3)
+		var walk: float = col.x + col.y - 3.0
+		draw_rect(Rect2(x, walk, 1, 3), P.W1)
+		draw_rect(Rect2(x, walk, 1, 2), P.W3)
+		draw_rect(Rect2(x, walk, 1, 1), P.W4)
+		draw_rect(Rect2(x, col.x, 1, 1), P.W1)
 		x += 1.0
-	var post: float = span.x + 8.0
-	while post < span.y - 6.0:
+	var post: float = span.x + 10.0
+	while post < span.y - 8.0:
 		var c: Vector2 = _bore_column(p, post)
 		var top: float = c.x + 1.0
-		var bottom: float = c.x + c.y - 2.0
-		draw_rect(Rect2(post - 1.0, top, 4, bottom - top), P.N1)
-		draw_rect(Rect2(post, top, 2, bottom - top), P.W3)
-		draw_rect(Rect2(post, top, 1, bottom - top), P.W4)
-		draw_rect(Rect2(post - 4.0, top - 1.0, 10, 3), P.N1)
-		draw_rect(Rect2(post - 3.0, top, 8, 1), P.W3)
-		post += 14.0
+		var bottom: float = c.x + c.y - 3.0
+		draw_rect(Rect2(post, top, 2, bottom - top), P.W2)
+		draw_rect(Rect2(post, top, 1, bottom - top), P.W1)
+		post += 20.0
 
 
 # --- Chambers ------------------------------------------------------------------
@@ -639,9 +687,21 @@ func _carve_chamber(c: CutawayLayout.Chamber) -> void:
 	# Act dressing: mould, water or velvet at the ceiling.
 	match _th.act:
 		1:
-			for i: int in 4:
-				var x: float = r.position.x + 8.0 + float(posmod(c.look >> (i * 3), int(r.size.x) - 16))
-				draw_rect(Rect2(x, r.position.y + (14.0 if c.shape == CutawayLayout.ARCH else 3.0), 2, 2 + posmod(c.look >> i, 3)), _th.accent[3])
+			# Mould creeping up from the wall foot in loose clumps, on one
+			# side or both but never as a matched pair (two specks side by
+			# side read as eyes).
+			var sides: int = posmod(c.look >> 3, 3)
+			for k: int in 2:
+				if sides != 2 and sides != k:
+					continue
+				var bits: int = c.look >> (7 + k * 9)
+				var wx: float = r.position.x + 2.0 if k == 0 else r.end.x - 8.0
+				var rows: int = 4 + posmod(bits, 3) + k
+				for j: int in rows:
+					var px: float = wx + float(posmod(bits >> j, 5)) - (0.0 if k == 0 else float(j % 2))
+					var py: float = r.end.y - 5.0 - float(j) * 2.0 - float(posmod(bits >> (j + 3), 2))
+					var w: float = 1.0 + float(posmod(bits >> (j + 1), 3) == 0)
+					draw_rect(Rect2(px, py, w, 1), _th.accent[3] if j % 3 != 1 else _th.accent[2])
 		2:
 			var px: float = r.position.x + 10.0 + float(posmod(c.look, int(r.size.x) - 30))
 			draw_rect(Rect2(px, r.end.y - 5, 16, 1), _th.accent[3])
@@ -704,22 +764,24 @@ static func lantern_pos(c: CutawayLayout.Chamber) -> Vector2:
 
 
 ## The floor point a chamber's vignette stands on (effects layer anchors).
+## The layout places it ([method CutawayLayout.Chamber.prop_base]): in the
+## middle of the floor, slid aside only to make room for the ways down.
 static func vignette_base(c: CutawayLayout.Chamber) -> Vector2:
-	var centred: bool = c.shape == CutawayLayout.LAIR or (c.node != null and c.node.type == MapNode.FINAL)
-	return Vector2(c.centre().x + (0.0 if centred else roundf(c.rect.size.x * 0.1)), c.floor_y() - 4.0).round()
+	return c.prop_base().round()
 
 
 func _landing_props(c: CutawayLayout.Chamber) -> void:
 	var r: Rect2 = c.rect
-	var b := Vector2(r.position.x + 16, r.end.y - 4)
-	# Crates and a cask by the steps.
+	# Crates and a cask by the steps, where CutawayLayout.LANDING_CRATES and
+	# LANDING_CASK keep the mouths away from them.
+	var b := Vector2(r.position.x + CutawayLayout.LANDING_CRATES.x + 1.0, r.end.y - 4)
 	draw_rect(Rect2(b.x - 1, b.y - 13, 16, 13), P.N1)
 	draw_rect(Rect2(b.x, b.y - 12, 14, 12), P.W3)
 	draw_rect(Rect2(b.x, b.y - 12, 14, 1), P.W4)
 	draw_line(Vector2(b.x, b.y - 12), Vector2(b.x + 14, b.y), P.W2, 1.0)
 	draw_rect(Rect2(b.x + 4, b.y - 22, 10, 10), P.N1)
 	draw_rect(Rect2(b.x + 5, b.y - 21, 8, 9), P.W2)
-	_barrel(Vector2(r.end.x - 20, r.end.y - 4))
+	_barrel(Vector2(r.end.x + CutawayLayout.LANDING_CASK.x + 9.0, r.end.y - 4))
 	# Wall hook with a coil of rope.
 	draw_rect(Rect2(r.end.x - 48, r.position.y + 8, 2, 3), P.N5)
 	draw_arc(Vector2(r.end.x - 47, r.position.y + 15), 4.0, 0, TAU, 10, P.W5, 1.5)

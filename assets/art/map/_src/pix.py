@@ -56,6 +56,8 @@ RAMPS = {
 
 # Per act: the accent ramp and the stone ramp (role codes S T U V W, dark to light).
 ACTS = {
+    # Act 0: no act, the Hearthlight ramp (the Hearth fire strip).
+    0: {"ramp": "H", "stone": ["x", "u", "d", "a", "p"]},
     1: {"ramp": "M", "stone": ["x", "u", "d", "a", "p"]},
     2: {"ramp": "T", "stone": ["i", "j", "l", "e", "f"]},
     3: {"ramp": "V", "stone": ["x", "u", "d", "a", "p"]},
@@ -224,9 +226,10 @@ class Canvas:
 
 
 def ghost_table(act: int) -> dict[str, str]:
-    """Maps every code to the Ash ramp by lightness (unreachable chambers)."""
+    """Maps every code to the neutral ramp by lightness (unreachable
+    chambers), topping out at Ash N5: the look the state is named for. Ink
+    stays Ink; nothing reaches Pewter, so a ghost never reads as silver."""
     cols = act_colours(act)
-    steps = ["x", "u", "d", "a", "p"]
     out = {}
     for code, rgba in cols.items():
         if code == "k":
@@ -238,12 +241,10 @@ def ghost_table(act: int) -> dict[str, str]:
             out[code] = "x"
         elif lum < 70:
             out[code] = "u"
-        elif lum < 110:
-            out[code] = "d"
         elif lum < 165:
-            out[code] = "a"
+            out[code] = "d"
         else:
-            out[code] = "p"
+            out[code] = "a"
     return out
 
 

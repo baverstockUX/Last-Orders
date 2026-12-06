@@ -16,7 +16,6 @@ extends Node2D
 ## room's night CanvasModulate and firelight never dim it to grey: it reads at
 ## full Candle like the rest of the UI while still sitting over its station.
 
-const P = preload("res://src/meta/tavern/tavern_palette.gd")
 ## Opacity of a prompt over a station that is a walk away (touch only): dim
 ## enough to read as "not here yet", bright enough to stay legible.
 const FAR_ALPHA: float = 0.85
@@ -38,18 +37,12 @@ var _anchor: Node2D
 
 
 func _ready() -> void:
+	# The kit tag (art bible 7): a small dark plate with a brass rim. The
+	# panel hangs off a Node2D, so it takes the shared theme itself.
 	_panel = PanelContainer.new()
 	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(P.N1, 0.82)
-	style.border_color = P.W3
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(2)
-	style.content_margin_left = 4
-	style.content_margin_right = 4
-	style.content_margin_top = 1
-	style.content_margin_bottom = 1
-	_panel.add_theme_stylebox_override("panel", style)
+	_panel.theme = UiKit.shared_theme()
+	_panel.theme_type_variation = &"PanelTag"
 	_layer = CanvasLayer.new()
 	_layer.layer = 1
 	_layer.follow_viewport_enabled = true
@@ -73,7 +66,7 @@ func _ready() -> void:
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# HUD role size at the player's Text size, Candle with the world-text
 	# outline: the prompt floats over lamplit tables and bright windows.
-	UiThemeBuilder.style_world_label(_label, &"hud", UiPalette.readable_on(UiPalette.CANDLE, P.N1))
+	UiThemeBuilder.style_world_label(_label, &"hud", UiPalette.readable_on(UiPalette.CANDLE, UiKit.surface(&"tag")))
 	_row.add_child(_label)
 	modulate.a = 0.0
 	visible = false

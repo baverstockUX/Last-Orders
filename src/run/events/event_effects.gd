@@ -184,7 +184,8 @@ static func _heal_amount(ctx: EffectContext, amount: int) -> void:
 	if health is Health:
 		(health as Health).heal(amount)
 		run.hp = (health as Health).hp
-	_log(ctx, "Healed %d HP" % (run.hp - before))
+	# Heals read with a "+" (bible 4.3), like every other gain line.
+	_log(ctx, "+%d HP" % (run.hp - before))
 
 
 ## Event damage is never lethal (events.md rule 6) and never above max_damage_pct.

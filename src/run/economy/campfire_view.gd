@@ -134,7 +134,8 @@ func _draw() -> void:
 		# The glow breathes with the flame itself.
 		flick = clampf((_fire.level() - 0.8) / 0.4, 0.0, 1.0)
 	var glow: float = 0.75 + 0.25 * flick + 0.35 * _flare
-	# Alcove: dark wall with stone courses, an arch, and the floor.
+	# Alcove: dark wall with stone courses lit in solid Hearthlight bands
+	# (whole pixels, no blending), and the floor.
 	draw_rect(Rect2(0, 0, w, h), NodeUiKit.INK)
 	var floor_y: float = h - 40.0
 	var y: float = 2.0
@@ -144,21 +145,17 @@ func _draw() -> void:
 		while x < w:
 			var d: float = Vector2(x + 14.0, y + 6.0).distance_to(base) / maxf(w, h)
 			var lit: float = clampf(1.0 - d * 1.7, 0.0, 1.0) * glow
-			draw_rect(Rect2(roundf(x) + 1, y + 1, 26, 11), Color(hr[1], 0.12 + 0.5 * lit))
+			draw_rect(Rect2(roundf(x) + 1, y + 1, 26, 11), brick_colour(lit))
 			x += 28.0
 		y += 13.0
 		row += 1
 	draw_rect(Rect2(0, floor_y, w, h - floor_y), hr[0])
-	for i: int in 6:
-		var k: float = float(i) / 6.0
-		draw_rect(Rect2(0, floor_y + k * (h - floor_y), w, 2), Color(NodeUiKit.INK, 0.25 * k))
-	# Floor glow (flattened ellipse of rings).
-	for i: int in 7:
-		var r: float = (110.0 - float(i) * 14.0) * (0.92 + 0.08 * flick)
-		_ellipse(base + Vector2(0, 8), Vector2(r * 1.6, r * 0.32), Color(hr[3], 0.05 * glow))
-	# Wall glow.
-	for i: int in 6:
-		draw_circle(base + Vector2(0, -30), (130.0 - float(i) * 20.0) * (0.95 + 0.05 * flick), Color(hr[2], 0.035 * glow))
+	draw_rect(Rect2(0, floor_y, w, 1), NodeUiKit.INK)
+	# Floor glow: two flattened pools in solid steps, breathing by a pixel.
+	var swell: float = roundf(4.0 * flick + 6.0 * _flare)
+	_pool(base + Vector2(0, 8), Vector2(118.0 + swell * 2.0, 12.0 + roundf(swell * 0.25)), NodeUiKit.CHAR)
+	_pool(base + Vector2(0, 8), Vector2(78.0 + swell, 8.0), hr[1])
+	_pool(base + Vector2(0, 8), Vector2(40.0 + swell, 4.0), hr[2])
 	_draw_bedroll(Vector2(base.x - 140.0, floor_y + 14.0))
 	if kettle:
 		_draw_tripod(Vector2(base.x + 110.0, floor_y + 18.0))
@@ -172,10 +169,28 @@ func _draw() -> void:
 		var a: float = clampf(float(s["life"]) / float(s["max"]), 0.0, 1.0)
 		var c: Color = hr[5] if a > 0.6 else (hr[4] if a > 0.3 else hr[3])
 		var p: Vector2 = (s["pos"] as Vector2).round()
-		draw_rect(Rect2(p, Vector2(2, 2) if a > 0.5 else Vector2(1, 1)), Color(c, a))
-	# Vignette.
-	for i: int in 8:
-		draw_rect(Rect2(i * 3, i * 3, w - i * 6, h - i * 6), Color(NodeUiKit.INK, 0.08), false, 3.0)
+		draw_rect(Rect2(p, Vector2(2, 2) if a > 0.5 else Vector2(1, 1)), c)
+
+
+## The colour of a wall stone lit to [param lit] (0 dark to 1 beside the
+## fire): one of three solid steps, Hearthlight 1, Char, Hearthlight 2.
+static func brick_colour(lit: float) -> Color:
+	if lit > 0.78:
+		return NodeUiKit.HEARTH[1]
+	if lit > 0.42:
+		return NodeUiKit.CHAR
+	return NodeUiKit.HEARTH[0]
+
+
+## A flattened pool of light: whole-pixel rows of [param colour] inside the
+## ellipse of radii [param r] around [param c].
+func _pool(c: Vector2, r: Vector2, colour: Color) -> void:
+	var ry: int = maxi(int(r.y), 1)
+	for dy: int in range(-ry, ry + 1):
+		var half: float = floorf(r.x * sqrt(maxf(0.0, 1.0 - float(dy * dy) / float(ry * ry))))
+		if half < 1.0:
+			continue
+		draw_rect(Rect2(roundf(c.x - half), roundf(c.y) + dy, half * 2.0, 1), colour)
 
 
 func _draw_stones(base: Vector2) -> void:
@@ -185,7 +200,7 @@ func _draw_stones(base: Vector2) -> void:
 		var a: float = PI * float(i) / float(count - 1)
 		var p: Vector2 = base + Vector2(cos(a) * 30.0, sin(a) * 6.0 + 4.0)
 		draw_rect(Rect2(p - Vector2(5, 3), Vector2(10, 7)), NodeUiKit.DUSK)
-		draw_rect(Rect2(p - Vector2(5, 3), Vector2(10, 2)), Color(hr[3], 0.55))
+		draw_rect(Rect2(p - Vector2(5, 3), Vector2(10, 2)), hr[2])
 		draw_rect(Rect2(p + Vector2(-5, 3), Vector2(10, 1)), NodeUiKit.INK)
 
 
@@ -230,11 +245,14 @@ func _draw_flames(base: Vector2, flick: float) -> void:
 func _draw_bedroll(p: Vector2) -> void:
 	var hr: Array[Color] = NodeUiKit.HEARTH
 	draw_rect(Rect2(p + Vector2(-34, -6), Vector2(68, 12)), NodeUiKit.WINE)
-	draw_rect(Rect2(p + Vector2(-34, -6), Vector2(68, 3)), Color(hr[3], 0.45))
+	draw_rect(Rect2(p + Vector2(-34, -6), Vector2(68, 2)), hr[2])
 	draw_rect(Rect2(p + Vector2(-34, 6), Vector2(68, 2)), NodeUiKit.INK)
-	draw_circle(p + Vector2(-30, -2), 7.0, NodeUiKit.BLOOD)
+	# The rolled end: a stepped round of Blood with an Ink rim.
+	draw_rect(Rect2(p + Vector2(-37, -8), Vector2(12, 14)), NodeUiKit.INK)
+	draw_rect(Rect2(p + Vector2(-36, -7), Vector2(10, 12)), NodeUiKit.BLOOD)
+	draw_rect(Rect2(p + Vector2(-34, -5), Vector2(6, 2)), NodeUiKit.EMBER_RED)
 	draw_rect(Rect2(p + Vector2(18, -9), Vector2(16, 6)), NodeUiKit.BONE)
-	draw_rect(Rect2(p + Vector2(18, -9), Vector2(16, 2)), Color(hr[4], 0.4))
+	draw_rect(Rect2(p + Vector2(18, -9), Vector2(16, 1)), hr[5])
 
 
 func _draw_tripod(p: Vector2) -> void:
@@ -243,19 +261,13 @@ func _draw_tripod(p: Vector2) -> void:
 	for dx: float in [-14.0, 14.0, 3.0]:
 		draw_line(p + Vector2(dx, 4), top, NodeUiKit.DUSK, 2.0)
 	draw_line(top, top + Vector2(0, 12), NodeUiKit.PEWTER, 1.0)
-	var k: Vector2 = top + Vector2(0, 22)
-	draw_circle(k, 10.0, NodeUiKit.UMBRA)
+	var k: Vector2 = (top + Vector2(0, 22)).round()
+	draw_rect(Rect2(k + Vector2(-9, -8), Vector2(18, 17)), NodeUiKit.INK)
+	draw_rect(Rect2(k + Vector2(-8, -7), Vector2(16, 15)), NodeUiKit.UMBRA)
 	draw_rect(Rect2(k + Vector2(-10, -10), Vector2(20, 4)), NodeUiKit.DUSK)
-	draw_arc(k, 10.0, PI * 1.1, PI * 1.6, 6, Color(hr[3], 0.6), 2.0)
+	draw_rect(Rect2(k + Vector2(-8, -5), Vector2(2, 8)), hr[2])
+	# Steam: single Ash puffs rising in whole pixels.
 	for i: int in 3:
 		var sy: float = fmod(_t * 10.0 + float(i) * 7.0, 20.0)
-		draw_circle(k + Vector2(sin(_t * 2.0 + float(i)) * 3.0, -12.0 - sy), 2.0 + sy * 0.1, Color(NodeUiKit.BONE, 0.25 * (1.0 - sy / 20.0)))
-
-
-func _ellipse(c: Vector2, r: Vector2, colour: Color) -> void:
-	var pts := PackedVector2Array()
-	var n: int = 24
-	for i: int in n:
-		var a: float = TAU * float(i) / float(n)
-		pts.append(c + Vector2(cos(a) * r.x, sin(a) * r.y))
-	draw_colored_polygon(pts, colour)
+		if sy < 14.0:
+			draw_rect(Rect2((k + Vector2(sin(_t * 2.0 + float(i)) * 3.0, -12.0 - sy)).round(), Vector2(2, 2)), NodeUiKit.ASH)

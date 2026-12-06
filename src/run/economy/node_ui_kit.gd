@@ -152,6 +152,68 @@ static func strip_box() -> StyleBoxFlat:
 	return b
 
 
+## How far the kit oak frame's rim (outer Ink, oak, inner Ink: 7 px) reaches
+## outside the view it frames, game px.
+const FRAME_OUTSET: int = 7
+
+
+## The kit oak frame (art bible 7: oak rim, brass corner brackets; no
+## centre) placed around a scene view at [param view_rect], so the view's
+## edge meets the frame's inner line. Ignores the mouse.
+## [codeblock]
+## add_child(NodeUiKit.kit_frame(Rect2(15, 30, 610, 170)))
+## [/codeblock]
+static func kit_frame(view_rect: Rect2) -> PanelContainer:
+	var sb: StyleBoxTexture = UiKit.nine(&"panel-oak_normal")
+	sb.draw_center = false
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override(&"panel", sb)
+	p.position = view_rect.position - Vector2(FRAME_OUTSET, FRAME_OUTSET)
+	p.size = view_rect.size + Vector2(FRAME_OUTSET, FRAME_OUTSET) * 2.0
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return p
+
+
+## The status strip on the kit inset panel (a recessed Umbra plate), slim
+## enough for one line of Micro text in a 20 px row. Keep it to the left
+## half of the screen: the key hint strip sits at the bottom right.
+static func kit_strip() -> PanelContainer:
+	var p := PanelContainer.new()
+	p.theme_type_variation = &"PanelInset"
+	p.add_theme_stylebox_override(&"panel", UiKit.nine(&"panel-inset_normal", Vector4(7, 1, 7, 1)))
+	return p
+
+
+## A dark kit inset slot holding [param tex] at 1x, centred: the icon gets
+## [param pad] px of dark field on every side, so dark icons never sink
+## into brown or parchment cards. A null texture leaves an empty slot.
+static func icon_slot(tex: Texture2D, pad: int = 4) -> PanelContainer:
+	var slot := PanelContainer.new()
+	slot.add_theme_stylebox_override(&"panel", UiKit.nine(&"panel-inset_normal"))
+	slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var edge: int = 24 if tex == null else maxi(int(tex.get_width()), int(tex.get_height()))
+	slot.custom_minimum_size = Vector2(edge + pad * 2, edge + pad * 2)
+	var icon := TextureRect.new()
+	icon.texture = tex
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	slot.add_child(icon)
+	return slot
+
+
+## The 24 px icon for a shop or treasure entry of [param kind] and
+## [param id] ([method IconLibrary.entry_texture]), falling back to the
+## kind's glyph, then to a coin.
+static func entry_icon(kind: String, id: String) -> Texture2D:
+	var tex: Texture2D = IconLibrary.entry_texture(StringName(kind), id)
+	if tex == null:
+		tex = IconLibrary.texture_or_fallback(StringName(kind), id)
+	if tex == null:
+		tex = PixelIcon.make_texture(&"coin")
+	return tex
+
+
 ## A Label in text role [param role] (&"micro", &"body", &"heading",
 ## &"title", see [method UiThemeBuilder.role_size]) at the player's Text size.
 ## [param colour] is nudged along its palette ramp until it passes WCAG AA on

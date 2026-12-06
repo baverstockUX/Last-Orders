@@ -311,11 +311,16 @@ func _build() -> void:
 	_title.theme_type_variation = &"LabelHeading"
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(_title)
+	# The dice land on the kit's velvet felt (art bible 7, dice tables),
+	# like Ysolde's well in the tavern.
+	var felt := PanelContainer.new()
+	felt.theme_type_variation = &"PanelFelt"
+	box.add_child(felt)
 	_dice_row = HBoxContainer.new()
 	_dice_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_dice_row.custom_minimum_size = Vector2(0, 80)
 	_dice_row.add_theme_constant_override(&"separation", 10)
-	box.add_child(_dice_row)
+	felt.add_child(_dice_row)
 	var die_holder := Control.new()
 	die_holder.custom_minimum_size = Vector2(64, 78)
 	_dice_row.add_child(die_holder)

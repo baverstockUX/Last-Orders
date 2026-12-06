@@ -230,8 +230,9 @@ func _build() -> void:
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	for side: String in ["left", "right"]:
 		margin.add_theme_constant_override("margin_" + side, 24)
-	for side: String in ["top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 8)
+	# Room under the frame for the key hint strip, as on Settings.
+	margin.add_theme_constant_override("margin_top", 6)
+	margin.add_theme_constant_override("margin_bottom", SettingsScreen.KEY_HINT_CLEARANCE_PX)
 	add_child(margin)
 	var panel := PanelContainer.new()
 	panel.theme_type_variation = &"PanelOak"

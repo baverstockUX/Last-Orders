@@ -12,8 +12,10 @@ extends RefCounted
 const FIRST_ROW_Y: float = 12.0
 ## Smallest gap between the centres of two text rows.
 const MIN_PITCH: int = 14
-## Diameter of the level badge.
-const BADGE: int = 22
+## Diameter of the level badge ([constant XpRing.SIZE]).
+const BADGE: int = 24
+## Height of the boss bar (the kit's bar frame).
+const BOSS_BAR_H: float = 10.0
 
 
 ## Distance between the centres of two stacked HUD rows for text of
@@ -48,11 +50,38 @@ static func centre_lines(font_px: int, line_h: float, crowded: bool, below_y: fl
 	return PackedFloat32Array([first, first + pitch])
 
 
-## Boss box geometry for a root of height [param root_h] and a name line of
-## [param name_h]: {"top", "bar_y", "bar_h", "height"} relative to the box.
-static func boss_box(root_h: float, name_h: float) -> Dictionary:
-	var bar_h: float = 8.0
-	var bottom_margin: float = 8.0
-	var bar_y: float = ceilf(name_h) + 1.0
-	var height: float = bar_y + bar_h
-	return {"top": roundf(root_h - bottom_margin - height), "bar_y": bar_y, "bar_h": bar_h, "height": height}
+## Boss box geometry for a root of height [param root_h], a name line of
+## [param name_h] and [param reserve] px kept clear under it (the key hint
+## strip): the name sits on the kit's oak tag ([code]plate_h[/code] tall)
+## over a [constant BOSS_BAR_H] px bar. Returns {"top", "plate_h", "bar_y",
+## "bar_h", "height"}, whole px, relative to the box except "top".
+static func boss_box(root_h: float, name_h: float, reserve: float = 8.0) -> Dictionary:
+	var plate_h: float = ceilf(name_h) + 4.0
+	var bar_y: float = plate_h + 1.0
+	var height: float = bar_y + BOSS_BAR_H
+	return {"top": floorf(root_h - maxf(reserve, 0.0) - height), "plate_h": plate_h, "bar_y": bar_y,
+		"bar_h": BOSS_BAR_H, "height": height}
+
+
+## Viewport px to keep clear along the bottom for the key hint strip
+## ([KeyHintBar]): its [param bottom_px] margin, its row (the taller of a
+## [param word_px] word plus 6 and a [param glyph_px] pad glyph) and
+## [param gap] px of air. 0 when the strip is [param shown] false.
+static func key_strip_reserve(shown: bool, word_px: int, glyph_px: int, bottom_px: float, gap: float = 2.0) -> float:
+	if not shown:
+		return 0.0
+	return bottom_px + maxf(float(word_px) + 6.0, float(glyph_px)) + gap
+
+
+## The HUD scale actually used for the chosen [param ui_scale] on a screen
+## showing [param screen_px] screen pixels per viewport pixel: rounded (half
+## up) to a whole number of screen pixels per HUD art pixel, so the pixel
+## art stays square at 125% and 150% (art bible 8.1, no mixed pixel sizes).
+## 100%, a fractional stretch (the web build) or a screen under 2x keep the
+## chosen scale. At 1080p (3x) 125% gives 4/3 and 150% gives 5/3; at 720p
+## (2x) both give 3/2; at 1440p (4x) they are exact.
+static func snapped_scale(ui_scale: float, screen_px: float) -> float:
+	if ui_scale <= 1.0 or screen_px < 2.0 or absf(screen_px - roundf(screen_px)) > 0.001:
+		return ui_scale
+	var s: float = roundf(screen_px)
+	return maxf(roundf(s * ui_scale), s) / s

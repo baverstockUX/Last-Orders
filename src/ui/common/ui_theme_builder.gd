@@ -3,8 +3,8 @@ extends RefCounted
 ## Builds the game's UI [Theme] (res://assets/ui/theme.tres) in code from the
 ## shared pixel-art kit ([UiKit], art bible section 7): 9-slice oak panels
 ## with brass corner fittings, a lighter inset panel, parchment pages with a
-## deckled edge, rarity card frames, nailed plank buttons (plain, primary,
-## danger), a candle-gold focus ring, tabs, a header ribbon, dividers,
+## torn 2 px edge (and a burnt one), rarity card frames, nailed plank buttons
+## (plain, primary, danger), a hearth-amber focus ring, tabs, a header ribbon, dividers,
 ## scroll bars, sliders, check boxes, switches, option buttons, tooltips,
 ## progress bars and felt dice tables. Every frame tiles (never stretches),
 ## so wood grain and stitching keep their pixel size.
@@ -19,9 +19,10 @@ extends RefCounted
 ## Type variations a scene can use (set [member Control.theme_type_variation]);
 ## the full list, with helpers for art drawn in code, is in [UiKit]:
 ## - PanelContainer: [code]PanelOak[/code] (default look), [code]PanelInset[/code],
-##   [code]PanelParchment[/code], [code]PanelNote[/code], [code]PanelTag[/code],
-##   [code]PanelRibbon[/code], [code]PanelFelt[/code], [code]PanelFeltMoss[/code],
-##   [code]PanelCard<Rarity>[/code], [code]PanelClear[/code] (no frame)
+##   [code]PanelParchment[/code], [code]PanelParchmentBurnt[/code], [code]PanelNote[/code],
+##   [code]PanelTag[/code], [code]PanelRibbon[/code], [code]PanelRibbonHearth[/code],
+##   [code]PanelFelt[/code], [code]PanelFeltMoss[/code], [code]PanelCard<Rarity>[/code],
+##   [code]PanelClear[/code] (no frame)
 ## - Label: [code]LabelMicro[/code] (11), [code]LabelBody[/code] (13),
 ##   [code]LabelHeading[/code] (18), [code]LabelTitle[/code] (28, outlined),
 ##   [code]LabelHud[/code] (12, outlined and shadowed, for text over the game
@@ -29,7 +30,8 @@ extends RefCounted
 ##   [code]LabelInkMicro[/code] (dark ink on parchment)
 ## - Button: [code]ButtonSmall[/code] (Micro text), [code]ButtonPrimary[/code]
 ##   (call to action), [code]ButtonDanger[/code], [code]Card<Rarity>[/code]
-## - ProgressBar: [code]BarHealth[/code], [code]BarMana[/code], [code]BarXp[/code]
+## - ProgressBar: [code]BarHealth[/code], [code]BarMana[/code], [code]BarXp[/code],
+##   [code]BarXpLine[/code]
 ## [codeblock]
 ## var theme: Theme = UiThemeBuilder.build()
 ## ResourceSaver.save(theme, "res://assets/ui/theme.tres")
@@ -209,9 +211,11 @@ static func _panels(t: Theme) -> void:
 		&"PanelOak": oak,
 		&"PanelInset": UiKit.nine(&"panel-inset_normal", PANEL_CONTENT[&"inset"]),
 		&"PanelParchment": UiKit.nine(&"panel-parchment_normal", PANEL_CONTENT[&"parchment"]),
+		&"PanelParchmentBurnt": UiKit.nine(&"panel-parchment_burnt", PANEL_CONTENT[&"parchment"]),
 		&"PanelNote": UiKit.nine(&"panel-parchment_small", PANEL_CONTENT[&"note"]),
 		&"PanelTag": UiKit.nine(&"panel-tag_normal", PANEL_CONTENT[&"tag"]),
 		&"PanelRibbon": UiKit.nine(&"ribbon_normal", PANEL_CONTENT[&"ribbon"]),
+		&"PanelRibbonHearth": UiKit.nine(&"ribbon_hearth", PANEL_CONTENT[&"ribbon"]),
 		&"PanelFelt": UiKit.nine(&"felt_velvet", PANEL_CONTENT[&"felt"]),
 		&"PanelFeltMoss": UiKit.nine(&"felt_moss", PANEL_CONTENT[&"felt"]),
 		&"PanelClear": StyleBoxEmpty.new(),
@@ -408,8 +412,8 @@ static func _tabs(t: Theme) -> void:
 	var content := Vector4(8, 3, 8, 3)
 	for type_name: StringName in [&"TabBar", &"TabContainer"]:
 		t.set_stylebox(&"tab_selected", type_name, UiKit.nine(&"tab_selected", content))
-		t.set_stylebox(&"tab_hovered", type_name, UiKit.nine(&"tab_hovered", content))
-		t.set_stylebox(&"tab_unselected", type_name, UiKit.nine(&"tab_unselected", content))
+		t.set_stylebox(&"tab_hovered", type_name, UiKit.nine(&"tab_hover", content))
+		t.set_stylebox(&"tab_unselected", type_name, UiKit.nine(&"tab_normal", content))
 		t.set_stylebox(&"tab_disabled", type_name, UiKit.nine(&"tab_disabled", content))
 		t.set_stylebox(&"tab_focus", type_name, UiKit.focus_ring())
 		t.set_color(&"font_selected_color", type_name, UiPalette.SPARK)
@@ -439,6 +443,10 @@ static func _misc(t: Theme) -> void:
 		if type_name != &"ProgressBar":
 			t.set_type_variation(type_name, &"ProgressBar")
 	t.set_type_variation(&"BarXp", &"ProgressBar")
+	# The slim XP bar (art bible 7): a 2 px Honey line in an Ink sleeve.
+	t.set_type_variation(&"BarXpLine", &"ProgressBar")
+	t.set_stylebox(&"background", &"BarXpLine", UiKit.nine(&"bar-frame_xp-line", Vector4(2, 1, 2, 1)))
+	t.set_stylebox(&"fill", &"BarXpLine", UiKit.nine(&"bar-fill_xp-line", Vector4(2, 0, 2, 0)))
 	t.set_color(&"font_color", &"ProgressBar", UiPalette.CANDLE)
 	t.set_color(&"font_outline_color", &"ProgressBar", UiPalette.INK)
 	t.set_constant(&"outline_size", &"ProgressBar", WORLD_OUTLINE)

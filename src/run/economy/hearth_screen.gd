@@ -10,7 +10,11 @@ extends Control
 ## Debug: [code]-- --route=hearth --demo --hp=N --luck=N --auto=<option_id>
 ## --shot=<png> --seconds=N[/code].
 
-const CARD_SIZE := Vector2(148, 66)
+## One comfort card (kit card frame, icon slot, name, detail, reason), game px.
+const CARD_SIZE := Vector2(148, 104)
+## The campfire scene; the cards sit below its frame.
+const FIRE_RECT := Rect2(15, 34, 610, 170)
+const CARDS_Y: float = 214.0
 
 var _db: GameDb
 var _run: RunData
@@ -82,41 +86,39 @@ func _build() -> void:
 	title.position = Vector2(16, 2)
 	add_child(title)
 	var sub: Label = NodeUiKit.label("A banked fire in a quiet corner of the cellar. Take one comfort before moving on.", NodeUiKit.BONE, &"micro")
-	sub.position = Vector2(150, 10)
+	sub.position = Vector2(150, 6)
 	add_child(sub)
 
 	_fire = CampfireView.new()
-	_fire.position = Vector2(15, 30)
-	_fire.size = Vector2(610, 176)
+	_fire.position = FIRE_RECT.position
+	_fire.size = FIRE_RECT.size
 	_fire.tapped.connect(_on_fire_tapped)
+	# The scene is drawn inside its frame only.
+	_fire.clip_contents = true
 	add_child(_fire)
 	_build_fire_sound()
-	var frame: PanelContainer = NodeUiKit.panel(NodeUiKit.outline_box(NodeUiKit.OAK))
-	frame.position = Vector2(14, 29)
-	frame.size = Vector2(612, 178)
-	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(frame)
+	add_child(NodeUiKit.kit_frame(FIRE_RECT))
 
 	_cards = HBoxContainer.new()
-	_cards.position = Vector2(15, 214)
+	_cards.position = Vector2(15, CARDS_Y)
 	_cards.size = Vector2(610, CARD_SIZE.y)
 	_cards.alignment = BoxContainer.ALIGNMENT_CENTER
 	_cards.add_theme_constant_override(&"separation", 6)
 	add_child(_cards)
 
 	_result = VBoxContainer.new()
-	_result.position = Vector2(15, 214)
+	_result.position = Vector2(15, CARDS_Y)
 	_result.size = Vector2(610, 112)
 	_result.alignment = BoxContainer.ALIGNMENT_CENTER
 	_result.add_theme_constant_override(&"separation", 4)
 	_result.visible = false
 	add_child(_result)
 
-	var strip: PanelContainer = NodeUiKit.panel(NodeUiKit.strip_box())
+	var strip: PanelContainer = NodeUiKit.kit_strip()
 	strip.position = Vector2(15, 334)
-	strip.size = Vector2(610, 20)
+	strip.size = Vector2(200, 20)
 	add_child(strip)
-	_status = NodeUiKit.label("", NodeUiKit.CANDLE, &"micro")
+	_status = NodeUiKit.label("", NodeUiKit.CANDLE, &"micro", false, UiKit.surface(&"inset"))
 	strip.add_child(_status)
 	_refresh_status()
 
@@ -149,37 +151,28 @@ func _on_fire_tapped() -> void:
 			return
 
 
+## The icon of each comfort: a heart to rest, the whetstone to hone, the
+## horseshoe for Luck, a flagon to brew.
+static func option_icon(id: StringName) -> Texture2D:
+	match id:
+		HearthOptions.REST:
+			return PixelIcon.make_texture(&"heart")
+		HearthOptions.UPGRADE:
+			return NodeUiKit.entry_icon("whet", "")
+		HearthOptions.LUCK:
+			return NodeUiKit.entry_icon("luck_token", "")
+		HearthOptions.BREW:
+			return NodeUiKit.entry_icon("consumable", "flagon_ale")
+	return null
+
+
 func _make_card(o: Dictionary) -> Button:
 	var available: bool = bool(o["available"])
-	var b := Button.new()
-	b.custom_minimum_size = CARD_SIZE
-	b.focus_mode = Control.FOCUS_ALL
+	var b := KitCard.new()
 	b.disabled = not available
-	b.add_theme_stylebox_override(&"normal", NodeUiKit.oak_box(NodeUiKit.DARK_OAK if available else NodeUiKit.UMBRA))
-	b.add_theme_stylebox_override(&"hover", NodeUiKit.oak_box(NodeUiKit.OAK, NodeUiKit.SPARK))
-	b.add_theme_stylebox_override(&"focus", NodeUiKit.outline_box(NodeUiKit.SPARK))
-	b.add_theme_stylebox_override(&"pressed", NodeUiKit.oak_box(NodeUiKit.TAN, NodeUiKit.SPARK))
-	b.add_theme_stylebox_override(&"disabled", NodeUiKit.oak_box(NodeUiKit.UMBRA, NodeUiKit.DUSK))
-	var col := VBoxContainer.new()
-	col.set_anchors_preset(Control.PRESET_FULL_RECT)
-	col.offset_left = 6
-	col.offset_top = 4
-	col.offset_right = -6
-	col.add_theme_constant_override(&"separation", 1)
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(col)
-	var name_l: Label = NodeUiKit.label(str(o["name"]), NodeUiKit.STRAW if available else NodeUiKit.ASH, &"body", true)
-	name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(name_l)
-	var detail: Label = NodeUiKit.label(str(o["detail"]), NodeUiKit.BONE if available else NodeUiKit.ASH, &"micro", false, NodeUiKit.DARK_OAK if available else NodeUiKit.UMBRA)
-	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	detail.custom_minimum_size = Vector2(CARD_SIZE.x - 12, 0)
-	detail.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(detail)
+	b.setup(CARD_SIZE, "common", option_icon(StringName(str(o["id"]))), str(o["name"]), "", str(o["detail"]))
 	if not available:
-		var why: Label = NodeUiKit.label(str(o["reason"]), NodeUiKit.EMBER_RED, &"micro", false, NodeUiKit.UMBRA)
-		why.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		col.add_child(why)
+		b.set_note(str(o["reason"]), NodeUiKit.EMBER_RED)
 	b.accessibility_name = "%s. %s%s" % [o["name"], o["detail"], "" if available else ". " + str(o["reason"])]
 	b.pressed.connect(_choose.bind(o["id"] as StringName))
 	return b
@@ -221,6 +214,7 @@ func _show_result(lines: Array) -> void:
 	gains.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_result.add_child(gains)
 	var b := Button.new()
+	b.theme_type_variation = &"ButtonPrimary"
 	b.text = "Continue"
 	b.custom_minimum_size = Vector2(160, 26)
 	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER

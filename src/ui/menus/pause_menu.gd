@@ -246,11 +246,11 @@ func _build() -> void:
 	_where.add_theme_color_override(&"font_color", UiPalette.DARK_OAK)
 	_where.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_menu.add_child(_where)
-	var rule := ColorRect.new()
-	rule.color = UiPalette.TAN
-	rule.custom_minimum_size = Vector2(0, 1)
-	_menu.add_child(rule)
+	# The kit's shared rule (art bible 7), so every page has the same divider.
+	_menu.add_child(UiKit.divider())
 	_resume = _item(tr("Resume"), close)
+	# Resume is the safe default and the kit's primary button.
+	_resume.theme_type_variation = &"ButtonPrimary"
 	_settings = _item(tr("Settings"), _on_settings)
 	_abandon = _item(tr("Abandon night"), _on_abandon)
 	_abandon.theme_type_variation = &"ButtonDanger"

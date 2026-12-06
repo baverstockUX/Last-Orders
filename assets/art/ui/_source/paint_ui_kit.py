@@ -230,7 +230,7 @@ def corner_bracket(size=12):
     for y in range(size):
         for x in range(size):
             mask[y][x] = (y < 6 and x < size) or (x < 6 and y < size)
-    for (x, y) in ((0, 0), (size - 1, 0), (size - 1, 5), (0, size - 1), (5, size - 1)):
+    for (x, y) in ((0, 0), (1, 0), (0, 1), (size - 1, 0), (size - 1, 5), (0, size - 1), (5, size - 1)):
         mask[y][x] = False
     return mask
 
@@ -353,6 +353,9 @@ def oak_frame(w, h, m, seed, layers, fill, grain_rows, board_rows, flecks=True):
 
 
 def chamfer(cv, ink="N1"):
+    """Cuts every outer corner 2 px deep (art bible 3: chamfered UI
+    rectangles): three corner pixels go transparent and an Ink pixel closes
+    the 45 degree cut, so the cut reads at 1x."""
     w, h = cv.w, cv.h
     for (x, y) in ((0, 0), (1, 0), (0, 1)):
         for fx in (False, True):
@@ -403,39 +406,102 @@ def panel_inset():
                 k = "N3"
             cv.put(x, y, k)
     chamfer(cv)
-    for (x, y) in ((1, 1), (w - 3, 1), (1, h - 3), (w - 3, h - 3)):
+    for (x, y) in ((2, 2), (w - 4, 2), (2, h - 4), (w - 4, h - 4)):
         rivet(cv, x, y)
     return frame_out(cv, "panel-inset_normal", (6, 6, 6, 6))
 
 
+def open3(mask):
+    """Morphological opening with a 3x3 square: drops every part of the
+    mask narrower than 3 px (where a corner of the tear and the next edge
+    would leave a 1 or 2 px nub), and keeps everything else as it was."""
+    h, w = len(mask), len(mask[0])
+
+    def m(x, y):
+        return 0 <= x < w and 0 <= y < h and mask[y][x]
+
+    core = [[all(m(x + dx, y + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)) for x in range(w)] for y in range(h)]
+    return [[mask[y][x] and any(0 <= x + dx < w and 0 <= y + dy < h and core[y + dy][x + dx]
+                                for dx in (-1, 0, 1) for dy in (-1, 0, 1)) for x in range(w)] for y in range(h)]
+
+
+def tear_segments(length, rng, max_in=2, lo=3, hi=6, wrap=False, first=None):
+    """Depths (0..max_in) for [length] pixels of torn edge, in segments of
+    [lo] to [hi] px, each one step (1 px) deeper or shallower than the one
+    before, so the tear steps cleanly and never leaves a nub. With [wrap]
+    the last segment also steps onto the first (the stretch tiles onto
+    itself)."""
+    for _attempt in range(500):
+        lens = []
+        while sum(lens) < length:
+            lens.append(int(rng.integers(lo, hi + 1)))
+        over = sum(lens) - length
+        if over:
+            lens[-1] -= over
+        if lens[-1] < lo:
+            continue
+        depths = []
+        prev = first
+        for _ in lens:
+            if prev is None:
+                choices = list(range(max_in + 1))
+            else:
+                choices = [d for d in (prev - 1, prev + 1) if 0 <= d <= max_in]
+            prev = int(rng.choice(choices))
+            depths.append(prev)
+        if wrap and len(depths) > 1 and abs(depths[-1] - depths[0]) != 1:
+            continue
+        out = []
+        for n, d in zip(lens, depths):
+            out += [d] * n
+        return out
+    raise RuntimeError("no tear fits %d px" % length)
+
+
 def deckle_offsets(length, m, seed, max_in=2):
-    """Inward offsets (0..max_in) along an edge: periodic inside the tiled
-    stretch, a gentle 0 at the very corners."""
+    """Inward offsets (0..max_in) along an edge, art bible 7's 2 px torn
+    edge: segments of 3 to 6 px stepping between depths 0, 1 and 2. The
+    tiled stretch between the margins repeats onto itself; each corner
+    stretch has its own segments."""
     rng = np.random.default_rng(seed)
     period = length - 2 * m
-    base = []
-    v = 0
-    for i in range(period):
-        if rng.random() < 0.35:
-            v = int(np.clip(v + rng.choice([-1, 1]), 0, max_in))
-        base.append(v)
-    # make the run wrap smoothly
-    base[-1] = min(base[-1], base[0] + 1)
+    mid = tear_segments(period, rng, max_in, wrap=True)
+    head = tear_segments(m, rng, max_in, lo=3, hi=min(6, m), first=mid[0])
+    tail = tear_segments(m, rng, max_in, lo=3, hi=min(6, m), first=mid[-1])
+    return head[::-1] + mid + tail
+
+
+def paper_fibres(period, seed, count=24, spacing=9):
+    """Paper fibres for a [period] px square tile, as (u, v, length): short
+    horizontal Honey strokes (2 px, sometimes 3) scattered with at least
+    [spacing] px between any two, measured across the wrap, so the page has
+    grain but no rhythm. About 1.2% of the tile."""
+    rng = np.random.default_rng(seed)
     out = []
-    for i in range(length):
-        if m <= i < length - m:
-            out.append(base[i - m])
-        else:
-            j = i if i < m else length - 1 - i
-            out.append(min(max_in, [0, 1, 1, 0, 1, 2, 1, 1, 0, 1, 1, 0, 1, 1, 0, 0][j % 16]))
+    tries = 0
+    while len(out) < count and tries < 20000:
+        tries += 1
+        u, v = int(rng.integers(0, period)), int(rng.integers(0, period))
+        ok = True
+        for (pu, pv, _n) in out:
+            du = min(abs(u - pu), period - abs(u - pu))
+            dv = min(abs(v - pv), period - abs(v - pv))
+            if du * du + dv * dv < spacing * spacing:
+                ok = False
+                break
+        if ok:
+            out.append((u, v, 3 if rng.random() < 0.3 else 2))
     return out
 
 
-def parchment(w, h, m, seed, stains=True, max_in=2):
-    """Straw page with a deckled (torn) edge: Ink outline following the
-    tear, a Tan rim, a Honey band, a Straw face. Light from the top: the top
-    rim reads Honey, the bottom rim Tan. Faint Honey stains sit in the
-    corners only (the centre tiles and carries text)."""
+def parchment(w, h, m, seed, stains=True, max_in=2, burnt=False):
+    """Straw page with art bible 7's torn 2 px edge: an Ink outline
+    following the tear, then a lit rim (Honey over Straw on the top and
+    left, a Tan under-lip over Honey on the right and bottom) and the Straw
+    face. The full page adds Honey paper fibres and a foxing spot across
+    the tiled centre (no flat vector fill on a big page), a cup ring and an
+    ink blot in two corners. [burnt] chars the rim instead: Hearth 2 scorch
+    and Tan singe inside the Ink."""
     off = {
         "t": deckle_offsets(w, m, seed, max_in),
         "b": deckle_offsets(w, m, seed + 1, max_in),
@@ -452,7 +518,12 @@ def parchment(w, h, m, seed, stains=True, max_in=2):
         for fx in (False, True):
             for fy in (False, True):
                 mask[h - 1 - y if fy else y][w - 1 - x if fx else x] = False
+    mask = open3(mask)
     cv = Cv(w, h)
+    # how deep the char reaches along each edge: segments of 1 to 3 px, so
+    # the burn is ragged rather than a band parallel to the edge
+    scorch = {side: [d + 1 for d in deckle_offsets(w if side in "tb" else h, m, seed + 11 + i, 2)]
+              for i, side in enumerate("tblr")}
 
     def m_(x, y):
         return 0 <= x < w and 0 <= y < h and mask[y][x]
@@ -470,52 +541,105 @@ def parchment(w, h, m, seed, stains=True, max_in=2):
             if not mask[y][x]:
                 continue
             d = depth(x, y)
-            top = y < h // 2
+            _dd, sides = depth_side(x, y, w, h)
+            lit = sides[0] in "tl"
             if d <= 0:
                 k = "N1"
+            elif burnt:
+                side = sides[0]
+                reach = scorch[side][x if side in "tb" else y]
+                if d <= reach:
+                    k = "H2"
+                elif d == reach + 1:
+                    k = "W4"
+                elif d == reach + 2 and not lit:
+                    k = "W5"
+                else:
+                    k = "W6"
             elif d == 1:
-                k = "W4" if not top else "W5"
+                k = "W5" if sides[0] == "t" else "W4"
             elif d == 2:
-                k = "W5" if not top else "W6"
+                k = "W6" if lit else "W5"
             else:
                 k = "W6"
             cv.put(x, y, k)
     if stains:
-        rng = np.random.default_rng(seed + 9)
+        def paint(x, y, k="W5"):
+            if cv.at(x, y) == "W6":
+                cv.put(x, y, k)
+
+        def clear(x, y):
+            """A face pixel with face all round it, so a fibre never
+            touches the rim."""
+            return all(cv.at(x + dx, y + dy) == "W6" for dx in (-1, 0, 1) for dy in (-1, 0, 1))
+
+        # fibres live on the tile's torus: margins show the tile's ends, so
+        # the strips and corners continue the centre's grain across seams
+        period = w - 2 * m
+        field = set()
+        for (u, v, n) in paper_fibres(period, seed + 5):
+            for i in range(n):
+                field.add(((u + i) % period, v))
+        # one 3x2 foxing spot per tile
+        fu, fv = period // 3, (period * 3) // 5
+        for (dx, dy) in ((0, 0), (1, 0), (2, 0), (0, 1), (1, 1), (2, 1)):
+            field.add(((fu + dx) % period, (fv + dy) % period))
+        hits = {(x, y) for y in range(h) for x in range(w)
+                if ((x - m) % period, (y - m) % period) in field and clear(x, y)}
+        # a fibre cut short by the rim would leave a 1 px speck: drop it
+        hits = {(x, y) for (x, y) in hits if (x - 1, y) in hits or (x + 1, y) in hits}
+        for (x, y) in hits:
+            cv.put(x, y, "W5")
 
         def corner(x, y):
             return (x < m or x >= w - m) and (y < m or y >= h - m)
 
         def stain(x, y, k="W5"):
-            if corner(x, y) and cv.at(x, y) == "W6":
-                cv.put(x, y, k)
+            if corner(x, y):
+                paint(x, y, k)
 
         # a cup ring, top right: an open arc of Honey
-        cx, cy = w - m + 5, m - 6
+        cx, cy = w - m + 4, m - 4
         for (dx, dy) in ((-2, -3), (-1, -3), (0, -3), (1, -3), (2, -2), (3, -1), (3, 0), (3, 1),
                          (2, 2), (-3, -2), (-4, -1), (-4, 0), (-3, 2), (-2, 3), (-1, 3)):
             stain(cx + dx, cy + dy)
-        # an ink drip, bottom left: a Honey blot with a Tan core
+        # an ink blot, bottom left: a Honey blot with a Tan core
         bx, by = m - 6, h - m + 4
-        for (dx, dy) in ((0, 0), (1, 0), (-1, 1), (0, 1), (1, 1), (2, 1), (0, 2), (1, 2), (3, -1)):
+        for (dx, dy) in ((0, 0), (1, 0), (-1, 1), (0, 1), (1, 1), (2, 1), (0, 2), (1, 2)):
             stain(bx + dx, by + dy)
         stain(bx + 1, by + 1, "W4")
-        stain(bx + 4, by - 2)
-        # fibres: a few pale flecks in the top-left corner
-        for _ in range(4):
-            x = int(rng.integers(4, m - 1))
-            y = int(rng.integers(4, m - 1))
-            stain(x, y, "H6")
+    if burnt:
+        # scorch bites: the char eats further in at two corners
+        for (cx, cy, r) in ((w - 5, h - 5, 5), (4, 6, 4)):
+            for y in range(h):
+                for x in range(w):
+                    dd = abs(x - cx) + abs(y - cy)
+                    k = cv.at(x, y)
+                    if k is None or k == "N1":
+                        continue
+                    if dd <= r - 2:
+                        cv.put(x, y, "H2")
+                    elif dd <= r and k in ("W6", "W5"):
+                        cv.put(x, y, "W4")
     return cv
 
 
 def panel_parchment():
-    cv = parchment(64, 64, 12, 21)
+    """96x96, margin 12: the page. The 72 px centre tile keeps the paper
+    grain from repeating visibly on a full-screen page."""
+    cv = parchment(96, 96, 12, 21)
     return frame_out(cv, "panel-parchment_normal", (12, 12, 12, 12))
 
 
+def panel_parchment_burnt():
+    """The parchment page with a charred rim, for the run results (the
+    Ledger page that survived the night)."""
+    cv = parchment(96, 96, 12, 51, burnt=True)
+    return frame_out(cv, "panel-parchment_burnt", (12, 12, 12, 12))
+
+
 def panel_parchment_small():
-    cv = parchment(24, 24, 6, 31, stains=False, max_in=1)
+    cv = parchment(24, 24, 6, 31, stains=False)
     return frame_out(cv, "panel-parchment_small", (6, 6, 6, 6))
 
 
@@ -537,26 +661,37 @@ def panel_tag():
             else:
                 k = "N2"
             cv.put(x, y, k)
-    for (x, y) in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)):
-        cv.put(x, y, None)
+    chamfer(cv)
     return frame_out(cv, "panel-tag_normal", (4, 4, 4, 4))
 
 
 # ------------------------------------------------------------------- cards
 
 # Trim ramps (dark, mid, light, spec) per rarity, art bible 7 and 4.3:
-# Common plain iron (Pewter), Uncommon steel (Frost), Rare gilded (Gold),
-# Boss blackened iron with gold, Boon Lichen (heal and success), Curse Ember
-# red (failure). Shapes back every colour: square, notched, ornate with a
-# gem, horned, leafy, thorned.
+# Common plain iron (Pewter), Uncommon steel (Frost body, Ice light, Damp
+# underside), Rare gilded (Gold), Boss pewter-lit iron with a gold claw and
+# an Ember red pinstripe, Boon Lichen (heal and success), Curse Ember red
+# (failure). Shapes back every colour: square, notched, ornate with a gem,
+# a gold claw on a gem, leafy, thorned with a cross.
 TRIMS = {
     "common": ("N4", "N5", "N6", "N7"),
-    "uncommon": ("C3", "C4", "C5", "C6"),
+    "uncommon": ("C4", "C5", "C6", "N8"),
     "rare": ("H3", "F5", "H5", "F6"),
-    "boss": ("N2", "N3", "N4", "N5"),
+    "boss": ("N3", "N4", "N6", "N7"),
     "boon": ("L1", "L2", "L3", "N7"),
     "curse": ("F1", "F2", "F3", "F4"),
     "disabled": ("N3", "N4", "N5", "N5"),
+}
+# The lit (hovered or focused) trims: one step lighter, plus a Candle line
+# outside the Ink. Lit frames trade Spark for Hearth 6 so the Candle line
+# never completes the Gold, Spark and Candle trio of a natural 20.
+TRIMS_LIT = {
+    "common": ("N5", "N6", "N7", "N8"),
+    "uncommon": ("C5", "C6", "N8", "N8"),
+    "rare": ("H4", "H5", "H6", "H6"),
+    "boss": ("N4", "N5", "N7", "N8"),
+    "boon": ("L2", "L3", "L3", "N7"),
+    "curse": ("F2", "F3", "F4", "F4"),
 }
 CARD = 56
 CARD_INSET = 2
@@ -625,14 +760,16 @@ def card_mask(notch=0):
     return m
 
 
-def card_body(ramp, face="W6", face_shadow="W5", notch=0):
+def card_body(ramp, face="W6", face_shadow="W5", notch=0, pinstripe=None):
     """The 4 px bevelled trim (lit from the top: the outer half of the top
     rail and the inner half of the bottom rail catch the light), an Ink
-    line and the parchment face with a Honey shadow under the top and left."""
+    line and the parchment face with a Honey shadow under the top and left.
+    [pinstripe] draws a 1 px rule of that colour just inside the Ink line."""
     dark, mid, light, _spec = ramp
     mask = card_mask(notch)
     dep = cheb_depth(mask)
     cv = Cv(CARD, CARD)
+    shadow_e = 7 if pinstripe else 6
     for y in range(CARD):
         for x in range(CARD):
             e = dep[y][x]
@@ -649,7 +786,9 @@ def card_body(ramp, face="W6", face_shadow="W5", notch=0):
                 k = {"t": dark, "l": mid, "r": mid, "b": light}[s]
             elif e == 5:
                 k = "N1"
-            elif e == 6 and s in "tl":
+            elif e == 6 and pinstripe:
+                k = pinstripe
+            elif e == shadow_e and s in "tl":
                 k = face_shadow
             else:
                 k = face
@@ -658,9 +797,10 @@ def card_body(ramp, face="W6", face_shadow="W5", notch=0):
 
 
 def mask_from(rows):
-    """A bool mask from ASCII rows ("." is empty), padded to a rectangle."""
+    """A bool mask from ASCII rows ("." and "o" are empty; "o" marks a
+    socket inside a mount), padded to a rectangle."""
     w = max(len(r) for r in rows)
-    return [[ch != "." for ch in r.ljust(w, ".")] for r in rows]
+    return [[ch not in ".o" for ch in r.ljust(w, ".")] for r in rows]
 
 
 def lit_stamp(cv, rows, ramp, fx=False, fy=False, keep=None):
@@ -687,16 +827,6 @@ def plus(cv, x, y, k="N8", ink="N1"):
                      (-1, 1), (0, 1), (1, 1), (0, 2)):
         cv.put(x + dx, y + dy, ink)
     for (dx, dy) in ((0, -1), (-1, 0), (0, 0), (1, 0), (0, 1)):
-        cv.put(x + dx, y + dy, k)
-
-
-def cross(cv, x, y, k="N8", ink="N1"):
-    """A 3x3 diagonal cross centred on (x, y) on an Ink 5x5 square."""
-    for dy in range(-2, 3):
-        for dx in range(-2, 3):
-            if abs(dx) + abs(dy) < 4:
-                cv.put(x + dx, y + dy, ink)
-    for (dx, dy) in ((-1, -1), (1, -1), (0, 0), (-1, 1), (1, 1)):
         cv.put(x + dx, y + dy, k)
 
 
@@ -733,19 +863,6 @@ CORNER_ART = {
              "...mmm",
              "...mmm",
              "....m"],
-    # boss: a gold horn sweeping out of the corner over an iron cap
-    "boss": ["h",
-             "hh",
-             ".hh",
-             ".hhh",
-             "..hhhh",
-             "...hhhhhhh",
-             "...hhhhhhhh",
-             "....hhhhhhh",
-             "....hhhhhhh",
-             "....hhhhhh",
-             "....hhhhh",
-             ".....hhh"],
     # boon: a sprig of two leaves round the corner
     "boon": ["......lll",
              ".....lllll",
@@ -758,32 +875,125 @@ CORNER_ART = {
              "llllll",
              ".llll",
              "..ll"],
-    # curse: a bramble knot with thorns standing out
-    "curse": ["k......k",
-              ".k.....k",
-              ".kk...kk",
-              "..kkkkkk",
-              "...kkkkk..k",
-              "..kkkkkkkk",
-              "..kkkkkkk",
-              "kkkkkkkkk",
-              ".....kk",
-              "......k",
-              "......k"],
 }
 
 
-def card_corners(cv, rarity, ramp):
+# The Boss corner: a gold claw, 2 px thick, whose horn tip points out of the
+# corner along the diagonal and whose head holds a 2x2 Ember red gem in an
+# Ink setting. "K" Ink, "h" gold (lit from the top by claw_stamp), "r" gem,
+# "g" the gem's glint. Symmetric about the diagonal.
+BOSS_CLAW = [
+    "KK..........",
+    "KhKK........",
+    ".KhhKK......",
+    ".KhhhhKK....",
+    "..KhhhhhKK..",
+    "..KhhKKKhhK.",
+    "...KhKgrKhK.",
+    "...KhKrrKhK.",
+    "....KhKKKhK.",
+    "....KhhhhhK.",
+    ".....KKKKK..",
+]
+
+
+def claw_stamp(cv, fx, fy, ramp, gem=("F3", "F6")):
+    """Pastes BOSS_CLAW into the (fx, fy) corner. The gold is lit after the
+    mirror, so every corner keeps the light on top: the shadow step under
+    the metal, the light step on its upper edge and one glint on the tip."""
+    rows = [r.ljust(12, ".") for r in BOSS_CLAW]
+    if fx:
+        rows = [r[::-1] for r in rows]
+    if fy:
+        rows = rows[::-1]
+    h, w = len(rows), len(rows[0])
+
+    def solid(x, y):
+        return 0 <= x < w and 0 <= y < h and rows[y][x] == "h"
+
+    ox = cv.w - w if fx else 0
+    oy = cv.h - h if fy else 0
+    shadow, body, light, spec = ramp
+    for y in range(h):
+        for x in range(w):
+            c = rows[y][x]
+            if c == ".":
+                continue
+            if c == "K":
+                k = "N1"
+            elif c == "r":
+                k = gem[0]
+            elif c == "g":
+                k = gem[1]
+            elif not solid(x, y + 1):
+                k = shadow
+            elif not solid(x, y - 1):
+                k = light
+            else:
+                k = body
+            cv.put(ox + x, oy + y, k)
+    cv.put(ox + (w - 2 if fx else 1), oy + (h - 2 if fy else 1), spec)
+
+
+# The Curse corner: the rails' joint is an Ink plate nailed with a bold
+# Ember red cross (the failure glyph, art bible 4.3), and a thorn stands out
+# of each rail. "K" Ink, "x" the cross, "t" thorn body. No hairlines: every
+# thorn is a 3 px wedge with a coloured core.
+CURSE_CORNER = [
+    "..........K...",
+    ".........KtK..",
+    "..KKKKKK.KtK..",
+    "..KxKKxK......",
+    "..KKxxKK......",
+    "..KKxxKK......",
+    "..KxKKxK......",
+    "..KKKKKK......",
+    "..............",
+    ".K............",
+    "KtK...........",
+    "KttK..........",
+    ".KK...........",
+]
+
+
+def map_stamp(cv, art, fx, fy, keys):
+    """Pastes a hand-drawn corner map (rows of characters, "." clear) into
+    the (fx, fy) corner, mapping characters to palette keys with [keys]."""
+    w = max(len(r) for r in art)
+    rows = [r.ljust(w, ".") for r in art]
+    if fx:
+        rows = [r[::-1] for r in rows]
+    if fy:
+        rows = rows[::-1]
+    ox = cv.w - w if fx else 0
+    oy = cv.h - len(rows) if fy else 0
+    for y, row in enumerate(rows):
+        for x, c in enumerate(row):
+            if c in keys:
+                cv.put(ox + x, oy + y, keys[c])
+
+
+def pewter_rivet(cv, x, y):
+    """A 2x2 iron rivet head (no gold: Common carries none)."""
+    cv.put(x, y, "N7")
+    cv.put(x + 1, y, "N6")
+    cv.put(x, y + 1, "N6")
+    cv.put(x + 1, y + 1, "N4")
+
+
+def card_corners(cv, rarity, ramp, lit=False):
     dark, mid, light, spec = ramp
+    glint = "H6" if lit else "F6"
     for fx in (False, True):
         for fy in (False, True):
             if rarity in ("common", "disabled"):
                 lit_stamp(cv, CORNER_ART["common"], ramp, fx, fy)
                 x, y = corner_xy(cv, 5, 5, fx, fy, 2, 2)
-                rivet(cv, x, y)
                 if rarity == "disabled":
                     for (dx, dy) in ((0, 0), (1, 0), (0, 1), (1, 1)):
                         cv.put(x + dx, y + dy, {0: light, 1: mid}[(dx + dy) % 2])
+                else:
+                    pewter_rivet(cv, x, y)
             elif rarity == "uncommon":
                 # the notch is in the body mask; a steel diamond stud sits in it
                 x, y = corner_xy(cv, 6, 6, fx, fy, 3, 3)
@@ -797,24 +1007,16 @@ def card_corners(cv, rarity, ramp):
             elif rarity == "rare":
                 lit_stamp(cv, CORNER_ART["rare"], ramp, fx, fy)
                 x, y = corner_xy(cv, 3, 3, fx, fy, 4, 4)
-                gem(cv, x, y, "A3", "A2")
+                gem(cv, x, y, "A2", "A1", "A3")
             elif rarity == "boss":
-                lit_stamp(cv, CORNER_ART["boss"], ("H3", "F5", "H5", "F6"), fx, fy)
-                x, y = corner_xy(cv, 6, 6, fx, fy, 4, 4)
-                gem(cv, x, y, "F3", "F2", "F6")
+                claw = ("H3", "F5", "H5", glint) if not lit else ("H4", "H5", "H6", "H6")
+                claw_stamp(cv, fx, fy, claw, ("F3", glint))
             elif rarity == "boon":
                 lit_stamp(cv, CORNER_ART["boon"], ("L1", "L2", "L3", None), fx, fy)
                 x, y = corner_xy(cv, 9, 9, fx, fy)
                 plus(cv, x, y, "N8", "L1")
             elif rarity == "curse":
-                lit_stamp(cv, CORNER_ART["curse"], ("F1", "F2", "F3", None), fx, fy)
-                x, y = corner_xy(cv, 9, 9, fx, fy)
-                cross(cv, x, y, "F4", "N1")
-
-
-LIGHTER = {"N2": "N3", "N3": "N4", "N4": "N5", "N5": "N6", "N6": "N7", "N7": "N8",
-           "C3": "C4", "C4": "C5", "C5": "C6", "L1": "L2", "L2": "L3",
-           "F1": "F2", "F2": "F3", "F3": "F4", "H3": "H4", "F5": "H5", "H5": "F6"}
+                map_stamp(cv, CURSE_CORNER, fx, fy, {"K": "N1", "x": "F4" if lit else "F3", "t": mid})
 
 
 def lit_outline(cv, k="N8"):
@@ -833,15 +1035,15 @@ def lit_outline(cv, k="N8"):
 
 
 def card_frame(rarity, lit=False):
-    ramp = TRIMS[rarity]
-    if lit:
-        ramp = tuple(LIGHTER.get(k, k) for k in ramp[:3]) + (ramp[3],)
+    ramp = TRIMS_LIT[rarity] if lit else TRIMS[rarity]
     notch = 4 if rarity == "uncommon" else 0
     if rarity == "disabled":
         cv = card_body(ramp, face="N7", face_shadow="N6")
+    elif rarity == "boss":
+        cv = card_body(ramp, pinstripe="F3")
     else:
         cv = card_body(ramp, notch=notch)
-    card_corners(cv, rarity, ramp)
+    card_corners(cv, rarity, ramp, lit)
     if lit:
         lit_outline(cv)
     name = "card-%s_%s" % (rarity, "lit" if lit else "normal")
@@ -857,28 +1059,37 @@ def card_frame(rarity, lit=False):
 # nails; danger is red lacquer with iron nails.
 BUTTONS = {
     ("btn", "normal"): ("N1", "W2", "W4", "W1", "H1", ("H3", "F5", "H5", "F6")),
-    ("btn", "hover"): ("N8", "W3", "W5", "W2", "H1", ("H4", "H5", "F6", "N8")),
+    ("btn", "hover"): ("N1", "W3", "W5", "W2", "H1", ("H4", "H5", "F6", "H6")),
     ("btn", "pressed"): ("N1", "W2", "W3", "W1", "H1", ("H2", "H3", "H4", "F5")),
     ("btn", "disabled"): ("N1", "N3", "N4", "N2", "N2", ("N2", "N4", "N4", "N5")),
     ("btn-primary", "normal"): ("N1", "F5", "F6", "H4", "H3", ("W1", "W2", "W3", "W4")),
-    ("btn-primary", "hover"): ("N8", "H5", "H6", "F5", "H3", ("W1", "W2", "W3", "W4")),
+    ("btn-primary", "hover"): ("N1", "H5", "H6", "F5", "H3", ("W1", "W2", "W3", "W4")),
     ("btn-primary", "pressed"): ("N1", "H4", "F5", "H3", "H2", ("H1", "W1", "W2", "W3")),
     ("btn-danger", "normal"): ("N1", "F2", "F3", "F1", "F1", ("N3", "N5", "N6", "N7")),
-    ("btn-danger", "hover"): ("N8", "F3", "F4", "F2", "F1", ("N4", "N6", "N7", "N8")),
+    ("btn-danger", "hover"): ("N1", "F3", "F4", "F2", "F1", ("N4", "N6", "N7", "N8")),
     ("btn-danger", "pressed"): ("N1", "F1", "F2", "F1", "N1", ("N2", "N4", "N5", "N6")),
 }
-BTN_W = 48
+# Grain colour per style and state: dark oak streaks on the plank, brushing
+# on the brass plate (one step down its ramp) and darker lacquer strokes on
+# the red. Disabled buttons have no grain.
+BTN_GRAIN_KEY = {
+    ("btn", "normal"): "W1", ("btn", "hover"): "W2", ("btn", "pressed"): "W1",
+    ("btn-primary", "normal"): "H3", ("btn-primary", "hover"): "H4", ("btn-primary", "pressed"): "H3",
+    ("btn-danger", "normal"): "F1", ("btn-danger", "hover"): "F2", ("btn-danger", "pressed"): "H1",
+}
+BTN_W = 96
 BTN_H = 24
 BTN_MARGIN = 6
-# Grain streaks on plain buttons, in the 36 px tile between the margins:
-# (row, start, length). Rows count from the face top ("t") or face bottom
-# ("b"); a streak may run over the tile seam and wraps, so the repeat has no
-# visible joint. Lengths and gaps differ so the tile reads as one board.
+# Grain streaks in the 84 px tile between the margins: (row, start,
+# length). Rows count from the face top ("t") or face bottom ("b"); a streak
+# may run over the tile seam and wraps, so the repeat has no visible joint.
+# The tile is wide (84 px) and the streaks differ in length and spacing, so
+# a long button reads as one board, not a dashed line.
 BTN_GRAIN = (
-    ("t", 2, 3, 7), ("t", 2, 19, 4), ("t", 2, 30, 9),
-    ("t", 3, 12, 5),
-    ("b", 1, 8, 6), ("b", 1, 26, 3),
-    ("b", 2, 16, 4), ("b", 2, 33, 5),
+    ("t", 2, 4, 9), ("t", 2, 27, 5), ("t", 2, 52, 12),
+    ("t", 3, 16, 6), ("t", 3, 68, 7),
+    ("b", 1, 9, 7), ("b", 1, 40, 10), ("b", 1, 71, 4),
+    ("b", 2, 25, 5), ("b", 2, 58, 8),
 )
 
 
@@ -892,15 +1103,20 @@ def nail(cv, x, y, ramp):
 
 
 def button(style, state):
-    """48x24, margin 6: a plank sign held by four nail heads, lit from the
+    """96x24, margin 6: a plank sign held by four nail heads, lit from the
     top, with a 2 px lip (its thickness) under the face; pressed drops the
-    face 1 px onto a 1 px lip; hover lightens the wood and rings it Candle.
-    The 36 px centre tiles along long buttons, so its grain (BTN_GRAIN) is
-    irregular and wraps over the seam."""
+    face 1 px onto a 1 px lip. Hover lightens the wood and lines the inside
+    of the Ink outline with Candle (the Ink edge stays, so a hovered button
+    keeps its edge on parchment and on the brass Primary face). Every style
+    carries a material: dark-oak grain on the plank, brushing on the brass
+    plate, lacquer strokes on the red. The 84 px centre tiles along long
+    buttons, so its grain (BTN_GRAIN) is irregular and wraps over the seam.
+    Corners are chamfered 2 px."""
     outline, face, light, shade, lip, nails = BUTTONS[(style, state)]
     w, h = BTN_W, BTN_H
     cv = Cv(w, h)
     pressed = state == "pressed"
+    hover = state == "hover"
     top = 2 if pressed else 1
     lip_rows = 1 if pressed else 2
     face_bottom = h - 2 - lip_rows  # last face row
@@ -914,9 +1130,17 @@ def button(style, state):
     cv.hline(1, w - 2, face_bottom, shade)
     for i in range(lip_rows):
         cv.hline(1, w - 2, face_bottom + 1 + i, lip if i == lip_rows - 1 else shade)
+    if hover:
+        # Candle on the inner ring, the face's own light one row in
+        cv.hline(2, w - 3, top + 1, light)
+        cv.vline(2, top + 2, face_bottom, light)
+        cv.hline(1, w - 2, top, "N8")
+        cv.vline(1, top, h - 2, "N8")
+        cv.vline(w - 2, top, h - 2, "N8")
+        cv.hline(1, w - 2, h - 2, "N8")
     # grain streaks in the margin rows, wrapping inside the tiled centre
-    if style == "btn" and state != "disabled":
-        grain = "W1" if face == "W2" else "W2"
+    grain = BTN_GRAIN_KEY.get((style, state))
+    if grain:
         m = BTN_MARGIN
         span = w - 2 * m
         for (edge, off, start, length) in BTN_GRAIN:
@@ -927,8 +1151,7 @@ def button(style, state):
     # short button never splits one across the tiled centre band
     for (x, y) in ((3, top + 2), (w - 5, top + 2), (3, face_bottom - 2), (w - 5, face_bottom - 2)):
         nail(cv, x, y, nails)
-    for (x, y) in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)):
-        cv.put(x, y, None)
+    chamfer(cv)
     name = "%s_%s" % (style, state)
     m = BTN_MARGIN
     return frame_out(cv, name, (m, m, m, m))
@@ -936,16 +1159,19 @@ def button(style, state):
 
 def focus_ring():
     """24x24, margin 6, drawn 2 px outside the control (expand margin 2):
-    an Ink line, a 2 px candle-gold band (Spark over Gold) and an Ink line
-    inside, so the ring is bounded by Ink on both sides and reads on dark
-    wood, parchment, gold buttons and bright scene art alike. The outside
-    corners are chamfered and carry a Candle glint."""
+    an Ink line, a 2 px hearth-amber band (Hearth 5 outside, Hearth 3
+    inside) and an Ink line inside, so the ring is bounded by Ink on both
+    sides and reads on dark wood, parchment, gold buttons and bright scene
+    art alike. It keeps to the Hearthlight ramp so it never borrows the
+    Gold, Spark and Candle trio that means a natural 20 (art bible 4.3).
+    Hearth 5 is 6:1 on oak and Hearth 3 is 3.8:1 on Straw parchment. The
+    outside corners are chamfered and carry a Hearth 6 glint."""
     w = h = 24
     cv = Cv(w, h)
     for y in range(h):
         for x in range(w):
             d, sides = depth_side(x, y, w, h)
-            k = {0: "N1", 1: "F6", 2: "F5", 3: "N1"}.get(d)
+            k = {0: "N1", 1: "H5", 2: "H3", 3: "N1"}.get(d)
             cv.put(x, y, k)
     for fx in (False, True):
         for fy in (False, True):
@@ -954,9 +1180,7 @@ def focus_ring():
             cv.put(X(0), Y(0), None)
             cv.put(X(1), Y(0), "N1")
             cv.put(X(0), Y(1), "N1")
-            cv.put(X(1), Y(1), "N8")
-            cv.put(X(2), Y(1), "F6")
-            cv.put(X(1), Y(2), "F6")
+            cv.put(X(1), Y(1), "H6")
     return frame_out(cv, "focus-ring_normal", (6, 6, 6, 6))
 
 
@@ -964,12 +1188,14 @@ def focus_ring():
 
 def tab(state):
     """24x24, margin 6: a tab with its bottom open. Selected is a lit oak
-    plank with brass caps on the top corners; unselected sits back in Char;
-    hovered is Dark oak; disabled Umbra."""
+    plank with brass caps on the top corners; normal (unselected) sits back
+    in Char; hover is Dark oak; disabled Umbra. State names match the
+    buttons' (art bible 8.4); UiKit keeps the old hovered and unselected
+    names as aliases."""
     face, light, edge = {
         "selected": ("W3", "W5", "W2"),
-        "unselected": ("W1", "W2", "H1"),
-        "hovered": ("W2", "W4", "W1"),
+        "normal": ("W1", "W2", "H1"),
+        "hover": ("W2", "W4", "W1"),
         "disabled": ("N3", "N4", "N2"),
     }[state]
     w = h = 24
@@ -985,17 +1211,36 @@ def tab(state):
             rivet(cv, x, 2)
     else:
         cv.hline(1, w - 2, h - 1, "N1")
-    cv.put(0, 0, None)
-    cv.put(w - 1, 0, None)
+    for X in (lambda x: x, lambda x: w - 1 - x):
+        for (x, y) in ((0, 0), (1, 0), (0, 1)):
+            cv.put(X(x), y, None)
+        cv.put(X(1), 1, "N1")
     return frame_out(cv, "tab_%s" % state, (6, 6, 6, 6))
 
 
 # ------------------------------------------------------------------ ribbon
 
-def ribbon():
-    """96x32, margins l20 t8 r20 b10: the header banner. A Blood band lit
-    from the top (Ember red crest, Wine underside) with gold stitched trim,
-    swallowtail ends folded behind it and Ink fold shadows."""
+# Ribbon cloths: (crest, body, underside, top stitch, bottom stitch, tail
+# shadow, tail light, weave). Blood for Spoils and boss rewards; Hearthlight
+# (Hearth 2 cloth, Hearth 3 crest, Hearth 4 seam) for Level up and other good
+# news, so red keeps meaning harm (art bible 4.1: Blood is the HP bar). Straw
+# text is 6.8:1 on Blood and 7.7:1 on Hearth 2.
+RIBBONS = {
+    "normal": ("F3", "F2", "F1", "F5", "H3", "F1", "F2", "F1"),
+    "hearth": ("H3", "H2", "H1", "H4", "H4", "H1", "H2", "H1"),
+}
+# Weave dashes in the band's 56 px tiled centre: (x offset in the tile,
+# row from the band top, length). Irregular so the cloth has no rhythm.
+RIBBON_WEAVE = ((3, 7, 3), (17, 12, 2), (29, 8, 3), (41, 14, 2), (50, 10, 3), (9, 15, 2), (36, 11, 2))
+
+
+def ribbon(kind="normal"):
+    """96x32, margins l20 t8 r20 b10: the header banner. A cloth band lit
+    from the top (a crest two rows deep, an underside two rows deep) with
+    gold running stitches, a sparse weave, the cloth darkening where it
+    wraps each brass rod, and swallowtail ends folded behind it with Ink
+    fold shadows."""
+    crest, body, under, st_top, st_bot, tail_sh, tail_li, weave = RIBBONS[kind]
     w, h = 96, 32
     cv = Cv(w, h)
     band_top, band_bot = 3, 24
@@ -1007,7 +1252,7 @@ def ribbon():
             for x in range(0, 20):
                 notch = abs(y - 19) < (6 - x) if x < 6 else False
                 mask[y][x] = not notch
-        lit_fill(tail, mask, ("F1", "F1", "F2", None))
+        lit_fill(tail, mask, (tail_sh, tail_sh, tail_li, None))
         # the fold: an Ink wedge where the tail tucks behind the band
         for y in range(band_bot - 1, 30):
             tail.put(19, y, "N1")
@@ -1023,35 +1268,41 @@ def ribbon():
         for x in range(bx0, bx1 + 1):
             if y in (band_top, band_bot) or x in (bx0, bx1):
                 k = "N1"
-            elif y == band_top + 1:
-                k = "F3"
-            elif y == band_top + 2:
-                k = "F4" if False else "F3"
+            elif y <= band_top + 2:
+                k = crest
             elif y >= band_bot - 2:
-                k = "F1"
+                k = under
             else:
-                k = "F2"
+                k = body
             cv.put(x, y, k)
-    # stitched gold trim: dashed rows just inside the top and bottom
+    # running stitches just inside the top and bottom
     for x in range(bx0 + 2, bx1 - 1):
         if x % 3 != 0:
-            cv.put(x, band_top + 3, "F5")
-            cv.put(x, band_bot - 3, "H3")
-    # a soft fold under the crest: the cloth sags a little between the rods
-    for x in range(bx0 + 1, bx1):
-        cv.put(x, band_top + 4, "F2")
-        if x % 6 == 0:
-            cv.put(x, band_bot - 4, "F1")
-    # gold end caps on the band ends (brass rods the cloth hangs from)
+            cv.put(x, band_top + 3, st_top)
+            cv.put(x, band_bot - 3, st_bot)
+    # the weave, in the tiled centre only
+    m = 20
+    for (u, row, n) in RIBBON_WEAVE:
+        for i in range(n):
+            x = m + (u + i) % (w - 2 * m)
+            if cv.at(x, band_top + row) == body:
+                cv.put(x, band_top + row, weave)
+    # the cloth darkens where it wraps each rod
+    for x in (bx0 + 1, bx1 - 1):
+        for y in range(band_top + 1, band_bot):
+            if cv.at(x, y) in (crest, body, st_top, st_bot):
+                cv.put(x, y, under)
+    # brass rods the cloth hangs from, with a domed cap at each end
     for x0 in (bx0 - 1, bx1 - 1):
         for y in range(band_top - 2, band_bot + 3):
-            cv.put(x0, y, "N1")
-            cv.put(x0 + 1, y, "N1")
-            cv.put(x0 + 2, y, "N1")
+            for dx in range(3):
+                cv.put(x0 + dx, y, "N1")
         for y in range(band_top - 1, band_bot + 2):
             cv.put(x0 + 1, y, "F5" if y < (band_top + band_bot) // 2 else "H3")
         cv.put(x0 + 1, band_top - 1, "F6")
-    return frame_out(cv, "ribbon_normal", (20, 8, 20, 10))
+        cv.put(x0 + 1, band_bot + 1, "H3")
+    name = "ribbon_normal" if kind == "normal" else "ribbon_%s" % kind
+    return frame_out(cv, name, (20, 8, 20, 10))
 
 
 # ----------------------------------------------------------------- divider
@@ -1154,7 +1405,8 @@ def slider_track(filled):
 
 def knob(state):
     """13x13 brass knob (slider grabber): a domed boss with a notch line;
-    hover adds a Candle ring, disabled is Ash."""
+    hover adds a Candle ring (and trades its Spark glint for Hearth 6, so
+    the knob never shows the natural 20 trio), disabled is Ash."""
     w = h = 13
     cv = Cv(w, h)
     mask = blank_mask(w, h)
@@ -1162,7 +1414,7 @@ def knob(state):
         for x in range(w):
             dx, dy = x - 6, y - 6
             mask[y][x] = dx * dx + dy * dy <= 30 if state != "hover" else dx * dx + dy * dy <= 30
-    ramp = BRASS if state != "disabled" else ("N4", "N5", "N6", "N7")
+    ramp = BRASS if state == "normal" else (("H3", "F5", "H5", "H6") if state == "hover" else ("N4", "N5", "N6", "N7"))
     inner = [[mask[y][x] and (x - 6) ** 2 + (y - 6) ** 2 <= 20 for x in range(w)] for y in range(h)]
     lit_fill(cv, mask, ramp)
     # the domed centre and the notch
@@ -1213,41 +1465,68 @@ def check(on, disabled=False):
     return widget_out(cv, name)
 
 
+# A 12 px circle (row widths), whose outline steps 4, 2, 1, 1 per octant.
+RADIO_ROWS = (4, 8, 10, 10, 12, 12, 12, 12, 10, 10, 8, 4)
+
+
+def erode4(mask):
+    """Pixels whose four neighbours are all in [mask]."""
+    h, w = len(mask), len(mask[0])
+
+    def m(x, y):
+        return 0 <= x < w and 0 <= y < h and mask[y][x]
+
+    return [[m(x, y) and m(x + 1, y) and m(x - 1, y) and m(x, y + 1) and m(x, y - 1) for x in range(w)] for y in range(h)]
+
+
 def radio(on, disabled=False):
-    """14x14 radio: a brass ring with a Spark pip when on."""
+    """14x14 radio: a 12 px circle centred on the canvas. Rings from the
+    outside in: Ink outline, a uniform 1 px brass band (Gold, with a Spark
+    arc on the upper left and a Hearth 3 arc on the lower right), an Ink
+    line and a clean 6 px Soot well. On sets a 4 px Spark pip in the well."""
     w = h = 14
     cv = Cv(w, h)
-    rim = BRASS if not disabled else ("N4", "N5", "N6", "N6")
-    c = 6.5
-    mask = [[(x - c) ** 2 + (y - c) ** 2 <= 36 for x in range(w)] for y in range(h)]
-    lit_fill(cv, mask, rim)
+    outer = blank_mask(w, h)
+    for i, n in enumerate(RADIO_ROWS):
+        x0 = (w - n) // 2
+        for x in range(x0, x0 + n):
+            outer[i + 1][x] = True
+    band = erode4(outer)
+    line = erode4(band)
+    well = erode4(line)
+    if disabled:
+        body, hi, lo, bed, pip, pip_lo = "N5", "N6", "N4", "N3", "N6", "N5"
+    else:
+        body, hi, lo, bed, pip, pip_lo = "F5", "F6", "H3", "N2", "F6", "F5"
     for y in range(h):
         for x in range(w):
-            r2 = (x - c) ** 2 + (y - c) ** 2
-            if r2 <= 12.5:
-                cv.put(x, y, "N1")
-            if r2 <= 6.5:
-                cv.put(x, y, "N2" if not disabled else "N3")
+            if well[y][x]:
+                k = bed
+            elif line[y][x]:
+                k = "N1"
+            elif band[y][x]:
+                # light from the upper left, shade on the lower right
+                u = (x - 6.5) + (y - 6.5)
+                k = hi if u < -4 else (lo if u > 4 else body)
+            elif outer[y][x]:
+                k = "N1"
+            else:
+                continue
+            cv.put(x, y, k)
     if on:
-        k = "F6" if not disabled else "N6"
-        cv.rect(5, 5, 4, 4, "N1")
-        cv.rect(6, 6, 2, 2, k)
-        cv.put(6, 5, k)
-        cv.put(5, 6, k)
-        cv.put(7, 5, k)
-        cv.put(5, 7, k)
-        cv.put(8, 6, "F5" if not disabled else "N5")
-        cv.put(6, 8, "F5" if not disabled else "N5")
-        cv.put(8, 7, "F5" if not disabled else "N5")
-        cv.put(7, 8, "F5" if not disabled else "N5")
+        for (x, y) in ((6, 5), (7, 5), (5, 6), (6, 6), (7, 6), (8, 6), (5, 7), (6, 7), (7, 7), (8, 7), (6, 8), (7, 8)):
+            cv.put(x, y, pip)
+        for (x, y) in ((8, 7), (7, 8)):
+            cv.put(x, y, pip_lo)
     name = "radio_%s%s" % ("on" if on else "off", "-disabled" if disabled else "")
     return widget_out(cv, name)
 
 
 def switch(on, disabled=False):
-    """24x12 switch for CheckButton: an Ink slot with a brass knob, left
-    (off, Umbra slot, a hollow ring mark) or right (on, Gold-lit slot, a
-    bar mark): the shape, not only the colour, says on or off."""
+    """24x12 switch for CheckButton: an Ink slot with a plain domed knob,
+    left (off, Umbra slot, a hollow ring mark) or right (on, Gold-lit slot,
+    a bar mark): the knob's side and the mark, not only the colour, say on
+    or off. The knob carries no grip lines, so "on" never reads as "I II"."""
     w, h = 24, 12
     cv = Cv(w, h)
     slot_mask = blank_mask(w, h)
@@ -1281,10 +1560,6 @@ def switch(on, disabled=False):
     ramp = (BRASS if on else ("N4", "N5", "N6", "N7")) if not disabled else ("N3", "N4", "N5", "N5")
     lit_fill(k, km, ramp)
     cv.paste(k, 0, 0)
-    # grip lines on the knob
-    for gx in (kx + 4, kx + 6):
-        for y in (4, 5, 6, 7):
-            cv.put(gx, y, ramp[0])
     name = "switch_%s%s" % ("on" if on else "off", "-disabled" if disabled else "")
     return widget_out(cv, name)
 
@@ -1324,7 +1599,7 @@ def bar(kind):
     with brass end caps around a trough; the fill has the same insets left
     transparent, so a ProgressBar shows it inside the trough."""
     trough, fill, crest, under = {
-        "hp": ("F1", "F2", "F3", "F1"),
+        "hp": ("F1", "F2", "F3", "F2"),
         "mana": ("C1", "C4", "C5", "C3"),
         "xp": ("N2", "W5", "W6", "W4"),
     }[kind]
@@ -1351,7 +1626,81 @@ def bar(kind):
     return frame_out(f, "bar-fill_%s" % kind, (4, 2, 4, 2))
 
 
+def bar_xp_line():
+    """24x4, margins l2 t1 r2 b1: art bible 7's XP bar, a 2 px Honey line in
+    an Ink sleeve over a Soot trough. The fill is the Honey line with a
+    Straw top edge; the frame is the empty sleeve."""
+    w, h = 24, 4
+    cv = Cv(w, h, "N1")
+    cv.hline(1, w - 2, 1, "N2")
+    cv.hline(1, w - 2, 2, "N2")
+    cv.put(0, 0, None)
+    cv.put(w - 1, 0, None)
+    cv.put(0, h - 1, None)
+    cv.put(w - 1, h - 1, None)
+    frame_out(cv, "bar-frame_xp-line", (2, 1, 2, 1))
+    f = Cv(w, h)
+    f.hline(1, w - 2, 1, "W6")
+    f.hline(1, w - 2, 2, "W5")
+    return frame_out(f, "bar-fill_xp-line", (2, 1, 2, 1))
+
+
+def divider_knot():
+    """15x7 centre ornament for a divider: a brass lozenge with an Ink nail
+    hole between two small brass studs, over the same carved groove as the divider, so
+    it sits in the middle of a rule (UiKit.divider)."""
+    w, h = 15, 7
+    cv = Cv(w, h)
+    cv.hline(0, w - 1, 2, "N1")
+    cv.hline(0, w - 1, 3, "W2")
+    cv.hline(0, w - 1, 4, "W4")
+    cx = 7
+    for dy in range(7):
+        r = 3 - abs(dy - 3)
+        for dx in range(-r, r + 1):
+            cv.put(cx + dx, dy, "N1")
+    for dy in range(1, 6):
+        r = 2 - abs(dy - 3)
+        for dx in range(-r, r + 1):
+            cv.put(cx + dx, dy, "F5")
+    cv.put(cx, 1, "F6")
+    cv.put(cx - 1, 2, "H5")
+    cv.put(cx + 1, 4, "H3")
+    cv.put(cx, 5, "H3")
+    cv.put(cx, 3, "N1")
+    for bx in (2, w - 3):
+        for dy in range(1, 6):
+            r = 2 - abs(dy - 3)
+            for dx in range(-r, r + 1):
+                cv.put(bx + dx, dy, "N1")
+        for (dx, dy, k) in ((0, 2, "F6"), (-1, 3, "F5"), (0, 3, "F5"), (1, 3, "H3"), (0, 4, "H3")):
+            cv.put(bx + dx, dy, k)
+    return widget_out(cv, "divider-knot")
+
+
 # -------------------------------------------------------------------- felt
+
+def felt_nap(period, seed, coverage=0.03):
+    """Nap strokes for a [period] px square tile: (u, v, horizontal, deep)
+    for 2 px strokes about [coverage] of the tile, none touching another
+    (even across the wrap), so each reads as one deliberate tuft."""
+    rng = np.random.default_rng(seed)
+    want = int(round(period * period * coverage / 2))
+    taken = set()
+    out = []
+    tries = 0
+    while len(out) < want and tries < 5000:
+        tries += 1
+        u, v = int(rng.integers(0, period)), int(rng.integers(0, period))
+        horiz = bool(rng.random() < 0.6)
+        cells = [(u, v), ((u + 1) % period, v)] if horiz else [(u, v), (u, (v + 1) % period)]
+        halo = {((cx + dx) % period, (cy + dy) % period) for (cx, cy) in cells for dx in (-1, 0, 1) for dy in (-1, 0, 1)}
+        if halo & taken:
+            continue
+        taken |= set(cells)
+        out.append((u, v, horiz, bool(rng.random() < 0.4)))
+    return out
+
 
 def felt(kind):
     """64x64, margin 12: a dice tray. A low oak rim with brass corner caps
@@ -1373,27 +1722,29 @@ def felt(kind):
         7: {"t": deep, "l": base, "r": base, "b": base},
     }
     cv = oak_frame(w, h, m, 41, layers, base, grain_rows=(2, 3), board_rows=(2, 3), flecks=False)
-    # the nap: a periodic tick pattern inside the tiled bed (period 8 divides 40)
-    for y in range(8, h - 8):
-        for x in range(8, w - 8):
-            if cv.at(x, y) != base:
-                continue
-            u, v = (x - m) % 8, (y - m) % 8
-            if (u, v) in ((1, 1), (5, 5)):
-                cv.put(x, y, nap)
-            elif (u, v) in ((3, 6), (7, 2)):
-                cv.put(x, y, deep)
+    # the nap: short 2 px strokes (lighter tufts and deeper hollows) placed
+    # at random but tiling with the 40 px centre, so the bed reads as brushed
+    # cloth with no visible lattice
+    period = w - 2 * m
+    for (u, v, horiz, deep_) in felt_nap(period, 41 if kind == "velvet" else 43):
+        for i in range(2):
+            uu, vv = (u + i, v) if horiz else (u, v + i)
+            for y in range(6, h - 6):
+                for x in range(6, w - 6):
+                    if (x - m) % period == uu % period and (y - m) % period == vv % period:
+                        if cv.at(x, y) == base:
+                            cv.put(x, y, deep if deep_ else nap)
     chamfer(cv)
     caps = blank_mask(8, 8)
     for y in range(8):
         for x in range(8):
-            caps[y][x] = x + y < 9 and x < 7 and y < 7
-    caps[0][0] = False
+            caps[y][x] = 1 < x + y < 9 and x < 7 and y < 7
     for fx in (False, True):
         for fy in (False, True):
             mm = flip_mask(caps, fx, fy)
             t = Cv(8, 8)
-            lit_fill(t, mm, ("F4", "F5", "F6", "N8") if kind == "velvet" else BRASS)
+            # master-palette brass on the velvet (its one accent ramp is V)
+            lit_fill(t, mm, ("F4", "F5", "F6", None) if kind == "velvet" else BRASS)
             cv.paste(t, w - 8 if fx else 0, h - 8 if fy else 0)
     return frame_out(cv, "felt_%s" % kind, (m, m, m, m))
 
@@ -1469,6 +1820,7 @@ def main():
     panel_oak()
     panel_inset()
     panel_parchment()
+    panel_parchment_burnt()
     panel_parchment_small()
     panel_tag()
     for r in ("common", "uncommon", "rare", "boss", "boon", "curse"):
@@ -1480,9 +1832,10 @@ def main():
             button(style, state)
     button("btn", "disabled")
     focus_ring()
-    for state in ("selected", "unselected", "hovered", "disabled"):
+    for state in ("selected", "normal", "hover", "disabled"):
         tab(state)
     ribbon()
+    ribbon("hearth")
     divider()
     scroll_track()
     for state in ("normal", "hover", "pressed"):
@@ -1500,6 +1853,8 @@ def main():
     menu_hover()
     for kind in ("hp", "mana", "xp"):
         bar(kind)
+    bar_xp_line()
+    divider_knot()
     felt("velvet")
     felt("moss")
     for name, row in SLICES.items():

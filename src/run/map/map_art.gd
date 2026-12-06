@@ -4,7 +4,7 @@ extends RefCounted
 ## assets/art/map/_src/gen_map_art.py): chamber props per act and look, the
 ## boss lair and the Final Hand, animated flames, chalk marks and lanterns,
 ## the 16 px legend icons, the 12 px reward pips, the act sign and the side
-## card's chamber vignettes. Sheet layouts live here as pure functions (unit
+## card's chamber vignettes, and the hero's 1x map figure. Sheet layouts live here as pure functions (unit
 ## tested); the draw helpers place art on whole game pixels only.
 ##
 ## Usage (inside a draw callback):
@@ -90,6 +90,17 @@ const _FLAMES: Array[Texture2D] = [
 	preload("res://assets/art/map/vfx_map-candle_strip06.png"),
 ]
 const _MARKS: Texture2D = preload("res://assets/art/map/prop_map-marks_84x12.png")
+## The hero's 1x map figure (built from the Newcomer's sprite by
+## assets/art/map/_src/hero.py): 32 x 36 cells, feet at the anchor.
+const HERO_CELL := Vector2i(32, 36)
+const HERO_ANCHOR := Vector2i(16, 35)
+## Map figure animations: name -> [strip, frames, fps, loop]. Idle is one
+## held frame; run and fall keep the Newcomer's timing.
+const HERO_ANIMS: Dictionary = {
+	&"idle": [preload("res://assets/art/map/char_newcomer-map_idle_strip01.png"), 1, 1.0, true],
+	&"run": [preload("res://assets/art/map/char_newcomer-map_run_strip08.png"), 8, 12.5, true],
+	&"fall": [preload("res://assets/art/map/char_newcomer-map_fall_strip02.png"), 2, 12.5, true],
+}
 const _ICONS: Texture2D = preload("res://assets/art/map/icon_map-chambers_160x16.png")
 const _REWARDS: Texture2D = preload("res://assets/art/map/icon_map-rewards_96x12.png")
 
@@ -177,10 +188,11 @@ static func vignette_sheet(act: int) -> Texture2D:
 	return _VIGNETTES[act_index(act)]
 
 
-## An AtlasTexture of the card vignette of [param kind] in [param act].
+## An AtlasTexture of the card vignette of [param kind] in [param act]. The
+## Final Hand is only ever in Act 3, so its vignette always comes from there.
 static func vignette_texture(kind: StringName, act: int) -> AtlasTexture:
 	var t := AtlasTexture.new()
-	t.atlas = vignette_sheet(act)
+	t.atlas = vignette_sheet(3 if kind == &"final" else act)
 	t.region = Rect2(vignette_region(kind))
 	return t
 
@@ -204,6 +216,35 @@ static func reward_texture(kind: StringName) -> AtlasTexture:
 ## The act sign of [param act] (over the cutaway) or its title card when [param card].
 static func sign_texture(act: int, card: bool = false) -> Texture2D:
 	return _CARDS[act_index(act)] if card else _SIGNS[act_index(act)]
+
+
+## Region of frame [param frame] in a map figure strip.
+static func hero_region(frame: int) -> Rect2i:
+	return Rect2i(frame * HERO_CELL.x, 0, HERO_CELL.x, HERO_CELL.y)
+
+
+## Offset for an AnimatedSprite2D (centered = false) showing the map figure,
+## so the feet stand on the row above the node's origin, like every prop.
+static func hero_offset() -> Vector2:
+	return -Vector2(HERO_ANCHOR) - Vector2(0, 1)
+
+
+## The hero's map figure animations ("idle", "run", "fall") at 1x.
+static func hero_frames() -> SpriteFrames:
+	var sf := SpriteFrames.new()
+	if sf.has_animation(&"default"):
+		sf.remove_animation(&"default")
+	for anim: StringName in HERO_ANIMS:
+		var spec: Array = HERO_ANIMS[anim]
+		sf.add_animation(anim)
+		sf.set_animation_speed(anim, float(spec[2]))
+		sf.set_animation_loop(anim, bool(spec[3]))
+		for i: int in int(spec[1]):
+			var t := AtlasTexture.new()
+			t.atlas = spec[0] as Texture2D
+			t.region = Rect2(hero_region(i))
+			sf.add_frame(anim, t)
+	return sf
 
 
 # --- Drawing ----------------------------------------------------------------------

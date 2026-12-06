@@ -44,6 +44,7 @@ func _build() -> void:
 	_status = label("", 10, P.F2)
 	body.add_child(_status)
 	_buy = button("Buy for %d Embers" % int(row.get("embers", 0)))
+	_buy.theme_type_variation = &"ButtonPrimary"
 	_buy.pressed.connect(_on_buy)
 	body.add_child(_buy)
 	_refresh()

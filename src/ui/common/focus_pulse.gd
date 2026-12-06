@@ -1,6 +1,6 @@
 class_name FocusPulse
 extends Node
-## Breathes the shared focus ring (the candle-gold frame every focusable
+## Breathes the shared focus ring (the hearth-amber frame every focusable
 ## control draws, [method UiKit.focus_ring]) at about 1.5 Hz, so a
 ## controller player can always find the focused control. Under Reduce
 ## motion (the setting or the system preference,

@@ -22,7 +22,8 @@ const SEC: String = "economy"
 
 ## {"node_id", "act", "gold", "relic_id", "scroll_id", "weapon_id", "weapon_tier",
 ##  "locked", "lock": "" | "success" | "great" | "failure" | "fumble",
-##  "bonus_gold", "trap_damage", "opened", "taken": {"relic", "scroll", "weapon"}}.
+##  "bonus_gold", "trap_damage", "opened", "taken": {"relic", "scroll", "weapon"},
+##  "replaced": {"scroll", "weapon"} (the ids a taken scroll or weapon replaced)}.
 var state: Dictionary = {}
 
 var _db: GameDb
@@ -201,10 +202,12 @@ func take(kind: StringName) -> bool:
 		&"scroll":
 			if str(state.get("scroll_id", "")).is_empty():
 				return false
+			_note_replaced(kind, _run.spell_id)
 			_run.spell_id = str(state["scroll_id"])
 		&"weapon":
 			if str(state.get("weapon_id", "")).is_empty():
 				return false
+			_note_replaced(kind, _run.weapon_id)
 			_run.weapon_id = str(state["weapon_id"])
 			_run.weapon_tier = int(state.get("weapon_tier", 0))
 		_:
@@ -212,6 +215,37 @@ func take(kind: StringName) -> bool:
 	taken[String(kind)] = true
 	state["taken"] = taken
 	return true
+
+
+## The id the taken [param kind] ("scroll" or "weapon") replaced, "" when
+## nothing was replaced or it has not been taken.
+func replaced_id(kind: StringName) -> String:
+	return str((state.get("replaced", {}) as Dictionary).get(String(kind), ""))
+
+
+## The line under a scroll or weapon offer. Before it is taken it names what
+## it would replace ([param current_name]), or says the slot is empty; once
+## taken it names what it replaced ([param replaced_name]). [param kind] is
+## &"scroll" or &"weapon". Never prints an empty name.
+## [codeblock]
+## TreasureRoll.replace_line(&"scroll", "Firebolt", false, "")   # "Replaces Firebolt."
+## TreasureRoll.replace_line(&"scroll", "", false, "")           # "Your first spell."
+## [/codeblock]
+static func replace_line(kind: StringName, current_name: String, taken: bool, replaced_name: String) -> String:
+	var scroll: bool = kind == &"scroll"
+	if taken:
+		if replaced_name.is_empty():
+			return "Learned." if scroll else "In hand."
+		return ("Replaced %s." if scroll else "Replaced your %s.") % replaced_name
+	if current_name.is_empty():
+		return "Your first spell." if scroll else "Fills your empty hand."
+	return ("Replaces %s." if scroll else "Replaces your %s.") % current_name
+
+
+func _note_replaced(kind: StringName, old_id: String) -> void:
+	var replaced: Dictionary = state.get("replaced", {})
+	replaced[String(kind)] = old_id
+	state["replaced"] = replaced
 
 
 func _roll_chance(key: String) -> bool:

@@ -21,6 +21,8 @@ signal tapped
 
 ## Seconds the lid takes to open.
 const OPEN_S: float = 0.7
+## Height of the stone floor strip under the chest, game px.
+const FLOOR_H: float = 28.0
 
 ## Act 1 to 3 (alcove tint).
 var act: int = 1:
@@ -67,7 +69,7 @@ func open() -> void:
 ## The chest's tap target in local px: body, lid and plinth, padded and
 ## grown to the 44 CSS px finger minimum.
 func chest_rect() -> Rect2:
-	var c := Vector2(size.x * 0.5, size.y - 40.0)
+	var c := Vector2(size.x * 0.5, size.y - FLOOR_H)
 	var r := Rect2(c.x - 70.0, c.y - 84.0, 140.0, 96.0).grow(6.0)
 	return TapTargeting.ensure_min(r, TapTargeting.min_target_px(TapTargeting.MIN_TARGET_CSS, TapTargeting.live_css_scale()))
 
@@ -100,7 +102,7 @@ func _process(delta: float) -> void:
 func _centre() -> Vector2:
 	var shake: float = sin(_t * 60.0) * 3.0 * _rattle
 	var hop: float = roundf(sin(_pop * PI) * 4.0)
-	return Vector2(size.x * 0.5 + shake, size.y - 40.0 - hop)
+	return Vector2(size.x * 0.5 + shake, size.y - FLOOR_H - hop)
 
 
 func _mouth() -> Vector2:
@@ -111,35 +113,31 @@ func _draw() -> void:
 	var w: float = size.x
 	var h: float = size.y
 	var ramp: Array = NodeUiKit.act_ramp(act)
-	var hr: Array[Color] = NodeUiKit.HEARTH
 	draw_rect(Rect2(0, 0, w, h), NodeUiKit.INK)
-	# Alcove arch and stone courses.
-	var arch_c := Vector2(w * 0.5, h - 40.0)
-	draw_circle(arch_c + Vector2(0, -60), 120.0, Color(ramp[0], 0.9))
-	draw_rect(Rect2(arch_c.x - 120.0, arch_c.y - 60.0, 240.0, 60.0), Color(ramp[0], 0.9))
+	# Alcove arch and stone courses, solid palette steps on whole pixels.
+	var arch_c := Vector2(roundf(w * 0.5), h - FLOOR_H)
+	_disc(arch_c + Vector2(0, -60), 120, ramp[0])
+	draw_rect(Rect2(arch_c.x - 120.0, arch_c.y - 60.0, 241.0, 60.0), ramp[0])
 	var y: float = 2.0
 	var row: int = 0
-	while y < h - 40.0:
+	while y < h - FLOOR_H:
 		var x: float = -14.0 if row % 2 == 1 else 0.0
 		while x < w:
-			draw_rect(Rect2(roundf(x) + 1, y + 1, 26, 11), Color(ramp[2], 0.10))
+			var in_arch: bool = absf(x + 14.0 - arch_c.x) < 104.0 and y > arch_c.y - 170.0
+			if not in_arch:
+				draw_rect(Rect2(roundf(x) + 1, y + 1, 26, 11), NodeUiKit.SOOT)
 			x += 28.0
 		y += 13.0
 		row += 1
-	draw_rect(Rect2(0, h - 40.0, w, 40.0), NodeUiKit.SOOT)
-	draw_rect(Rect2(0, h - 40.0, w, 2.0), NodeUiKit.UMBRA)
+	draw_rect(Rect2(0, h - FLOOR_H, w, FLOOR_H), NodeUiKit.SOOT)
+	draw_rect(Rect2(0, h - FLOOR_H, w, 2.0), NodeUiKit.UMBRA)
 	var c: Vector2 = _centre()
-	# Light from inside the chest.
+	# Light from inside the chest: stepped warm pools on the alcove wall.
 	var light: float = open_amount * (0.85 + 0.15 * sin(_t * 3.0))
-	if light > 0.0:
-		for i: int in 6:
-			draw_circle(_mouth(), 150.0 - float(i) * 22.0, Color(NodeUiKit.GOLD, 0.05 * light))
-		for i: int in 5:
-			var a: float = -PI * 0.5 + (float(i) - 2.0) * 0.32 + sin(_t * 0.7 + float(i)) * 0.05
-			var tip: Vector2 = _mouth() + Vector2(cos(a), sin(a)) * 120.0
-			var side: Vector2 = Vector2(cos(a + PI * 0.5), sin(a + PI * 0.5)) * 9.0
-			draw_colored_polygon(PackedVector2Array([_mouth() - side * 0.3, _mouth() + side * 0.3, tip + side, tip - side]),
-				Color(NodeUiKit.SPARK, 0.07 * light))
+	if light > 0.05:
+		var m: Vector2 = _mouth().round()
+		_disc(m, roundi(30.0 + 50.0 * light), NodeUiKit.CHAR)
+		_disc(m, roundi(14.0 + 26.0 * light), NodeUiKit.DARK_OAK)
 	# Plinth.
 	draw_rect(Rect2(c.x - 70, c.y + 2, 140, 10), NodeUiKit.DUSK)
 	draw_rect(Rect2(c.x - 70, c.y + 2, 140, 2), NodeUiKit.ASH)
@@ -151,9 +149,15 @@ func _draw() -> void:
 		_draw_lock(c + Vector2(0, -30))
 	for m: Dictionary in _motes:
 		var a: float = clampf(float(m["life"]) / 1.6, 0.0, 1.0)
-		draw_rect(Rect2((m["pos"] as Vector2).round(), Vector2(2, 2)), Color(hr[5] if a > 0.5 else NodeUiKit.GOLD, a))
-	for i: int in 8:
-		draw_rect(Rect2(i * 3, i * 3, w - i * 6, h - i * 6), Color(NodeUiKit.INK, 0.08), false, 3.0)
+		if a > 0.15:
+			draw_rect(Rect2((m["pos"] as Vector2).round(), Vector2(2, 2) if a > 0.5 else Vector2(1, 1)), NodeUiKit.SPARK if a > 0.5 else NodeUiKit.GOLD)
+
+
+## A stepped disc of [param colour]: whole-pixel rows, no blending.
+func _disc(c: Vector2, r: int, colour: Color) -> void:
+	for dy: int in range(-r, r + 1):
+		var half: int = int(floor(sqrt(float(r * r - dy * dy))))
+		draw_rect(Rect2(c.x - half, c.y + dy, half * 2 + 1, 1), colour)
 
 
 func _draw_body(c: Vector2) -> void:
@@ -174,14 +178,17 @@ func _draw_body(c: Vector2) -> void:
 
 func _draw_coins(c: Vector2) -> void:
 	var top: float = c.y - 52.0
-	draw_rect(Rect2(c.x - 56, top - 6, 112, 8), Color(NodeUiKit.CHAR, 1.0))
+	draw_rect(Rect2(c.x - 56, top - 6, 112, 8), NodeUiKit.CHAR)
 	var k: int = 0
 	for row: int in 2:
 		for i: int in 9:
-			var x: float = c.x - 50.0 + float(i) * 12.5 + float(row) * 6.0
-			var yy: float = top - 4.0 - float(row) * 4.0 - absf(sin(float(i + row))) * 3.0 * open_amount
+			var x: float = roundf(c.x - 50.0 + float(i) * 12.5 + float(row) * 6.0)
+			var yy: float = roundf(top - 4.0 - float(row) * 4.0 - absf(sin(float(i + row))) * 3.0 * open_amount)
 			var col: Color = NodeUiKit.GOLD if (k % 3) != 0 else NodeUiKit.SPARK
-			draw_circle(Vector2(x, yy), 4.0, col)
+			# A pixel coin: an Ink-rimmed round with a Candle glint.
+			draw_rect(Rect2(x - 3, yy - 4, 6, 8), NodeUiKit.INK)
+			draw_rect(Rect2(x - 4, yy - 3, 8, 6), NodeUiKit.INK)
+			draw_rect(Rect2(x - 3, yy - 3, 6, 6), col)
 			draw_rect(Rect2(x - 1, yy - 2, 2, 1), NodeUiKit.CANDLE)
 			k += 1
 
@@ -216,9 +223,12 @@ func _draw_lid(c: Vector2) -> void:
 
 
 func _draw_lock(p: Vector2) -> void:
-	draw_arc(p + Vector2(0, -6), 6.0, PI, TAU, 10, NodeUiKit.PEWTER, 3.0)
+	# Shackle: a squared pixel loop.
+	draw_rect(Rect2(p.x - 6, p.y - 14, 3, 9), NodeUiKit.PEWTER)
+	draw_rect(Rect2(p.x + 3, p.y - 14, 3, 9), NodeUiKit.PEWTER)
+	draw_rect(Rect2(p.x - 4, p.y - 15, 8, 3), NodeUiKit.PEWTER)
 	draw_rect(Rect2(p.x - 9, p.y - 6, 18, 16), NodeUiKit.STRAW)
 	draw_rect(Rect2(p.x - 9, p.y - 6, 18, 3), NodeUiKit.SPARK)
 	draw_rect(Rect2(p.x - 9, p.y + 8, 18, 2), NodeUiKit.HONEY)
-	draw_circle(p + Vector2(0, 1), 2.0, NodeUiKit.INK)
+	draw_rect(Rect2(p.x - 2, p.y - 1, 4, 4), NodeUiKit.INK)
 	draw_rect(Rect2(p.x - 1, p.y + 2, 2, 4), NodeUiKit.INK)
