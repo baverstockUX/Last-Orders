@@ -1,6 +1,7 @@
 extends GdUnitTestSuite
 ## AudioDirector.resolve_scene_cue: elite fights get their own track, other
 ## fights keep the act music, and unlisted scenes leave the music alone.
+## scene_sfx_trim_db: per-scene SFX trim, 0 when unlisted.
 
 const Director := preload("res://src/audio/audio_director.gd")
 const CFG: Dictionary = {
@@ -37,3 +38,15 @@ func test_act_is_never_below_one() -> void:
 func test_missing_kind_table_falls_back() -> void:
 	var cfg: Dictionary = {"scene_music": {"combat_room": "music_act{act}"}}
 	assert_str(Director.resolve_scene_cue(cfg, &"combat_room", 3, "elite")).is_equal("music_act3")
+
+
+func test_listed_scene_trims_sfx() -> void:
+	var cfg: Dictionary = {"sfx_trim_db": {"_comment": "x", "combat_room": -4.0}}
+	assert_float(Director.scene_sfx_trim_db(cfg, &"combat_room")).is_equal(-4.0)
+
+
+func test_unlisted_scene_leaves_sfx_alone() -> void:
+	var cfg: Dictionary = {"sfx_trim_db": {"combat_room": -4.0}}
+	assert_float(Director.scene_sfx_trim_db(cfg, &"tavern")).is_equal(0.0)
+	assert_float(Director.scene_sfx_trim_db({}, &"combat_room")).is_equal(0.0)
+	assert_float(Director.scene_sfx_trim_db({"sfx_trim_db": "bad"}, &"combat_room")).is_equal(0.0)
