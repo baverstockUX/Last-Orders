@@ -167,11 +167,18 @@ func _build() -> void:
 	title.text = tr("Settings")
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
-	var hint := Label.new()
-	hint.theme_type_variation = &"LabelMicro"
-	hint.text = tr("Q / E change tab")
+	# "[Q] [E] change tab" on a keyboard, the bumper glyphs on a pad.
+	var hint := PromptBar.make([[&"ui_tab_prev", ""], [&"ui_tab_next", "change tab"]],
+		THEME.get_font_size(&"font_size", &"LabelMicro"), UiPalette.BONE)
+	hint.gap = 2
+	hint.hidden_on = [InputService.SCHEME_TOUCH]
 	hint.visible = not _touch
 	head.add_child(hint)
+	# Keeps the prompt clear of the corner close button.
+	var corner := Control.new()
+	corner.custom_minimum_size = Vector2(16, 0)
+	corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_child(corner)
 	_tabs = TabBar.new()
 	for tab: StringName in SettingsModel.TABS:
 		_tabs.add_tab(tr(SettingsModel.TAB_NAMES[tab]))
@@ -220,7 +227,8 @@ func _show_tab(i: int) -> void:
 	_rows.clear()
 	var desktop: bool = not (OS.has_feature("web") or OS.has_feature("mobile"))
 	var focusables: Array = []
-	for key: String in SettingsModel.keys_in_tab(SettingsModel.TABS[i], desktop, _touch):
+	var pad: bool = SceneRouter.input_service.scheme == InputService.SCHEME_GAMEPAD or not Input.get_connected_joypads().is_empty()
+	for key: String in SettingsModel.keys_in_tab(SettingsModel.TABS[i], desktop, _touch, pad):
 		focusables.append(_add_row(key))
 	_rebind = null
 	if SettingsModel.TABS[i] == &"controls":
@@ -230,11 +238,15 @@ func _show_tab(i: int) -> void:
 		_rebind.custom_minimum_size = Vector2(0, _row_h())
 		_rebind.pressed.connect(_on_rebind)
 		_list.add_child(_rebind)
-		focusables.push_front(_rebind)
+		# Chained where it sits (below the rows), so up and down on a pad
+		# move the way the screen reads; it still takes the first focus.
+		focusables.append(_rebind)
 	focusables.append(_cancel)
 	focusables.append(_back)
 	var chain: Array[Control] = UiFocus.chain(focusables)
-	if not chain.is_empty():
+	if _rebind != null:
+		_rebind.grab_focus()
+	elif not chain.is_empty():
 		chain[0].grab_focus()
 
 

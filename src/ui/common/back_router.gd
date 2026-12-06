@@ -32,6 +32,13 @@ var _on_pop: JavaScriptObject
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().quit_on_go_back = false
+	# The gamepad's helper (menu repeat, focus guard, connection toasts,
+	# rumble) lives beside the back router on the shell: B is the pad's back.
+	var shell: Node = get_parent()
+	if shell != null and not shell.has_node(NodePath(PadRouter.NODE_NAME)):
+		var pad := PadRouter.new()
+		pad.name = PadRouter.NODE_NAME
+		shell.add_child.call_deferred(pad)
 	_web = OS.has_feature("web")
 	if _web:
 		_on_pop = JavaScriptBridge.create_callback(_on_popstate)

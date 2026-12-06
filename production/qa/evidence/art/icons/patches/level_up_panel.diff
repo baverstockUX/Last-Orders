@@ -1,0 +1,20 @@
+--- a/src/run/progression/level_up_panel.gd
++++ b/src/run/progression/level_up_panel.gd
+@@ -116,6 +116,8 @@
+ 					var c := _card(str(p.get("name", id)), str(p.get("description", "")), CARD, str(id))
+ 					c.rarity = db.balance_string("progression", "perk_rarity." + str(id), "common")
+ 					c.glyph = MapIcons.glyph_for(p.get("effects", []))
++					c.icon_kind = &"perk"
++					c.icon_id = str(id)
+ 					c.set_footer("%s  %d of %d" % [c.rarity.to_upper(), int(counts.get(str(id), 0)) + 1, int(p.get("max_stacks", 1))])
+ 					cards.append(c)
+ 		"boss_relic":
+@@ -126,6 +128,8 @@
+ 				var c := _card(str(r.get("name", id)), str(r.get("description", "")), CARD, str(id))
+ 				c.rarity = "boss"
+ 				c.glyph = MapIcons.glyph_for(r.get("effects", []))
++				c.icon_kind = &"relic"
++				c.icon_id = str(id)
+ 				c.dice_badge = (r.get("tags", []) as Array).has("dice")
+ 				c.set_footer("BOSS RELIC")
+ 				cards.append(c)

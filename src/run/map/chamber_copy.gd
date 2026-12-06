@@ -1,0 +1,67 @@
+class_name ChamberCopy
+extends RefCounted
+## The words of the run map's side card (run-map.md "Presentation"): the
+## title, flavour line and rewards line of a chamber. Reward numbers come from
+## the balance data on use (room XP from balance.progression scaled per act,
+## the Hearth rest from balance.economy), so the card never disagrees with
+## the game; everything else is a word with its pip ([MapArt] reward icons).
+##
+## Usage:
+## [codeblock]
+## var tokens: Array[Dictionary] = ChamberCopy.rewards(&"fight", 2, GameData.db)
+## # [{"icon": &"xp", "text": "+18 XP"}, {"icon": &"gold", "text": "Purse"}, ...]
+## [/codeblock]
+
+
+## Display name of [param type] (MapIcons.NAMES, or the capitalised id).
+static func title(type: StringName) -> String:
+	return str(MapIcons.NAMES.get(type, String(type).capitalize()))
+
+
+## The flavour line of [param type] ("" for an unknown type).
+static func flavour(type: StringName) -> String:
+	return str(ChamberArt.FLAVOUR.get(type, ""))
+
+
+## The rewards of [param type] in [param act] as tokens {"icon": StringName,
+## "text": String}, read from [param db] (null gives word-only tokens).
+static func rewards(type: StringName, act: int, db: GameDb) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	match type:
+		&"fight":
+			out.append(_xp(db, "room_clear_xp", act))
+			out.append(_t(&"gold", "Purse"))
+			out.append(_t(&"embers", "Embers"))
+		&"elite":
+			out.append(_xp(db, "elite_clear_xp", act))
+			out.append(_t(&"relic", "Relic"))
+			out.append(_t(&"embers", "Embers"))
+		&"event":
+			out.append(_t(&"check", "Checks"))
+			out.append(_t(&"loot", "Fortune varies"))
+		&"merchant":
+			out.append(_t(&"wares", "Relics, scrolls"))
+			out.append(_t(&"gold", "Spend gold"))
+		&"hearth":
+			var pct: int = roundi(100.0 * (db.balance_float("economy", "hearth.rest_pct", 0.3) if db != null else 0.3))
+			out.append(_t(&"rest", "Heal %d%%" % pct))
+			out.append(_t(&"wares", "or temper"))
+		&"treasure":
+			out.append(_t(&"gold", "Gold"))
+			out.append(_t(&"loot", "Maybe more"))
+		&"boss":
+			out.append(_t(&"relic", "Boss relic"))
+			out.append(_t(&"embers", "Embers"))
+		&"final":
+			out.append(_t(&"check", "The last hand"))
+	return out
+
+
+static func _xp(db: GameDb, key: String, act: int) -> Dictionary:
+	if db == null:
+		return _t(&"xp", "XP")
+	return _t(&"xp", "+%d XP" % Progression.new(db).source_xp(key, act))
+
+
+static func _t(icon: StringName, text: String) -> Dictionary:
+	return {"icon": icon, "text": text}

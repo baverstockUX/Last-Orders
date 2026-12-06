@@ -83,9 +83,61 @@ func _ready() -> void:
 	Bus.input_scheme_changed.connect(func(_s: StringName) -> void: _apply_touch_sizes())
 	UiFocus.chain([_continue, _new_night, _how_to_play, _settings, _quit])
 	(_continue if _continue.visible else _new_night).grab_focus()
+	_add_pad_hint()
 	_intro()
 	AudioDirector.play_music(&"music_title")
 	_debug_open_how_to_play()
+
+
+## Browsers only report a gamepad after one of its buttons is pressed on
+## the page, so the web build says so beside the menu until a pad is seen
+## (input-and-controls.md rule 10). Once a pad speaks, the bottom hint strip
+## shows its buttons instead. Desktop sees pads as they are plugged in and
+## needs no line; [code]--web-pad-hint[/code] shows it in a debug build for
+## screenshots.
+func _add_pad_hint() -> void:
+	var forced: bool = OS.is_debug_build() and OS.get_cmdline_user_args().has("--web-pad-hint")
+	if not (OS.has_feature("web") or forced):
+		return
+	var hint := Label.new()
+	hint.name = "PadHint"
+	hint.text = tr("Controller? Press any button on it.")
+	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	hint.add_theme_font_size_override(&"font_size", 10)
+	hint.add_theme_color_override(&"font_color", UiPalette.CANDLE)
+	# It sits over the wet road's bright reflections: the hint strip's ink
+	# outline plus a faint ink plate keep it readable.
+	hint.add_theme_color_override(&"font_outline_color", UiPalette.INK)
+	hint.add_theme_constant_override(&"outline_size", 2)
+	var plate := StyleBoxFlat.new()
+	plate.bg_color = Color(UiPalette.INK, 0.55)
+	plate.set_corner_radius_all(2)
+	plate.content_margin_left = 4
+	plate.content_margin_right = 4
+	plate.content_margin_top = 1
+	plate.content_margin_bottom = 1
+	hint.add_theme_stylebox_override(&"normal", plate)
+	hint.modulate.a = 0.9
+	hint.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	hint.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	# Sized by its text (it grows left from the menu's edge), so a larger
+	# Text size or the touch text scale never cuts it short.
+	hint.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+	hint.clip_text = false
+	hint.offset_right = _menu_panel.offset_left - 6.0
+	hint.offset_bottom = _menu_panel.offset_bottom
+	hint.offset_left = hint.offset_right
+	hint.offset_top = hint.offset_bottom - 14.0
+	add_child(hint)
+	var refresh: Callable = func() -> void:
+		if is_instance_valid(hint):
+			hint.visible = forced or not InputService.pad_seen(SceneRouter.input_service.scheme, Input.get_connected_joypads().size())
+	Input.joy_connection_changed.connect(func(_d: int, _c: bool) -> void: refresh.call())
+	Bus.input_scheme_changed.connect(func(_s: StringName) -> void: refresh.call())
+	refresh.call()
 
 
 func _process(delta: float) -> void:

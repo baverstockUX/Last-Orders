@@ -1,17 +1,28 @@
 extends Control
 ## Composition root of the Event node (scene id "event", events.md).
-## Reads RunState, Profile and GameData; builds an [EventRunner] and shows an
-## illustrated scene card, typewriter text and the choices with their odds
-## ("Finesse 12: need 11+, 50%"). Checks go through the roll panel contract
+## Reads RunState, Profile and GameData; builds an [EventRunner] and lays the
+## event out as a page of an illustrated tale: a parchment leaf (theme
+## PanelParchment) with the title and a printer's rule, the painted plate
+## ([EventPlate], assets/art/events/<event_id>.png, with the procedural
+## [EventVignette] as fallback) and its odds caption, then the typewriter
+## text and the choices with their odds ("Finesse 12: need 11+, 50%").
+## Page text uses the theme's LabelInk, so the shared UI kit restyles it;
+## outcome lines print in ink, or in their colour darkened to read on the
+## parchment. Plate ambience knobs: data/balance/ui.json ui.events.
+## Checks go through the roll panel contract
 ## (with [EventRollPanel] as fallback). Saves after every choice and calls
 ## [code]RunState.flow.complete_node(result)[/code] on Continue.
 ##
-## Debug: [code]-- --route=event --event=<id> --act=N --auto=<option_id>
-## --shot=<png> --seconds=N[/code] previews an event without a run.
+## Debug: [code]-- --route=event --demo --event=<id> --act=N --tale=<id>
+## --auto=<option_id> --shot=<png> --seconds=6 --shot-delay=6[/code] previews
+## an event without a run ([code]--demo[/code] keeps the saved run out; two
+## shot timers listen to --shot, so give both the same delay, long enough for
+## the typewriter to finish).
 
 const SEC: String = "economy"
-const ART_DIR: String = "res://assets/art/events/%s.png"
-const PLACEHOLDER_ART: String = "res://src/run/events/art/event_card_placeholder.png"
+## The parchment page (viewport px) and where its plate sits.
+const PAGE_RECT := Rect2(8, 4, 624, 328)
+const PLATE_POS := Vector2(20, 58)
 
 var _db: GameDb
 var _run: RunData
@@ -20,7 +31,10 @@ var _runner: EventRunner
 var _event_id: String = ""
 var _tale_id: String = ""
 
-var _card: PanelContainer
+var _page: Control
+var _plate: EventPlate
+var _cfg: Dictionary = {}
+var _column_w: float = 322.0
 var _title: Label
 var _text: TypewriterLabel
 var _choices: VBoxContainer
@@ -77,42 +91,62 @@ func _resolve_event_id() -> String:
 
 
 func _build() -> void:
+	_cfg = _events_cfg(_db)
 	var backdrop := NodeBackdrop.new()
 	backdrop.act = _run.act
 	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(backdrop)
 
-	_title = NodeUiKit.label(_runner.title(), NodeUiKit.STRAW, &"heading", true)
-	_title.position = Vector2(20, 10)
-	_title.size = Vector2(600, 26)
-	add_child(_title)
-	var sub: Label = NodeUiKit.label(_subtitle(), NodeUiKit.PEWTER, &"micro")
-	sub.position = Vector2(22, 34)
-	add_child(sub)
+	# The page: one parchment leaf (theme PanelParchment) holding the plate,
+	# the tale's text and the choices, like a page of an illustrated book.
+	_page = Control.new()
+	_page.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_page.size = Vector2(640, 360)
+	add_child(_page)
+	var leaf := PanelContainer.new()
+	leaf.theme_type_variation = &"PanelParchment"
+	leaf.position = PAGE_RECT.position
+	leaf.size = PAGE_RECT.size
+	leaf.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_page.add_child(leaf)
 
-	_card = NodeUiKit.panel(NodeUiKit.frame_box(NodeUiKit.INK, NodeUiKit.OAK))
-	_card.position = Vector2(20, 52)
-	_card.custom_minimum_size = Vector2(232, 232)
-	_card.size = Vector2(232, 232)
-	add_child(_card)
-	_card.add_child(_make_art())
-	var motes := _make_motes()
-	_card.add_child(motes)
+	_title = _ink_label(_runner.title(), &"heading", HORIZONTAL_ALIGNMENT_CENTER)
+	_title.position = Vector2(PAGE_RECT.position.x + 12, PAGE_RECT.position.y + 6)
+	_title.size = Vector2(PAGE_RECT.size.x - 24, 24)
+	_page.add_child(_title)
+	var sub: Label = _ink_label(_subtitle(), &"micro", HORIZONTAL_ALIGNMENT_CENTER)
+	sub.position = Vector2(PAGE_RECT.position.x + 12, PAGE_RECT.position.y + 29)
+	sub.size = Vector2(PAGE_RECT.size.x - 24, 14)
+	_page.add_child(sub)
+	var rule := EventPageRule.new()
+	rule.position = Vector2(PAGE_RECT.position.x + 40, PAGE_RECT.position.y + 45)
+	rule.size = Vector2(PAGE_RECT.size.x - 80, 5)
+	_page.add_child(rule)
+
+	_plate = EventPlate.new()
+	_plate.position = PLATE_POS
+	_page.add_child(_plate)
+	_plate.setup(_event_id, _run.act, _runner.event(), _cfg, _motion_reduced(), hash(_event_id) ^ _run.run_seed)
+
+	# Under the plate: the odds of the focused choice, like a caption.
+	_hint = _ink_label("", &"micro", HORIZONTAL_ALIGNMENT_CENTER)
+	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_hint.position = Vector2(PLATE_POS.x, PLATE_POS.y + _plate.size.y + 6)
+	_hint.size = Vector2(_plate.size.x, 54)
+	_page.add_child(_hint)
 
 	var right := VBoxContainer.new()
-	right.position = Vector2(266, 52)
-	right.size = Vector2(354, 280)
+	right.position = Vector2(PLATE_POS.x + _plate.size.x + 14, PLATE_POS.y)
+	right.size = Vector2(PAGE_RECT.end.x - 12 - right.position.x, PAGE_RECT.end.y - 8 - PLATE_POS.y)
 	right.add_theme_constant_override(&"separation", 6)
-	add_child(right)
-	var parchment: PanelContainer = NodeUiKit.panel(NodeUiKit.parchment_box())
-	parchment.custom_minimum_size = Vector2(354, 104)
-	right.add_child(parchment)
+	_page.add_child(right)
+	_column_w = right.size.x
 	_text = TypewriterLabel.new()
 	_text.chars_per_s = _db.balance_float(SEC, "events.text_chars_per_s")
-	_text.add_theme_color_override(&"font_color", NodeUiKit.SOOT)
+	_text.theme_type_variation = &"LabelInk"
 	_text.add_theme_font_size_override(&"font_size", UiThemeBuilder.live_role_size(&"body"))
-	_text.custom_minimum_size = Vector2(334, 84)
-	parchment.add_child(_text)
+	_text.custom_minimum_size = Vector2(_column_w, 86)
+	right.add_child(_text)
 
 	_choices = VBoxContainer.new()
 	_choices.add_theme_constant_override(&"separation", 4)
@@ -121,23 +155,52 @@ func _build() -> void:
 	_result_box.add_theme_constant_override(&"separation", 3)
 	_result_box.visible = false
 	right.add_child(_result_box)
-	_hint = NodeUiKit.label("", NodeUiKit.BONE, &"micro")
-	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_hint.custom_minimum_size = Vector2(354, 0)
-	right.add_child(_hint)
 
 	var strip: PanelContainer = NodeUiKit.panel(NodeUiKit.strip_box())
-	strip.position = Vector2(20, 334)
-	strip.size = Vector2(600, 20)
+	strip.position = Vector2(PAGE_RECT.position.x, 336)
+	strip.size = Vector2(PAGE_RECT.size.x, 20)
 	add_child(strip)
 	_status = NodeUiKit.label("", NodeUiKit.CANDLE, &"micro")
 	strip.add_child(_status)
 	_refresh_status()
+	if Bus.has_signal(&"settings_changed"):
+		Bus.settings_changed.connect(_on_settings_changed)
+
+
+## The ui.events balance section (plate ambience and page timing), or empty.
+static func _events_cfg(db: GameDb) -> Dictionary:
+	if db == null:
+		return {}
+	var v: Variant = db.balance("ui").get("events", {})
+	return v if v is Dictionary else {}
+
+
+func _ink_label(text: String, role: StringName, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.theme_type_variation = &"LabelInk"
+	l.add_theme_font_size_override(&"font_size", UiThemeBuilder.live_role_size(role))
+	l.horizontal_alignment = align
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+
+# A result line printed on the page: plain lines in the theme's ink, gains,
+# losses and tiers in their colour darkened until it reads on the parchment.
+func _page_line(text: String, colour: Color, role: StringName) -> Label:
+	var l: Label = _ink_label(text, role)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if colour != NodeUiKit.CANDLE:
+		l.add_theme_color_override(&"font_color", NodeUiKit.text_colour(colour, NodeUiKit.STRAW))
+	return l
 
 
 func _subtitle() -> String:
 	var tags: PackedStringArray = EventCatalogue.tags(_runner.event())
 	var s: String = "Act %d" % _run.act
+	var act_name: String = str(_db.entry(&"acts", "act_%d" % _run.act).get("name", ""))
+	if not act_name.is_empty():
+		s += ", " + act_name
 	if not EventCatalogue.tale_only(_runner.event()).is_empty():
 		s += "  ·  A Tale event"
 	elif tags.has("story"):
@@ -145,52 +208,26 @@ func _subtitle() -> String:
 	return s
 
 
-func _make_art() -> Control:
-	var path: String = ART_DIR % _event_id
-	var data_art: String = str(_runner.event().get("art", ""))
-	if not ResourceLoader.exists(path) and data_art != PLACEHOLDER_ART and ResourceLoader.exists(data_art):
-		path = data_art
-	if ResourceLoader.exists(path):
-		var tex: Resource = load(path)
-		if tex is Texture2D:
-			var rect := TextureRect.new()
-			rect.texture = tex
-			rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-			rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			return rect
-	var v := EventVignette.new()
-	v.act = _run.act
-	v.motif = EventCatalogue.motif(_runner.event())
-	return v
+func _motion_reduced() -> bool:
+	var settings: Dictionary = Profile.data.effective_settings() if Profile.data != null else {}
+	return AccessibilityApplier.motion_reduced(settings)
 
 
-func _make_motes() -> Control:
-	var holder := Control.new()
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var p := CPUParticles2D.new()
-	p.position = Vector2(116, 150)
-	p.amount = 14
-	p.lifetime = 4.0
-	p.preprocess = 4.0
-	p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	p.emission_rect_extents = Vector2(100, 60)
-	p.gravity = Vector2(0, -4)
-	p.initial_velocity_min = 1.0
-	p.initial_velocity_max = 4.0
-	p.color = Color(NodeUiKit.STRAW, 0.45)
-	p.scale_amount_min = 1.0
-	p.scale_amount_max = 1.0
-	holder.add_child(p)
-	return holder
+func _on_settings_changed(key: StringName) -> void:
+	if key == &"reduce_motion" and _plate != null:
+		_plate.set_reduced_motion(_motion_reduced())
 
 
 func _intro() -> void:
-	_card.modulate.a = 0.0
-	_card.position.y -= 8
+	# The page swings in like a hanging sign (bible 7, UI motion), or only
+	# fades in under Reduce motion.
+	var t_s: float = float(_cfg.get("page_swing_s", 0.16))
+	_page.modulate.a = 0.0
 	var t := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	t.tween_property(_card, "modulate:a", 1.0, 0.14)
-	t.parallel().tween_property(_card, "position:y", _card.position.y + 8, 0.16)
+	t.tween_property(_page, "modulate:a", 1.0, t_s * 0.9)
+	if not _motion_reduced():
+		_page.position.y = -6.0
+		t.parallel().tween_property(_page, "position:y", 0.0, t_s)
 	AudioDirector.play_sfx(&"event_open")
 
 
@@ -215,7 +252,7 @@ func _show_options() -> void:
 
 func _make_choice(v: Dictionary) -> Button:
 	var b := Button.new()
-	b.custom_minimum_size = Vector2(354, 26)
+	b.custom_minimum_size = Vector2(_column_w, 26)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.text = "  " + str(v["text"])
 	b.disabled = not bool(v["available"])
@@ -275,7 +312,11 @@ func _hint_text(v: Dictionary) -> String:
 
 func _show_hint(b: Button) -> void:
 	_hint.text = str(b.get_meta(&"hint", ""))
-	_hint.add_theme_color_override(&"font_color", NodeUiKit.text_colour(NodeUiKit.EMBER_RED if bool(b.get_meta(&"warn", false)) else NodeUiKit.BONE))
+	# Ink from the theme; the low-HP warning alone is Ember red (bible 4.3).
+	if bool(b.get_meta(&"warn", false)):
+		_hint.add_theme_color_override(&"font_color", NodeUiKit.text_colour(NodeUiKit.EMBER_RED, NodeUiKit.STRAW))
+	else:
+		_hint.remove_theme_color_override(&"font_color")
 
 
 func _on_choice(option_id: StringName) -> void:
@@ -328,9 +369,9 @@ func _fill_result(lines: Array, tier: String) -> void:
 	if tier in ["great", "success", "failure", "fumble"]:
 		var names: Dictionary = {"great": "Great success", "success": "Success", "failure": "Failure", "fumble": "Fumble"}
 		var colours: Dictionary = {"great": NodeUiKit.SPARK, "success": NodeUiKit.LICHEN, "failure": NodeUiKit.EMBER_RED, "fumble": NodeUiKit.PEWTER}
-		_result_box.add_child(NodeUiKit.label(str(names[tier]).to_upper(), colours[tier], &"heading", true))
+		_result_box.add_child(_page_line(str(names[tier]).to_upper(), colours[tier], &"heading"))
 	for l: Variant in lines:
-		var line: Label = NodeUiKit.label(str(l), NodeUiKit.line_colour(str(l)), &"body", true)
+		var line: Label = _page_line(str(l), NodeUiKit.line_colour(str(l)), &"body")
 		line.modulate.a = 0.0
 		_result_box.add_child(line)
 		var t := create_tween()
@@ -340,7 +381,7 @@ func _fill_result(lines: Array, tier: String) -> void:
 
 func _show_pending(pending: Array, outcome: Dictionary) -> void:
 	var p: Dictionary = pending[0]
-	_result_box.add_child(NodeUiKit.label(str(p.get("prompt", "Choose")), NodeUiKit.STRAW, &"body"))
+	_result_box.add_child(_ink_label(str(p.get("prompt", "Choose")), &"body"))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override(&"separation", 4)
 	_result_box.add_child(row)
@@ -354,7 +395,7 @@ func _show_pending(pending: Array, outcome: Dictionary) -> void:
 			pending.remove_at(0)
 			_save_progress(outcome)
 			row.queue_free()
-			_result_box.add_child(NodeUiKit.label(b.text + " chosen", NodeUiKit.LICHEN, &"body", true))
+			_result_box.add_child(_page_line(b.text + " chosen", NodeUiKit.LICHEN, &"body"))
 			if pending.is_empty():
 				_add_continue(outcome)
 			else:

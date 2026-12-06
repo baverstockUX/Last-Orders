@@ -1,0 +1,67 @@
+--- a/src/run/economy/treasure_screen.gd
++++ b/src/run/economy/treasure_screen.gd
+@@ -257,19 +257,21 @@
+ 				return {}
+ 			var r: Dictionary = _db.relic(id)
+ 			return {"name": str(r.get("name", id)), "tag": "%s relic" % str(r.get("rarity", "")).capitalize(),
+-				"body": str(r.get("description", "")), "colour": NodeUiKit.ARCANE_LIGHT}
++				"body": str(r.get("description", "")), "colour": NodeUiKit.ARCANE_LIGHT, "icon": IconLibrary.texture(&"relic", id)}
+ 		&"scroll":
+ 			var id: String = str(_chest.state.get("scroll_id", ""))
+ 			if id.is_empty():
+ 				return {}
+ 			return {"name": "%s scroll" % str(_db.spell(id).get("name", id)), "tag": "Spell",
+-				"body": "Replaces %s." % str(_db.spell(_run.spell_id).get("name", _run.spell_id)), "colour": NodeUiKit.ARCANE}
++				"body": "Replaces %s." % str(_db.spell(_run.spell_id).get("name", _run.spell_id)), "colour": NodeUiKit.ARCANE,
++				"icon": IconLibrary.texture(&"spell", id)}
+ 		&"weapon":
+ 			var id: String = str(_chest.state.get("weapon_id", ""))
+ 			if id.is_empty():
+ 				return {}
+ 			return {"name": str(_db.weapon(id).get("name", id)), "tag": "Weapon, tier %d" % int(_chest.state.get("weapon_tier", 0)),
+-				"body": "Replaces your %s." % str(_db.weapon(_run.weapon_id).get("name", _run.weapon_id)), "colour": NodeUiKit.FLAME}
++				"body": "Replaces your %s." % str(_db.weapon(_run.weapon_id).get("name", _run.weapon_id)), "colour": NodeUiKit.FLAME,
++				"icon": IconLibrary.texture(&"weapon", id)}
+ 	return {}
+ 
+ 
+@@ -300,6 +302,30 @@
+ 	var top := HBoxContainer.new()
+ 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ 	col.add_child(top)
++	# Item art (IconLibrary): a 24 px icon beside the name and tag rows; the
++	# body below keeps the full width.
++	var art: Texture2D = offer.get("icon") as Texture2D
++	var tag_parent: Container = col
++	if art != null:
++		var icon := TextureRect.new()
++		icon.texture = art
++		icon.position = Vector2(10, 5)
++		icon.modulate.a = 0.4 if taken else 1.0
++		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
++		b.add_child(icon)
++		var indent: float = IconLibrary.SIZE_CARD + 4
++		var pad := Control.new()
++		pad.custom_minimum_size = Vector2(indent, 0)
++		pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
++		top.add_child(pad)
++		var tag_row := HBoxContainer.new()
++		tag_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
++		var tag_pad := Control.new()
++		tag_pad.custom_minimum_size = Vector2(indent, 0)
++		tag_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
++		tag_row.add_child(tag_pad)
++		col.add_child(tag_row)
++		tag_parent = tag_row
+ 	var name_l: Label = NodeUiKit.label(str(offer["name"]), NodeUiKit.ASH if taken else NodeUiKit.STRAW, &"body", true)
+ 	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+ 	name_l.clip_text = true
+@@ -311,7 +337,7 @@
+ 	top.add_child(act_l)
+ 	var tag: Label = NodeUiKit.label(str(offer["tag"]), NodeUiKit.PEWTER, &"micro", false, NodeUiKit.UMBRA if taken else NodeUiKit.DARK_OAK)
+ 	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+-	col.add_child(tag)
++	tag_parent.add_child(tag)
+ 	var body: Label = NodeUiKit.label(str(offer["body"]), NodeUiKit.BONE if not taken else NodeUiKit.ASH, &"micro", false, NodeUiKit.UMBRA if taken else NodeUiKit.DARK_OAK)
+ 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+ 	body.custom_minimum_size = Vector2(width - 16, 0)

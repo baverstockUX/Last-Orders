@@ -36,6 +36,9 @@ const PAD_LABELS: Dictionary = {
 
 ## Action ids in display order.
 var actions: PackedStringArray = PackedStringArray()
+## Whose names the gamepad column and messages use ([PadGlyphs] family:
+## "A" on Xbox, "Cross" on PlayStation, "B" on Nintendo for the same button).
+var pad_family: StringName = PadGlyphs.XBOX
 var _default_keys: Dictionary = {}   # action -> Array[String]
 var _default_pad: Dictionary = {}    # action -> Array[String] tokens
 var _contexts: Dictionary = {}       # action -> PackedStringArray
@@ -92,12 +95,18 @@ func slot_text(action: String, device: StringName, slot: int) -> String:
 	var tokens: Array[String] = pad(action)
 	for t: String in tokens:
 		if not _is_axis(t) or t.begins_with("trigger"):
-			return pad_label(t)
-	return pad_label(tokens[0]) if not tokens.is_empty() else ""
+			return pad_label(t, pad_family)
+	return pad_label(tokens[0], pad_family) if not tokens.is_empty() else ""
 
 
-## A readable label for a gamepad token: "A", "RT", "Left stick down".
-static func pad_label(token: String) -> String:
+## A readable label for a gamepad token: "A", "RT", "Left stick down", in
+## the names of [param family] ("Cross", "R2" on a PlayStation pad).
+static func pad_label(token: String, family: StringName = PadGlyphs.XBOX) -> String:
+	if family != PadGlyphs.XBOX:
+		var position: String = {"trigger_left+": "left_trigger", "trigger_right+": "right_trigger"}.get(token, token)
+		var own: Dictionary = PadGlyphs.LABELS.get(family, {})
+		if own.has(position):
+			return str(own[position])
 	if PAD_LABELS.has(token):
 		return PAD_LABELS[token]
 	if token.begins_with("left_") or token.begins_with("right_"):
@@ -136,7 +145,7 @@ func assign(action: String, device: StringName, slot: int, input: String, swap: 
 		return _result(false, "", "Esc always pauses and cannot be rebound.")
 	var other: String = conflict(action, device, input)
 	if other != "" and not swap:
-		return _result(false, other, "%s is %s. Swap them?" % [display_input(device, input), action_name(other)])
+		return _result(false, other, "%s is %s. Swap them?" % [display_input(device, input, pad_family), action_name(other)])
 	var store: Dictionary = _store(device)
 	var mine: Array[String] = keys(action) if device == KEYBOARD else pad(action)
 	var replaced: String = ""
@@ -231,8 +240,8 @@ static func action_name(action: String) -> String:
 
 
 ## A keyboard key name or a gamepad label for messages.
-static func display_input(device: StringName, input: String) -> String:
-	return input if device == KEYBOARD else pad_label(input)
+static func display_input(device: StringName, input: String, family: StringName = PadGlyphs.XBOX) -> String:
+	return input if device == KEYBOARD else pad_label(input, family)
 
 
 func _store(device: StringName) -> Dictionary:

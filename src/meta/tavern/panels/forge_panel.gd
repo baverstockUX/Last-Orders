@@ -66,7 +66,10 @@ func _build() -> void:
 
 func _refresh() -> void:
 	_embers.text = embers_text(profile.embers)
+	# Out of the list now, not at the end of the frame, so the deferred
+	# _focus_item finds the new button and not the one being freed.
 	for c: Node in _list.get_children():
+		_list.remove_child(c)
 		c.queue_free()
 	var last_cat: String = ""
 	for e: Dictionary in forge.items(vendor):

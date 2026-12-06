@@ -1,8 +1,9 @@
 class_name InteractionPrompt
 extends Node2D
 ## The floating "[E] Talk to Mara" prompt above a tavern station
-## (tavern-hub.md, Interaction). Shows the device's glyph for the interact
-## action ("E", "Up", or "Tap" on a touchscreen) and fades in over the station
+## (tavern-hub.md, Interaction). Shows the device's prompt for the interact
+## action ([InputPrompts]: "[E]" on a keyboard, the d-pad glyph on a
+## gamepad, "Tap" on a touchscreen) and fades in over the station
 ## the Newcomer can use. On touch it also shows over the nearest station that
 ## is still a walk away, a little dimmer, so a player can read what a tap will
 ## do before making it.
@@ -21,6 +22,8 @@ const P = preload("res://src/meta/tavern/tavern_palette.gd")
 const FAR_ALPHA: float = 0.85
 
 var _panel: PanelContainer
+var _row: HBoxContainer
+var _icon: TextureRect
 var _label: Label
 var _glyph: String = "E"
 var _verb: String = ""
@@ -54,12 +57,24 @@ func _ready() -> void:
 	_anchor = Node2D.new()
 	_layer.add_child(_anchor)
 	_anchor.add_child(_panel)
+	_row = HBoxContainer.new()
+	_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_row.add_theme_constant_override(&"separation", 3)
+	_panel.add_child(_row)
+	# The gamepad glyph, at its own 14 px grid (hidden on keyboard and touch).
+	_icon = TextureRect.new()
+	_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_icon.visible = false
+	_row.add_child(_icon)
 	_label = Label.new()
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# HUD role size at the player's Text size, Candle with the world-text
 	# outline: the prompt floats over lamplit tables and bright windows.
 	UiThemeBuilder.style_world_label(_label, &"hud", UiPalette.readable_on(UiPalette.CANDLE, P.N1))
-	_panel.add_child(_label)
+	_row.add_child(_label)
 	modulate.a = 0.0
 	visible = false
 	_sync()
@@ -80,13 +95,30 @@ func _sync() -> void:
 	_anchor.modulate = modulate
 
 
-## Sets the text ("Talk to Mara") and the device glyph ("E", "Up", "Tap").
+## Sets the text ("Talk to Mara") and the device glyph as text ("E",
+## "Click", "Tap").
 func set_text(verb: String, glyph: String) -> void:
-	if verb == _verb and glyph == _glyph:
+	set_prompt(verb, {"text": glyph, "inline": "[%s]" % glyph if not glyph.is_empty() else "", "glyph": ""})
+
+
+## Sets the text and the device prompt from [method InputPrompts.for_action]:
+## a gamepad glyph picture when there is one, else "[E] Talk to Mara".
+func set_prompt(verb: String, prompt: Dictionary) -> void:
+	var glyph_path: String = str(prompt.get("glyph", ""))
+	var key: String = glyph_path if not glyph_path.is_empty() else str(prompt.get("inline", ""))
+	if verb == _verb and key == _glyph:
 		return
 	_verb = verb
-	_glyph = glyph
-	_label.text = "[%s] %s" % [glyph, verb] if not glyph.is_empty() else verb
+	_glyph = key
+	var tex: Texture2D = InputPrompts.texture(glyph_path)
+	_icon.texture = tex
+	_icon.visible = tex != null
+	if tex != null:
+		_label.text = verb
+	else:
+		var inline: String = str(prompt.get("inline", ""))
+		_label.text = "%s %s" % [inline, verb] if not inline.is_empty() else verb
+	_row.reset_size()
 	_panel.reset_size()
 	_panel.size = _panel.get_combined_minimum_size()
 	_panel.position = Vector2(-roundf(_panel.size.x / 2.0), -_panel.size.y)
@@ -95,6 +127,11 @@ func set_text(verb: String, glyph: String) -> void:
 ## The prompt's text, for tests and accessibility.
 func text() -> String:
 	return _label.text
+
+
+## True while a gamepad glyph picture shows beside the text.
+func has_glyph() -> bool:
+	return _icon != null and _icon.visible
 
 
 ## True while the prompt is shown (or fading in).

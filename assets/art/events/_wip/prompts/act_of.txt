@@ -1,0 +1,4 @@
+act1: a1_leaking_cask a1_rat_dice a1_strongbox a1_ratcatcher a1_candle_shrine rat_court_audience collectors_notice edrics_cellar brides_ring
+act2: a2_reliquary a2_audition a2_drain_voice a2_ledger a2_bell_chamber song_drowned_hymn smiths_mark grooms_toast
+act3: a3_forged_chit a3_smiths_mark a3_ysolde_token dealers_table deed_room
+any: any_lost_verse quiet_corner

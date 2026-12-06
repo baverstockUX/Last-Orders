@@ -18,15 +18,19 @@ const GROUND_Y: float = 72.0
 var _plan: CutawayLayout
 var _th: CutawayTheme
 var _tiers: Dictionary = {}
+var _states: Dictionary = {}
 var _seed: int = 0
 
 
 ## Paints [param plan] in [param th] colours. [param tiers] maps node ids to
-## [enum CutawayCursor.Tier]; [param look_seed] varies only decoration.
-func paint(plan: CutawayLayout, th: CutawayTheme, tiers: Dictionary, look_seed: int) -> void:
+## [enum CutawayCursor.Tier]; [param states] maps them to
+## [enum ChamberArt.State] (missing ids fall back to the tier); [param
+## look_seed] varies only decoration.
+func paint(plan: CutawayLayout, th: CutawayTheme, tiers: Dictionary, look_seed: int, states: Dictionary = {}) -> void:
 	_plan = plan
 	_th = th
 	_tiers = tiers
+	_states = states
 	_seed = look_seed
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	size = plan.world_size
@@ -67,6 +71,9 @@ func _wave(x: float, base: float, ph: Vector3, amp: float) -> float:
 
 
 func _draw_strata(rng: RandomNumberGenerator) -> void:
+	# Each stratum is drawn as 4 px wide columns from its wavy top down to the
+	# bottom (whole-pixel steps, no polygon triangulation to fail on flat or
+	# repeated points), then a lit seam along its top and a shadow under it.
 	var w: float = size.x
 	var h: float = size.y
 	draw_rect(Rect2(0, GROUND_Y, w, h - GROUND_Y), _th.rock[1])
@@ -78,22 +85,16 @@ func _draw_strata(rng: RandomNumberGenerator) -> void:
 		var amp: float = rng.randf_range(3.0, 7.0)
 		var depth: float = clampf((y - GROUND_Y) / maxf(h - GROUND_Y, 1.0), 0.0, 1.0)
 		var col: Color = _th.rock[cycle[i % cycle.size()]].lerp(_th.rock[0], depth * 0.45)
-		var top := PackedVector2Array()
+		var seam := Color(_th.rock_hi, 0.55)
+		var shade := Color(_th.rock_lo, 0.5)
 		var x: float = 0.0
-		while x <= w:
-			var yy: float = _wave(x, y, ph, amp)
-			top.append(Vector2(x, yy))
-			top.append(Vector2(minf(x + 4.0, w), yy))
+		while x < w:
+			var cw: float = minf(4.0, w - x)
+			var yy: float = clampf(_wave(x, y, ph, amp), GROUND_Y, h)
+			draw_rect(Rect2(x, yy, cw, h - yy), col)
+			draw_rect(Rect2(x, yy, cw, 1), seam)
+			draw_rect(Rect2(x, yy + 1, cw, 1), shade)
 			x += 4.0
-		var poly := top.duplicate()
-		poly.append(Vector2(w, h))
-		poly.append(Vector2(0, h))
-		draw_colored_polygon(poly, col)
-		draw_polyline(top, Color(_th.rock_hi, 0.55), 1.0)
-		var under := PackedVector2Array()
-		for p: Vector2 in top:
-			under.append(p + Vector2(0, 1))
-		draw_polyline(under, Color(_th.rock_lo, 0.5), 1.0)
 		y += rng.randf_range(46.0, 84.0)
 		i += 1
 
@@ -369,17 +370,40 @@ func _carve_passage(p: CutawayLayout.Passage) -> void:
 		draw_rect(r, _th.cavity)
 		draw_rect(Rect2(r.position.x, r.position.y, 2, r.size.y), _th.cavity.darkened(0.25))
 	else:
-		draw_line(p.a, p.b, P.N1, p.bore + 2.0)
-		draw_circle(p.a, (p.bore + 2.0) * 0.5, P.N1)
-		draw_circle(p.b, (p.bore + 2.0) * 0.5, P.N1)
-		draw_line(p.a, p.b, _th.cavity, p.bore)
-		draw_circle(p.a, p.bore * 0.5, _th.cavity)
-		draw_circle(p.b, p.bore * 0.5, _th.cavity)
-		# Ceiling shadow along the bore.
-		var n: Vector2 = (p.b - p.a).normalized().orthogonal()
-		if n.y > 0.0:
-			n = -n
-		draw_line(p.a + n * (p.bore * 0.5 - 1.5), p.b + n * (p.bore * 0.5 - 1.5), _th.cavity.darkened(0.3), 2.0)
+		# Sloped bores are cut column by column on whole pixels (a stepped
+		# edge at game scale, never a smooth line at screen scale), with
+		# capsule ends that open into the chambers.
+		var span: Vector2 = _bore_span(p)
+		var cap: float = roundf(p.bore * 0.5)
+		var x: float = span.x - cap
+		while x < span.y + cap:
+			var col: Vector2 = _bore_column(p, x)
+			var inset: float = 0.0
+			if x < span.x or x >= span.y:
+				var d: float = (span.x - x) if x < span.x else (x - span.y + 1.0)
+				inset = roundf(cap - sqrt(maxf(cap * cap - d * d, 0.0)))
+			var top: float = col.x + inset
+			var h: float = col.y - inset * 2.0
+			if h > 0.0:
+				draw_rect(Rect2(x, top - 1.0, 1, h + 2.0), P.N1)
+				draw_rect(Rect2(x, top, 1, h), _th.cavity)
+				draw_rect(Rect2(x, top, 1, minf(2.0, h)), _th.cavity.darkened(0.3))
+			x += 1.0
+
+
+## Left and right x of a sloped passage's bore (whole pixels).
+func _bore_span(p: CutawayLayout.Passage) -> Vector2:
+	return Vector2(roundf(minf(p.a.x, p.b.x)), roundf(maxf(p.a.x, p.b.x)))
+
+
+## Top y and height of a sloped bore's pixel column at [param x].
+func _bore_column(p: CutawayLayout.Passage, x: float) -> Vector2:
+	var dx: float = p.b.x - p.a.x
+	var slope: float = (p.b.y - p.a.y) / dx if absf(dx) > 0.5 else 0.0
+	var t: float = clampf((x + 0.5 - p.a.x) / dx, 0.0, 1.0) if absf(dx) > 0.5 else 0.0
+	var cy: float = p.a.y + (p.b.y - p.a.y) * t
+	var h: float = roundf(p.bore * sqrt(1.0 + slope * slope))
+	return Vector2(roundf(cy - h * 0.5), h)
 
 
 func _furnish_passage(p: CutawayLayout.Passage) -> void:
@@ -436,23 +460,41 @@ func _ladder(x: float, y0: float, y1: float, wide: float, dim: bool = false) -> 
 
 
 func _rope(x: float, y0: float, y1: float) -> void:
-	var pts := PackedVector2Array()
-	var y: float = y0 - 5.0
-	while y <= y1 - 2.0:
-		pts.append(Vector2(roundf(x + sin(y * 0.15) * 1.0), y))
-		y += 2.0
-	draw_polyline(pts, P.N1, 3.0)
-	draw_polyline(pts, P.W5, 1.5)
-	var k: float = y0 + 6.0
-	while k < y1 - 6.0:
-		draw_rect(Rect2(roundf(x + sin(k * 0.15)) - 1.5, k, 3, 2), P.W4)
+	# A twisted hemp rope on whole pixels: ink edges, a straw core with a
+	# diagonal twist every third pixel, a knot every ten, a coil at the foot.
+	var cx: float = roundf(x)
+	var top: float = roundf(y0) - 5.0
+	var foot: float = roundf(y1) - 3.0
+	var y: float = top
+	while y < foot:
+		var sway: float = roundf(sin(y * 0.15))
+		draw_rect(Rect2(cx - 2.0 + sway, y, 4, 1), P.N1)
+		draw_rect(Rect2(cx - 1.0 + sway, y, 2, 1), P.W5)
+		if int(y) % 3 == 0:
+			draw_rect(Rect2(cx - 1.0 + sway, y, 1, 1), P.W4)
+		elif int(y) % 3 == 1:
+			draw_rect(Rect2(cx + sway, y, 1, 1), P.W4)
+		y += 1.0
+	var k: float = roundf(y0) + 6.0
+	while k < foot - 6.0:
+		var sk: float = roundf(sin(k * 0.15))
+		draw_rect(Rect2(cx - 3.0 + sk, k, 6, 3), P.N1)
+		draw_rect(Rect2(cx - 2.0 + sk, k, 4, 2), P.W4)
+		draw_rect(Rect2(cx - 2.0 + sk, k, 4, 1), P.W5)
 		k += 10.0
-	# Coil on the floor below.
-	draw_rect(Rect2(x - 5, y1 - 2, 10, 2), P.W4)
-	draw_rect(Rect2(x - 4, y1 - 3, 8, 1), P.W5)
+	# Coil on the floor below: three stacked loops.
+	var fy: float = roundf(y1)
+	draw_rect(Rect2(cx - 7.0, fy - 5.0, 14, 5), P.N1)
+	draw_rect(Rect2(cx - 6.0, fy - 2.0, 12, 1), P.W4)
+	draw_rect(Rect2(cx - 5.0, fy - 3.0, 10, 1), P.W5)
+	draw_rect(Rect2(cx - 5.0, fy - 4.0, 10, 1), P.W4)
+	draw_rect(Rect2(cx - 3.0, fy - 5.0, 6, 1), P.W5)
+	draw_rect(Rect2(cx - 6.0, fy - 1.0, 12, 1), P.N1)
 
 
 func _stairs(p: CutawayLayout.Passage) -> void:
+	# Cut stone steps along the bore's floor, each a whole-pixel block: a lit
+	# tread, the block in floor stone, and an ink riser on the downhill side.
 	var dir: float = signf(p.b.x - p.a.x)
 	var dx: float = absf(p.b.x - p.a.x)
 	var slope: float = (p.b.y - p.a.y) / maxf(dx, 1.0)
@@ -461,33 +503,40 @@ func _stairs(p: CutawayLayout.Passage) -> void:
 	var steps: int = maxi(2, floori(dx / tread))
 	var tw: float = dx / float(steps)
 	for i: int in steps:
-		var x0: float = p.a.x + dir * tw * float(i)
-		var x1: float = x0 + dir * tw
-		var yb0: float = p.a.y + slope * tw * float(i) + half - 1.0
-		var yb1: float = yb0 + slope * tw
-		var tri := PackedVector2Array([Vector2(x0, yb0), Vector2(x1, yb0), Vector2(x1, yb1 + 1.0), Vector2(x0, yb1 + 1.0)])
-		draw_colored_polygon(tri, _th.floor_col[0].darkened(0.15))
-		draw_line(Vector2(x0, yb0), Vector2(x1, yb0), _th.floor_col[1], 1.0)
-		draw_line(Vector2(x1, yb0), Vector2(x1, yb1), P.N1, 1.0)
+		var xa: float = roundf(p.a.x + dir * tw * float(i))
+		var xb: float = roundf(p.a.x + dir * tw * float(i + 1))
+		var left: float = minf(xa, xb)
+		var w: float = absf(xb - xa)
+		var yt: float = roundf(p.a.y + slope * tw * float(i) + half - 1.0)
+		var depth: float = maxf(3.0, roundf(slope * tw) + 2.0)
+		draw_rect(Rect2(left, yt, w, depth), _th.floor_col[0])
+		draw_rect(Rect2(left, yt, w, 1), _th.floor_col[1])
+		var riser_x: float = xb - 1.0 if dir > 0.0 else xb
+		draw_rect(Rect2(riser_x, yt, 1, depth), P.N1)
+		draw_rect(Rect2(left, yt + depth - 1.0, w, 1), P.N1)
 
 
 func _tunnel(p: CutawayLayout.Passage) -> void:
-	var dir: Vector2 = (p.b - p.a).normalized()
-	var n: Vector2 = dir.orthogonal()
-	if n.y < 0.0:
-		n = -n
-	var half: float = p.bore * 0.5
-	# Plank floor.
-	draw_line(p.a + n * (half - 1.0), p.b + n * (half - 1.0), P.W2, 2.0)
-	# Shoring frames.
-	var length: float = p.a.distance_to(p.b)
-	var s: float = 10.0
-	while s < length - 6.0:
-		var c: Vector2 = p.a + dir * s
-		draw_line(c - n * half, c + n * half, P.N1, 3.0)
-		draw_line(c - n * half, c + n * half, P.W3, 1.0)
-		draw_line(c - n * half - dir * 3.0, c - n * half + dir * 3.0, P.W2, 2.0)
-		s += 15.0
+	# A shored mine tunnel: a plank floor stepping down with the bore, and
+	# upright timber props under a cap beam every few paces.
+	var span: Vector2 = _bore_span(p)
+	var x: float = span.x
+	while x < span.y:
+		var col: Vector2 = _bore_column(p, x)
+		draw_rect(Rect2(x, col.x + col.y - 2.0, 1, 2), P.W2)
+		draw_rect(Rect2(x, col.x + col.y - 2.0, 1, 1), P.W3)
+		x += 1.0
+	var post: float = span.x + 8.0
+	while post < span.y - 6.0:
+		var c: Vector2 = _bore_column(p, post)
+		var top: float = c.x + 1.0
+		var bottom: float = c.x + c.y - 2.0
+		draw_rect(Rect2(post - 1.0, top, 4, bottom - top), P.N1)
+		draw_rect(Rect2(post, top, 2, bottom - top), P.W3)
+		draw_rect(Rect2(post, top, 1, bottom - top), P.W4)
+		draw_rect(Rect2(post - 4.0, top - 1.0, 10, 3), P.N1)
+		draw_rect(Rect2(post - 3.0, top, 8, 1), P.W3)
+		post += 14.0
 
 
 # --- Chambers ------------------------------------------------------------------
@@ -612,9 +661,46 @@ func _furnish_chamber(c: CutawayLayout.Chamber) -> void:
 	if c.node == null:
 		_landing_props(c)
 		return
-	if not _known(c):
+	var state: ChamberArt.State = _state(c)
+	var r: Rect2 = c.rect
+	if state == ChamberArt.State.UNKNOWN:
+		# Beyond the lantern: only a chalked question mark on the back wall.
+		MapArt.draw_mark(self, &"chalk_question", Vector2(roundf(c.centre().x - 4.0), roundf(r.position.y + r.size.y * 0.5 - 8.0)))
 		return
-	ChamberArt.draw_vignette(self, c.node.type, vignette_base(c), _th, c.look)
+	ChamberArt.draw_chamber(self, c.node.type, vignette_base(c), _th.act, state)
+	match state:
+		ChamberArt.State.REACHABLE:
+			# A lantern hung for the way in: lit and inviting.
+			_hang_lantern(c, &"lantern_lit")
+		ChamberArt.State.UNVISITED:
+			_hang_lantern(c, &"lantern_dark")
+		ChamberArt.State.VISITED:
+			# A chalk tally on the wall: this room is done.
+			MapArt.draw_mark(self, &"chalk_tally", Vector2(roundf(r.position.x + 7.0), roundf(r.position.y + 17.0)))
+
+
+func _state(c: CutawayLayout.Chamber) -> ChamberArt.State:
+	if _states.has(c.id):
+		return _states[c.id] as ChamberArt.State
+	var t: CutawayCursor.Tier = int(_tiers.get(c.id, CutawayCursor.Tier.DARK)) as CutawayCursor.Tier
+	return ChamberArt.state_of(c.node, t, false, true)
+
+
+func _hang_lantern(c: CutawayLayout.Chamber, mark: StringName) -> void:
+	# An iron bracket on the left wall, clear of the prop; the hero stands
+	# here only once the chamber is entered, when the lantern comes down.
+	if c.shape == CutawayLayout.LAIR:
+		return
+	var p: Vector2 = lantern_pos(c)
+	draw_rect(Rect2(c.rect.position.x, p.y - 3.0, p.x - c.rect.position.x + 5.0, 1), P.N1)
+	draw_rect(Rect2(c.rect.position.x, p.y - 4.0, p.x - c.rect.position.x + 5.0, 1), P.N5)
+	draw_rect(Rect2(p.x + 3.0, p.y - 2.0, 1, 2), P.N4)
+	MapArt.draw_mark(self, mark, p)
+
+
+## Top-left of the wall lantern of [param c] (the effects layer lights it).
+static func lantern_pos(c: CutawayLayout.Chamber) -> Vector2:
+	return Vector2(roundf(c.rect.position.x + 3.0), roundf(c.rect.position.y + 20.0))
 
 
 ## The floor point a chamber's vignette stands on (effects layer anchors).

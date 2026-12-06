@@ -2,8 +2,8 @@
 
 > **Status**: Designed
 > **Author**: Christian + Claude agents
-> **Last Updated**: 2026-12-05
-> **Last Verified**: 2026-12-05
+> **Last Updated**: 2026-12-06 (controller support: rules 9 to 12, Edge Cases, Tuning Knobs, criteria 13 to 17)
+> **Last Verified**: 2026-12-06
 > **Implements Pillar**: Every hit lands (inputs are never the reason a hit fails to land)
 
 ## Summary
@@ -98,13 +98,21 @@ Interact gets its own direction instead of sharing a face button, so pressing it
 
 At c = 1 on a 640x360 screen these reproduce the prototype positions (attack at 598, 284; jump at 534, 316). The prototype's restart button is removed; abandoning a run is a confirmed pause-menu option. Interact is hidden unless a prompt is live. Cast and use_item are hidden when the slot is empty. Idle opacity 16%, ring 45%, pressed tint gold at 45% (prototype values). A left-handed setting mirrors both clusters horizontally. In menus, touch taps buttons directly; there is no virtual cursor.
 
-**5. Menu navigation.** Menu actions are fixed and cannot be rebound, so a player can never lock themselves out: arrows and WASD move focus, Enter and Space accept, Esc and Backspace cancel, Q and E change tabs; on gamepad the D-pad and left stick move focus, South accepts, East cancels, bumpers change tabs. A setting swaps accept and cancel to East and South for players used to that layout. Focus wraps within a list, holding a direction repeats after 0.4 s every 0.1 s, and every screen opens with a focused default that is never destructive.
+**5. Menu navigation.** Menu actions are fixed and cannot be rebound, so a player can never lock themselves out: arrows and WASD move focus, Enter and Space accept, Esc and Backspace cancel, Q and E change tabs; on gamepad the D-pad and left stick move focus, South accepts, East cancels, bumpers change tabs. A setting swaps accept and cancel to East and South for players used to that layout. Focus wraps within a list, holding a direction repeats after 0.4 s every 0.1 s, and every screen opens with a focused default that is never destructive. The left stick navigates menus through a radial dead zone of 0.25 and moves one direction at a time (the longer axis wins, with a little stickiness so a stick rolled round a diagonal never moves focus twice); a held d-pad direction repeats at the same rate. While a menu control has focus, raw stick motion is not passed to the GUI, so a wobbling stick cannot skip items.
 
 **6. Rebinding.** Settings > Controls lists every gameplay action with two keyboard slots and one gamepad slot. Selecting a slot shows "Press a key for Jump. Esc to cancel." and times out after 5 s. If the new input already belongs to another action live in the same context, the screen asks "K is Heavy. Swap them?" (Yes swaps, No cancels). Rules: Esc always pauses and cannot be rebound; every gameplay action except `drop` must keep at least one binding on each device class, so clearing the last one is refused with a message; "Reset to defaults" exists per device. Touch rebinding is the size, opacity and mirror settings at MVP; drag-to-place is Vertical Slice. Bindings save to `settings.input` in `user://save.json` (see `save-and-settings.md`).
 
 **7. Input buffering.** A press that cannot act yet (attack startup, hurt stun, mid-roll) is held in a per-action buffer and fires on the first frame it becomes legal, if still inside its window. Jump keeps the proven 0.12 s buffer and 0.1 s coyote time. Light-attack combo queueing keeps the prototype rule (a press any time after startup of the current swing queues the next hit); `combat.md` owns combo rules. Opening any menu or modal releases all gameplay actions and clears every buffer, so a press made in a fight never confirms a menu choice.
 
-**8. Device switching.** The game tracks one current device class: Keyboard and Mouse, Gamepad, or Touch. A significant input from another class switches it at once: a key or button press, a stick or trigger beyond 0.5, a screen touch, or mouse motion of 4 px or more in one frame (mouse motion switches only while a menu is open). On switch, every prompt glyph in the HUD, menus and world swaps on the same frame, touch controls show (Touch) or hide (others). Glyph set comes from the pad name: Xbox, PlayStation, Nintendo or Generic, overridable in settings ("Button prompts: Auto / Xbox / PlayStation / Nintendo").
+**8. Device switching.** The game tracks one current device class: Keyboard and Mouse, Gamepad, or Touch. A significant input from another class switches it at once: a key or button press, a stick or trigger beyond 0.5, a screen touch, or mouse motion of 4 px or more in one frame (mouse motion switches only while a menu is open). On switch, every prompt glyph in the HUD, menus and world swaps on the same frame, touch controls show (Touch) or hide (others). Glyph set comes from the pad: the USB vendor id when the platform gives one (Microsoft, Sony, Nintendo), else words in the pad's name ("DualSense", "Pro Controller", "Xbox"). On the web the name is the browser's raw id, whose Chromium, Firefox and Safari forms are all read. Any other pad gets the Xbox set, the layout most generic pads copy. Overridable in settings ("Button prompts: Auto / Xbox / PlayStation / Nintendo", shown while a pad is in use).
+
+**9. Focus on a gamepad.** Every button and card on every screen is reachable with the d-pad and the left stick, and the focused one wears the UI kit's breathing focus ring (`FocusPulse`). East (`ui_cancel`) always backs out of the open panel or menu, and focus returns to the control that opened it. A focus guard on the router shell watches for focus that is empty, hidden or behind the open panel, or that vanished with a rebuilt list, and after 0.25 s puts it back on the last control focused there (else the first one that can take it). It only acts while the gamepad is the active device.
+
+**10. Connecting and disconnecting.** A pad plugged in mid-game switches every prompt to it and shows a "Controller connected" toast (pads already present at start, within 2 s, switch quietly on their first press). Unplugging shows "Controller disconnected"; in play the pause menu opens and its place line reads "Controller disconnected" (rule in Edge Cases). With no pad left, prompts fall back to the device used before the pad. Browsers report a pad only after one of its buttons is pressed on the page, so the web title shows "Controller? Press any button on it." beside the menu until a pad is seen.
+
+**11. Rumble.** When "Controller rumble" is on (Settings > Controls, shown while a pad is in use, default on) the pad gives a short low rumble when the player is hurt and a light tick on a critical hit. Turning the setting on gives a short buzz to confirm it. Desktop uses the engine's joypad vibration; the browser build asks the Gamepad API's `vibrationActuator` ("dual-rumble"), which Chromium and Safari support and others ignore.
+
+**12. Hint strip on a pad.** The control hint strip along the bottom (`hud-and-menus.md` rule 14) stays on a gamepad and shows the pad's own glyphs for the same hints: an action shows the pad button it is bound to in the live InputMap (so rebinds show), fixed arrow keys show the d-pad, Enter and Escape show the buttons bound to `ui_accept` and `ui_cancel`, and two d-pad directions in one hint fold into one d-pad glyph. A hint may name its pad glyphs in data (Move shows the left stick). Keyboard keycaps are unchanged, and the strip stays hidden on touch.
 
 ### States and Transitions
 
@@ -159,13 +167,14 @@ Example (smallest supported phone, 568x320 CSS): S = min(0.8875, 0.8889) = 0.887
 ## Edge Cases
 
 - **Two devices held at once** (keyboard plus pad): both always work; prompts follow whichever sent the last significant input.
-- **Gamepad disconnected in a run**: pause menu opens with "Controller disconnected. Reconnect it or press any key." Gameplay resumes only from the pause menu.
+- **Gamepad disconnected in a run**: the pause menu opens within a frame with "Controller disconnected" in its place line and a toast saying the same. Gameplay resumes only from the pause menu (keyboard, touch or the pad once it is back). If something else already holds the game paused (a roll panel, a scene change), the menu opens when that ends, unless the pad came back first. On the run map, where nothing moves, only the toast shows.
 - **Phone held upright**: a full-screen card says "Turn your phone sideways to play." and the game stays paused until landscape (prototype behaviour, made blocking).
 - **Interact pressed with two prompts in range** (patron and notice board): the nearest interactable to the player's centre wins; ties go to the one the player faces.
 - **Rebinding to a key used only in another context** (for example `map` and `interact`): allowed without a swap prompt; conflicts are checked per context.
 - **Touch and drag off a button onto empty screen**: the action releases, as in the prototype.
 - **Finger resting on a button when a modal opens**: all actions release; the finger must lift and touch again before the modal accepts it.
-- **Unknown gamepad**: Generic glyphs (labelled by position: "South", "East") and the default position bindings.
+- **Unknown gamepad**: Xbox glyphs (the layout most generic pads copy) and the default position bindings; "Button prompts" in Settings can pick another set.
+- **Pad pressed on a phone or in a desktop browser before anything else**: browsers do not count a gamepad press as a user gesture, so web audio still waits for the first tap, click or key. The title's "Press any button" line is about finding the pad, not sound.
 - **Browser blocks audio until a gesture**: the Boot press is the gesture; nothing plays before it.
 - **Saved binding refers to a key the current keyboard lacks**: the other slot or the gamepad still works; the Controls page marks the slot "Unavailable".
 
@@ -195,11 +204,16 @@ Example (smallest supported phone, 568x320 CSS): S = min(0.8875, 0.8889) = 0.887
 | Touch opacity | `settings.input.touch_opacity` | 0.16 | 0.1 to 0.6 | Visibility versus covering the game |
 | Touch reach | `controls.json` `touch.reach_px` | 8 | 4 to 12 | Thumb miss rate |
 | Default layout | `controls.json` `touch.buttons[]` | table above | min radius 20 | Thumb ergonomics |
-| Vibration strength | `settings.input.vibration` | 1.0 | 0 to 1 | All rumble |
+| Rumble on or off | `settings.controller_rumble` | on | on or off | All rumble |
+| Rumble on a hit taken, on a crit | `balance.ui.gamepad.rumble_hurt`, `rumble_crit` (weak, strong, seconds) | 0.25, 0.7, 0.2 and 0.45, 0, 0.08 | 0 to 1, 0 to 1, 0.05 to 0.4 | How hard and long the pad buzzes |
+| Menu stick dead zone | `balance.ui.gamepad.menu_dead_zone` | 0.25 | 0.15 to 0.5 | Stick drift moving focus versus a light push not registering |
+| Focus rescue grace | `balance.ui.gamepad.focus_grace_s` | 0.25 | 0.1 to 1.0 | How long a screen may leave focus empty before it is put back |
+| Quiet connect window | `balance.ui.gamepad.connect_quiet_s` | 2.0 | 0 to 5 | Pads reported this soon after start get no toast |
+| Hint strip on a pad | `balance.ui.key_hints.show_on_pad` | true | true or false | Whether the bottom strip shows pad glyphs on a gamepad |
 
 ## Visual/Audio Requirements
 
-Glyph sprites for Keyboard, Xbox, PlayStation, Nintendo and Generic, 12x12 and 16x16 px, readable at 1x. Touch buttons use icons plus a short text label. A soft click plays on menu focus change and a firmer one on accept.
+Gamepad glyph sprites, 14x14 px on the 640x360 grid (`assets/art/input/icon_pad-<position>_<family>_14x14.png`): face buttons, bumpers, triggers, View/Menu and Guide for Xbox, PlayStation and Nintendo, and one shared set for the d-pad and sticks. Keyboard keys are drawn in code as keycaps (`KeyCap`) or bracketed text ("[E]"). Touch buttons use icons plus a short text label. A soft click plays on menu focus change and a firmer one on accept.
 
 ## Game Feel
 
@@ -227,6 +241,11 @@ The Controls settings page, prompt widgets and touch overlay are specified in `h
 10. Attempting to clear the last keyboard binding of attack is refused with an on-screen message.
 11. Disconnecting the gamepad mid-room opens the pause menu within 0.1 s.
 12. In the tavern, pressing attack, heavy or cast does nothing; interact next to a patron opens dialogue.
+13. Pad-only run: the debug pad bot (`src/debug/pad_bot.gd`, started by the `padbot` user flag; how to run it: `production/qa/evidence/input/pad-bot.md`) plays from the title through every tavern panel, the pause menu and Settings, the map, fights, events, treasure, the Hearth, level-ups and a boss to the results screen using only synthetic gamepad events, and logs no FAIL, RESCUE or RECOVER line.
+14. Holding the left stick down in Settings for 1 s moves focus once at once and then at the repeat rate (the bot checks it against `NavRepeat` with the frame times it saw, within one step).
+15. With an Xbox pad the tavern prompt shows the d-pad up glyph and the hint strip shows A, B and the Menu glyph; with a PlayStation pad it shows Cross, Circle and Options (screenshots).
+16. A pad connected mid-game switches every prompt and the hint strip to pad glyphs within one frame; disconnecting it in a fight opens the pause menu with "Controller disconnected" and the strip returns to keycaps.
+17. On the web title, "Controller? Press any button on it." shows until a pad is seen and hides after its first press.
 
 ## Open Questions
 

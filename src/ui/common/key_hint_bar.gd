@@ -1,11 +1,14 @@
 class_name KeyHintBar
 extends CanvasLayer
-## A quiet strip of keyboard hints along the bottom of the screen
-## ("[A][D] Move  [Space] Jump  [J] Attack ..."), for players on a keyboard.
-## It follows what is on screen: the scene's own controls, menu keys while a
-## menu has focus or the game is paused, and Next/Close in a conversation.
-## Hidden on a gamepad or a touchscreen (until a key is pressed there).
-## Keys come from the live InputMap, so a rebind shows at once.
+## A quiet strip of control hints along the bottom of the screen
+## ("[A][D] Move  [Space] Jump  [J] Attack ..."). On a keyboard it shows
+## keycaps; on a gamepad the same hints show the pad's own button glyphs
+## (Xbox, PlayStation or Nintendo, from [InputService.prompt_family]), so a
+## player who picks up a pad keeps the strip. It follows what is on screen:
+## the scene's own controls, menu keys while a menu has focus or the game is
+## paused, and Next/Close in a conversation. Hidden on touch (and on a
+## touchscreen device until a key or a pad is pressed). Keys and buttons
+## come from the live InputMap, so a rebind shows at once.
 ##
 ## A persistent overlay: [UiShell] adds it to the SceneRouter shell. Layer 96:
 ## above menus (20) and toasts (95), below the scene fader (100, 101), so it
@@ -27,6 +30,7 @@ var _seen_key: bool = false
 var _touch_device: bool = false
 var _poll: float = 0.0
 var _text_pct: int = 100
+var _look: String = ""
 
 
 func _ready() -> void:
@@ -68,12 +72,7 @@ func _process(delta: float) -> void:
 
 ## True when the strip should be on screen for the device in use.
 func wants_visible() -> bool:
-	if not model.enabled():
-		return false
-	var svc: InputService = SceneRouter.input_service if SceneRouter != null else null
-	if svc != null and svc.scheme != InputService.SCHEME_KEYBOARD_MOUSE:
-		return false
-	return not _touch_device or _seen_key
+	return model.visible_for(_scheme(), _touch_device, _seen_key)
 
 
 ## Re-reads the situation and redraws when it changed (always when [param force]).
@@ -87,12 +86,29 @@ func refresh(force: bool) -> void:
 	var sid: StringName = SceneRouter.current_id() if SceneRouter != null else &""
 	var ctx: String = model.context_for(sid, get_tree().paused, _dialogue_open(), _menu_focus())
 	var pct: int = UiThemeBuilder.live_text_pct()
-	if not force and ctx == _context and sid == _scene and pct == _text_pct:
+	var look: String = "%s/%s" % [_scheme(), _family()]
+	if not force and ctx == _context and sid == _scene and pct == _text_pct and look == _look:
 		return
 	_context = ctx
 	_scene = sid
 	_text_pct = pct
+	_look = look
 	_build(ctx, sid)
+
+
+## The pad glyph paths on screen now, in order ("" for a position drawn as
+## a text cap because its glyph is missing). Empty on a keyboard.
+func shown_glyphs() -> PackedStringArray:
+	var out := PackedStringArray()
+	if _row == null or not _row.visible:
+		return out
+	for item: Node in _row.get_children():
+		if item.is_queued_for_deletion():
+			continue
+		for c: Node in item.get_children():
+			if c.has_meta(&"pad_glyph"):
+				out.append(str(c.get_meta(&"pad_glyph")))
+	return out
 
 
 ## The hint texts on screen now, in order (for tests and evidence).
@@ -113,7 +129,9 @@ func _build(ctx: String, sid: StringName) -> void:
 	for c: Node in _row.get_children():
 		_row.remove_child(c)
 		c.queue_free()
-	var hints: Array[Dictionary] = model.hints_for(ctx, KeyHintModel.key_for_action)
+	var pad: bool = _scheme() == InputService.SCHEME_GAMEPAD
+	var hints: Array[Dictionary] = model.pad_hints_for(ctx, KeyHintModel.pad_for_action) if pad \
+		else model.hints_for(ctx, KeyHintModel.key_for_action)
 	if hints.is_empty():
 		_row.visible = false
 		return
@@ -132,9 +150,12 @@ func _build(ctx: String, sid: StringName) -> void:
 		item.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		item.add_theme_constant_override(&"separation", 2)
 		var w: float = 0.0
-		for k: String in h["keys"]:
-			item.add_child(KeyCap.make(k, cap_px, UiPalette.BONE))
-			w += KeyCap.cap_size(k, cap_px, font).x + 2.0
+		if pad:
+			w += _add_pad_caps(item, h["pad"], cap_px, font)
+		else:
+			for k: String in h["keys"]:
+				item.add_child(KeyCap.make(k, cap_px, UiPalette.BONE))
+				w += KeyCap.cap_size(k, cap_px, font).x + 2.0
 		var label := Label.new()
 		label.text = tr(str(h["text"]))
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -158,8 +179,35 @@ func _build(ctx: String, sid: StringName) -> void:
 	_place(place, word_px)
 
 
+# Adds one glyph per pad position to [param item] (a text cap when the
+# glyph file is missing) and returns the width they take.
+func _add_pad_caps(item: HBoxContainer, positions: Array, cap_px: int, font: Font) -> float:
+	var w: float = 0.0
+	var family: StringName = _family()
+	for pos: Variant in positions:
+		var cap: Dictionary = KeyHintModel.pad_cap(str(pos), family)
+		var tex: Texture2D = InputPrompts.texture(str(cap["glyph"]))
+		if tex == null:
+			var text_cap: KeyCap = KeyCap.make(str(cap["label"]), cap_px, UiPalette.BONE)
+			text_cap.set_meta(&"pad_glyph", "")
+			item.add_child(text_cap)
+			w += KeyCap.cap_size(str(cap["label"]), cap_px, font).x + 2.0
+			continue
+		var icon := TextureRect.new()
+		icon.texture = tex
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		icon.custom_minimum_size = Vector2(tex.get_width(), tex.get_height())
+		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon.set_meta(&"pad_glyph", str(cap["glyph"]))
+		item.add_child(icon)
+		w += float(tex.get_width()) + 2.0
+	return w
+
+
 func _place(place: Dictionary, word_px: int) -> void:
-	var h: float = float(word_px) + 6.0
+	var h: float = maxf(float(word_px) + 6.0, float(PadGlyphs.GLYPH_PX))
 	var bottom: float = -float(place["bottom_px"])
 	var side: float = float(place["side_px"])
 	match str(place["align"]):
@@ -185,6 +233,16 @@ func _place(place: Dictionary, word_px: int) -> void:
 	_row.offset_bottom = bottom
 	_row.offset_top = bottom - h
 	_row.reset_size()
+
+
+func _scheme() -> StringName:
+	var svc: InputService = SceneRouter.input_service if SceneRouter != null else null
+	return svc.scheme if svc != null else InputService.SCHEME_KEYBOARD_MOUSE
+
+
+func _family() -> StringName:
+	var svc: InputService = SceneRouter.input_service if SceneRouter != null else null
+	return svc.prompt_family() if svc != null else PadGlyphs.XBOX
 
 
 func _dialogue_open() -> bool:

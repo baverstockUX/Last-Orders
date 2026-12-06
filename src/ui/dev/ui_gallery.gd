@@ -6,7 +6,9 @@ extends Node
 ## [/codeblock]
 ## Screens: title, title_run, hud, hud_low, hud_scaled, roll, roll_tumble, roll_offer, roll_adv,
 ## pause, abandon, settings, settings_display, settings_audio, settings_controls,
-## rebind, rebind_swap, toasts, errors, fader. Options: --text=125|150,
+## rebind, rebind_swap, toasts, errors, fader, kit (panels, buttons in every
+## state, widgets), kit_cards (rarity cards, felt tables, dice), kit_focus
+## (the focus ring on every kind of background). Options: --text=125|150,
 ## --hud-scale=125|150, --touch, --settle=<seconds> (wait before the shot),
 ## --pixel-perfect=auto|on|off (window stretch; "off" is what the browser
 ## build does on a phone), --on=<setting>[,<setting>] (switch toggles on
@@ -140,6 +142,12 @@ func _show(screen: String) -> void:
 				'DATA ERROR [relics.json] relics[2] id=lucky_coin effects[0]: unknown effect type "luck_add"',
 				'DATA WARNING [events.json] events[4] id=dice_game: unknown field "odds"',
 			]), 2, 50)
+		"kit", "kit_cards", "kit_focus":
+			if screen == "kit_focus":
+				_tavern_backdrop()
+			else:
+				_title_backdrop()
+			await _kit(screen)
 		"fader":
 			_title_backdrop()
 			var black := ColorRect.new()
@@ -285,3 +293,331 @@ func _roll_screen(screen: String) -> void:
 		r.natural = 20
 		r.dice = [6, 20]
 	panel.present(r, 2, reroll)
+
+
+# ------------------------------------------------------------- UI kit sheets
+
+const KIT_THEME: Theme = preload("res://assets/ui/theme.tres")
+
+
+func _tavern_backdrop() -> void:
+	var bg := CanvasLayer.new()
+	bg.layer = -10
+	add_child(bg)
+	for part: String in ["far", "mid", "near"]:
+		var path: String = "res://assets/art/backgrounds/tavern/%s.png" % part
+		if ResourceLoader.exists(path):
+			var t := TextureRect.new()
+			t.texture = load(path)
+			t.set_anchors_preset(Control.PRESET_FULL_RECT)
+			t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+			bg.add_child(t)
+
+
+func _kit(screen: String) -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 20
+	add_child(layer)
+	var root := MarginContainer.new()
+	root.theme = KIT_THEME
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	for side: String in ["left", "right", "top", "bottom"]:
+		root.add_theme_constant_override("margin_" + side, 6)
+	layer.add_child(root)
+	match screen:
+		"kit":
+			_kit_main(root)
+		"kit_cards":
+			_kit_cards(root)
+		"kit_focus":
+			_kit_focus(root)
+	await get_tree().process_frame
+
+
+func _kit_label(text: String, variation: StringName = &"LabelMicro") -> Label:
+	var l := Label.new()
+	l.text = text
+	l.theme_type_variation = variation
+	return l
+
+
+## A button made to look like [param state] (hover is forced by swapping
+## the normal box, pressed by toggling, focus by a real grab).
+func _kit_button(text: String, variation: StringName, state: String) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.theme_type_variation = variation
+	b.focus_mode = Control.FOCUS_ALL
+	var type_name: StringName = variation if variation != &"" else &"Button"
+	match state:
+		"hover":
+			b.add_theme_stylebox_override(&"normal", KIT_THEME.get_stylebox(&"hover", type_name))
+			b.add_theme_color_override(&"font_color", KIT_THEME.get_color(&"font_hover_color", type_name))
+		"pressed":
+			b.toggle_mode = true
+			b.button_pressed = true
+		"disabled":
+			b.disabled = true
+		"focus":
+			b.ready.connect(b.grab_focus, CONNECT_DEFERRED)
+	return b
+
+
+func _kit_row(parent: Control, sep: int = 4) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override(&"separation", sep)
+	parent.add_child(row)
+	return row
+
+
+func _kit_col(parent: Control, sep: int = 3) -> VBoxContainer:
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override(&"separation", sep)
+	parent.add_child(col)
+	return col
+
+
+func _kit_main(root: Control) -> void:
+	var cols := _kit_row(root, 6)
+	# Left: the oak panel with buttons in every state and a nested inset.
+	var oak := PanelContainer.new()
+	oak.theme_type_variation = &"PanelOak"
+	oak.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cols.add_child(oak)
+	var left := _kit_col(oak, 4)
+	left.add_child(_kit_label("Oak panel: buttons", &"LabelHeading"))
+	for variation: StringName in [&"", &"ButtonPrimary", &"ButtonDanger"]:
+		var row := _kit_row(left, 5)
+		var name_text: String = {&"": "Plain", &"ButtonPrimary": "Primary", &"ButtonDanger": "Danger"}[variation]
+		for state: String in ["normal", "hover", "pressed", "disabled"]:
+			row.add_child(_kit_button("%s" % state.capitalize(), variation, state))
+		row.add_child(_kit_label(name_text))
+	var focus_row := _kit_row(left, 5)
+	focus_row.add_child(_kit_button("Focused", &"", "focus"))
+	var small := _kit_button("Small", &"ButtonSmall", "normal")
+	focus_row.add_child(small)
+	var opt := OptionButton.new()
+	for item: String in ["Normal", "Fast", "Instant"]:
+		opt.add_item(item)
+	focus_row.add_child(opt)
+	left.add_child(HSeparator.new())
+	var inset := PanelContainer.new()
+	inset.theme_type_variation = &"PanelInset"
+	left.add_child(inset)
+	var inner := _kit_col(inset, 3)
+	inner.add_child(_kit_label("Inset panel (nested)", &"LabelBody"))
+	var toggles := _kit_row(inner, 6)
+	var group := ButtonGroup.new()
+	for i: int in 2:
+		var c := CheckBox.new()
+		c.text = "On" if i == 0 else "Off"
+		c.button_pressed = i == 0
+		toggles.add_child(c)
+	for i: int in 2:
+		var r := CheckBox.new()
+		r.button_group = group
+		r.text = "Pick %d" % (i + 1)
+		r.button_pressed = i == 0
+		toggles.add_child(r)
+	var dis := CheckBox.new()
+	dis.text = "Locked"
+	dis.disabled = true
+	dis.button_pressed = true
+	toggles.add_child(dis)
+	var switches := _kit_row(inner, 6)
+	for i: int in 3:
+		var sw := CheckButton.new()
+		sw.text = ["On", "Off", "Locked"][i]
+		sw.button_pressed = i == 0
+		sw.disabled = i == 2
+		switches.add_child(sw)
+	var slider_row := _kit_row(inner, 6)
+	slider_row.add_child(_kit_label("Volume"))
+	var slider := HSlider.new()
+	slider.custom_minimum_size = Vector2(110, 0)
+	slider.value = 62
+	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	slider_row.add_child(slider)
+	var slider2 := HSlider.new()
+	slider2.custom_minimum_size = Vector2(70, 0)
+	slider2.value = 30
+	slider2.editable = false
+	slider2.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	slider_row.add_child(slider2)
+	# Right: parchment, ribbon, tabs, scroll, bars, tooltip, close discs.
+	var right := _kit_col(cols, 5)
+	right.custom_minimum_size = Vector2(228, 0)
+	var ribbon := PanelContainer.new()
+	ribbon.theme_type_variation = &"PanelRibbon"
+	var rl := _kit_label("Header ribbon", &"LabelHeading")
+	rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ribbon.add_child(rl)
+	right.add_child(ribbon)
+	var tabs := TabBar.new()
+	for t: String in ["Gameplay", "Display", "Audio"]:
+		tabs.add_tab(t)
+	tabs.set_tab_disabled(2, true)
+	right.add_child(tabs)
+	var page := PanelContainer.new()
+	page.theme_type_variation = &"PanelParchment"
+	UiKit.use_ink(page)
+	right.add_child(page)
+	var pv := _kit_col(page, 2)
+	pv.add_child(_kit_label("The Ledger", &"LabelHeading"))
+	var body := _kit_label("Dark ink on parchment: labels inside a parchment page read in Soot.", &"LabelBody")
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.custom_minimum_size = Vector2(200, 0)
+	pv.add_child(body)
+	pv.add_child(_kit_label("Micro text in Dark oak", &"LabelMicro"))
+	var mid := _kit_row(right, 6)
+	var well := PanelContainer.new()
+	well.theme_type_variation = &"PanelInset"
+	mid.add_child(well)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(84, 46)
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var list := _kit_col(scroll, 1)
+	for i: int in 8:
+		list.add_child(_kit_label("Row %d" % (i + 1), &"LabelMicro"))
+	well.add_child(scroll)
+	var bars := _kit_col(mid, 4)
+	for kind: StringName in [&"hp", &"mana", &"xp"]:
+		var bar := ProgressBar.new()
+		bar.theme_type_variation = UiKit.bar_type(kind)
+		bar.custom_minimum_size = Vector2(96, 10 if kind == &"hp" else 8)
+		bar.show_percentage = false
+		bar.value = {&"hp": 72.0, &"mana": 40.0, &"xp": 85.0}[kind]
+		bars.add_child(bar)
+	var tip := PanelContainer.new()
+	tip.add_theme_stylebox_override(&"panel", KIT_THEME.get_stylebox(&"panel", &"TooltipPanel"))
+	var tl := _kit_label("Tooltip note", &"")
+	tl.add_theme_color_override(&"font_color", KIT_THEME.get_color(&"font_color", &"TooltipLabel"))
+	tl.add_theme_font_size_override(&"font_size", UiThemeBuilder.role_size(&"micro"))
+	tip.add_child(tl)
+	bars.add_child(tip)
+	var discs := _kit_row(right, 6)
+	for state: StringName in [&"normal", &"hover", &"pressed", &"disabled"]:
+		var tr := TextureRect.new()
+		tr.texture = ModalCloseButton.disc_texture(24, state)
+		tr.stretch_mode = TextureRect.STRETCH_KEEP
+		discs.add_child(tr)
+	var tag := PanelContainer.new()
+	tag.theme_type_variation = &"PanelTag"
+	tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var tag_l := _kit_label("+2 Charm", &"LabelBody")
+	tag_l.add_theme_color_override(&"font_color", UiPalette.readable_on(UiPalette.LICHEN, UiKit.surface(&"tag")))
+	tag.add_child(tag_l)
+	discs.add_child(tag)
+
+
+func _kit_cards(root: Control) -> void:
+	var col := _kit_col(root, 6)
+	var cards := _kit_row(col, 6)
+	for r: StringName in UiKit.RARITIES:
+		var pair := _kit_col(cards, 4)
+		for lit: bool in [false, true]:
+			var c := Button.new()
+			c.theme_type_variation = UiKit.card_type(r)
+			c.custom_minimum_size = Vector2(72, 66)
+			c.text = "%s\n%s" % [String(r).capitalize(), "lit" if lit else "card"]
+			if lit:
+				c.add_theme_stylebox_override(&"normal", KIT_THEME.get_stylebox(&"hover", c.theme_type_variation))
+			pair.add_child(c)
+	var dis_col := _kit_col(cards, 4)
+	var dis := Button.new()
+	dis.theme_type_variation = UiKit.card_type("common")
+	dis.custom_minimum_size = Vector2(72, 66)
+	dis.text = "Disabled"
+	dis.disabled = true
+	dis_col.add_child(dis)
+	var focused := Button.new()
+	focused.theme_type_variation = UiKit.card_type("rare")
+	focused.custom_minimum_size = Vector2(72, 66)
+	focused.text = "Focused"
+	focused.ready.connect(focused.grab_focus, CONNECT_DEFERRED)
+	dis_col.add_child(focused)
+	var tables := _kit_row(col, 8)
+	for v: StringName in [&"PanelFelt", &"PanelFeltMoss"]:
+		var felt := PanelContainer.new()
+		felt.theme_type_variation = v
+		tables.add_child(felt)
+		var dice := _kit_row(felt, 6)
+		var looks: Array = [&"velvet", &"crit", &"fumble"] if v == &"PanelFelt" else [&"bone", &"dropped", &"hollow"]
+		for i: int in looks.size():
+			var die := D20Glyph.new()
+			die.die_size = [64, 40, 32][i] if v == &"PanelFelt" else [40, 32, 16][i]
+			die.look = looks[i]
+			die.face = [17, 20, 1][i] if v == &"PanelFelt" else [12, 6, 0][i]
+			die.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			dice.add_child(die)
+	var pips := _kit_col(tables, 4)
+	var pip_row := _kit_row(pips, 3)
+	for look: StringName in [&"crit", &"crit", &"hollow"]:
+		var pip := D20Glyph.new()
+		pip.die_size = 14
+		pip.face = 0
+		pip.look = look
+		pip_row.add_child(pip)
+	pips.add_child(_kit_label("Luck pips (14 px)"))
+	var squash := D20Glyph.new()
+	squash.die_size = 32
+	squash.face = 9
+	squash.squash_px = 2
+	pips.add_child(squash)
+	pips.add_child(_kit_label("Landing squash"))
+	var flash := D20Glyph.new()
+	flash.die_size = 32
+	flash.face = 14
+	flash.flash = true
+	pips.add_child(flash)
+	pips.add_child(_kit_label("Reveal flash"))
+
+
+func _kit_focus(root: Control) -> void:
+	var col := _kit_col(root, 10)
+	col.add_child(_kit_label("Focus ring on every background (gamepad and keyboard)", &"LabelHud"))
+	var row := _kit_row(col, 18)
+	# 1: on an oak panel
+	var oak := PanelContainer.new()
+	oak.theme_type_variation = &"PanelOak"
+	row.add_child(oak)
+	var ov := _kit_col(oak, 8)
+	ov.add_child(_kit_ring(_kit_button("On oak", &"", "normal")))
+	ov.add_child(_kit_ring(_kit_button("Primary", &"ButtonPrimary", "normal")))
+	ov.add_child(_kit_ring(_kit_button("Danger", &"ButtonDanger", "normal")))
+	# 2: on parchment
+	var page := PanelContainer.new()
+	page.theme_type_variation = &"PanelParchment"
+	row.add_child(page)
+	var pv := _kit_col(page, 8)
+	pv.add_child(_kit_ring(_kit_button("On parchment", &"", "normal")))
+	var c := Button.new()
+	c.theme_type_variation = UiKit.card_type("uncommon")
+	c.custom_minimum_size = Vector2(70, 40)
+	c.text = "Card"
+	pv.add_child(_kit_ring(c))
+	# 3: straight over bright scene art (no panel)
+	var bare := _kit_col(row, 10)
+	bare.add_child(_kit_ring(_kit_button("Over the hearth", &"", "normal")))
+	var sw := CheckButton.new()
+	sw.text = "Switch"
+	sw.button_pressed = true
+	bare.add_child(_kit_ring(sw))
+	var sl := HSlider.new()
+	sl.custom_minimum_size = Vector2(100, 0)
+	sl.value = 50
+	bare.add_child(_kit_ring(sl))
+	# The live one: real focus, breathing (FocusPulse).
+	var live := _kit_button("Live focus (breathes)", &"", "focus")
+	col.add_child(live)
+
+
+## Draws the theme's focus ring over [param ctrl] as if it had focus.
+func _kit_ring(ctrl: Control) -> Control:
+	var ring := Panel.new()
+	ring.add_theme_stylebox_override(&"panel", KIT_THEME.get_stylebox(&"focus", &"Button"))
+	ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ring.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ctrl.add_child(ring)
+	return ctrl

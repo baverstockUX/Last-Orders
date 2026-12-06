@@ -2,6 +2,12 @@
   "schema_version": 1,
   "ui": {
     "_comment": "HUD and Menus tuning (hud-and-menus.md Tuning Knobs) Times in seconds. Settings defaults live in balance/settings.json.",
+    "map": {
+      "_comment": "Run map cutaway look (run-map.md Presentation; src/run/map/map_view.gd). flame_fps: hearth, brazier and candle flame strips (art bible 6: 100 ms frames). cursor_pulse_hz: the selected chamber's corner brackets and arrow, and the pulse of other reachable chambers. cursor_bob_px: how far the arrow bobs (whole game px).",
+      "flame_fps": 10.0,
+      "cursor_pulse_hz": 1.0,
+      "cursor_bob_px": 2
+    },
     "scene_fade_s": 0.25,
     "toast_s": 2.5,
     "toast_max_visible": 3,
@@ -29,6 +35,19 @@
     "rebind_timeout_s": 5.0,
     "pause_dim_alpha": 0.6,
     "touch_min_target_css": 44,
+    "ui_kit": {
+      "_comment": "Shared UI kit (UiKit, FocusPulse). The focus ring breathes focus_pulse_hz times a second down to focus_pulse_low brightness (1 = full), and holds still under Reduce motion.",
+      "focus_pulse_hz": 1.5,
+      "focus_pulse_low": 0.78
+    },
+    "gamepad": {
+      "_comment": "Controller lane (src/input/pad_router.gd). menu_dead_zone: radial left-stick dead zone for menu navigation (held directions repeat at balance.input.menu_repeat_delay_s and menu_repeat_rate_s). focus_grace_s: how long focus may be missing in a menu before it is put back. connect_quiet_s: pads reported this soon after start were already plugged in (no toast). rumble_hurt and rumble_crit: weak and strong motor strength 0 to 1 and length in seconds (strong is the low, heavy motor).",
+      "menu_dead_zone": 0.25,
+      "focus_grace_s": 0.25,
+      "connect_quiet_s": 2.0,
+      "rumble_hurt": {"weak": 0.25, "strong": 0.7, "seconds": 0.2},
+      "rumble_crit": {"weak": 0.45, "strong": 0.0, "seconds": 0.08}
+    },
     "close_button": {
       "_comment": "Corner close button on every modal (ModalCloser). The hit area keeps touch_min_target_css at the smallest supported screen (CSS px); the disc is what is drawn.",
       "min_screen_css": [568, 320],
@@ -44,8 +63,9 @@
       {"max": 99, "name": "Heroic"}
     ],
     "key_hints": {
-      "_comment": "Keyboard hints along the bottom of the screen (KeyHintBar, hud-and-menus.md rule 'Key hints'). Shown only on keyboard and mouse. A hint lists live actions (rebinds show) or fixed keys; prefer picks one of an action's keys. Hints that do not fit drop from the end.",
+      "_comment": "Control hints along the bottom of the screen (KeyHintBar, hud-and-menus.md rule 'Key hints'). Keycaps on keyboard and mouse; on a gamepad (show_on_pad) the same hints show the pad's own glyphs: actions map to their bound pad buttons, arrow keys to the d-pad, Enter and Escape to the ui_accept and ui_cancel buttons; pad lists the positions to show instead (stick_left for Move). Hidden on touch. A hint lists live actions (rebinds show) or fixed keys; prefer picks one of an action's keys. Hints that do not fit drop from the end.",
       "enabled": true,
+      "show_on_pad": true,
       "alpha": 0.6,
       "poll_s": 0.2,
       "gap_px": 9,
@@ -74,14 +94,14 @@
           {"keys": ["Enter"], "text": "Select"}
         ],
         "tavern": [
-          {"actions": ["move_left", "move_right"], "text": "Move"},
+          {"actions": ["move_left", "move_right"], "pad": ["stick_left"], "text": "Move"},
           {"actions": ["jump"], "text": "Jump"},
           {"actions": ["dash"], "text": "Dash"},
           {"actions": ["interact"], "prefer": "E", "text": "Talk / use"},
           {"actions": ["pause"], "text": "Menu"}
         ],
         "combat": [
-          {"actions": ["move_left", "move_right"], "text": "Move"},
+          {"actions": ["move_left", "move_right"], "pad": ["stick_left"], "text": "Move"},
           {"actions": ["jump"], "text": "Jump"},
           {"actions": ["attack"], "text": "Attack"},
           {"actions": ["heavy"], "text": "Heavy"},
@@ -171,6 +191,40 @@
         "alpha": 0.55,
         "alpha_per_level": 0.6,
         "reduced_rate_scale": 0.5
+      }
+    },
+    "events": {
+      "_comment": "Event page (src/run/events, events lane). Plate ambience over the 256 x 192 painted plate: motes per kind (dust Act 1, drip Act 2, gilt Act 3, ember for the Ember Wedding) at mote_speed_px_s; flames listed in plate_lights ([x, y, glow radius] in plate px, measured by assets/art/events/_wip/measure_lights.py) breathe as an additive Hearthlight glow of glow_alpha with a FireFlicker (flicker_rate_hz, flicker_smoothing_s, flicker_depth). Reduce motion: motes times reduced_motes_scale (0 hides them), flicker rate and depth times reduced_flicker_scale, the page fades in without its swing. page_swing_s: the page's entrance (bible 7, 120 to 160 ms).",
+      "page_swing_s": 0.16,
+      "motes": {"dust": 10, "drip": 5, "gilt": 9, "ember": 12},
+      "mote_speed_px_s": {"dust": 3.0, "drip": 6.0, "gilt": 2.5, "ember": 5.0},
+      "reduced_motes_scale": 0.0,
+      "glow_alpha": 0.22,
+      "flicker_rate_hz": 3.0,
+      "flicker_smoothing_s": 0.12,
+      "flicker_depth": 0.2,
+      "reduced_flicker_scale": 0.35,
+      "plate_lights": {
+        "a1_leaking_cask": [[59, 39, 36]],
+        "a1_rat_dice": [[90, 79, 30]],
+        "a1_strongbox": [[226, 51, 29]],
+        "a1_ratcatcher": [[236, 88, 26]],
+        "a1_candle_shrine": [[97, 35, 26], [128, 15, 34], [163, 37, 27]],
+        "a3_faceless_dealer": [[129, 7, 36]],
+        "a3_forged_chit": [[128, 8, 36]],
+        "a3_smiths_mark": [[126, 14, 36]],
+        "a3_ysolde_token": [[129, 11, 36]],
+        "any_lost_verse": [[175, 42, 36]],
+        "quiet_corner": [[208, 99, 35]],
+        "brewer_barrels": [[161, 45, 34]],
+        "rat_court_audience": [[155, 18, 10], [167, 40, 19]],
+        "collectors_notice": [[205, 87, 35]],
+        "edrics_cellar": [[61, 153, 36]],
+        "smiths_mark": [[221, 91, 8]],
+        "brides_ring": [[219, 51, 36]],
+        "grooms_toast": [[92, 23, 29]],
+        "dealers_table": [[86, 45, 8], [128, 9, 36], [170, 45, 8]],
+        "deed_room": [[127, 25, 36]]
       }
     }
   }

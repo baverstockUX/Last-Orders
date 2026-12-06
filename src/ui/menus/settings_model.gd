@@ -16,8 +16,11 @@ const TAB_NAMES: Dictionary[StringName, String] = {
 }
 
 ## Kinds: slider (min, max, step, suffix), choice (options), toggle.
+## "default" is the value when neither the profile nor the defaults name one
+## (otherwise a slider's max, a choice's first option, a toggle's off).
 ## "desktop_only" hides an entry on web and mobile; "touch_only" shows it
-## only when touch controls are in use or forced.
+## only when touch controls are in use or forced; "pad_only" only when a
+## gamepad is connected or in use.
 const SPECS: Array[Dictionary] = [
 	{"key": "show_all_rolls", "tab": &"gameplay", "kind": &"toggle", "label": "Show every attack roll"},
 	{"key": "damage_numbers", "tab": &"gameplay", "kind": &"toggle", "label": "Damage numbers"},
@@ -47,6 +50,10 @@ const SPECS: Array[Dictionary] = [
 		"min": 0, "max": 100, "step": 5, "suffix": "%"},
 	{"key": "volume_ambience", "tab": &"audio", "kind": &"slider", "label": "Ambience",
 		"min": 0, "max": 100, "step": 5, "suffix": "%"},
+	{"key": "controller_rumble", "tab": &"controls", "kind": &"toggle", "label": "Controller rumble", "default": true,
+		"pad_only": true},
+	{"key": "pad_prompts", "tab": &"controls", "kind": &"choice", "label": "Button prompts", "pad_only": true,
+		"options": [["auto", "Auto"], ["xbox", "Xbox"], ["playstation", "PlayStation"], ["nintendo", "Nintendo"]]},
 	{"key": "touch_button_scale_pct", "tab": &"controls", "kind": &"slider", "label": "Touch button size",
 		"min": 75, "max": 150, "step": 25, "suffix": "%", "touch_only": true},
 	{"key": "touch_button_opacity_pct", "tab": &"controls", "kind": &"slider", "label": "Touch button opacity",
@@ -79,8 +86,9 @@ static func spec(key: String) -> Dictionary:
 
 
 ## Keys on [param tab], in display order. [param desktop] false hides
-## desktop-only entries; [param touch] false hides touch-only entries.
-static func keys_in_tab(tab: StringName, desktop: bool = true, touch: bool = true) -> PackedStringArray:
+## desktop-only entries; [param touch] false hides touch-only entries;
+## [param pad] false hides gamepad-only entries.
+static func keys_in_tab(tab: StringName, desktop: bool = true, touch: bool = true, pad: bool = false) -> PackedStringArray:
 	var out := PackedStringArray()
 	for s: Dictionary in SPECS:
 		if s["tab"] != tab:
@@ -88,6 +96,8 @@ static func keys_in_tab(tab: StringName, desktop: bool = true, touch: bool = tru
 		if s.get("desktop_only", false) and not desktop:
 			continue
 		if s.get("touch_only", false) and not touch:
+			continue
+		if s.get("pad_only", false) and not pad:
 			continue
 		out.append(s["key"])
 	return out
@@ -192,6 +202,8 @@ func mark_clean() -> void:
 
 
 static func _first_value(s: Dictionary) -> Variant:
+	if s.has("default"):
+		return s["default"]
 	match s.get("kind", &""):
 		&"slider":
 			return s["max"]
