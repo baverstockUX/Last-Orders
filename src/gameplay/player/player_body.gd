@@ -94,7 +94,7 @@ var _air_top_y: float = 0.0
 var _was_on_floor: bool = true
 ## Footsteps: run distance per step sound (balance.audio.footsteps.stride_px)
 ## and the distance left to the next one.
-var _step_px: float = 26.0
+var _step_px: float = 96.0
 var _step_left: float = 0.0
 var _blink_t: float = 0.0
 var _ghost_t: float = 0.0
@@ -226,7 +226,7 @@ func facing() -> int:
 
 func _apply_setup() -> void:
 	params = PlayerParams.from_db(db)
-	_step_px = maxf(4.0, db.balance_float("audio", "footsteps.stride_px", 26.0))
+	_step_px = maxf(4.0, db.balance_float("audio", "footsteps.stride_px", 96.0))
 	for line: String in params.check() + PlayerParams.check_raw(db.balance("player")):
 		push_error(line)
 	calc = DamageCalc.new(db)

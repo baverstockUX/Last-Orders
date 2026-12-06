@@ -77,6 +77,7 @@ var _sfx: Array[AudioStreamPlayer] = []
 var _next_sfx: int = 0
 var _picker := SfxPicker.new()
 var _sfx_rng := RandomNumberGenerator.new()
+var _scene_id: StringName = &""
 var _amb_cfg: Dictionary = {}
 var _amb_ducks: Dictionary = {}
 var _amb_duck_db: float = 0.0
@@ -151,7 +152,7 @@ func play_sfx(cue: StringName) -> void:
 	_next_sfx = (_next_sfx + 1) % _sfx.size()
 	p.stream = streams[_picker.variant(id, streams.size(), _sfx_rng)]
 	p.bus = StringName(e.get("bus", "SFX"))
-	p.volume_db = float(e.get("volume_db", 0.0))
+	p.volume_db = float(e.get("volume_db", 0.0)) + scene_sfx_trim_db(_cfg, _scene_id)
 	p.pitch_scale = float(e.get("pitch", 1.0)) * SfxPicker.pitch(float(e.get("pitch_jitter", 0.0)), _sfx_rng)
 	p.play()
 
@@ -230,6 +231,19 @@ static func resolve_scene_cue(cfg: Dictionary, scene_id: StringName, act: int, k
 	if cue.contains("{act}"):
 		cue = cue.replace("{act}", str(maxi(1, act)))
 	return cue
+
+
+## Extra dB on every one-shot played while [param scene_id] is the current
+## scene: [code]balance.audio.sfx_trim_db.<scene id>[/code], 0 when unlisted.
+## Applied per player, not per bus, so it works the same in the web build.
+## [codeblock]
+## AudioDirector.scene_sfx_trim_db(cfg, &"combat_room") # -4.0
+## [/codeblock]
+static func scene_sfx_trim_db(cfg: Dictionary, scene_id: StringName) -> float:
+	var table: Variant = cfg.get("sfx_trim_db", {})
+	if not table is Dictionary:
+		return 0.0
+	return _numd(table as Dictionary, String(scene_id), 0.0)
 
 
 ## Holds ([param on] true) or releases a duck named [param reason]. While any
@@ -412,6 +426,7 @@ func _apply_levels() -> void:
 
 
 func _on_transition_started(id: StringName) -> void:
+	_scene_id = id
 	_ducks.clear()
 	_amb_ducks.clear()
 	set_scene_ambience(id)

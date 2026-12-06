@@ -4,10 +4,20 @@
   "audio": {
     "crossfade_s": 1.6,
     "footsteps": {
-      "_comment": "player_step plays every stride_px of running on the floor (PlayerBody).",
-      "stride_px": 26
+      "_comment": "player_step plays every stride_px of running on the floor (PlayerBody). 96 px matches the hero's run cycle: 8 frames at 80 ms is two footfalls per 0.64 s, so one step every 0.32 s at run_speed 300 (balance/player.json). Was 26 px, which was 11 steps a second.",
+      "stride_px": 96
     },
     "fade_out_s": 1.4,
+    "sfx_trim_db": {
+      "_comment": "dB added to every one-shot while that scene is current (AudioDirector.scene_sfx_trim_db). The dungeon scenes sit 4 dB down so effects stay under the cellar music (Christian, 2026-12-06: too loud in the mix).",
+      "run_map": -4.0,
+      "combat_room": -4.0,
+      "boss_room": -4.0,
+      "event": -4.0,
+      "merchant": -4.0,
+      "hearth": -4.0,
+      "treasure": -4.0
+    },
     "scene_music": {
       "title": "music_title",
       "tavern": "",

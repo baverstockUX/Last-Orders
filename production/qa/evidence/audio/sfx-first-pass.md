@@ -60,3 +60,10 @@ fight while the log above was recorded).
   ones can be swapped.
 - Enemy attack tells, dialogue blips and per-enemy voices are still silent or
   shared.
+
+## Mix fixes after first listen (2026-12-06, Christian)
+
+- Tavern: Brenna's idle bellows no longer plays `anvil_strike` (an unprompted clang was confusing). The forge flare and sparks stay; buying at the forge keeps `forge_buy`.
+- Dungeon scenes: every one-shot is 4 dB down via `balance.audio.sfx_trim_db` (run_map, combat_room, boss_room, event, merchant, hearth, treasure). Applied per player, not per bus, so the web build behaves the same. Autoplay log: `hit` -6 dB and `swing` -7 dB in combat_room (were -2 and -3), `ui_confirm` 0 dB on the title and -4 dB in events.
+- Footsteps: `footsteps.stride_px` 26 to 96, matching the run cycle (8 frames at 80 ms, two footfalls per cycle, run_speed 300). Autoplay log: steps 309 to 352 ms apart while running (were about 87 ms).
+- Tests: full suite 1,254 cases, 0 failures.
