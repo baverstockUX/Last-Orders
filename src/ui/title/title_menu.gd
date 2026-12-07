@@ -1,7 +1,8 @@
 class_name TitleMenu
 extends Control
-## The title's menu as a ladder of hanging signs: an oak post planted in
-## the verge at the right of the picture, a wrought-iron arm out from it
+## The title's menu as a ladder of hanging signs: an oak post on a stone
+## footing in the verge at the right of the picture (its foot inside the
+## frame), a wrought-iron arm out from it
 ## with a stay rod above, and under the arm one oak board per item, each
 ## chained to the one above, over the dark road to the right of the tavern
 ## (clear of the tavern, the cellar doors and the logo). The boards are
@@ -28,19 +29,19 @@ extends Control
 ## list's margins from the right and bottom of the screen (px;
 ## balance.ui.title.menu).
 var board_w: int = 132
-var board_h: int = 20
-var gap_px: int = 5
+var board_h: int = 17
+var gap_px: int = 4
 var right_px: int = 16
-var bottom_px: int = 26
+var bottom_px: int = 18
 ## The narrowest a board may be, and the clear oak either side of the
 ## longest lettering.
 var min_board_w: int = 56
-var pad_px: int = 8
+var pad_px: int = 5
 ## The post the arm hangs from: its width, how far it stands above the arm,
-## and how far above the bottom of the screen its foot is planted.
+## and how far above the bottom of the screen its stone footing stands.
 var post_w: int = 6
 var post_rise_px: int = 14
-var post_foot_px: int = 16
+var post_foot_px: int = 9
 ## How far the focused board moves left.
 var focus_shift: int = 2
 ## Minimum board height (the title raises it for touch).
@@ -325,9 +326,9 @@ func _draw() -> void:
 			_draw_lantern(Vector2(r.position.x - 12.0, r.position.y + floorf((r.size.y - 13.0) * 0.5)))
 
 
-# What the signs hang from: an oak post planted in the verge to the right
-# of the boards, a wrought-iron arm out from it over them (curled at its
-# free end) and a stay rod from the post's head down to the arm.
+# What the signs hang from: an oak post on a stone footing in the verge to
+# the right of the boards, a wrought-iron arm out from it over them (curled
+# at its free end) and a stay rod from the post's head down to the arm.
 # [param at]: the arm's top left over the first board.
 func _draw_post(at: Vector2) -> void:
 	var px: float = at.x + float(_w) + 3.0
@@ -341,10 +342,18 @@ func _draw_post(at: Vector2) -> void:
 	# Its cap, a px proud either side, lit on top.
 	draw_rect(Rect2(px - 1.0, top, post_w + 2, 3), UiPalette.INK)
 	draw_rect(Rect2(px, top + 1.0, post_w, 1), UiPalette.TAN)
-	# Its foot in the verge: a dark mound with two tufts.
-	draw_rect(Rect2(px - 3.0, foot - 1.0, post_w + 6, 2), UiPalette.INK)
-	draw_rect(Rect2(px - 2.0, foot - 2.0, 2, 1), UiPalette.MOSS_DARK)
-	draw_rect(Rect2(px + float(post_w) + 1.0, foot - 2.0, 1, 1), UiPalette.MOSS_DARK)
+	# Its foot: an iron shoe round the post, then a stone footing three px
+	# proud either side (Ink edge, Dusk with an Ash lit top and one joint)
+	# with a tuft of moss against each end.
+	draw_rect(Rect2(px - 1.0, foot - 3.0, post_w + 2, 3), UiPalette.INK)
+	draw_rect(Rect2(px, foot - 2.0, post_w, 1), UiPalette.ASH)
+	draw_rect(Rect2(px - 4.0, foot, post_w + 8, 6), UiPalette.INK)
+	draw_rect(Rect2(px - 3.0, foot + 1.0, post_w + 6, 4), UiPalette.DUSK)
+	draw_rect(Rect2(px - 3.0, foot + 1.0, post_w + 6, 1), UiPalette.ASH)
+	draw_rect(Rect2(px + 2.0, foot + 2.0, 1, 3), UiPalette.INK)
+	draw_rect(Rect2(px - 6.0, foot + 4.0, 2, 2), UiPalette.MOSS)
+	draw_rect(Rect2(px - 5.0, foot + 3.0, 1, 1), UiPalette.MOSS)
+	draw_rect(Rect2(px + float(post_w) + 4.0, foot + 4.0, 2, 2), UiPalette.MOSS_DARK)
 	# The arm, from the post out over the boards.
 	var x0: float = at.x - 4.0
 	var w: float = px - x0
@@ -396,12 +405,12 @@ func _draw_board(r: Rect2, b: Button, index: int) -> void:
 		var gx: float = r.position.x + 12.0 + float((seed_i * (g + 3) * 13) % int(maxf(r.size.x - 32.0, 1.0)))
 		var gy: float = r.position.y + 4.0 + float((seed_i + g * 5) % int(maxf(r.size.y - 9.0, 1.0)))
 		draw_rect(Rect2(gx, gy, 5 + (g % 3) * 2, 1), shade)
-	# Brass studs where the chains bite.
-	for sx: float in [r.position.x + 4.0, r.end.x - 7.0]:
-		for sy: float in [r.position.y + 4.0, r.end.y - 8.0]:
-			draw_rect(Rect2(sx, sy, 3, 3), UiPalette.INK)
-			draw_rect(Rect2(sx, sy, 2, 2), UiPalette.GOLD)
-			draw_rect(Rect2(sx, sy, 1, 1), UiPalette.SPARK)
+	# A brass nail head under each chain, on the board's top edge and clear
+	# of the lettering.
+	for sx: float in [r.position.x + 11.0, r.end.x - 15.0]:
+		draw_rect(Rect2(sx, r.position.y + 1.0, 4, 2), UiPalette.INK)
+		draw_rect(Rect2(sx, r.position.y + 1.0, 3, 1), UiPalette.GOLD)
+		draw_rect(Rect2(sx, r.position.y + 1.0, 1, 1), UiPalette.SPARK)
 	if lit:
 		_outline(r.grow(-2), UiPalette.HONEY)
 	elif b.is_hovered():

@@ -40,7 +40,8 @@ extends Control
 ## holds the opening there (reveal-live plays it for --title-shot frames), [code]--title-credits[/code] opens Credits,
 ## [code]--title-fake-run[/code] shows the Continue card and
 ## [code]--reduce-motion[/code] / [code]--reduce-flashing[/code] turn those
-## settings on for the shot (evidence runs use a throwaway profile).
+## settings on and [code]--text=125|150[/code] sets the Text size for the
+## shot (evidence runs use a throwaway profile).
 
 const ART_PATH: String = "res://assets/art/backgrounds/title/far.png"
 const SETTINGS_SCENE: String = "res://src/ui/menus/settings_screen.tscn"
@@ -363,15 +364,16 @@ func _on_threat_event(event: StringName) -> void:
 			_rain.strike_now()
 
 
-# The version: Jersey 10 at its native size in Ash, inset_px in from the
-# bottom right corner of the screen, under the sign post's foot and clear
-# of the signs (balance.ui.title.version).
+# The version: Jersey 10 at its native size in Ash, inset_px up from the
+# bottom of the screen and right_px in from its right edge: under the last
+# sign and left of the sign post's stone footing, clear of both
+# (balance.ui.title.version).
 func _dress_version(cfg: Dictionary) -> void:
 	var inset: float = float(cfg.get("inset_px", 4))
 	_version.add_theme_font_override(&"font", UiFonts.family_font(UiFonts.JERSEY))
 	_version.add_theme_font_size_override(&"font_size", UiFonts.NATIVE[UiFonts.JERSEY])
 	_version.add_theme_color_override(&"font_color", UiPalette.ASH)
-	_version.offset_right = -inset
+	_version.offset_right = -float(cfg.get("right_px", inset))
 	# The line box ends a descender below the baseline: the digits sit inset_px up.
 	_version.offset_bottom = -inset + float(cfg.get("descender_px", 2))
 	_version.offset_top = _version.offset_bottom - 14.0
@@ -437,6 +439,9 @@ func _read_debug_args() -> void:
 			Profile.data.set_setting("reduce_motion", true)
 		elif a == "--reduce-flashing" and Profile.data != null:
 			Profile.data.set_setting("reduce_flashing", true)
+		elif a.begins_with("--text=") and Profile.data != null:
+			Profile.data.set_setting("text_scale_pct", a.trim_prefix("--text=").to_int())
+			AccessibilityApplier.new(load("res://assets/ui/theme.tres") as Theme).apply(Profile.data.effective_settings())
 
 
 # Debug: holds the opening at the asked moment, or opens Credits.

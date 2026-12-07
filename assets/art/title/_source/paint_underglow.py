@@ -1,4 +1,4 @@
-# paint_underglow.py: technical-artist, Last Orders (2026-12-07, third pass).
+# paint_underglow.py: technical-artist, Last Orders (2026-12-07, fourth pass).
 # Paints the large-scale half of the title screen's cellar threat on the art's own
 # 640 x 360 grid and writes it to src/ui/title/title_underglow_art.gd, where
 # TitleUnderglowLayer bakes it into a few small textures:
@@ -11,8 +11,10 @@
 #   STREAK_0..3   the same light mirrored in the wet road, one streak per source, in
 #                 the style of the painting's own window reflections;
 #   SHADOW        what a lightning flash shows: the ground-floor plaster lit from the
-#                 foot in two bands (Mould 5, then Mould 4, the plaster above as
-#                 painted) and three long hooked claws rising from the grilles;
+#                 foot in three stepped bands (Mould 5, then 4, then 3 in the plaster's
+#                 shade only) and, cut out of that light, the shadows of three hooked
+#                 fingers thrown up the wall from the grilles (Soot, with an Umbra
+#                 penumbra on plaster; never over a lit window, which cannot carry one);
 #   PANE_*        the two downstairs windows and their reflections gone green;
 #   TENDRILS, RIPPLES, EYE_SPOTS  pixel lists for the run-time pieces.
 # Everything is read off assets/art/backgrounds/title/far.png (never written). Master
@@ -42,9 +44,9 @@ NAMES = {'q': 'Cellar Mould 1', 'm': 'Cellar Mould 2', 'M': 'Cellar Mould 3', 'n
 # a b c: light landed on stone and moss (a lights first).
 # p r s t u v: the streak in the road, from the wall outwards.
 GLOW = {
-    'g': 'KKqqmm', 'h': 'KmMMnn', 'i': 'KMn444', 'j': 'Kn4555', 'l': 'SMn444', 'e': 'UMMnn4',
-    'a': '.Mn445', 'b': '..Mn44', 'c': '...Mn4',
-    'p': '.Mn455', 'r': '.Mn445', 's': '.MMn45', 't': '..MMn4', 'u': '..MMn4', 'v': '...MMn',
+    'g': 'KKKqqm', 'h': 'KMMnn4', 'i': 'Kn4444', 'j': 'K45555', 'l': 'Sn4455', 'e': 'UMnn44',
+    'a': '.n4455', 'b': '.Mn445', 'c': '..Mn44',
+    'p': '.n4455', 'r': '.nn445', 's': '.Mnn45', 't': '.MMnn4', 'u': '..MMn4', 'v': '...MMn',
 }
 MAX_LEVEL = 5
 INK, SOOT, UMBRA, DUSK, ASH, PEWTER = map(hexc, ('#0E0A12', '#1C1622', '#2E2536', '#463B4F', '#6A5E6E', '#988C94'))
@@ -63,18 +65,21 @@ def rows(g): return [''.join(r) for r in g]
 # == the grilles ==
 # Each grille: top left on the art, size, lintel, where its light sits (interior px
 # from the left) and its bars as (interior x, kind).
+# 'eyes': the interior x of the bar a pair of eyes looks out either side of (C: the
+# middle of the gap its broken bars leave).
 GRILLES = [
-    {'name': 'A', 'at': (105, 263), 'w': 26, 'h': 18, 'lintel': 'arch', 'light': 7,
-     'bars': [(4, 'whole'), (9, 'bowed'), (14, 'whole')]},
-    {'name': 'B', 'at': (318, 267), 'w': 26, 'h': 17, 'lintel': 'slab', 'light': 12,
+    {'name': 'A', 'at': (103, 262), 'w': 30, 'h': 20, 'lintel': 'arch', 'light': 8, 'eyes': 17,
+     'bars': [(5, 'whole'), (11, 'bowed'), (17, 'whole')]},
+    {'name': 'B', 'at': (318, 265), 'w': 26, 'h': 19, 'lintel': 'slab', 'light': 12, 'eyes': 5,
      'bars': [(5, 'whole'), (10, 'snapped'), (15, 'whole')]},
-    {'name': 'C', 'at': (372, 269), 'w': 20, 'h': 15, 'lintel': 'slab', 'light': 5,
-     'bars': [(1, 'whole'), (6, 'gone'), (11, 'whole')]},
+    {'name': 'C', 'at': (370, 268), 'w': 24, 'h': 17, 'lintel': 'slab', 'light': 6, 'eyes': 8,
+     'bars': [(2, 'whole'), (8, 'gone'), (14, 'whole')]},
 ]
 # The bulkhead's sill (TitleCellarLayer.HATCH_AT plus its frame): the fourth source.
 HATCH_SOURCE = (422, 299)
-# Where the bulkhead door's broken plank is (TitleCellarLayer.LEAF_LEFT_AT + (1, 2)).
-DOOR_EYES = (409, 267)
+# Where eyes open in the gap of the bulkhead door's broken planks
+# (TitleCellarLayer.LEAF_LEFT_AT + (2, 3); the gap is painted by paint_cellar_threat.py).
+DOOR_EYES = (410, 268)
 
 def inner(gr):
     """The dark opening of a grille: x0, y0, w, h on the art."""
@@ -93,8 +98,8 @@ def grille(gr):
         row(1, 2, w - 2, 'K'); row(1, 5, w - 5, 'D')
         row(2, 0, w, 'K'); row(2, 1, w - 1, 'U'); row(2, 3, w - 3, 'D')
         for x in range(6, w - 6): g[1][x] = 'A'   # the lit top lip of the arch
-        for x in (7, 12, 13, 18): g[2][x] = 'U'   # the joints between the arch stones
-        for x in (7, 12, 18): g[1][x] = 'D'
+        for x in (8, 14, 15, 21): g[2][x] = 'U'   # the joints between the arch stones
+        for x in (8, 14, 21): g[1][x] = 'D'
     else:
         row(0, 0, w, 'K')
         row(1, 0, w, 'K'); row(1, 1, w - 1, 'D')
@@ -160,12 +165,13 @@ def sources():
     out.append((HATCH_SOURCE[0], HATCH_SOURCE[1], HATCH_SOURCE[1] + 1))
     return out
 
-# Light landed under a source, placed by hand: (dx, dy, glow char), dy from the sill
-# for stone and from the ground row for moss. Mirrored for every other source.
-STONE_SPECKS = [(-2, 1, 'a'), (-1, 1, 'a'), (1, 1, 'a'), (3, 1, 'b'), (-4, 2, 'b'), (0, 3, 'b'), (2, 2, 'c'), (-1, 4, 'c'), (4, 4, 'c')]
-MOSS_SPECKS = [(-5, 0, 'a'), (-4, 0, 'a'), (-1, 0, 'a'), (0, 0, 'a'), (3, 0, 'a'), (6, 0, 'b'), (-8, 0, 'b'),
-               (-6, 1, 'b'), (-2, 1, 'a'), (1, 1, 'a'), (4, 1, 'b'), (8, 1, 'c'), (-10, 1, 'c'),
-               (-3, 2, 'b'), (2, 2, 'b'), (6, 2, 'c'), (-7, 3, 'c'), (0, 3, 'c'), (4, 4, 'c')]
+# Light landed under a source, placed by hand as short runs (a lit lip of stone, a
+# few blades of grass; never single specks, which read as dither): (dx, dy, glow char),
+# dy from the sill for stone and from the ground row for moss. Mirrored for every
+# other source.
+STONE_SPECKS = [(-3, 1, 'a'), (-2, 1, 'a'), (-1, 1, 'a'), (2, 1, 'a'), (3, 1, 'a'), (-1, 3, 'b'), (0, 3, 'b'), (1, 3, 'b')]
+MOSS_SPECKS = [(-5, 0, 'a'), (-4, 0, 'a'), (-3, 0, 'a'), (1, 0, 'a'), (2, 0, 'a'), (5, 0, 'b'), (6, 0, 'b'),
+               (-8, 1, 'b'), (-7, 1, 'b'), (-1, 2, 'b'), (0, 2, 'b'), (1, 2, 'b'), (5, 3, 'c'), (6, 3, 'c')]
 SPILL_SIZE = (28, 26)
 
 def spill(i, src):
@@ -224,87 +230,147 @@ def streak(i, src):
     return rows(g), y0
 
 # == the big beat ==
-# The plaster a flash lights from below, and the claws thrown up it.
-SHADOW_AT = (100, 160)
-SHADOW_SIZE = (310, 112)
-# The ground storey's plaster ends here; nothing above the rail is lit.
-WALL_FOOT_Y = 260
+# The plaster a flash lights from below, and the shadows of the fingers thrown up it.
+SHADOW_AT = (100, 216)
+SHADOW_SIZE = (310, 58)
+# The ground storey's plaster stands between these rows (the rail and the stone
+# footing are under it); nothing above the upper rail is lit.
+WALL_FOOT_Y = 257
 WALL_TOP_Y = 219
+STONE_FOOT_Y = 274
+WALL_RIGHT_X = 408
+# How far along the wall a source's light reaches, how high it stands on the plaster
+# over a source and between sources, and the share of that height each band takes
+# from the foot up (Mould 5, Mould 4, then Mould 3 in the plaster's shade only).
+WASH_REACH_PX = 56.0
+WASH_HIGH_PX = 40
+WASH_LOW_PX = 6
+WASH_BANDS = (0.3, 0.62, 1.0)
+# The wash and the shadows step along the wall in columns this wide and rows this
+# tall, so their edges are the painting's own chunky clusters, never a smooth curve.
+CHUNK = 2
+WASH_COLUMN = 4
 
-def stroke(mask, pts, w0, w1, ease=1.0):
-    """A tapering limb along the polyline [pts], [w0] wide at its root, [w1] at its tip;
-    [ease] above 1 keeps it thick for longer and brings it to a sharper point."""
+def limb(mask, pts, w0, knuckles, hook_from, bulge=6.0):
+    """A finger along the polyline [pts]: [w0] px wide at its root and a little
+    narrower towards the claw, swelling by [bulge] px at each knuckle (shares of its
+    length in [knuckles]) and tapering to a point over the hooked claw that starts at
+    the share [hook_from]."""
     total = sum(math.dist(pts[i], pts[i + 1]) for i in range(len(pts) - 1))
     run = 0.0
     for i in range(len(pts) - 1):
         (x0, y0), (x1, y1) = pts[i], pts[i + 1]
         seg = math.dist(pts[i], pts[i + 1])
-        n = int(seg * 2) + 1
+        n = int(seg * 3) + 1
         for k in range(n + 1):
-            t = k / n
-            x, y = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
-            r = (w0 + (w1 - w0) * ((run + seg * t) / total) ** ease) / 2.0
+            f = k / n
+            x, y = x0 + (x1 - x0) * f, y0 + (y1 - y0) * f
+            t = (run + seg * f) / total
+            w = w0 * (1.0 - 0.15 * min(t / hook_from, 1.0))
+            for kn in knuckles: w += bulge * math.exp(-((t - kn) / 0.04) ** 2)
+            if t > hook_from: w *= max(0.0, (1.0 - t) / (1.0 - hook_from)) ** 0.7
+            r = max(w, 1.0) / 2.0
             for yy in range(int(y - r - 1), int(y + r + 2)):
                 for xx in range(int(x - r - 1), int(x + r + 2)):
-                    if (xx + 0.5 - x) ** 2 + (yy + 0.5 - y) ** 2 <= r * r + 0.25: mask.add((xx, yy))
+                    if (xx + 0.5 - x) ** 2 + (yy + 0.5 - y) ** 2 <= r * r: mask.add((xx, yy))
         run += seg
+
+def chunky(mask):
+    """[mask] redrawn in CHUNK x CHUNK clusters: every edge then steps by whole
+    clusters in clean runs, with no single pixels and no smooth curve."""
+    cells = {}
+    for x, y in mask:
+        key = (x // CHUNK, y // CHUNK)
+        cells[key] = cells.get(key, 0) + 1
+    out = set()
+    for (cx, cy), n in cells.items():
+        if n * 2 >= CHUNK * CHUNK:
+            for yy in range(CHUNK):
+                for xx in range(CHUNK): out.add((cx * CHUNK + xx, cy * CHUNK + yy))
+    return out
 
 def curve(p0, p1, p2, n=18):
     return [((1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * p1[0] + t * t * p2[0],
              (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * p1[1] + t * t * p2[1]) for t in [i / n for i in range(n + 1)]]
 
-# One claw per grille: a single great talon, a crescent that rises out of the
-# grille's mouth, wide at the root and tapering all the way to a hooked point over
-# the lit glass of the window above. Root, the bend's control point, the point; the
-# width at the root. The outer two hook inwards, towards the door.
-CLAWS = [
-    ((118, 270), (112, 206), (141, 243), 13),
-    ((330, 273), (331, 203), (271, 248), 15),
-    ((381, 275), (383, 205), (350, 248), 15),
+# One finger per grille, its shadow thrown up the wall over that grille: the root in
+# the grille's mouth, two joints, and a claw that hooks over at the top. Each stands
+# on a plaster panel, where a shadow shows, and stays off the lit windows. The points
+# of its bones, the width at the root, the two knuckles and where the claw begins.
+TALONS = [
+    ([(114, 268), (113, 254), (111, 242)] + curve((111, 242), (110, 224), (121, 226), 8)[1:] + [(125, 238)], 7, (0.26, 0.5), 0.64),
+    ([(331, 270), (325, 258), (319, 248), (317, 240)] + curve((317, 240), (315, 222), (303, 226), 8)[1:] + [(297, 240)], 7, (0.28, 0.5), 0.62),
+    ([(387, 272), (389, 256), (391, 242)] + curve((391, 242), (392, 222), (380, 226), 8)[1:] + [(375, 240)], 7, (0.26, 0.5), 0.64),
 ]
 
 def claw_mask():
     m = set()
-    for root, bend, point, w0 in CLAWS:
-        stroke(m, curve(root, bend, point, 28), w0, 0.0, 1.7)
-    return m
+    for pts, w0, knuckles, hook_from in TALONS:
+        limb(m, pts, w0, knuckles, hook_from)
+    return chunky(m)
+
+def lit_window(x, y):
+    """True on and round the lit glass of a window (its glazing bars and frame too):
+    no shadow is drawn there."""
+    for yy in range(y - 2, y + 3):
+        for xx in range(x - 2, x + 3):
+            if 0 <= xx < 640 and 0 <= yy < 360 and PX[xx, yy] in WARM: return True
+    return False
 
 def lit_bands(x, srcs):
-    """How high the two bands of light stand on the plaster in column [x]: tallest over
-    a source, a low rim between them. Returns (top of the lower band, top of the upper)."""
-    n = max(max(0.0, 1.0 - abs(x - s[0]) / 64.0) for s in srcs)
+    """How high the three bands of light stand on the plaster in the column of [x]
+    (columns WASH_COLUMN wide, heights in whole CHUNKs): tallest over a source, a low
+    rim between them. Returns the top row of each band, from the foot up."""
+    xc = x // WASH_COLUMN * WASH_COLUMN + WASH_COLUMN // 2
+    n = max(max(0.0, 1.0 - abs(xc - s[0]) / WASH_REACH_PX) for s in srcs)
     n = n * n * (3 - 2 * n)
-    b1 = WALL_FOOT_Y - int(round(4 + 14 * n))
-    b2 = b1 - int(round(4 + 12 * n))
-    return b1, max(b2, WALL_TOP_Y)
+    high = WASH_LOW_PX + (WASH_HIGH_PX - WASH_LOW_PX) * n
+    return [max(WALL_FOOT_Y - int(round(high * share / CHUNK)) * CHUNK, WALL_TOP_Y) for share in WASH_BANDS]
+
+TIMBER = {SOOT, H1, CHAR, UMBRA, DOAK}
 
 def shadow():
-    """What the flash shows: the ground-floor plaster lit from its foot in two hard
-    bands (Mould 5 below, Mould 4 above it; higher still the plaster stays as painted
-    and the upper storey is never touched), with the claws across it."""
+    """What the flash shows: the ground-floor wall lit from its foot in three hard
+    bands that step down along the wall (the plaster Mould 5 at the foot, Mould 4
+    over it, then only its shade taking Mould 3; the dark timbers Mould 3, 3, then 2;
+    higher still the wall stays as painted and the upper storey is never touched),
+    and the fingers' shadows cut out of that light as solid shapes: Soot, with a
+    penumbra one cluster wide in Umbra where it falls on plaster, and nothing at all
+    over a lit window."""
     ox, oy = SHADOW_AT
     w, h = SHADOW_SIZE
     g = grid(w, h)
     m = claw_mask()
+    # A penumbra one cluster wide round each shadow: a second, lighter step.
+    rim = set()
+    for x, y in m:
+        for dx, dy in ((-CHUNK, 0), (CHUNK, 0), (0, -CHUNK), (0, CHUNK)):
+            if (x + dx, y + dy) not in m: rim.add((x + dx, y + dy))
     srcs = sources()
-    gr_rects = [(gr['at'][0], gr['at'][1], gr['w'], gr['h']) for gr in GRILLES]
     for y in range(oy, oy + h):
         for x in range(ox, ox + w):
             c = PX[x, y]
             ch = '.'
+            wall = x < WALL_RIGHT_X and WALL_TOP_Y <= y < WALL_FOOT_Y + 5 and not lit_window(x, y)
+            plaster = wall and c in (PEWTER, ASH)
+            timber = wall and c in TIMBER
             if (x, y) in m:
-                if any(r[0] <= x < r[0] + r[2] and r[1] + 3 <= y < r[1] + r[3] for r in gr_rects): continue
-                # Ink. Where it crosses the dark timbers and is thick enough, its
-                # underside catches the cellar's light (Mould 5 near the foot of the
-                # wall, then 4, then 3); over plaster and glass the silhouette is enough.
-                under = (x, y + 1) not in m and (x, y - 1) in m and (x, y - 2) in m and c not in WARM and c not in (PEWTER, ASH)
-                ch = 'K'
-                if under and y < WALL_FOOT_Y + 8:
-                    ch = '4' if y >= 250 else ('n' if y >= 232 else 'M')
-            elif c in (PEWTER, ASH) and x < 408 and WALL_TOP_Y <= y < WALL_FOOT_Y:
-                b1, b2 = lit_bands(x, srcs)
-                if y >= b1: ch = '4' if c == PEWTER else 'n'
-                elif y >= b2: ch = 'n' if c == PEWTER else 'M'
+                # One solid shape: Soot on plaster, timber and the timbers' Ink
+                # lines alike, and on the stone footing.
+                if plaster or timber or (wall and c == INK): ch = 'S'
+                elif WALL_FOOT_Y + 5 <= y < STONE_FOOT_Y and c in (DUSK, ASH, PEWTER, SLATE, STEEL, DEEP): ch = 'S'
+            elif (x, y) in rim and (plaster or timber or (wall and c == INK)):
+                # The penumbra: Umbra on plaster; timber simply stays unlit.
+                ch = 'U' if plaster else '.'
+            elif plaster or timber or (wall and c == INK):
+                b1, b2, b3 = lit_bands(x, srcs)
+                # The rail under the plaster takes the foot band's light; the
+                # timbers' Ink lines lift a step with them, so the only dark
+                # shapes left on the lit wall are the shadows.
+                if c == INK: ch = 'm' if y >= b2 else '.'
+                elif y >= b1: ch = ('4' if c == PEWTER else 'n') if plaster else 'M'
+                elif y >= b2: ch = ('n' if c == PEWTER else 'M') if plaster else 'M'
+                elif y >= b3 and c != PEWTER: ch = 'M' if plaster else 'm'
             g[y - oy][x - ox] = ch
     return rows(g)
 
@@ -364,17 +430,18 @@ def trail(pts, curl_r, curl_turns, curl_dir):
 
 def tendrils():
     """(x, y, distance from the root, tendril, axis) for every pixel. Tendrils 0 to 2
-    feel their way out over the road on a beat; tendril 3 is the slow feeler that
-    curls out of the right-hand grille in the calm."""
+    feel their way out on a beat (two from under the bulkhead doors, one out of the
+    right-hand grille); tendril 3 is the slow feeler that hooks out of that grille in
+    the calm. Each stays within about thirty px of where it comes out and ends in a
+    small hook, never a coil."""
     c = GRILLES[2]
     ix, iy, iw, ih = inner(c)
-    gap = (ix + 5, iy + ih - 1)
+    gap = (ix + c['eyes'], iy + ih - 1)
     plans = [
-        (curve((410, 300), (392, 301), (376, 308), 14) + curve((376, 308), (366, 312), (356, 311), 8)[1:], 4, 0.8, -1),
-        (curve((431, 300), (440, 306), (438, 316), 12) + curve((438, 316), (436, 324), (444, 328), 8)[1:], 3, 0.8, 1),
-        ([gap, (gap[0], gap[1] + 2)] + curve((gap[0], gap[1] + 2), (gap[0] + 2, gap[1] + 16), (gap[0] - 8, gap[1] + 24), 12)[1:]
-         + curve((gap[0] - 8, gap[1] + 24), (gap[0] - 14, gap[1] + 29), (gap[0] - 22, gap[1] + 30), 8)[1:], 3, 0.8, 1),
-        ([gap, (gap[0] + 1, gap[1] + 2), (gap[0] + 1, gap[1] + 6), (gap[0] + 3, gap[1] + 10)], 3, 0.9, -1),
+        (curve((410, 300), (400, 301), (393, 305), 10) + [(389, 308)], 2, 0.35, -1),
+        (curve((431, 300), (438, 304), (439, 312), 10) + [(439, 318)], 2, 0.35, 1),
+        ([gap, (gap[0], gap[1] + 3)] + curve((gap[0], gap[1] + 3), (gap[0] + 1, gap[1] + 14), (gap[0] - 6, gap[1] + 20), 10)[1:], 2, 0.35, 1),
+        ([gap, (gap[0] + 1, gap[1] + 3), (gap[0] + 1, gap[1] + 8), (gap[0] + 3, gap[1] + 12)], 2, 0.4, -1),
     ]
     out = []
     for i, (pts, r, turns, direction) in enumerate(plans):
@@ -403,12 +470,13 @@ def ripples():
 EYES_W = 7
 
 def eye_spots():
-    """Where a pair of eyes (7 x 2) can open, top left: in the dark of grille B, behind
-    the bulkhead door's broken plank, in grille C and in grille A. Nowhere else."""
-    def in_grille(gr, bar_x):
+    """Where a pair of eyes (7 x 2) can open, top left: in the dark of grille B, in
+    the gap of the bulkhead door's broken planks, in grille C and in grille A. In a
+    grille the pair looks out either side of a bar. Nowhere else."""
+    def in_grille(gr):
         ix, iy, iw, ih = inner(gr)
-        return (ix + bar_x - 3, iy + 1)
-    return [in_grille(GRILLES[1], 8), DOOR_EYES, in_grille(GRILLES[2], 5), in_grille(GRILLES[0], 8)]
+        return (ix + gr['eyes'] - EYES_W // 2, iy + 2)
+    return [in_grille(GRILLES[1]), DOOR_EYES, in_grille(GRILLES[2]), in_grille(GRILLES[0])]
 
 GD_HEAD = '''class_name TitleUnderglowArt
 extends RefCounted
@@ -416,8 +484,9 @@ extends RefCounted
 ## 640 x 360 grid: three low cellar windows (each its own shape, dark inside,
 ## the light leaking up from below), the few pixels where that light lands on
 ## stone and moss, its streak in the wet road under each source, what a
-## lightning flash shows (the ground-floor plaster lit from its foot in two
-## bands, and three long hooked claws), the downstairs windows gone green,
+## lightning flash shows (the ground-floor plaster lit from its foot in three
+## stepped bands, and the shadows of three hooked fingers cut out of that
+## light), the downstairs windows gone green,
 ## and the pixel lists of the tendrils and puddle rings. Master palette plus
 ## the Cellar Mould ramp (art bible 4.1, 4.2). Written by
 ## assets/art/title/_source/paint_underglow.py from the title painting:
@@ -470,7 +539,7 @@ def build():
         docs['STREAK_%d' % i] = 'Source %d mirrored in the wet road.' % i
         streak_at.append((src[0] - 8, y0))
     maps['SHADOW'] = shadow()
-    docs['SHADOW'] = 'The flash: the plaster lit from its foot in two bands, and the claws.'
+    docs['SHADOW'] = 'The flash: the plaster lit from its foot in three bands, and the fingers\' shadows.'
     for name, rect, refl, doc in (('PANE_MIDDLE', GREEN_RECTS[0], False, 'The downstairs middle window gone green.'),
                                   ('PANE_RIGHT', GREEN_RECTS[1], False, 'The downstairs right window gone green.'),
                                   ('REFLECTION_MIDDLE', GREEN_RECTS[2], True, 'Its reflection in the road.'),
@@ -509,17 +578,19 @@ def write_gd(maps, docs, streak_at):
     out.append('const SHADOW_AT := Vector2(%d, %d)' % SHADOW_AT)
     out.append('const PANES_AT: Array[Vector2] = [%s]' % vecs(GREEN_RECTS))
     out.append('## Where eyes can open (top left of a 7 x 2 pair): in cellar window B,')
-    out.append('## behind the bulkhead door\'s broken plank ([constant DOOR_SPOT]), in C and')
-    out.append('## in A. Nowhere else.')
+    out.append('## in the gap of the bulkhead door\'s broken planks ([constant DOOR_SPOT]),')
+    out.append('## in C and in A. Nowhere else.')
     out.append('const EYE_SPOTS: Array[Vector2] = [%s]' % vecs(eye_spots()))
     out.append('const DOOR_SPOT: int = 1')
     out.append('## The cellar window behind each eye spot (-1: the door).')
     out.append('const EYE_GRILLE: PackedInt32Array = [1, -1, 2, 0]')
+    out.append('## The light source behind each eye spot (an index into [constant SOURCES]).')
+    out.append('const EYE_SOURCE: PackedInt32Array = [1, 3, 2, 0]')
     td = tendrils()
     out.append('## Tendrils: x, y, the distance from the root (px), the tendril\'s number')
     out.append('## and its run (0 sideways: it thickens downwards; 1 up and down: it')
     out.append('## thickens to the right) for each pixel. [constant FEELER] is the slow one')
-    out.append('## that curls out of cellar window C in the calm.')
+    out.append('## that hooks out of cellar window C in the calm.')
     out.append('const FEELER: int = 3')
     out.append('const TENDRILS: PackedInt32Array = [%s]' % ', '.join('%d, %d, %d, %d, %d' % c for c in td))
     rp = ripples()
@@ -553,7 +624,7 @@ def preview(prefix, maps, streak_at):
         for x, y, d, i, axis in tendrils():
             if (tag == 'big' and i < 3) or (tag == 'calm' and i == 3):
                 im.putpixel((x, y), INK)
-        im.crop((90, 160, 490, 356)).resize((1600, 784), Image.NEAREST).save('%s-%s.png' % (prefix, tag))
+        im.crop((90, 200, 450, 340)).resize((1440, 560), Image.NEAREST).save('%s-%s.png' % (prefix, tag))
 
 if __name__ == '__main__':
     maps, docs, streak_at = build()

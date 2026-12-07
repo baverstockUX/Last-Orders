@@ -4,7 +4,8 @@ extends Node2D
 ## painting on its own 640 x 360 grid: the bulkhead doors beside the
 ## outbuilding with a sickly light breathing through their seam (they
 ## strain a pixel now and then), eyes that open in the dark behind the
-## cellar windows' bars and the doors' broken plank and glance about, rats
+## cellar windows' bars and in the gap of the left door's broken planks and
+## glance about (their pupils move; the pair stays put), rats
 ## along the wall, the doors jolting with dust and a swinging lantern, and
 ## on a lightning flash the doors ajar with something looking out.
 ## [TitleThreat] decides what and when; [TitleCellarArt] holds the pixels;
@@ -39,8 +40,8 @@ const LURKER_AT := Vector2(415, 265)
 const CLAWS_LEFT_AT := Vector2(412, 281)
 const CLAWS_RIGHT_AT := Vector2(427, 273)
 const CHEEK_AT := Vector2(398, 263)
-## Where eyes can open: behind the cellar windows' bars and behind the left
-## door's broken plank. Nowhere else.
+## Where eyes can open: behind the cellar windows' bars and in the gap of
+## the left door's broken planks. Nowhere else.
 const EYE_SPOTS: Array[Vector2] = TitleUnderglowArt.EYE_SPOTS
 ## The ironwork of the three cellar windows, in the order of
 ## [constant TitleUnderglowArt.GRILLES_AT].
@@ -164,7 +165,7 @@ func _draw() -> void:
 		var state: TitleThreat.Eye = threat.eye_state(i)
 		if state == TitleThreat.Eye.SHUT or (i == TitleUnderglowArt.DOOR_SPOT and peek > 0.0):
 			continue
-		_blit(TitleCellarArt.EYES_HALF if state == TitleThreat.Eye.HALF else TitleCellarArt.EYES_OPEN, _eyes_at(i, lift.x), 0)
+		_blit(TitleCellarArt.EYES_HALF if state == TitleThreat.Eye.HALF else _eyes_map(threat.eye_look(i)), _eyes_at(i, lift.x), 0)
 	# The cellar windows' ironwork goes over the eyes and whatever passes.
 	for i: int in BARS.size():
 		_blit(BARS[i], TitleUnderglowArt.GRILLES_AT[i], 0)
@@ -174,16 +175,20 @@ func _draw() -> void:
 		draw_texture_rect_region(_art, Rect2(LANTERN.position + Vector2(dx, 0), LANTERN.size), LANTERN)
 
 
-# Where the eyes at spot [param i] are drawn: glancing a px either way but
-# never out of their window's opening; the door's pair rides with the door.
+# The open pair glancing [param look] (-1 left, 0 ahead, 1 right): only the
+# pupils move.
+static func _eyes_map(look: int) -> PackedStringArray:
+	if look < 0:
+		return TitleCellarArt.EYES_LEFT
+	return TitleCellarArt.EYES_RIGHT if look > 0 else TitleCellarArt.EYES_OPEN
+
+
+# Where the eyes at spot [param i] are drawn: either side of a bar of their
+# window, or in the gap of the door's planks, riding with the door.
 func _eyes_at(i: int, door_lift: int) -> Vector2:
-	var at: Vector2 = EYE_SPOTS[i] + Vector2(threat.eye_look(i), 0)
-	var grille: int = TitleUnderglowArt.EYE_GRILLE[i]
-	if grille < 0:
+	if TitleUnderglowArt.EYE_GRILLE[i] < 0:
 		return EYE_SPOTS[i] + Vector2(0, door_lift)
-	var inner: Rect2 = TitleUnderglowArt.GRILLES_INNER[grille]
-	at.x = clampf(at.x, inner.position.x, inner.end.x - float(TitleCellarArt.EYES_OPEN[0].length()))
-	return at
+	return EYE_SPOTS[i]
 
 
 func _draw_rats() -> void:

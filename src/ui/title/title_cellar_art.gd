@@ -1,7 +1,7 @@
 class_name TitleCellarArt
 extends RefCounted
 ## The pixels of the title's cellar threat as character maps on the art's
-## own 640 x 360 grid: the bulkhead doors beside the outbuilding (a plank
+## own 640 x 360 grid: the bulkhead doors beside the outbuilding (two planks
 ## broken out of the left one), their stone side wall, the light that leaks
 ## through them, what looks out, eyes and rats. Master palette plus the
 ## Cellar Mould ramp (art bible 4.1, 4.2). Written by
@@ -21,7 +21,6 @@ const PALETTE: Dictionary[String, Color] = {
 	"D": Color("#463B4F"),  # Dusk
 	"K": Color("#0E0A12"),  # Ink
 	"M": Color("#5C5A2A"),  # Cellar Mould 3
-	"N": Color("#F4EDE1"),  # Candle
 	"O": Color("#5C3324"),  # Dark oak
 	"P": Color("#988C94"),  # Pewter
 	"R": Color("#B3322F"),  # Ember red
@@ -29,7 +28,6 @@ const PALETTE: Dictionary[String, Color] = {
 	"T": Color("#B07444"),  # Tan
 	"U": Color("#2E2536"),  # Umbra
 	"W": Color("#85502F"),  # Oak
-	"Z": Color("#FFE27A"),  # Spark
 	"m": Color("#36341C"),  # Cellar Mould 2
 	"n": Color("#8A8638"),  # Cellar Mould 4
 	"q": Color("#1B1A10"),  # Cellar Mould 1
@@ -88,13 +86,13 @@ const HATCH_FRAME: PackedStringArray = [
 ]
 ## The left door. 13 x 31.
 const LEAF_LEFT: PackedStringArray = [
-	"OOOObWOOObOOO",
-	"SOKKKKKKKOCCC",
-	"OKKKKKKKKKOSC",
-	"OKKKKKKKKKOSC",
-	"SOKKKKKKKOCCC",
-	"SOKKKKKKOWCCC",
-	"SCCObCOCSbSCC",
+	"OWWWWWWWWWWOO",
+	"OOKKKKOKKKOOC",
+	"OKKKKKWKKKKOC",
+	"OKKKKKKKKKKOC",
+	"OKKKKKKKKKKOC",
+	"OKKKWKKKKWKOC",
+	"OKKOOKKKKOKOC",
 	"DADDDDADDDDAD",
 	"UUUUUUUUUUUUU",
 	"KKKKKKKKKKKKK",
@@ -156,13 +154,13 @@ const LEAF_RIGHT: PackedStringArray = [
 ]
 ## The left door swung ajar (its outer planks). 7 x 31.
 const PEEK_LEFT: PackedStringArray = [
-	"OOOObWO",
-	"SOKKKKK",
+	"OWWWWWW",
+	"OOKKKKO",
+	"OKKKKKW",
 	"OKKKKKK",
 	"OKKKKKK",
-	"SOKKKKK",
-	"SOKKKKK",
-	"SCCObCO",
+	"OKKKWKK",
+	"OKKOOKK",
 	"DADDDDA",
 	"UUUUUUU",
 	"KKKKKKK",
@@ -224,37 +222,37 @@ const PEEK_RIGHT: PackedStringArray = [
 ]
 ## What looks out between the parted doors. 15 x 31.
 const LURKER: PackedStringArray = [
-	"...KKKKKKKK....",
-	"...KKKKKKKKK...",
-	"...KKKKKKKKKK..",
-	"..KKKKKKKKKKK..",
-	"..KKKKKKKKKKKK.",
-	".KKKKKKKKKKKKK.",
-	".KKKKKKKKKKKKK.",
-	".KKKKKKKKKKKKK.",
-	".KKKK44444KKK..",
-	".KKK4ZNKNZ4KKK.",
-	"..KK4ZZKZZ4KKK.",
-	".KKKK44444KKKK.",
-	".KKKKKKKKKKKKK.",
-	".KKKKKKKKKKKKK.",
-	".KKKKKKKKKKKKK.",
-	".KKKKKKKKKKKK..",
-	".KKKKKKKKKKKKK.",
-	"..KKKKKKKKKKKK.",
-	".KKKKKKKKKKKKK.",
-	".KKKKKKKKKKKKK.",
-	".KKKKKKKKKKKKK.",
-	".KKKKKKKKKKKKK.",
-	"..KKKKKKKKKKKK.",
-	".KKKKKKKKKKKK..",
-	".KKKKKKKKKKKKK.",
-	".KKKKKKKKKKKKK.",
-	".KKKKKKKKKKKKK.",
-	".KKKKKKKKKKKKK.",
-	".KKKKKKKKKKKKK.",
-	".KKKKKKKKKKKKK.",
-	".KKKKKKKKKKKKK.",
+	"MMMMMMMMMMMMMMM",
+	"MMMMMMMMMMMMMMM",
+	"MMMMMMMMMMMMMMM",
+	"MMMMMBBBBBMMMMM",
+	"MMMMBKKKKKBMMMM",
+	"MMMBKKKKKKKBMMM",
+	"MMMKKKKKKKKKMMM",
+	"MMMK5R5K5R5KMMM",
+	"nnnK444K444Knnn",
+	"nnnKKKKKKKKKnnn",
+	"nnnKKKKKKKKKnnn",
+	"nnnnKKKKKKKnnnn",
+	"nnnnnKKKKKnnnnn",
+	"nnBBKKKKKKKBBnn",
+	"nBKKKKKKKKKKKBn",
+	"BKKKKKKKKKKKKKB",
+	"KKKKKKKKKKKKKKK",
+	"KKKSSSKKKSSSKKK",
+	"KKKSSSKKKSSSKKK",
+	"KKKSSSKKKSSSKKK",
+	"KKKSSSKKKSSSKKK",
+	"KKKSSSKKKSSSKKK",
+	"KKKSSSKKKSSSKKK",
+	"KKKSSSKKKSSSKKK",
+	"KKKSSSKKKSSSKKK",
+	"KKKSSSKKKSSSKKK",
+	"KKKSSSKKKSSSKKK",
+	"KKKSSSKKKSSSKKK",
+	"KKKSSSKKKSSSKKK",
+	"KKKKKKKKKKKKKKK",
+	"KKKKKKKKKKKKKKK",
 ]
 ## Fingers hooked round the left door. 6 x 14.
 const CLAWS_LEFT: PackedStringArray = [
@@ -332,12 +330,22 @@ const CHEEK: PackedStringArray = [
 ## A pair of eyes half open. 7 x 2.
 const EYES_HALF: PackedStringArray = [
 	"KKKKKKK",
-	"K44K44K",
+	"444K444",
 ]
 ## A pair of eyes. 7 x 2.
 const EYES_OPEN: PackedStringArray = [
-	"4ZKKKZ4",
-	"K4NKN4K",
+	"5R5K5R5",
+	"K4KKK4K",
+]
+## The pair glancing left. 7 x 2.
+const EYES_LEFT: PackedStringArray = [
+	"R55KR55",
+	"K4KKK4K",
+]
+## The pair glancing right. 7 x 2.
+const EYES_RIGHT: PackedStringArray = [
+	"55RK55R",
+	"K4KKK4K",
 ]
 ## A rat running left, frame 1. 10 x 4.
 const RAT_A: PackedStringArray = [

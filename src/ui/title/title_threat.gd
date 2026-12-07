@@ -15,18 +15,22 @@ extends RefCounted
 ##   window and drawing back ([method feeler_reach]), one pair of eyes
 ##   opening in the dark, glancing about and closing ([method eye_state],
 ##   [method eye_look]; the first within a second of the title appearing),
-##   and the bulkhead doors straining a pixel against their bar
-##   ([method leaf_offsets]);
+##   the light behind it pulsing with every glance ([method eye_pulse]),
+##   the bulkhead doors straining a pixel against their bar
+##   ([method leaf_offsets]), and every few seconds the lights going out
+##   one after another along the wall and coming back, as something large
+##   moves along under the building ([method sweep_dim_at]);
 ## [br]- a hint: two or three pairs of eyes behind the bars and the broken
 ##   door plank, tendrils feeling their way out over the road and drawing
 ##   back, a downstairs window burning green for a moment, or rats along
 ##   the wall;
 ## [br]- the big beat: the doors jolt from below (a thud, dust, the lantern
 ##   and the inn sign swinging, puddles ringing, rats fleeing, a growl),
-##   jolt again (tendrils, green windows), then lightning strikes and for
+##   jolt again (tendrils, green windows until the strike), then
+##   lightning strikes and for
 ##   the length of the flash the doors stand ajar with something looking
-##   out and the ground-floor wall is lit from its foot with three long
-##   hooked claws across it. When the flash ends the doors are shut.
+##   out and the ground-floor wall is lit from its foot with the shadows of
+##   three hooked fingers across it. When the flash ends the doors are shut.
 ## [br]Lightning from the storm puts the eyes out and may show the same
 ## glimpse. Pure arithmetic with an injected [RandomNumberGenerator]
 ## (ADR-0004): the same seed gives the same night; unit-tested without a
@@ -35,8 +39,10 @@ extends RefCounted
 ## Reduced motion: no jolts or straining, no swinging lantern or sign, no
 ## dust, no rats, no tendrils or feeler, no passing shape and no puddle
 ## rings; a slower glow. Reduce flashing: no lightning is asked for; the
-## glimpse and the claws rise and sink slowly instead, and a green window
-## fades in steps instead of flickering.
+## glimpse and the shadows rise and sink slowly instead, and a green window
+## fades in steps instead of flickering. Under either setting the big beat
+## always sinks back to the calm (the glow and a pair of eyes): not even a
+## held debug pose keeps it up.
 ## [codeblock]
 ## var threat := TitleThreat.new(rng)
 ## threat.configure(cfg.get("threat", {}), reduced_motion, flashes_allowed)
@@ -152,6 +158,24 @@ var eyes_first_s: float = 0.8
 var eyes_ambient_s: Vector2 = Vector2(4.0, 7.0)
 var eyes_look_s: float = 0.45
 var eyes_hold_pairs: int = 3
+## Levels the light behind a pair of eyes rises while they glance sideways.
+var eyes_pulse: int = 1
+## The light source behind each eye spot
+## ([constant TitleUnderglowArt.EYE_SOURCE]).
+var eye_source: PackedInt32Array = [1, 3, 2, 0]
+## The x of each light source on the art
+## ([constant TitleUnderglowArt.SOURCES]).
+var source_x: PackedFloat32Array = [114.0, 333.0, 379.0, 422.0]
+## Something large moving along under the building: the first pass after
+## [member sweep_first_s], then every [member sweep_gap_s] [min, max]. It
+## travels at [member sweep_px_s] from one end of the wall to the other and
+## each light it passes under drops [member sweep_dim] levels for
+## [member sweep_hold_s].
+var sweep_first_s: float = 3.6
+var sweep_gap_s: Vector2 = Vector2(5.0, 8.0)
+var sweep_px_s: float = 150.0
+var sweep_hold_s: float = 0.7
+var sweep_dim: int = 2
 ## A shape crossing behind a cellar window's bars: the first after
 ## [member pass_first_s], then every [member pass_gap_s] [min, max]; a px
 ## every [member pass_step_s]; its width; and how many levels that window's
@@ -239,6 +263,9 @@ var _feeler_wait: float = 0.0
 var _feeler_t: float = -1.0
 var _strain_wait: float = 0.0
 var _strain_t: float = -1.0
+var _sweep_wait: float = 0.0
+var _sweep_t: float = -1.0
+var _sweep_dir: int = 1
 var _ripple_t: float = -1.0
 var _sign_t: float = -1.0
 var _tendril_t: float = -1.0
@@ -308,6 +335,13 @@ func configure(cfg: Dictionary, p_reduced: bool, p_flashes: bool) -> void:
 	eyes_ambient_s = _pair(eyes.get("ambient_s"), eyes_ambient_s)
 	eyes_look_s = maxf(0.1, float(eyes.get("look_s", eyes_look_s)))
 	eyes_hold_pairs = maxi(1, int(eyes.get("hold_pairs", eyes_hold_pairs)))
+	eyes_pulse = clampi(int(eyes.get("pulse_levels", eyes_pulse)), 0, MAX_UNDER)
+	var sweep: Dictionary = _dict(cfg.get("sweep"))
+	sweep_first_s = maxf(0.0, float(sweep.get("first_s", sweep_first_s)))
+	sweep_gap_s = _pair(sweep.get("gap_s"), sweep_gap_s)
+	sweep_px_s = maxf(10.0, float(sweep.get("speed_px_s", sweep_px_s)))
+	sweep_hold_s = maxf(0.1, float(sweep.get("hold_s", sweep_hold_s)))
+	sweep_dim = clampi(int(sweep.get("dim_levels", sweep_dim)), 0, MAX_UNDER)
 	var passing: Dictionary = _dict(cfg.get("passer"))
 	pass_first_s = maxf(0.0, float(passing.get("first_s", pass_first_s)))
 	pass_gap_s = _pair(passing.get("gap_s"), pass_gap_s)
@@ -496,6 +530,49 @@ func grille_level(grille: int) -> int:
 	@warning_ignore("integer_division")
 	var mid: int = _span(grille) / 2
 	return maxi(level - pass_dim, 0) if x <= mid and x + pass_width_px > mid else level
+
+
+## Levels the light of source [param source] is up now because a pair of
+## eyes in front of it is glancing sideways (0 or [member eyes_pulse]).
+func eye_pulse(source: int) -> int:
+	if not enabled:
+		return 0
+	for e: Dictionary in _eyes:
+		var spot: int = int(e["spot"])
+		if spot < eye_source.size() and eye_source[spot] == source \
+				and eye_state(spot) == Eye.OPEN and eye_look(spot) != 0:
+			return eyes_pulse
+	return 0
+
+
+## Levels the light of source [param source] is down now because the large
+## thing moving along under the building is passing it (0 or
+## [member sweep_dim]).
+func sweep_dim_at(source: int) -> int:
+	if not enabled or _sweep_t < 0.0 or source < 0 or source >= source_x.size():
+		return 0
+	return sweep_dim if sweep_hits(_sweep_t, source_x[source], _sweep_from(), sweep_px_s, sweep_hold_s) else 0
+
+
+## True while a pass that set out from [param from_x] [param t] seconds ago
+## at [param px_s] stands under the light at [param x]: from the moment it
+## arrives, for [param hold_s].
+static func sweep_hits(t: float, x: float, from_x: float, px_s: float, hold_s: float) -> bool:
+	if t < 0.0 or px_s <= 0.0:
+		return false
+	var arrives: float = absf(x - from_x) / px_s
+	return t >= arrives and t < arrives + hold_s
+
+
+## The light of source [param source] now (a cellar window, or the bulkhead
+## last), 0 to [constant MAX_UNDER]: [method grille_level] (the common
+## [method under_level] at the bulkhead), up while eyes in front of it
+## glance, down while the large thing passes under it.
+func source_level(source: int) -> int:
+	if not enabled:
+		return 0
+	var level: int = grille_level(source) if source < grille_span_px.size() else under_level()
+	return clampi(level + eye_pulse(source) - sweep_dim_at(source), 0, MAX_UNDER)
 
 
 ## How far the slow feeler is out of the broken window now (0 to 1, in
@@ -736,10 +813,14 @@ func dust_life() -> float:
 
 ## Debug and evidence: plays [param what] now ("eyes", "rats", "jolt",
 ## "big", "peek", "shadow", "glow", "tendrils", "window", "build", "calm");
-## with [param hold] the picture freezes on its key pose. Returns false for
-## an unknown name.
-func force(what: StringName, hold: bool = false) -> bool:
+## with [param p_hold] the picture freezes on its key pose. Under reduced
+## motion or Reduce flashing the big beat, the glimpse and the shadow are
+## never held: they play through and sink back to the calm. Returns false
+## for an unknown name.
+func force(what: StringName, p_hold: bool = false) -> bool:
+	var hold: bool = p_hold and not ((reduced or not flashes) and what in [&"big", &"peek", &"shadow"])
 	_hold = &""
+	_sweep_t = -1.0
 	_eyes.clear()
 	_rats.clear()
 	_peek_t = -1.0
@@ -761,7 +842,7 @@ func force(what: StringName, hold: bool = false) -> bool:
 				_pass_dir = 1
 				_pass_t = pass_step_s * (float(pass_width_px) + 2.5)
 				_feeler_t = feeler_out_s + 0.01
-				_eyes.append({"spot": 0, "t": eyes_half_s + 0.01, "open_s": 99.0, "blink_at": 99.0, "dir": 1})
+				_eyes.append({"spot": 0, "t": _glance_t(), "open_s": 99.0, "blink_at": 99.0, "dir": 1})
 		&"build":
 			_beat = Beat.CALM
 			_small_since_big = 1
@@ -788,7 +869,7 @@ func force(what: StringName, hold: bool = false) -> bool:
 			if hold:
 				_eyes.clear()
 				for s: int in mini(eyes_hold_pairs, eye_spots):
-					_eyes.append({"spot": s, "t": eyes_half_s + 0.01, "open_s": 99.0, "blink_at": 99.0, "dir": 1})
+					_eyes.append({"spot": s, "t": _glance_t(), "open_s": 99.0, "blink_at": 99.0, "dir": 1 if s % 2 == 0 else -1})
 		&"rats":
 			_begin(Beat.RATS)
 			if hold:
@@ -811,10 +892,8 @@ func force(what: StringName, hold: bool = false) -> bool:
 				_dust_t = -1.0 if reduced else dust_s * 0.3
 				if not reduced:
 					_tendril_t = tendril_grow_s + 0.01
-				for i: int in _green.size():
-					_green[i] = window_on_s * 0.5
 		&"peek":
-			_start_peek(false)
+			_start_peek(not flashes)
 			if hold:
 				_peek_len = INF
 		&"shadow":
@@ -856,7 +935,37 @@ func _restart() -> void:
 	_pass_wait = pass_first_s
 	_feeler_wait = feeler_first_s
 	_strain_wait = _between(strain_gap_s)
+	_sweep_t = -1.0
+	_sweep_wait = sweep_first_s
 	_clear_green()
+
+
+# A moment into a pair's time open at which it glances sideways (held poses).
+func _glance_t() -> float:
+	return eyes_half_s + eyes_look_s * 2.0 + 0.01
+
+
+# The first and last light along the wall: x the leftmost, y the rightmost.
+func _sweep_ends() -> Vector2:
+	if source_x.is_empty():
+		return Vector2.ZERO
+	var ends := Vector2(source_x[0], source_x[0])
+	for x: float in source_x:
+		ends.x = minf(ends.x, x)
+		ends.y = maxf(ends.y, x)
+	return ends
+
+
+# Where the pass under the building sets out from: the first light on its way.
+func _sweep_from() -> float:
+	var ends: Vector2 = _sweep_ends()
+	return ends.x if _sweep_dir >= 0 else ends.y
+
+
+# Seconds a pass takes from the first light to the end of the last one's dip.
+func _sweep_len() -> float:
+	var ends: Vector2 = _sweep_ends()
+	return (ends.y - ends.x) / sweep_px_s + sweep_hold_s
 
 
 # Calm, a hint, calm, the big beat: every second beat is the big one. The
@@ -940,7 +1049,12 @@ func _step_big(delta: float) -> void:
 	if _big_stage == 3 and _beat_t >= strike_s:
 		_big_stage = 4
 		if flashes:
-			# The title strikes the storm, which calls on_lightning().
+			# The title strikes the storm, which calls on_lightning(). The
+			# green goes out of the windows on the strike: in the flash they
+			# are warm again, and the fingers' shadows keep off them (under
+			# reduced motion their stepped fade runs on instead).
+			if not reduced:
+				_clear_green()
 			events.append(EV_STRIKE)
 		else:
 			_start_peek(true)
@@ -964,6 +1078,7 @@ func _jolt() -> void:
 	events.append(EV_THUD)
 	_feeler_t = -1.0
 	_strain_t = -1.0
+	_sweep_t = -1.0
 	_surge = float(TitleCellarArt.MAX_GLOW)
 	_under_surge = float(MAX_UNDER)
 	_eyes.clear()
@@ -1015,9 +1130,12 @@ func _step_rats(delta: float) -> void:
 
 
 # The small things of the calm: a pair of eyes, a shape behind the bars,
-# the feeler and the straining doors. Each waits its own seeded time and
-# starts only in the calm; one already out plays to its end.
+# the feeler, the straining doors and the pass under the building. Each
+# waits its own seeded time and starts only in the calm; one already out
+# plays to its end. The pass is a change of light, not of place, so it
+# stays under reduced motion (slowed like the glow).
 func _step_ambient(delta: float) -> void:
+	_sweep_t = _advance(_sweep_t, delta / (glow_reduced_scale if reduced else 1.0), _sweep_len())
 	_pass_t = _advance(_pass_t, delta, pass_step_s * float(pass_width_px + _span(_pass_i) + 1))
 	_feeler_t = _advance(_feeler_t, delta, feeler_out_s + feeler_hold_s + feeler_back_s)
 	_strain_t = _advance(_strain_t, delta, strain_s)
@@ -1032,6 +1150,13 @@ func _step_ambient(delta: float) -> void:
 				"spot": _rng.randi_range(0, eye_spots - 1), "t": 0.0, "open_s": open_s,
 				"blink_at": _rng.randf_range(0.35, 0.7) * open_s, "dir": 1 if _rng.randf() < 0.5 else -1,
 			})
+	_sweep_wait -= delta
+	if _sweep_wait <= 0.0 and _sweep_t < 0.0:
+		_sweep_wait = _between(sweep_gap_s) + _sweep_len()
+		_sweep_dir = 1 if _rng.randf() < 0.5 else -1
+		# Not into the swell before a beat: the lights are busy rising.
+		if _wait > under_build_s + _sweep_len():
+			_sweep_t = 0.0
 	if reduced:
 		return
 	_pass_wait -= delta

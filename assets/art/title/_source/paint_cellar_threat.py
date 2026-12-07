@@ -1,6 +1,6 @@
-# paint_cellar_threat.py: technical-artist, Last Orders (2026-12-07).
+# paint_cellar_threat.py: technical-artist, Last Orders (2026-12-07, fourth pass).
 # Paints the close detail of the title screen's cellar threat (the bulkhead doors with
-# a plank broken out of the left one, their side wall, the light that leaks through
+# two planks broken out of the left one, their side wall, the light that leaks through
 # them, what looks out, eyes and rats) as
 # character maps on the art's own 640 x 360 grid and writes them to
 # src/ui/title/title_cellar_art.gd, where TitleCellarLayer bakes them into textures.
@@ -70,12 +70,12 @@ def leaf(right):
     hx=9 if not right else 1
     rect(g,hx,14,3,4,'A'); g[15][hx+1]='K'; g[16][hx+1]='K'; rect(g,hx,18,3,1,'K')
     if not right:
-        # A plank end broken out near the top: Ink behind it (where eyes open), its
-        # splintered edge in Dark oak with one Oak splinter.
-        rect(g,1,1,9,4,'K'); rect(g,2,5,6,1,'K')
-        for x,y in ((1,1),(9,1),(1,4),(9,4)): g[y][x]='O'
-        for x,y in ((0,2),(0,3),(10,2),(10,3),(3,6),(6,6),(8,5),(1,5)): g[y][x]='O'
-        g[0][5]='W'; g[5][9]='W'
+        # Two planks broken out above the upper strap: a gap ten px wide and six tall,
+        # Ink behind it (where eyes open), its lip and jambs in Dark oak, an Oak
+        # splinter hanging from the top and two standing up from the strap.
+        rect(g,1,1,10,6,'K')
+        rect(g,0,1,1,6,'O'); rect(g,11,1,1,6,'O'); rect(g,1,0,10,1,'W')
+        for x,y,c in ((1,1,'O'),(10,1,'O'),(6,1,'O'),(6,2,'W'),(3,6,'O'),(4,6,'O'),(4,5,'W'),(9,6,'O'),(9,5,'W')): g[y][x]=c
     return rows(g)
 def cheek():
     # the bulkhead's stone side wall, left of the doors: a wedge that widens to the ground
@@ -92,18 +92,25 @@ def peek_leaf(right):
     r=leaf(right)
     return [x[:7] if not right else x[6:] for x in r]
 def lurker():
-    # what looks out between the parted doors, over the lit interior: a bulk
-    # too big for the doorway and one eye. 15 wide, 31 tall.
+    # What stands in the parted doors: head, shoulders too wide for the doorway and two
+    # eyes, Ink against the cellar's light (dim Mould 3 behind the head, Mould 4 behind
+    # the shoulders: the light is low and behind it), with a Bone rim along the top of
+    # the head and the shoulders (art bible 4.6 rule 3). 15 wide, 31 tall.
     g=grid(15,31)
-    edge_l=[5,4,3,2,2,1,1,1,1,1,2,1,1,1,1,1,1,2,1,1,1,1,2,1,1,1,1,1,1,1,1]
-    edge_r=[4,3,2,2,1,1,1,1,2,1,1,1,1,1,1,2,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1]
-    for y in range(31):
-        rect(g,edge_l[y],y,15-edge_l[y]-edge_r[y],1,'K')
-    g[0][4]='K'; g[0][3]='K'; g[1][3]='K'      # a horn stub against the light
-    eye=[".44444.","4ZNKNZ4","4ZZKZZ4",".44444."]
-    for y,r in enumerate(eye):
-        for x,c in enumerate(r):
-            if c!='.': g[8+y][4+x]=c
+    rect(g,0,0,15,8,'M'); rect(g,0,8,15,8,'n'); rect(g,0,16,15,15,'4')
+    head=[(5,9),(4,10),(3,11),(3,11),(3,11),(3,11),(3,11),(3,11),(4,10),(5,9)]   # rows 3 to 12
+    for i,(x0,x1) in enumerate(head): rect(g,x0,3+i,x1-x0+1,1,'K')
+    rect(g,2,13,11,1,'K'); rect(g,1,14,13,1,'K'); rect(g,0,15,15,16,'K')
+    # the rim: the crown of the head, then each shoulder from the neck out
+    for x in range(5,10): g[3][x]='B'
+    g[4][4]='B'; g[4][10]='B'; g[5][3]='B'; g[5][11]='B'
+    for x,y in ((2,13),(3,13),(1,14),(0,15),(11,13),(12,13),(13,14),(14,15)): g[y][x]='B'
+    # its chest and arms, a tone up from Ink, so it is a body and not a hole
+    rect(g,3,17,9,12,'S'); rect(g,6,17,3,12,'K')
+    # two eyes, as the ones in the dark: Mould 6 with an Ember red pupil, a Mould 5 lid under
+    for x0 in (4,8):
+        g[7][x0]='5'; g[7][x0+1]='R'; g[7][x0+2]='5'
+        g[8][x0]='4'; g[8][x0+1]='4'; g[8][x0+2]='4'
     return rows(g)
 def claws(right):
     # three fingers hooked round a door's inner edge: 6 wide, pale claws
@@ -115,9 +122,12 @@ def claws(right):
         g[y+3 if y+3<14 else y][tip]='K'
     return rows(g)
 
-# Eyes in the dark: slanted, Spark and Candle cores with a Cellar Mould 5 rim, on Ink.
-EYES_HALF=["KKKKKKK","K44K44K"]
-EYES_OPEN=["4ZKKKZ4","K4NKN4K"]
+# Eyes in the dark, on Ink: each two px of Cellar Mould 6 with an Ember red pupil (art
+# bible 4.1: enemy eyes) that moves as the pair glances, and a Mould 5 lid under it.
+EYES_HALF=["KKKKKKK","444K444"]
+EYES_OPEN=["5R5K5R5","K4KKK4K"]
+EYES_LEFT=["R55KR55","K4KKK4K"]
+EYES_RIGHT=["55RK55R","K4KKK4K"]
 RAT_A=["...AAAA...","PAAAAAAA..","RADDDDDDTT","K..K...K.."]
 RAT_B=["...AAAA...","PAAAAAAAT.","RADDDDDD.T",".K..K.K..."]
 NAMES={'K':'Ink','S':'Soot','U':'Umbra','D':'Dusk','A':'Ash','P':'Pewter','B':'Bone','N':'Candle','C':'Char','O':'Dark oak','W':'Oak','T':'Tan','Y':'Honey',
@@ -129,6 +139,7 @@ SPRITES=[('HATCH_FRAME',hatch_frame(),'The bulkhead: lintel, posts, the lit cell
 ('CLAWS_LEFT',claws(False),'Fingers hooked round the left door.'),('CLAWS_RIGHT',claws(True),'Fingers hooked round the right door.'),
 ('CHEEK',cheek(),"The bulkhead's stone side wall."),
 ('EYES_HALF',EYES_HALF,'A pair of eyes half open.'),('EYES_OPEN',EYES_OPEN,'A pair of eyes.'),
+('EYES_LEFT',EYES_LEFT,'The pair glancing left.'),('EYES_RIGHT',EYES_RIGHT,'The pair glancing right.'),
 ('RAT_A',RAT_A,'A rat running left, frame 1.'),('RAT_B',RAT_B,'A rat running left, frame 2.')]
 GD_TAIL = """
 ## [param map] as an image at glow [param level] (0 to [constant MAX_GLOW]).
@@ -164,7 +175,7 @@ def write_gd():
     used=set(c for _,r,_ in SPRITES for row in r for c in row)|set(c for v in GLOW.values() for c in v)
     out=['class_name TitleCellarArt','extends RefCounted',
     "## The pixels of the title's cellar threat as character maps on the art's",
-    "## own 640 x 360 grid: the bulkhead doors beside the outbuilding (a plank",
+    "## own 640 x 360 grid: the bulkhead doors beside the outbuilding (two planks",
     "## broken out of the left one), their stone side wall, the light that leaks",
     "## through them, what looks out, eyes and rats. Master palette plus the",
     "## Cellar Mould ramp (art bible 4.1, 4.2). Written by",
@@ -209,7 +220,7 @@ def preview(path):
         else:
             blit(im,leaf(False),408,265,level); blit(im,leaf(True),423,265,level)
         blit(im,cheek(),398,263,level)
-        blit(im,EYES_OPEN,409,267,level); blit(im,RAT_A,385,296,level)
+        blit(im,EYES_OPEN,410,268,level); blit(im,RAT_A,385,296,level)
         out.paste(im,((i%2)*640,(i//2)*360))
     out.save(path)
 if __name__=='__main__':
