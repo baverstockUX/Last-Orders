@@ -205,7 +205,7 @@ func _row_parts(e: Dictionary, st: StringName) -> PackedStringArray:
 		name += " %s" % ["I", "II", "III", "IV"][mini(forge.level(id), 3)] if st != Forge.PURCHASED else ""
 	var right: String
 	match st:
-		Forge.PURCHASED: right = "owned"
+		Forge.PURCHASED: right = _rack_name() if id == WeaponRack.RACK_ID else "owned"
 		Forge.LOCKED: right = "locked"
 		_: right = "%d Embers" % forge.next_cost(id)
 	return PackedStringArray([name, right])
@@ -232,8 +232,12 @@ func _select(id_or_name: String) -> void:
 	_detail_price.visible = st == Forge.AVAILABLE
 	match st:
 		Forge.PURCHASED:
-			_detail_state.text = "Forged. Brenna nods at it, once."
-			_detail_state.add_theme_color_override("font_color", P.L3)
+			if id == WeaponRack.RACK_ID:
+				_detail_state.text = "On the rack: %s. Press to hang another." % _rack_name()
+				_detail_state.add_theme_color_override("font_color", P.F5)
+			else:
+				_detail_state.text = "Forged. Brenna nods at it, once."
+				_detail_state.add_theme_color_override("font_color", P.L3)
 		Forge.LOCKED:
 			_detail_state.text = forge.locked_reason(id)
 			_detail_state.add_theme_color_override("font_color", P.N6)
@@ -247,6 +251,14 @@ func _select(id_or_name: String) -> void:
 
 func _buy(id: String) -> void:
 	_select(id)
+	# The owned Weapon Rack: pressing it hangs the next forged weapon.
+	if id == WeaponRack.RACK_ID and forge.state(id) == Forge.PURCHASED:
+		_rack().cycle(_class_id())
+		AudioDirector.play_sfx(&"ui_confirm")
+		_refresh()
+		_select(id)
+		_focus_item.call_deferred(id)
+		return
 	if not forge.buy(id):
 		var tw := create_tween()
 		tw.tween_property(_detail_state, "position:x", _detail_state.position.x + 3, 0.04)
@@ -267,3 +279,17 @@ func _focus_item(id: String) -> void:
 		if c is Button and (c as Button).tooltip_text == name:
 			(c as Button).grab_focus()
 			return
+
+
+func _rack() -> WeaponRack:
+	return WeaponRack.new(forge.game_db(), profile)
+
+
+func _class_id() -> String:
+	return PlayerClasses.new(forge.game_db(), profile).selected()
+
+
+# The weapon hanging on the rack, as the rack row and detail show it.
+func _rack_name() -> String:
+	var r: WeaponRack = _rack()
+	return r.weapon_name(r.chosen(_class_id()))

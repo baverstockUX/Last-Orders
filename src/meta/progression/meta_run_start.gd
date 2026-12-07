@@ -70,6 +70,10 @@ func flow_options(options: Dictionary) -> Dictionary:
 		class_id = classes.selected()
 	if not class_id.is_empty():
 		out.merge(classes.flow_keys(class_id), true)
+	# The Weapon Rack's choice replaces the class's weapon (tier 0).
+	var rack_pick: String = WeaponRack.new(_db, _profile).start_weapon(class_id)
+	if not rack_pick.is_empty():
+		out["weapon_id"] = rack_pick
 	var spent: int = 1 if bool(options.get("fortune_luck_spent", false)) else 0
 	out["luck"] = maxi(0, _db.balance_int("meta", "fortune.luck_start", 1) - spent)
 	out["stat"] = ""
@@ -102,9 +106,13 @@ func _apply_class(run: RunData, options: Dictionary, ctx: EffectContext) -> int:
 	var class_id: String = str(options.get("class_id", ""))
 	if class_id.is_empty() or not classes.is_unlocked(class_id):
 		class_id = classes.selected()
-	if class_id.is_empty():
-		return 0
-	return classes.apply(run, class_id, _effects, ctx)
+	var applied: int = 0
+	if not class_id.is_empty():
+		applied = classes.apply(run, class_id, _effects, ctx)
+	# The Weapon Rack (meta-progression.md, forge row 4) after the class, so
+	# its tier 0 pick replaces the class's weapon.
+	WeaponRack.new(_db, _profile).apply(run, class_id)
+	return applied
 
 
 func _apply_background(run: RunData, options: Dictionary, ctx: EffectContext) -> int:

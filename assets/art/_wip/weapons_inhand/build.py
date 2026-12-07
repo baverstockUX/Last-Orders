@@ -1,0 +1,232 @@
+"""Builds the Newcomer's in-hand weapon strips for the Veteran weapons
+(Chain Flail, Rapier, Butcher's Cleaver) from his Shortsword strips:
+the sword is stripped out (clean.py), the new weapon drawn in the same
+hand (weapons.py), and the strips plus a "weapon_anims" block are written
+to assets/art/sprites/newcomer/. Usage: python3 build.py [--preview out.png]
+"""
+from __future__ import annotations
+import json, math, os, sys
+import numpy as np
+from PIL import Image
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import clean  # noqa: E402
+import weapons as wp  # noqa: E402
+from detect import frames, SRC, CW, CH  # noqa: E402
+
+# Hand and angle where the auto read is thrown by a smear joined to the blade.
+HAND_FIX = {("attack_1", 1): ((72.5, 63.0), 31.0), ("attack_2", 1): ((78.5, 47.5), -42.0),
+            ("heavy", 4): ((72.5, 64.5), 72.0), ("heavy", 2): ((58.5, 32.0), -100.0)}
+FLASH = {("heavy", 2)}
+
+# Recipes: anim -> list of (base anim, base frame, extras). Frame counts and
+# smear indices match the Shortsword set (PlayerAnimator.SMEAR_FRAME holds
+# frame 1 of a light and frame 2 of the heavy through the active window);
+# playback is stretched to each weapon's own windows from data/weapons.json.
+# Extras: da (blade angle change), dx (whole frame shift, a lunge), blade
+# (rapier length), smear (arc: (sweep deg, r_in add, r_out add)), streak,
+# flash, ball (flail head: (angle from the haft, chain length) or (x, y)).
+def T(i, **kw):
+    return ("attack_3", i, kw)
+
+
+def F(a, i, **kw):
+    return (a, i, kw)
+
+
+RECIPES = {
+    "rapier": {
+        # a high line, a low line, a deeper step-in, then a coiled lunge;
+        # the blade keeps one length, the lunge's reach comes from the step
+        "attack_1": [T(0, da=-8), T(1, da=-14, streak=1), T(2, da=-14), T(3)],
+        "attack_2": [T(3, da=10), T(1, da=24, streak=1), T(2, da=24), T(4, da=-15)],
+        "attack_3": [T(0), T(1, dx=5, streak=1, glint=1), T(2, dx=5), T(3, dx=1), T(4)],
+        "heavy": [T(0, da=-6), F("heavy", 1, ang=-30.0), T(1, dx=8, streak=1, flash=1, glint=2), T(2, dx=8),
+                  T(2, dx=6), T(3, dx=3), T(3, dx=1), T(4)],
+    },
+    "cleaver": {
+        # the cleaver is held in the near hand, so it is drawn over the body
+        # except where it is raised behind the head
+        "attack_1": [F("attack_1", 0), F("attack_1", 1, smear=(-100, 2, 12), front=1), F("attack_1", 2, front=1),
+                     F("attack_1", 3, front=1)],
+        # the second cut rises: low behind, an upward crescent, ending high
+        "attack_2": [F("attack_2", 0, front=1), F("attack_2", 1, smear=(70, 3, 12)), F("attack_2", 2),
+                     F("attack_2", 3, front=1)],
+        "attack_3": [F("heavy", 3), F("heavy", 4, smear=(-110, 2, 12), front=1, da=-18), F("heavy", 5, front=1, da=-12),
+                     F("heavy", 6, front=1), F("heavy", 7, front=1)],
+        # the held frame (2) is the Candle-flashed impact with the one
+        # smear; the raised wind-up moves to frame 1 and frame 3 follows through
+        "heavy": [F("heavy", 1), F("heavy", 3), F("heavy", 4, smear=(-140, 2, 14), front=1, flash=1),
+                  F("heavy", 4, front=1, da=8)] + [F("heavy", i, front=1) for i in range(5, 8)] + [F("heavy", 7, front=1)],
+    },
+    "chain_flail": {
+        "attack_1": [F("attack_1", 0, ang=-150.0, ball=("abs", 150), erase=[(54, 36, 58, 40)]), F("attack_1", 1, ball=(-25, 15), smear=(-118, 0, 0)),
+                     F("attack_1", 2, ball=(15, 14)), F("attack_1", 3, ball=(70, 12))],
+        "attack_2": [F("attack_2", 0, ball=(-60, 12)), F("attack_2", 1, ball=(35, 15), smear=(95, 0, 0)),
+                     F("attack_2", 2, ball=(70, 13)), F("attack_2", 3, ball=(80, 12))],
+        # the finisher is a flat sidearm sweep at chest height, unlike
+        # attack_1's overhead-to-low crescent
+        "attack_3": [F("attack_3", 0, ball=("abs", 172), front=1), F("attack_3", 1, ball=(-12, 15), smear=(100, 0, 0)),
+                     F("attack_3", 2, ball=(30, 14), taut=1), F("attack_3", 3, ball=(60, 13)), F("attack_3", 4, ang=40.0, ball=("abs", 70), erase=[(74, 57, 79, 62)])],
+        "heavy": [F("heavy", 0, ball=("abs", 150)), F("heavy", 1, ball=(20, 13)), F("heavy", 2, spin=1, ang=-20.0, flash=1),
+                  F("heavy", 3, ang=-38.0, ball=("abs", -45), taut=1, bow=-2.5), F("heavy", 4, ang=35.0, ball=("abs", 35), taut=1, impact=1, erase=[(65, 65, 68, 68)]), F("heavy", 5, ball=(-50, 13)),
+                  F("heavy", 6, ball=(-30, 13)), F("heavy", 7, ang=40.0, ball=("abs", 70))],
+    },
+}
+LABEL = {"attack_1": "attack1", "attack_2": "attack2", "attack_3": "attack3", "heavy": "heavy"}
+FILE_ID = {"rapier": "rapier", "cleaver": "cleaver", "chain_flail": "chain-flail"}
+
+
+# Old-sword bits the cleaner cannot tell from the figure (a pommel drawn in
+# Dusk N4): boxes (x0, y0, x1, y1) erased by hand before the redraw.
+ERASE = {("attack_2", 2): [(80, 43, 85, 49)]}
+
+
+CHAIN = 8.0
+
+
+def geometry(base, i, f):
+    if (base, i) in HAND_FIX:
+        return HAND_FIX[(base, i)]
+    hand, ang, _ = clean.geometry(f, clean.blade_component(f))
+    return hand, ang
+
+
+def shift(img, dx):
+    if not dx:
+        return img
+    out = np.zeros_like(img)
+    if dx > 0:
+        out[:, dx:] = img[:, :-dx]
+    else:
+        out[:, :dx] = img[:, -dx:]
+    return out
+
+
+def draw(wid, base, i, f, ex):
+    hand, ang = geometry(base, i, f)
+    if "ang" in ex:
+        ang = ex["ang"]
+    ang += ex.get("da", 0.0)
+    flash = bool(ex.get("flash"))
+    bare, _, _ = clean.strip_weapon(f, hand)
+    boxes = ERASE.get((base, i), []) + ex.get("erase", [])
+    if boxes:
+        for x0, y0, x1, y1 in boxes:
+            bare[y0:y1, x0:x1] = 0
+        bare = clean.reoutline(bare)
+    L = wp.Layer()
+    layers = []
+    u = (math.cos(math.radians(ang)), math.sin(math.radians(ang)))
+    pivot = (hand[0] - u[0] * 10.0, hand[1] - u[1] * 10.0)
+    if wid == "rapier":
+        wp.rapier(L, hand, ang, blade=float(ex.get("blade", 25.0)), smear=bool(ex.get("streak")))
+        if ex.get("glint"):
+            layers.append(wp.tip_glint(hand, ang, float(ex.get("blade", 25.0)) + 1.5,
+                                       3.6 if ex.get("glint") == 2 else 1.6))
+        if ex.get("glint") == 2:
+            layers.append(wp.thrust_trail(hand, ang))
+    elif wid == "cleaver":
+        wp.cleaver(L, hand, ang)
+        if "smear" in ex:
+            sweep, ri, ro = ex["smear"]
+            layers.append(wp.arc_smear(pivot, ang + sweep, ang, 10.0 + ri, 10.0 + ro))
+    else:
+        if ex.get("spin"):
+            reach = wp.HAFT + CHAIN + 3.6
+            centre = (hand[0] + 3.0, hand[1] - 3.0)
+            ball = (centre[0] + reach * 0.95, centre[1] + 5.0 * 0.31)
+            layers.append(wp.spin_ring(centre, reach, 5.0, clear=ball))
+            wp.flail(L, hand, ang, ball, ball_front=True, sag=0.0, flash=bool(ex.get("flash")))
+        else:
+            # one chain length in every frame: the head hangs CHAIN px of
+            # links beyond the ferrule, kept 4 px clear of the cell's floor row
+            b = ex["ball"]
+            a = math.radians(b[1] if b[0] == "abs" else ang + b[0])
+            fer = (hand[0] + u[0] * wp.HAFT, hand[1] + u[1] * wp.HAFT)
+            R = CHAIN + 3.6
+            bx, by = fer[0] + math.cos(a) * R, fer[1] + math.sin(a) * R
+            if by > 73.0:
+                # the floor stops the head: keep the chain's length and let
+                # it slide along the floor instead of shortening
+                dy_ = max(0.0, 73.0 - fer[1])
+                dx_ = math.sqrt(max(R * R - dy_ * dy_, 0.0))
+                bx, by = fer[0] + (dx_ if math.cos(a) >= 0 else -dx_), 73.0
+            ball = (bx, by)
+            wp.flail(L, hand, ang, ball, sag=0.0 if ("smear" in ex or ex.get("sweep") or ex.get("taut")) else 1.0,
+                     bow=float(ex.get("bow", 0.0)))
+            if ex.get("sweep"):
+                layers.append(wp.sweep_smear(hand, ball))
+            if ex.get("impact"):
+                layers.append(wp.impact_ticks(ball))
+            if "smear" in ex:
+                # a flail swings from the shoulder: arm plus chain
+                pivot = (hand[0], hand[1])
+                bang = math.degrees(math.atan2(ball[1] - pivot[1], ball[0] - pivot[0]))
+                rb = math.hypot(ball[0] - pivot[0], ball[1] - pivot[1])
+                layers.append(wp.arc_smear(pivot, bang + ex["smear"][0], bang + 16 * np.sign(ex["smear"][0]), rb - 5.0, rb + 3.0, tail="W6"))
+    img, m, fm = wp.render(L, flash=flash)
+    # weapon first, so a smear only fills the air behind it
+    if ex.get("front"):
+        fm = m
+    out = wp.composite(bare, img, m, fm)
+    if ex.get("front"):
+        fist = ((wp.PX - hand[0]) ** 2 + (wp.PY - hand[1]) ** 2 <= 2.6 ** 2) & (bare[..., 3] > 0)
+        out[fist] = bare[fist]
+    for lay in layers:
+        out = wp.composite(out, *lay)
+    if wid == "chain_flail":
+        out = wp.fill_pinholes(out)
+    return clean.drop_specks(shift(out, int(ex.get("dx", 0))), max_px=3)
+
+
+# Weapons whose strips passed both Opus critics at 8/10 or more. Only these
+# go in sprite.json "weapon_anims", which the game reads; the rest are kept
+# under "weapon_anims_pending" (ignored by the game, read by evidence.py)
+# until they pass.
+SHIPPED = {"rapier", "cleaver"}
+
+
+def build(preview=None):
+    spec, fr = frames()
+    base_spec = spec["anims"]
+    weapon_anims = {}
+    rows = []
+    for wid, rec in RECIPES.items():
+        weapon_anims[wid] = {}
+        for anim, recipe in rec.items():
+            cells = [draw(wid, b, i, fr[b][i], ex) for b, i, ex in recipe]
+            strip = np.concatenate(cells, axis=1)
+            name = "char_newcomer_%s-%s_strip%02d.png" % (FILE_ID[wid], LABEL[anim], len(cells))
+            ms = list(base_spec[anim]["frame_ms"])
+            if len(ms) != len(cells):
+                ms = [int(round(sum(ms) / len(cells)))] * len(cells)
+            weapon_anims[wid][anim] = {"file": name, "frames": len(cells),
+                                       "fps": round(1000.0 / (sum(ms) / len(ms)), 2), "loop": False, "frame_ms": ms}
+            if preview is None:
+                Image.fromarray(strip).save(os.path.join(SRC, name))
+            rows.append(strip)
+    if preview is None:
+        path = os.path.join(SRC, "sprite.json")
+        spec = json.load(open(path))
+        spec["weapon_anims"] = {w: a for w, a in weapon_anims.items() if w in SHIPPED}
+        pending = {w: a for w, a in weapon_anims.items() if w not in SHIPPED}
+        if pending:
+            spec["weapon_anims_pending"] = pending
+        else:
+            spec.pop("weapon_anims_pending", None)
+        with open(path, "w") as fh:
+            json.dump(spec, fh, indent=2)
+            fh.write("\n")
+    else:
+        Z = 3
+        W = max(r.shape[1] for r in rows)
+        sheet = Image.new("RGBA", (W * Z, len(rows) * CH * Z), (40, 36, 44, 255))
+        for j, r in enumerate(rows):
+            sheet.alpha_composite(Image.fromarray(r).resize((r.shape[1] * Z, CH * Z), Image.NEAREST), (0, j * CH * Z))
+        sheet.save(preview)
+
+
+if __name__ == "__main__":
+    build(sys.argv[2] if len(sys.argv) > 2 and sys.argv[1] == "--preview" else None)
