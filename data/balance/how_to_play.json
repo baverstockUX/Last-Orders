@@ -18,11 +18,26 @@
           {
             "heading": "A night, start to finish",
             "items": [
-              ["1", "In the tavern, tell Mara who you are, pick tonight's Tale from Old Tobin and throw the Fortune Roll at Ysolde's table."],
-              ["2", "Go through the cellar door at the far end of the room."],
-              ["3", "Choose a path across the map, one chamber at a time, through three acts."],
-              ["4", "Beat the boss waiting at the bottom of each act."],
-              ["5", "Win or fall, you wake back at the bar with Embers to spend on lasting upgrades."]
+              [
+                "1",
+                "In the tavern, tell Mara who you are, pick tonight's Tale from Old Tobin and throw the Fortune Roll at Ysolde's table."
+              ],
+              [
+                "2",
+                "Go through the cellar door at the far end of the room."
+              ],
+              [
+                "3",
+                "Choose a path across the map, one chamber at a time, through three acts."
+              ],
+              [
+                "4",
+                "Beat the boss waiting at the bottom of each act."
+              ],
+              [
+                "5",
+                "Win or fall, you wake back at the bar with Embers to spend on lasting upgrades."
+              ]
             ]
           },
           {
@@ -65,9 +80,18 @@
             "heading": "Every swing rolls a d20",
             "text": "Your aim decides whether a hit lands; the die only decides how well it lands.",
             "items": [
-              ["20", "Critical hit: double damage and extra knockback."],
-              ["2 to 19", "A normal hit."],
-              ["1", "Fumble: half damage and no knockback. You can never fumble twice in a row."]
+              [
+                "20",
+                "Critical hit: double damage and extra knockback."
+              ],
+              [
+                "2 to 19",
+                "A normal hit."
+              ],
+              [
+                "1",
+                "Fumble: half damage and no knockback. You can never fumble twice in a row."
+              ]
             ]
           },
           {
@@ -89,10 +113,22 @@
           {
             "heading": "Your four stats",
             "items": [
-              ["Might", "Heavy weapons such as the Warhammer."],
-              ["Finesse", "Quick weapons, your roll and your dash."],
-              ["Wits", "Spells and the Oak Staff."],
-              ["Charm", "Better prices and a haggle at merchants."]
+              [
+                "Might",
+                "Heavy weapons such as the Warhammer."
+              ],
+              [
+                "Finesse",
+                "Quick weapons, your roll and your dash."
+              ],
+              [
+                "Wits",
+                "Spells and the Oak Staff."
+              ],
+              [
+                "Charm",
+                "Better prices and a haggle at merchants."
+              ]
             ]
           }
         ]
@@ -108,11 +144,26 @@
           {
             "heading": "Who is who",
             "items": [
-              ["Mara", "Runs the bar. Tell her who you were before the rain: your Background adds 1 to a stat every night."],
-              ["Old Tobin", "Plays the lute and tells tonight's Tales (also on the Tale board). Every night has one; finish its goal for a reward."],
-              ["Brenna", "Her forge turns Embers into lasting upgrades: new weapons, belt space, a starting scroll and more."],
-              ["Pip", "Sells one item from under the counter each visit, for Embers."],
-              ["Ysolde", "Throw the Fortune Roll at her table once before each night. High rolls bring gold, relics or Luck; low ones a small handicap."]
+              [
+                "Mara",
+                "Runs the bar. Tell her who you were before the rain: your Background adds 1 to a stat every night."
+              ],
+              [
+                "Old Tobin",
+                "Plays the lute and tells tonight's Tales (also on the Tale board). Every night has one; finish its goal for a reward."
+              ],
+              [
+                "Brenna",
+                "Her forge turns Embers into lasting upgrades: new weapons, belt space, a starting scroll and more."
+              ],
+              [
+                "Pip",
+                "Sells one item from under the counter each visit, for Embers."
+              ],
+              [
+                "Ysolde",
+                "Throw the Fortune Roll at her table once before each night. High rolls bring gold, relics or Luck; low ones a small handicap."
+              ]
             ]
           },
           {
@@ -132,13 +183,34 @@
           {
             "heading": "Chambers",
             "items": [
-              ["Fight", "The door locks and 1 to 3 waves of enemies come. It opens when the last one falls."],
-              ["Elite", "A tougher fight led by an elite foe. Beat it for a relic."],
-              ["Event", "A stranger or a curiosity, with choices and skill checks."],
-              ["Merchant", "Spend gold on relics, scrolls and potions."],
-              ["Treasure", "Free loot."],
-              ["Hearth", "Rest to heal, upgrade your weapon, or take a Luck token."],
-              ["Boss", "The way down to the next act."]
+              [
+                "Fight",
+                "The door locks and 1 to 3 waves of enemies come. It opens when the last one falls."
+              ],
+              [
+                "Elite",
+                "A tougher fight led by an elite foe. Beat it for a relic."
+              ],
+              [
+                "Event",
+                "A stranger or a curiosity, with choices and skill checks."
+              ],
+              [
+                "Merchant",
+                "Spend gold on relics, scrolls and potions."
+              ],
+              [
+                "Treasure",
+                "Free loot."
+              ],
+              [
+                "Hearth",
+                "Rest to heal, upgrade your weapon, or take a Luck token."
+              ],
+              [
+                "Boss",
+                "The way down to the next act."
+              ]
             ]
           },
           {
@@ -157,7 +229,7 @@
           },
           {
             "heading": "Weapons",
-            "text": "You start with the Shortsword. Brenna can forge the Warhammer, Twin Daggers, Spear and Oak Staff for you to take down instead. Each has its own combo, reach and heavy attack. Hearths upgrade your weapon during a night."
+            "text": "You start with the Shortsword. Brenna can forge the Warhammer, Twin Daggers, Spear and Oak Staff, and once Veteran Nights begin the Chain Flail, Rapier and Butcher's Cleaver, for you to take down instead. Each has its own combo, reach and heavy attack. Hearths upgrade your weapon during a night."
           },
           {
             "heading": "Relics",
@@ -170,6 +242,10 @@
           {
             "heading": "Gold and Embers",
             "text": "Gold is for merchants and only lasts the night, though half of what is left turns into Embers. Embers last forever: spend them at Brenna's forge and with Pip."
+          },
+          {
+            "heading": "Classes",
+            "text": "Finish the story and a second class, the Hedge Witch, takes a stool at the bar. Choosing her begins a new story: Embers, the forge, Tales and story progress start again, while your settings and tips are kept. She starts with the Oak Staff and Firebolt, more Wits, less Might and 80 health, and her Hedgecraft makes every kill restore mana and every spell a little cheaper. From then on you pick your class each night when Mara asks who you are."
           }
         ]
       },
@@ -186,12 +262,36 @@
             "text": "One waits at the bottom of every act. Bosses change how they fight as they lose health, and their biggest attacks call for a saving throw. Learn the tell, move, and treat the save as a second chance."
           },
           {
+            "heading": "New faces",
+            "text": "Keg Hounds and Tallow Moths haunt the Cellars, Bilge Crabs and Drowned Bellringers the Cistern, Chip Stacks and Loan Sharks the Vault."
+          },
+          {
+            "heading": "Champions",
+            "text": "After your fifth night, or once a story is finished, Veteran Nights begin and some foes come as champions, their mark written over their health bar: Ironhide shrugs off hits, Quick moves and recovers faster, Embered leaves fire where it falls, Bloated carries far more health and Gilded drops extra gold and an Ember. There is at most one a wave, never in your first room, and each is worth half again the XP. Their wind-ups are never shorter."
+          },
+          {
+            "heading": "Boss forms",
+            "text": "On Veteran Nights a boss may come in a stronger form, named on the map and on its health bar: the Iron Warden or the Ratcatcher Warden, the Plague King or the Gilded King, the Tidal Choirmaster or the Bellwether, the High Roller or the Loan Champion. Each hits, moves or summons differently, so read the name before you go in."
+          },
+          {
             "heading": "Tips",
             "items": [
-              ["Plan ahead", "Take the Hearth before the boss when you are hurt."],
-              ["Do not skip every fight", "Fights give the XP you need to keep up."],
-              ["Fight on your terms", "Take on elites while your health is high."],
-              ["Keep moving", "A roll at the right moment beats any armour."]
+              [
+                "Plan ahead",
+                "Take the Hearth before the boss when you are hurt."
+              ],
+              [
+                "Do not skip every fight",
+                "Fights give the XP you need to keep up."
+              ],
+              [
+                "Fight on your terms",
+                "Take on elites while your health is high."
+              ],
+              [
+                "Keep moving",
+                "A roll at the right moment beats any armour."
+              ]
             ]
           }
         ]
@@ -209,17 +309,99 @@
       }
     ],
     "controls": [
-      {"id": "move", "label": "Move", "join": " / ", "actions": ["move_left", "move_right"], "pad": "Left stick / D-pad", "touch": "Arrow buttons"},
-      {"id": "drop", "label": "Drop down", "actions": ["move_down"], "pad": "D-pad or stick down", "touch": "Down arrow"},
-      {"label": "Jump", "actions": ["jump"], "pad": "A / Cross", "touch": "JUMP"},
-      {"label": "Light attack", "actions": ["attack"], "pad": "X / Square", "touch": "ATK"},
-      {"label": "Heavy attack", "actions": ["heavy"], "pad": "Y / Triangle", "touch": "HVY"},
-      {"label": "Roll / dash", "actions": ["dash"], "pad": "B / Circle or RB / R1", "touch": "DASH"},
-      {"label": "Cast spell", "actions": ["cast"], "pad": "RT / R2", "touch": "Spell button"},
-      {"label": "Use item", "actions": ["use_item"], "pad": "LB / L1", "touch": "Item button"},
-      {"label": "Talk / use", "prefer": "E", "actions": ["interact"], "pad": "D-pad up", "touch": "Tap them"},
-      {"label": "Map", "actions": ["map"], "pad": "View / Create", "touch": "Map icon"},
-      {"label": "Pause", "actions": ["pause"], "pad": "Menu / Options", "touch": "Pause icon"}
+      {
+        "id": "move",
+        "label": "Move",
+        "join": " / ",
+        "actions": [
+          "move_left",
+          "move_right"
+        ],
+        "pad": "Left stick / D-pad",
+        "touch": "Arrow buttons"
+      },
+      {
+        "id": "drop",
+        "label": "Drop down",
+        "actions": [
+          "move_down"
+        ],
+        "pad": "D-pad or stick down",
+        "touch": "Down arrow"
+      },
+      {
+        "label": "Jump",
+        "actions": [
+          "jump"
+        ],
+        "pad": "A / Cross",
+        "touch": "JUMP"
+      },
+      {
+        "label": "Light attack",
+        "actions": [
+          "attack"
+        ],
+        "pad": "X / Square",
+        "touch": "ATK"
+      },
+      {
+        "label": "Heavy attack",
+        "actions": [
+          "heavy"
+        ],
+        "pad": "Y / Triangle",
+        "touch": "HVY"
+      },
+      {
+        "label": "Roll / dash",
+        "actions": [
+          "dash"
+        ],
+        "pad": "B / Circle or RB / R1",
+        "touch": "DASH"
+      },
+      {
+        "label": "Cast spell",
+        "actions": [
+          "cast"
+        ],
+        "pad": "RT / R2",
+        "touch": "Spell button"
+      },
+      {
+        "label": "Use item",
+        "actions": [
+          "use_item"
+        ],
+        "pad": "LB / L1",
+        "touch": "Item button"
+      },
+      {
+        "label": "Talk / use",
+        "prefer": "E",
+        "actions": [
+          "interact"
+        ],
+        "pad": "D-pad up",
+        "touch": "Tap them"
+      },
+      {
+        "label": "Map",
+        "actions": [
+          "map"
+        ],
+        "pad": "View / Create",
+        "touch": "Map icon"
+      },
+      {
+        "label": "Pause",
+        "actions": [
+          "pause"
+        ],
+        "pad": "Menu / Options",
+        "touch": "Pause icon"
+      }
     ]
   }
 }

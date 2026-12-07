@@ -44,6 +44,8 @@ var health: Health = null
 var mana: int:
 	get:
 		return caster.mana if caster != null else 0
+# The SpriteLibrary sheet the visual was last built from.
+var _look: String = ""
 ## Hub mode (player-controller.md R13b): attack, heavy, cast and dash ignored.
 var hub_mode: bool = false:
 	set(value):
@@ -145,6 +147,7 @@ func _ready() -> void:
 		sfx = func(cue: StringName) -> void: AudioDirector.play_sfx(cue)
 	fx.rng = Rng.streams.cosmetic() if Rng.streams != null else null
 	visual.build(ENTITY_ID)
+	_look = ENTITY_ID
 	_wired = true
 	if _setup_done:
 		_apply_setup()
@@ -228,6 +231,23 @@ func facing() -> int:
 	return motor.facing if motor != null else 1
 
 
+# The class's sprite sheet (veterans-and-classes.md rule 8), from the run's
+# saved class so a resumed run keeps it; falls back to the Newcomer's sheet
+# while the class's art is missing (PlayerClasses.sprite_entity).
+func _apply_look() -> void:
+	# Debug scenes with no run (--route=combat_room --class=hedge_witch) wear
+	# the class's whole kit, for screenshots.
+	if run.run_id == 0 and run.class_id.is_empty() and not PlayerClasses.debug_class_id().is_empty():
+		if run.max_hp <= 0:
+			run.max_hp = params.base_max_hp
+			run.hp = run.max_hp
+		PlayerClasses.new(db, null).apply(run, PlayerClasses.debug_class_id())
+	var look: String = PlayerClasses.sprite_entity(db, run.class_id)
+	if look != _look:
+		visual.build(look)
+		_look = look
+
+
 func _apply_setup() -> void:
 	params = PlayerParams.from_db(db)
 	_step_px = maxf(4.0, db.balance_float("audio", "footsteps.stride_px", 96.0))
@@ -253,6 +273,7 @@ func _apply_setup() -> void:
 	caster.fizzled.connect(func(_id: String) -> void: _play(&"spell_fizzle"))
 	fx.cfg = db.balance_value("combat", "fx", {})
 	show_damage_numbers = bool(settings_lookup.call("damage_numbers", bool(fx.cfg.get("damage_numbers_default", false))))
+	_apply_look()
 	_load_weapon()
 	_apply_stats()
 	var max_hp: int = _max_hp()

@@ -457,6 +457,34 @@
           ],
           "once": false,
           "effects": []
+        },
+        {
+          "id": "brenna_witch_first",
+          "text": "An oak staff? No edge, no balance, all knots. Still, bring it by and I'll band the head with iron. Can't hurt.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "hero_class",
+              "op": "==",
+              "value": "hedge_witch"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_witch_idle",
+          "text": "Herbs and fire. My gran cured warts that way. Mind you, she also set the thatch alight twice.",
+          "priority": 1,
+          "conditions": [
+            {
+              "flag": "hero_class",
+              "op": "==",
+              "value": "hedge_witch"
+            }
+          ],
+          "once": false,
+          "effects": []
         }
       ]
     }

@@ -318,8 +318,44 @@
       ],
       "fire": {
         "_comment": "HearthFire knobs per preset (hearth_fire.gd PRESETS lists every key). Rates per second, sizes in px, flicker [rate Hz, depth, smoothing s].",
-        "hearth": {"flame": [26, 27], "spark_rate": 6.0, "ember_rate": 2.5, "smoke_rate": 2.6, "pop_s": [1.2, 3.8], "flicker": [2.4, 0.2, 0.09], "reduced_scale": 0.35},
-        "forge": {"flame": [16, 14], "spark_rate": 4.0, "ember_rate": 1.2, "smoke_rate": 1.2, "pop_s": [1.6, 4.5], "flicker": [3.2, 0.24, 0.07], "reduced_scale": 0.35}
+        "hearth": {
+          "flame": [
+            26,
+            27
+          ],
+          "spark_rate": 6.0,
+          "ember_rate": 2.5,
+          "smoke_rate": 2.6,
+          "pop_s": [
+            1.2,
+            3.8
+          ],
+          "flicker": [
+            2.4,
+            0.2,
+            0.09
+          ],
+          "reduced_scale": 0.35
+        },
+        "forge": {
+          "flame": [
+            16,
+            14
+          ],
+          "spark_rate": 4.0,
+          "ember_rate": 1.2,
+          "smoke_rate": 1.2,
+          "pop_s": [
+            1.6,
+            4.5
+          ],
+          "flicker": [
+            3.2,
+            0.24,
+            0.07
+          ],
+          "reduced_scale": 0.35
+        }
       },
       "rain_streaks_per_window": 14,
       "rain_speed": 260,
@@ -462,6 +498,29 @@
     "story": {
       "_comment": "dialogue-and-story.md: three won hands open the Final Hand.",
       "max_hands": 3
+    },
+    "legacy": {
+      "_comment": "Words for the second class and Veteran Nights (design/gdd/veterans-and-classes.md rules 2 and 8). {class} is the class's name, {the_class} the same mid-sentence (a leading The in lower case). The class reveal shows on the results screen after the ending (or the next tavern visit); the Veteran reveal shows once on the first tavern visit with the gate open; the new-story offer sits in Mara's menu and on the title menu until the class choice opens. British English, no em dashes.",
+      "class_reveal": {
+        "title": "A stranger takes your stool",
+        "text": "The rain eases and the door swings in. A woman in a moss-green cloak shakes the wet from her hood, leans an oak staff against the bar and sits where you sat on your first night. Mara pours without being asked.\n\n{class} can now be played. When you are ready, ask Mara (or use the title menu) to begin a new story as her.",
+        "button": "Raise a glass"
+      },
+      "veteran_reveal": {
+        "title": "Word travels below",
+        "text": "The cellars have learned your name. From tonight some foes come as champions, their mark written over their health bar, and they are worth half again the XP. The bosses may wear stronger forms. And Brenna has new steel on the rack: the Chain Flail, the Rapier and the Butcher's Cleaver.",
+        "button": "Let them come"
+      },
+      "new_story": {
+        "offer": "Begin a new story as {the_class}",
+        "question": "Begin a new story as {the_class}?\n\nEmbers, the forge, Tales and story progress start again. Your settings and first-night tips are kept. From now on you choose your class each night.",
+        "yes": "Begin anew",
+        "no": "Not yet"
+      },
+      "class_row": {
+        "title": "Who are you tonight?",
+        "heading": "Class"
+      }
     }
   }
 }

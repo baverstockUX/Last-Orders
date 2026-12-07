@@ -353,6 +353,12 @@ func audio_cue(id: String) -> Dictionary:
 	return entry(&"audio", id)
 
 
+## Shortcut for [code]entry(&"classes", id)[/code]: a playable class
+## (data/classes.json; see [PlayerClasses] for the rules that read it).
+func hero_class(id: String) -> Dictionary:
+	return entry(&"classes", id)
+
+
 ## The controls.json document.
 func controls() -> Dictionary:
 	return document(&"controls")

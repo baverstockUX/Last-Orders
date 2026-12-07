@@ -53,6 +53,7 @@ A bench at x 18 to 19 (2 tiles high), the hearth step and the keg stack let the 
 ### Core Rules: pre-run flow
 
 1. **First run only: Background.** The game opens with the Newcomer stepping in at the front door. Mara's first line ends by asking who they were before the rain. Choice of four, each +1 to one stat for every run: Dockhand (Might), Cutpurse (Finesse), Hedge Scholar (Wits), Travelling Player (Charm). Further Backgrounds unlock through story flags (roster and kits in `meta-progression.md`). From run 2, Mara's menu offers "Tell it differently" to change it, free. Sets `background`.
+   *Classes* (`veterans-and-classes.md` rule 8): once a new story has opened the class choice, Mara's panel asks "Who are you tonight?" and shows a class row (The Newcomer, The Hedge Witch) above the Backgrounds, with each class's one-line kit; the pick is remembered in `profile.tavern.class_id`, written to the `hero_class` flag and the hero wears that class's sprite. Before that, while the Witch is unlocked, Mara's menu offers "Begin a new story as the Hedge Witch" (confirmation first).
 2. **Tale choice** at Tobin or the lectern: the Ledger shows the offer from `tales.md`. Required. Changeable freely until descent.
 3. **Fortune Roll** at Ysolde's table. Required, once per visit. The result is saved the moment the die lands, so reloading cannot reroll it.
 4. **Optional:** forge, Pip's item, notice board, chatting.
@@ -102,6 +103,7 @@ Luck never exceeds 3 (`d20-resolution.md`). No row can end a run (Pillar 2). Row
 3. **Tobin's tale of the run.** Two caption lines at the top of the screen, assembled from fragments in `data/dialogue/tobin_tales.json`: line 1 from the Tale, Background and weapon; line 2 from the outcome, killer and act. Example: "On the night of the Rat Court's Wager, a dockhand took a borrowed warhammer below, / and fell to a Mould Caster in the Cellars, still swinging." Whispered until `hands_won >= 1`, then half-sung.
 4. **Embers tallied.** A parchment panel counts up each source (0.4 s per line): Mara's tip, rooms, elites, bosses, won hand, Tale (first completion), gold converted. Lines worth 0 are skipped. The total flies to the Ember counter. Any input skips the animation; the values were committed to the save at run end, before this flow started.
 5. Control returns; the run is logged to the notice board.
+6. **One-time cards** on arrival, each shown once: the class reveal ("A stranger takes your stool") when a finished story's class has not been revealed yet, then the Veteran Nights reveal ("Word travels below") on the first visit with the Veteran gate open (`legacy.veteran_seen`). The hero stands still while a card is up.
 
 ### Ambient life
 

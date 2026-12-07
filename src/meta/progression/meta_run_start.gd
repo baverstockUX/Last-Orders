@@ -1,7 +1,7 @@
 class_name MetaRunStart
 extends RefCounted
 ## Applies everything the tavern decided to a freshly created run, in a fixed
-## order: background, forge upgrades, the Tale's run effects, the Luck token
+## order: class (veterans-and-classes.md rule 8), background, forge upgrades, the Tale's run effects, the Luck token
 ## spent on the Fortune reroll, the Fortune row, then Pip's item
 ## (tavern-hub.md pre-run flow; meta-progression.md; tales.md).
 ##
@@ -36,7 +36,8 @@ func _init(db: GameDb, profile: ProfileData, flags: FlagStore, effects: EffectRe
 ## number of effects applied.
 func apply(run: RunData, options: Dictionary, streams: RngStreams = null) -> int:
 	var ctx: EffectContext = _ctx(run, streams)
-	var applied: int = _apply_background(run, options, ctx)
+	var applied: int = _apply_class(run, options, ctx)
+	applied += _apply_background(run, options, ctx)
 	applied += _apply_forge(ctx)
 	var tale_id: String = str(options.get("tale_id", ""))
 	run.tale_id = tale_id
@@ -58,9 +59,17 @@ func apply(run: RunData, options: Dictionary, streams: RngStreams = null) -> int
 ## Fortune reroll; "stat" is empty because the background's stat bonus is one
 ## of its own effects (applied by [method apply_extras]); "route" is false so
 ## the tavern applies [method apply_extras] before it routes to the map.
+## The class ("class_id", default: [method PlayerClasses.selected]) adds its
+## starting "weapon_id" and "spell_id" so RunFlow equips them.
 ## RunFlow itself applies the Tale's run effects and the Fortune band.
 func flow_options(options: Dictionary) -> Dictionary:
 	var out: Dictionary = options.duplicate()
+	var classes := PlayerClasses.new(_db, _profile)
+	var class_id: String = str(options.get("class_id", ""))
+	if class_id.is_empty() or not classes.is_unlocked(class_id):
+		class_id = classes.selected()
+	if not class_id.is_empty():
+		out.merge(classes.flow_keys(class_id), true)
 	var spent: int = 1 if bool(options.get("fortune_luck_spent", false)) else 0
 	out["luck"] = maxi(0, _db.balance_int("meta", "fortune.luck_start", 1) - spent)
 	out["stat"] = ""
@@ -68,12 +77,13 @@ func flow_options(options: Dictionary) -> Dictionary:
 	return out
 
 
-## What RunFlow.start_run does not apply: the background's effects, the forge
-## upgrades and Pip's item. Call it right after start_run with the same
-## options. Returns the number of effects applied.
+## What RunFlow.start_run does not apply: the class, the background's
+## effects, the forge upgrades and Pip's item. Call it right after start_run
+## with the same options. Returns the number of effects applied.
 func apply_extras(run: RunData, options: Dictionary, streams: RngStreams = null) -> int:
 	var ctx: EffectContext = _ctx(run, streams)
-	var applied: int = _apply_background(run, options, ctx)
+	var applied: int = _apply_class(run, options, ctx)
+	applied += _apply_background(run, options, ctx)
 	applied += _apply_forge(ctx)
 	applied += _apply_pip(options, ctx)
 	return applied
@@ -85,6 +95,16 @@ func _ctx(run: RunData, streams: RngStreams) -> EffectContext:
 	ctx.profile = _profile
 	ctx.extra = {"flags": _flags}
 	return ctx
+
+
+func _apply_class(run: RunData, options: Dictionary, ctx: EffectContext) -> int:
+	var classes := PlayerClasses.new(_db, _profile)
+	var class_id: String = str(options.get("class_id", ""))
+	if class_id.is_empty() or not classes.is_unlocked(class_id):
+		class_id = classes.selected()
+	if class_id.is_empty():
+		return 0
+	return classes.apply(run, class_id, _effects, ctx)
 
 
 func _apply_background(run: RunData, options: Dictionary, ctx: EffectContext) -> int:
