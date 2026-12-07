@@ -52,6 +52,9 @@ var _rebind: Button
 var _rows: Dictionary = {}   # key -> Control (the value control)
 var _sub: Control
 var _touch: bool = false
+var _panel: PanelContainer
+var _dim: ColorRect
+var _closing: bool = false
 
 
 func _ready() -> void:
@@ -140,11 +143,14 @@ func _on_cancel() -> void:
 
 
 func _on_back() -> void:
+	if _closing:
+		return
+	_closing = true
 	model.mark_clean()
 	SaveService.request_save(&"settings")
 	AudioDirector.play_sfx(&"ui_back")
+	PanelMotion.close(_panel, queue_free, self, _dim)
 	closed.emit()
-	queue_free()
 
 
 func _on_rebind() -> void:
@@ -164,6 +170,7 @@ func _build() -> void:
 	dim.color = Color(UiPalette.INK, 0.7)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
+	_dim = dim
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	for side: String in ["left", "right"]:
@@ -177,6 +184,7 @@ func _build() -> void:
 	var panel := PanelContainer.new()
 	panel.theme_type_variation = &"PanelOak"
 	margin.add_child(panel)
+	_panel = panel
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override(&"separation", 4)
 	panel.add_child(box)
@@ -237,6 +245,7 @@ func _build() -> void:
 	# (keep everything, save, close). Cancel and pause stay handled above.
 	var closer: ModalCloser = ModalCloser.attach(self, panel, _on_back)
 	closer.handle_cancel = false
+	PanelMotion.open(panel, dim)
 
 
 func _footer_button(text: String, cb: Callable) -> Button:

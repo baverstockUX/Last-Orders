@@ -10,7 +10,9 @@ extends RefCounted
 ## [br]- [code]"jersey"[/code] (default): the pixel style with a chunkier, taller
 ##   pixel face: wherever the pixel style sets Pixelify Sans Grid at 1x, 2x
 ##   or 3x, Jersey 10, 15 or 20 Grid (cap height 10, 15, 20 px; two pixel
-##   stems; by the designer of Jacquard 12); titles stay in Jacquard 12.
+##   stems; by the designer of Jacquard 12). Headings (tip card titles,
+##   ribbons, small banners) are Jersey too; only the large [code]title[/code]
+##   role (always 2x, cap 24 px) stays in Jacquard 12 ([constant JERSEY_HEADINGS]).
 ## [br]- [code]"mixed"[/code]: Jacquard 12 titles and pixel numbers (HUD text
 ##   and counters), with the smooth font for body text.
 ## [br]- [code]"smooth"[/code]: exactly the look before the switch existed:
@@ -92,10 +94,17 @@ const FAMILIES: Dictionary = {
 	PIXEL: {&"micro": BODY, &"body": BODY, &"hud": BODY, &"number": BODY, &"subheading": BODY, &"heading": TITLE, &"title": TITLE},
 	# Jersey 10 at Text size 100% ([method family] picks Jersey 15 or 20
 	# wherever the pixel style would set Pixelify at 2x or 3x).
-	JERSEY_STYLE: {&"micro": JERSEY, &"body": JERSEY, &"hud": JERSEY, &"number": JERSEY15, &"subheading": JERSEY15, &"heading": TITLE, &"title": TITLE},
+	JERSEY_STYLE: {&"micro": JERSEY, &"body": JERSEY, &"hud": JERSEY, &"number": JERSEY15, &"subheading": JERSEY15, &"heading": JERSEY15, &"title": TITLE},
 	MIXED: {&"micro": SMOOTH_FAMILY, &"body": SMOOTH_FAMILY, &"hud": BODY, &"number": BODY, &"subheading": SMOOTH_FAMILY, &"heading": TITLE, &"title": TITLE},
 	SMOOTH: {&"micro": SMOOTH_FAMILY, &"body": SMOOTH_FAMILY, &"hud": SMOOTH_FAMILY, &"number": SMOOTH_FAMILY, &"subheading": SMOOTH_FAMILY, &"heading": SMOOTH_FAMILY, &"title": SMOOTH_FAMILY},
 }
+
+## The typography rule (polish round 4, ui.json "fonts" _comment): in the
+## jersey style these roles are set in Jersey, not Jacquard 12. Blackletter
+## at 1x (cap 12 px) is hard to read in a tip card title, a small banner or
+## a ribbon, so it is kept for the [code]title[/code] role alone, which is
+## always 2x (cap 24 px): screen titles and names at title size.
+const JERSEY_HEADINGS: Array[StringName] = [&"heading"]
 
 ## Debug-only command line override for comparison shots: --font-style=mixed
 const ARG_PREFIX: String = "--font-style="
@@ -145,9 +154,10 @@ static func family(role: StringName, style: StringName, pct: int = -1) -> String
 	if style == JERSEY_STYLE:
 		# Wherever the pixel style sets Pixelify Sans Grid at k x, the jersey
 		# style sets the Jersey face drawn for that size (cap 10, 15, 20 px
-		# against Pixelify's 7, 14, 21); titles stay in Jacquard 12.
+		# against Pixelify's 7, 14, 21); headings follow the same ladder and
+		# only the 2x title role stays in Jacquard 12.
 		var pf: StringName = FAMILIES[PIXEL].get(role, FAMILIES[PIXEL][&"body"])
-		if pf != BODY:
+		if pf != BODY and not JERSEY_HEADINGS.has(role):
 			return pf
 		var at: int = pct if pct > 0 else UiThemeBuilder.live_text_pct()
 		var k: int = multiple(BODY, smooth_size(role, at))

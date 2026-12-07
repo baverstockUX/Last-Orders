@@ -81,12 +81,8 @@ func open() -> void:
 	_where.text = _where_text()
 	UiFocus.chain([_resume, _settings, _abandon, _quit])
 	visible = true
-	_panel.pivot_offset = Vector2(roundf(_panel.size.x / 2.0), 0)
-	_panel.scale = Vector2(1, 0)
-	_dim.modulate.a = 0.0
-	var t: Tween = create_tween()
-	t.tween_property(_panel, "scale:y", 1.0, float(_ui.get("panel_swing_s", 0.14))).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	t.parallel().tween_property(_dim, "modulate:a", 1.0, 0.12)
+	_panel.visible = true
+	PanelMotion.open(_panel, _dim)
 	_resume.grab_focus()
 	AudioDirector.play_sfx(&"ui_open")
 	opened.emit()
@@ -100,10 +96,18 @@ func close() -> void:
 		_sub.queue_free()
 		_sub = null
 	is_open = false
-	visible = false
+	# The game resumes at once; the ledger's quick exit is only the picture
+	# (PanelMotion hands input back before it plays).
 	get_tree().paused = _was_paused
 	AudioDirector.play_sfx(&"ui_back")
+	_panel.visible = true
+	PanelMotion.close(_panel, _hide_if_closed, _root, _dim)
 	closed.emit()
+
+
+func _hide_if_closed() -> void:
+	if not is_open:
+		visible = false
 
 
 func _unhandled_input(event: InputEvent) -> void:

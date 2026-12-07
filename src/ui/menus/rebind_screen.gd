@@ -39,6 +39,9 @@ var _back: Button
 var _dialog: ConfirmDialog
 var _closer: ModalCloser
 var _touch: bool = false
+var _panel: PanelContainer
+var _dim: ColorRect
+var _closing: bool = false
 var _head_cells: Array[Label] = []
 
 
@@ -217,10 +220,13 @@ func _on_reset(device: StringName) -> void:
 
 
 func _on_back() -> void:
+	if _closing:
+		return
+	_closing = true
 	SaveService.request_save(&"settings")
 	AudioDirector.play_sfx(&"ui_back")
+	PanelMotion.close(_panel, queue_free, self, _dim)
 	closed.emit()
-	queue_free()
 
 
 # ------------------------------------------------------------------- build
@@ -230,6 +236,7 @@ func _build() -> void:
 	bg.color = Color(UiPalette.INK, 0.85)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
+	_dim = bg
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	for side: String in ["left", "right"]:
@@ -241,6 +248,7 @@ func _build() -> void:
 	var panel := PanelContainer.new()
 	panel.theme_type_variation = &"PanelOak"
 	margin.add_child(panel)
+	_panel = panel
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override(&"separation", 3)
 	panel.add_child(box)
@@ -283,6 +291,7 @@ func _build() -> void:
 	# is being captured the button greys out (Esc still cancels the capture).
 	_closer = ModalCloser.attach(self, panel, _on_back)
 	_closer.handle_cancel = false
+	PanelMotion.open(panel, bg)
 	# Capture prompt.
 	var centre := CenterContainer.new()
 	centre.set_anchors_preset(Control.PRESET_FULL_RECT)

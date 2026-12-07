@@ -747,6 +747,28 @@ func _xp_needed(level: int) -> int:
 	return roundi(base * pow(level, expo))
 
 
+## Where relic [param relic_id] sits in the tray, in canvas coordinates (the
+## centre of its slot): the fly target of a relic reveal or a picked relic
+## card. A relic not shown yet (or folded into "+N") gives the place the
+## next slot would take, at the tray's right end.
+func relic_fly_target(relic_id: String) -> Vector2:
+	for c: Node in _relic_box.get_children():
+		var icon := c as RelicIcon
+		if icon != null and icon.relic_id == relic_id:
+			return icon.get_global_rect().get_center()
+	var box: Rect2 = _relic_box.get_global_rect()
+	return Vector2(box.end.x, box.position.y + maxf(box.size.y, float(RelicIcon.SLOT_ART) * _scale) * 0.5)
+
+
+## A revealed relic reached the tray: its slot shows the art and pulses for
+## balance.ui.relic_new_pulse_s.
+func land_relic(relic_id: String) -> void:
+	for c: Node in _relic_box.get_children():
+		var icon := c as RelicIcon
+		if icon != null and icon.relic_id == relic_id:
+			icon.land(_f("relic_new_pulse_s", 2.0))
+
+
 func _rebuild_relics(relics: Array[Dictionary], newest_pulses: bool) -> void:
 	for c: Node in _relic_box.get_children():
 		_relic_box.remove_child(c)
@@ -766,7 +788,9 @@ func _rebuild_relics(relics: Array[Dictionary], newest_pulses: bool) -> void:
 		var entry: Dictionary = _db.relic(id) if _db != null else {}
 		# The stat the relic buffs: a coloured lip and the tooltip's stat chip.
 		icon.setup(id, entry, _safe, StatTags.of(_db).for_entry(entry))
-		if newest_pulses and order[i] == relics.back():
+		# A relic whose reveal is still playing lands later ([method land_relic]).
+		icon.arriving = RelicRevealTracker.is_pending(id)
+		if newest_pulses and order[i] == relics.back() and not icon.arriving:
 			icon.pulse_s = _f("relic_new_pulse_s", 2.0)
 		_relic_box.add_child(icon)
 	if int(plan["extra"]) > 0:
