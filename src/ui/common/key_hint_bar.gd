@@ -119,6 +119,11 @@ func refresh(force: bool) -> void:
 	var sid: StringName = SceneRouter.current_id() if SceneRouter != null else &""
 	var ctx: String = model.context_for(sid, get_tree().paused, _dialogue_open(), _menu_focus(),
 		model.wants_full(_nights(), _tips_on()))
+	# A focused control inside a node with a "key_hint_context" meta (the
+	# Tale book: Turn page, Tell this tale) names its own keys.
+	var own: String = _focus_context()
+	if not own.is_empty() and not get_tree().paused and not _dialogue_open():
+		ctx = own
 	var pct: int = UiThemeBuilder.live_text_pct()
 	var held: Dictionary = _held()
 	var look: String = "%s/%s/%s/%s" % [_scheme(), _family(), held["spell"], held["item"]]
@@ -468,6 +473,18 @@ func _dialogue_open() -> bool:
 		if n.has_method(&"is_open") and bool(n.call(&"is_open")):
 			return true
 	return false
+
+
+## The "key_hint_context" meta of the focused control or its nearest
+## ancestor that has one ("" when none), for screens whose keys differ from
+## the scene's focus_context.
+func _focus_context() -> String:
+	var n: Node = get_viewport().gui_get_focus_owner()
+	while n != null:
+		if n.has_meta(&"key_hint_context"):
+			return str(n.get_meta(&"key_hint_context"))
+		n = n.get_parent()
+	return ""
 
 
 func _menu_focus() -> bool:
