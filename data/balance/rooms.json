@@ -110,7 +110,7 @@
       "vertical_bias_px": -24,
       "shake_frequency": 30.0,
       "max_shake_px": 10.0,
-      "_comment": "Framing (CameraFraming, scorecard readability): zoom is the fight and elite base zoom, zoom_min the furthest it pulls back to keep a threat within fit_range_px (tell_fit_range_px while it telegraphs) in frame with fit_margin_px to spare, boss_zoom the boss room zoom. crisp rests only on zooms where one art pixel is whole screen pixels. Zooming out eases at zoom_out_speed at once; zooming in waits zoom_in_hold_s then eases at zoom_in_speed. frame_bias leans the focus towards the framed threats. Under Reduce motion the zoom holds at reduced_motion_zoom and never moves.",
+      "_comment": "Framing (CameraFraming, scorecard readability): zoom is the fight and elite base zoom, zoom_min the furthest it pulls back to keep a threat within fit_range_px (tell_fit_range_px while it telegraphs) in frame with fit_margin_px to spare, boss_zoom the boss room zoom. crisp rests only on zooms where one art pixel is whole screen pixels. Zooming out eases at zoom_out_speed at once; zooming in waits zoom_in_hold_s then eases at zoom_in_speed. frame_bias leans the focus towards the framed threats. Under Reduce motion the zoom holds at reduced_motion_zoom and never moves. entry_inset_cells (art round 2): the hero starts up to that many cells in from a wall-side spawn along the same floor (never next to a hazard or an enemy spawn), so the opening frame is not pinned to the wall.",
       "zoom": 1.5,
       "zoom_min": 1.0,
       "boss_zoom": 1.0,
@@ -122,7 +122,7 @@
       "tell_fit_range_px": 520,
       "fit_margin_px": 40,
       "frame_bias": 0.35,
-      "reduced_motion_zoom": 1.0
+      "reduced_motion_zoom": 1.0, "entry_inset_cells": 6
     },
     "clear": {
       "coin_fly_s": 0.55,
@@ -150,16 +150,16 @@
     "lighting": {
       "_comment": "Room readability pass (RoomLightingConfig, art bible 4.5 and 4.6). plane: brightness of the solid and plank layers and the lit top edge (edge_px rows, colours per act brightest first, edge_gain holds them under the room tint). pool: the stepped warm pool on the wall behind each candle (bands are outer radii as fractions of radius_px, band_alpha each band's share of alpha, dither_px the checker ring before each rim, act_scale an alpha multiplier and act_colours a colour override per act). hero: the pool that follows the first node in group, and the energy of the light it carries (0 for none). flicker: slow stepped breath of the pools, off under Reduce flashing. atmosphere: motes per pool, drips and corner cobwebs per 640 px per act; Reduce motion drops motes and drips.",
       "plane": {"gain": 1.2, "oneway_gain": 1.15, "edge_px": 2, "oneway_edge_px": 1, "edge_gain": 1.3,
-        "edges": {"1": ["#F2CF8C", "#B8B254"], "2": ["#A6E0CC", "#4FA9A0"], "3": ["#F08CB4", "#C04F8A"]}},
-      "pool": {"colour": "#E07B23", "radius_px": 64, "alpha": 0.34, "offset_px": [8, 5], "bands": [0.4, 0.7, 1.0], "band_alpha": [1.0, 0.55, 0.25], "dither_px": 6,
-        "act_scale": {"1": 1.0, "2": 1.0, "3": 0.9}, "act_colours": {"2": "#23787A"}},
+        "edges": {"1": ["#B8B254", "#8A8638"], "2": ["#A6E0CC", "#4FA9A0"], "3": ["#F08CB4", "#C04F8A"]}},
+      "pool": {"colour": "#E07B23", "radius_px": 64, "alpha": 0.34, "offset_px": [8, 5], "bands": [0.4, 0.7, 1.0], "band_alpha": [1.0, 0.55, 0.25], "dither_px": 0,
+        "act_scale": {"1": 1.0, "2": 1.0, "3": 0.5}, "act_colours": {"2": "#23787A"}},
       "hero": {"colour": "#FFB54D", "radius_px": 72, "alpha": 0.14, "offset_px": [0, -24], "light_energy": 0.9, "group": "player"},
       "flicker": {"amount": 0.12, "hz": 0.8, "steps": 3},
       "atmosphere": {"motes_per_pool": 4, "mote_colour": "#F2CF8C",
         "drips_per_screen": {"1": 2, "2": 3, "3": 0}, "drip_colours": {"1": "#988C94", "2": "#7FB3B8", "3": "#988C94"}, "drip_period_s": 3.6, "drip_gravity": 420.0,
         "cobwebs_per_screen": {"1": 3, "2": 1, "3": 0}, "cobweb_alpha": 0.55},
-      "backdrop": {"_comment": "Scorecard readability lift per act: far_gain and mid_gain multiply parallax far_shade and mid_shade; gloom_lift moves the ambience modulate towards white by that share.",
-        "far_gain": {"1": 2.0, "2": 2.0, "3": 1.7}, "mid_gain": {"1": 1.25, "2": 1.2, "3": 1.15}, "gloom_lift": {"1": 0.3, "2": 0.25, "3": 0.2}},
+      "backdrop": {"_comment": "Scorecard readability lift per act: far_gain and mid_gain multiply parallax far_shade and mid_shade; gloom_lift moves the ambience modulate towards white by that share. value_cap (art round 2): the brightest luma a backdrop pixel keeps after its shade (before the tint), so the lift goes to the dark stripes and the highlights stay under the 4.5 cap; an act without one is uncapped.",
+        "far_gain": {"1": 2.0, "2": 2.0, "3": 1.9}, "mid_gain": {"1": 1.25, "2": 1.2, "3": 1.45}, "gloom_lift": {"1": 0.3, "2": 0.25, "3": 0.2}, "value_cap": {"3": 0.17}},
       "characters": {"_comment": "The character light: a DirectionalLight2D that lights only the hero and enemies (light mask bit light_layer) so figures keep a value step over the lifted wall. boss_scale multiplies it in boss rooms. halo: a stepped dark pool on the wall behind each figure (not bosses) for a value gap; alpha 0 turns it off.",
         "light_energy": {"1": 0.5, "2": 0.5, "3": 0.45}, "light_colour": "#F4EDE1", "boss_scale": 1.0, "light_layer": 10,
         "halo": {"colour": "#0E0A12", "alpha": 0.5, "radius_px": 36, "bands": [0.55, 0.8, 1.0], "band_alpha": [1.0, 0.6, 0.3]}}

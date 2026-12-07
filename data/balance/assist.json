@@ -35,13 +35,22 @@
       "card_width_per_text_pct": 1.6
     },
     "text": {
-      "tab_note": "Wins still count in full: hands, the ending, the Hedge Witch, the Ledger and Embers.",
-      "steadying_reset": "Reset Steadying ({pct}% now)",
-      "steadying_reset_empty": "Steadying is at 0%",
+      "tab_note": "Every win still counts in full, for Embers and the Ledger too.",
+      "steadying_reset": "Reset (now {pct}%)",
+   "help": {
+    "_comment": "The Assist tab's help line for the focused row. {per} and {cap} are steadying.per_fall_pct and cap_pct. tab_note shows when no row has focus.",
+    "assist_gentle": "Turns every option below on together. Every win still counts in full.",
+    "assist_damage_pct": "How hard enemy hits land on you. Lower is gentler.",
+    "assist_tell_pct": "How long an enemy winds up before it strikes, so you have longer to dodge.",
+    "assist_luck": "Extra Luck at the start of each night, from the next night on.",
+    "assist_steadying": "Steadying: every fall softens later nights by {per}%, up to {cap}% in all.",
+    "steadying_reset": "Clears the resistance Steadying has built up from your falls."
+   },
+      "steadying_reset_empty": "Nothing to reset",
       "steadying_reset_toast": "Steadying starts afresh.",
       "offer_tag": "From Mara",
       "offer_title": "Fancy a gentler night?",
-      "offer_text": "The cellars have been hard on you, love. Nobody here keeps score of how a night was won. Gentle Nights means softer hits, longer warnings and a little extra Luck. Every win still counts in full. Change it any time in Settings, Assist.",
+      "offer_text": "The cellars have been hard on you, love. Gentle Nights means softer hits, longer warnings and a little extra Luck. Every win still counts in full. Change it any time in Settings, Assist.",
       "offer_yes": "Gentle Nights, please",
       "offer_no": "Not now",
       "offer_yes_toast": "Gentle Nights on. Change it any time in Settings, Assist.",

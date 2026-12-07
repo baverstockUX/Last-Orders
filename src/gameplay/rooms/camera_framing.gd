@@ -171,6 +171,47 @@ func update(delta: float, want: float) -> float:
 	return current
 
 
+## Art round 2: the opening frame. The camera is clamped to the room, so a
+## hero spawned against the left wall can only be framed against it. The
+## entry cell steps the hero up to [param cells] cells further in along the
+## spawn's own floor (each step standable on the same row, head room
+## clear), stopping a cell short of any hazard and [param clear_px] short of
+## any enemy spawn marker (the [SpawnSelector] already keeps wave spawns a
+## safe distance from wherever the hero stands), so the opening frame shows
+## the hero about a third in with the room ahead. 0 cells keeps the
+## authored spawn.
+static func entry_cell(layout: RoomLayout, spawn: Vector2i, cells: int, clear_px: float = 16.0) -> Vector2i:
+	if layout == null or cells <= 0 or not layout.has_cell(spawn):
+		return spawn
+	var dir: int = 1 if spawn.x < layout.width / 2 else -1
+	var bad: Dictionary = {}
+	for h: Dictionary in layout.hazards:
+		for c: Variant in h.get("cells", []):
+			if c is Vector2i:
+				for dx: int in range(-1, 2):
+					for dy: int in range(-1, 3):
+						bad[(c as Vector2i) + Vector2i(dx, dy)] = true
+	var markers: Array[Vector2] = []
+	for m: Dictionary in layout.spawn_markers:
+		var mc: Variant = m.get("cell", null)
+		if mc is Vector2i:
+			markers.append(layout.feet_px(mc as Vector2i))
+	var best: Vector2i = spawn
+	for i: int in range(1, cells + 1):
+		var c := Vector2i(spawn.x + dir * i, spawn.y)
+		if not layout.is_standable(c) or bad.has(c) or layout.is_solid(c + Vector2i.UP) or layout.is_solid(c + Vector2i(0, -2)):
+			break
+		var near: bool = false
+		for p: Vector2 in markers:
+			if p.distance_to(layout.feet_px(c)) < clear_px:
+				near = true
+				break
+		if near:
+			break
+		best = c
+	return best
+
+
 static func _num(d: Dictionary, key: String, fallback: float) -> float:
 	var v: Variant = d.get(key, fallback)
 	return float(v) if v is float or v is int else fallback

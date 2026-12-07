@@ -57,6 +57,8 @@ func _init(p_db: GameDb, p_profile: ProfileData) -> void:
 	title = Stakes.word(db, "title")
 	frame_size = Vector2(600, 322)
 	footer = "Confirm: raise the stake    Cancel: step back from the board"
+	# "Done" already leads out: no corner X as well (screens round 2).
+	close_rules.hide_button = true
 
 
 func _build() -> void:
@@ -156,16 +158,21 @@ func _make_row(w: Dictionary) -> Button:
 	name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.add_child(name_l)
 	if bool(w.get("veteran", false)):
-		var tag := label(Stakes.word(db, "veteran_tag"), 10, P.C5)
+		# Honey words and the horned elite pip (art bible 4.3), so it reads
+		# without colour; Frost carried no meaning here (screens round 2).
+		h.add_child(_HornPip.new())
+		var tag := label(Stakes.word(db, "veteran_tag"), 10, UiPalette.HONEY)
 		tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		h.add_child(tag)
 	var pips := _Pips.new()
 	pips.ranks = Stakes.max_rank(db, id)
+	# One column for every row's pips, right-aligned to it.
+	pips.column = _max_ranks()
 	pips.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(pips)
 	var pts := label("", 11, P.N6)
-	pts.custom_minimum_size = Vector2(36, 0)
+	pts.custom_minimum_size = Vector2(40, 0)
 	pts.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	pts.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	pts.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -194,9 +201,11 @@ func _detail_pane() -> Control:
 	var hv := VBoxContainer.new()
 	hv.add_theme_constant_override("separation", 0)
 	head.add_child(hv)
-	_detail_name = label("", 16, P.H5)
+	# Candle body, Pewter for what is secondary, Gold only for the prize
+	# (screens round 2: five text colours in one pane).
+	_detail_name = label("", 16, P.N8)
 	hv.add_child(_detail_name)
-	_detail_rank = label("", 11, P.F5)
+	_detail_rank = label("", 11, P.N6)
 	hv.add_child(_detail_rank)
 	_detail_now = para("", DETAIL_W, 12, P.N8)
 	v.add_child(_detail_now)
@@ -205,7 +214,7 @@ func _detail_pane() -> Control:
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(spacer)
-	_detail_fair = para(Stakes.word(db, "fair"), DETAIL_W, 11, P.L3)
+	_detail_fair = para(Stakes.word(db, "fair"), DETAIL_W, 11, P.N6)
 	v.add_child(_detail_fair)
 	_prize_line = para("", DETAIL_W, 11, P.F5)
 	v.add_child(_prize_line)
@@ -219,7 +228,7 @@ func _track_row() -> Control:
 	h.add_theme_constant_override("separation", 8)
 	_track = _PrizeTrack.new()
 	_track.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_track.custom_minimum_size = Vector2(0, 22)
+	_track.custom_minimum_size = Vector2(0, 26)
 	h.add_child(_track)
 	var clear := button(Stakes.word(db, "clear"), 11)
 	clear.pressed.connect(_clear)
@@ -284,7 +293,7 @@ func _refresh() -> void:
 	_mult_value.text = Stakes.word(db, "mult", {"mult": Stakes.mult_text(_board.ember_mult())})
 	var met: bool = need > 0 and pts >= need
 	_promise.text = Stakes.word(db, "promise_met") if met else Stakes.word(db, "promise", {"need": need})
-	_promise.add_theme_color_override("font_color", P.L3 if met else P.N7)
+	_promise.add_theme_color_override("font_color", P.N8 if met else P.N6)
 	_promise_icon.modulate = Color.WHITE if met else Color(1, 1, 1, 0.45)
 	for id: Variant in _rows:
 		var r: int = _board.rank(str(id))
@@ -292,21 +301,35 @@ func _refresh() -> void:
 		(row["pips"] as _Pips).rank = r
 		(row["pips"] as _Pips).queue_redraw()
 		var pts_l: Label = row["points"]
+		# One format, "+N pts", on every row; chosen rows in Gold.
 		if r > 0:
-			pts_l.text = Stakes.pts_text(db, Stakes.points_at(db, str(id), r))
-			pts_l.add_theme_color_override("font_color", P.F6)
+			pts_l.text = "+" + Stakes.pts_text(db, Stakes.points_at(db, str(id), r))
+			pts_l.add_theme_color_override("font_color", UiPalette.GOLD)
 			(row["name"] as Label).add_theme_color_override("font_color", P.N8)
 		else:
-			pts_l.text = "+%d" % Stakes.points_at(db, str(id), 1)
+			pts_l.text = "+" + Stakes.pts_text(db, Stakes.points_at(db, str(id), 1))
 			pts_l.add_theme_color_override("font_color", P.N6)
 			(row["name"] as Label).add_theme_color_override("font_color", P.N7)
 	var claimed: Array[int] = _board.claimed()
 	var marks: Array = []
 	for r: Dictionary in _board.rewards():
 		marks.append({"points": int(r.get("points", 0)), "won": claimed.has(int(r.get("points", 0)))})
+	_track.font = get_theme_font(&"font", &"LabelMicro")
+	_track.font_size = get_theme_font_size(&"font_size", &"LabelMicro")
 	_track.configure(marks, pts, maxi(Stakes.max_points(db), 1), need)
-	var next: Dictionary = _board.next_reward()
-	if next.is_empty():
+	# What tonight's stake would win, else the next prize to aim for
+	# (screens round 2: "Next prize at 8 pts" read wrong at 9 staked).
+	var claim: Array[Dictionary] = _board.claimable(pts)
+	var next: Dictionary = _board.next_reward_above(pts)
+	if not claim.is_empty():
+		var sum: int = 0
+		for c: Dictionary in claim:
+			sum += int(c.get("embers", 0))
+		if claim.size() == 1:
+			_prize_line.text = Stakes.word(db, "claim_reward", {"title": str(claim[0].get("title", "")), "embers": sum})
+		else:
+			_prize_line.text = Stakes.word(db, "claim_rewards", {"count": claim.size(), "embers": sum})
+	elif next.is_empty():
 		_prize_line.text = Stakes.word(db, "all_rewards")
 	else:
 		_prize_line.text = Stakes.word(db, "next_reward", {"points": int(next.get("points", 0)), "title": str(next.get("title", "")), "embers": int(next.get("embers", 0))})
@@ -340,6 +363,14 @@ func _select(id: String) -> void:
 		_detail_next.text = Stakes.word(db, "top_rank")
 
 
+# The most ranks any wager has (the pips column's width).
+func _max_ranks() -> int:
+	var m: int = 1
+	for id: String in Stakes.ids(db):
+		m = maxi(m, Stakes.max_rank(db, id))
+	return m
+
+
 func _first_focus() -> Control:
 	var ids: Array[String] = Stakes.ids(db)
 	return (_rows[ids[0]]["button"] as Control) if not ids.is_empty() and _rows.has(ids[0]) else super._first_focus()
@@ -364,20 +395,45 @@ func _audio(cue: StringName) -> void:
 class _Pips extends Control:
 	var ranks: int = 1
 	var rank: int = 0
+	## Pips the column holds: this row's pips sit at its right edge, so every
+	## row's last pip lines up (screens round 2).
+	var column: int = 1
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func _get_minimum_size() -> Vector2:
-		return Vector2(ranks * 7 - 2, 7)
+		return Vector2(maxi(column, ranks) * 7, 7)
 
 	func _draw() -> void:
+		var x0: float = size.x - float(ranks) * 7.0 + 1.0
 		for i: int in ranks:
-			var r := Rect2(i * 7, 1, 5, 5)
+			var r := Rect2(x0 + i * 7, 1, 5, 5)
 			draw_rect(r.grow(1), UiPalette.INK)
 			draw_rect(r, UiPalette.GOLD if i < rank else UiPalette.UMBRA)
 			if i < rank:
 				draw_rect(Rect2(r.position, Vector2(5, 1)), UiPalette.SPARK)
+
+
+## The horned elite pip of art bible 4.3 in Honey: a 7 px badge beside the
+## Veteran words, so the tag reads without its colour.
+class _HornPip extends Control:
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+	func _get_minimum_size() -> Vector2:
+		return Vector2(7, 7)
+
+	func _draw() -> void:
+		var ink: Color = UiPalette.INK
+		var c: Color = UiPalette.HONEY
+		draw_rect(Rect2(1, 2, 5, 5), ink)
+		draw_rect(Rect2(0, 0, 2, 3), ink)
+		draw_rect(Rect2(5, 0, 2, 3), ink)
+		draw_rect(Rect2(2, 3, 3, 3), c)
+		draw_rect(Rect2(1, 1, 1, 2), c)
+		draw_rect(Rect2(5, 1, 1, 2), c)
 
 
 ## The prize track: a chalk rail from 0 to the board's top, a notch per
@@ -387,6 +443,9 @@ class _PrizeTrack extends Control:
 	var points: int = 0
 	var top: int = 1
 	var double_at: int = 0
+	## The theme's micro font for the threshold numbers under the notches.
+	var font: Font
+	var font_size: int = 10
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -402,19 +461,25 @@ class _PrizeTrack extends Control:
 		return roundf(6.0 + (size.x - 12.0) * clampf(float(p) / float(top), 0.0, 1.0))
 
 	func _draw() -> void:
-		var y: float = roundf(size.y / 2.0)
+		# The rail rides high; each prize's threshold is written under its
+		# notch (screens round 2: ticks without numbers said nothing).
+		var y: float = 7.0
 		draw_rect(Rect2(6, y - 2, size.x - 12, 4), UiPalette.INK)
 		draw_rect(Rect2(7, y - 1, size.x - 14, 2), UiPalette.DUSK)
 		draw_rect(Rect2(7, y - 1, _x(points) - 7.0, 2), UiPalette.FLAME)
 		if double_at > 0:
 			var dx: float = _x(double_at)
-			draw_rect(Rect2(dx - 1, y - 7, 2, 14), UiPalette.LICHEN)
+			draw_rect(Rect2(dx - 1, y - 6, 2, 12), UiPalette.CANDLE)
 		for m: Variant in marks:
 			var mx: float = _x(int((m as Dictionary).get("points", 0)))
 			var won: bool = bool((m as Dictionary).get("won", false))
 			var r := Rect2(mx - 3, y - 3, 6, 6)
 			draw_rect(r.grow(1), UiPalette.INK)
 			draw_rect(r, UiPalette.GOLD if won else (UiPalette.HONEY if points >= int((m as Dictionary).get("points", 0)) else UiPalette.ASH))
+			if font != null:
+				var t: String = str(int((m as Dictionary).get("points", 0)))
+				var tw: float = font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+				draw_string(font, Vector2(roundf(mx - tw * 0.5), roundf(y + 6.0 + font.get_ascent(font_size))), t, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, UiPalette.HONEY if won else UiPalette.PEWTER)
 		var px: float = _x(points)
 		draw_rect(Rect2(px - 2, y - 6, 4, 12), UiPalette.INK)
 		draw_rect(Rect2(px - 1, y - 5, 2, 10), UiPalette.SPARK)

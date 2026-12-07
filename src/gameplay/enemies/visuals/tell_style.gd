@@ -1,14 +1,21 @@
 class_name TellStyle
 extends RefCounted
-## How a non-boss tell looks (scorecard lane room-readability; enemies.md
-## Core Rule 3, art bible 4.3): every wind-up wears a rim in its threat
-## type's colour for the whole telegraph, and a shape above the head that
-## says the same thing without colour (colour-blind safe):
+## How a non-boss tell looks (scorecard lane room-readability, art round 2;
+## enemies.md Core Rule 3, art bible 4.3): every wind-up wears an Ember red
+## F3 rim for the whole telegraph. Ember red is the one hostile colour: the
+## threat types share it, and a shape above the head says which attack is
+## coming (the colour-blind safe cue):
 ## [codeblock]
-## melee   Ember red F3   "!"            (clubs, bites, lunges, charges)
-## ranged  Flame F4       reticle (+)    (arrows, bolts, ground waves)
-## area    Spark F6       down chevrons  (lobs, drops, spore clouds, dice)
+## glyph     kinds                                   over the head
+## bang      melee, hook, emerge, blink, cone        "!" (plus a swing arc at the weapon)
+## charge    charge, line_dash                       two chevrons pointing the way it runs
+## reticle   projectile, shockwave                   reticle (+)
+## drop      anything else (lobs, drops, dice)       two down chevrons
 ## [/codeblock]
+## "Imminent" is said by shape and rhythm, never by another colour: the rim
+## thickens, its pulse quickens (to Flame F4, the light step of the same
+## ramp), and the aim line goes solid. Candle and Spark stay the player's
+## and the crit's colours.
 ## Read from balance.enemies.tells; every key falls back so a partial or
 ## missing block still draws a complete tell. Bosses keep their own staging.
 
@@ -20,7 +27,16 @@ const AREA: StringName = &"area"
 const MELEE_KINDS: Array[StringName] = [&"melee", &"hook", &"emerge", &"charge", &"line_dash", &"blink", &"cone"]
 const RANGED_KINDS: Array[StringName] = [&"projectile", &"shockwave"]
 
-const DEFAULT_COLOURS: Dictionary = {"melee": "#B3322F", "ranged": "#E0602F", "area": "#FFE27A"}
+## Glyphs over the head, one per attack class ([method glyph_for]).
+const GLYPH_BANG: StringName = &"bang"
+const GLYPH_CHARGE: StringName = &"charge"
+const GLYPH_RETICLE: StringName = &"reticle"
+const GLYPH_DROP: StringName = &"drop"
+const CHARGE_KINDS: Array[StringName] = [&"charge", &"line_dash"]
+
+const DEFAULT_COLOURS: Dictionary = {"melee": "#B3322F", "ranged": "#B3322F", "area": "#B3322F"}
+## The light beat of the pulse: Flame F4, one step up the Ember ramp.
+const DEFAULT_PULSE_COLOUR: String = "#E0602F"
 
 ## False: tells draw as before the pass (debug legacy look, or data off).
 var enabled: bool = true
@@ -32,8 +48,13 @@ var imminent_rim_px: int = 2
 ## Share of the tell (from its end) that is "imminent", with a floor in seconds.
 var imminent_share: float = 0.35
 var imminent_min_s: float = 0.15
-## Imminent pulse between the rim colour and Candle, in Hz (0 for steady).
+## Imminent pulse between the rim colour and [member pulse_colour], in Hz
+## (0 for steady).
 var pulse_hz: float = 10.0
+## The slower pulse while winding up, in Hz (0 for a steady rim).
+var wind_pulse_hz: float = 3.0
+## The light beat of either pulse (Flame F4 by default).
+var pulse_colour: Color = Color(DEFAULT_PULSE_COLOUR)
 ## Under Reduce flashing the imminent part keeps a steady rim (thicker only).
 var reduce_flashing: bool = false
 ## Aim line (ranged) and drop marker (lob) styling, in world px.
@@ -42,6 +63,10 @@ var aim_dash_px: float = 6.0
 var aim_dash_speed: float = 60.0
 var reticle_px: float = 9.0
 var drop_ring_px: float = 3.0
+## Aim brackets: the gap between the hero's box and the brackets at their
+## tightest, and the box (feet centred, world px) they frame.
+var bracket_px: float = 3.0
+var hero_box_px: Vector2 = Vector2(24, 48)
 ## Reduce motion stops the marching dashes.
 var reduce_motion: bool = false
 
@@ -61,11 +86,17 @@ func _init(block: Dictionary = {}, settings: Dictionary = {}) -> void:
 	imminent_share = clampf(_num(block, "imminent_share", 0.35), 0.0, 1.0)
 	imminent_min_s = clampf(_num(block, "imminent_min_s", 0.15), 0.0, 1.0)
 	pulse_hz = clampf(_num(block, "pulse_hz", 10.0), 0.0, 15.0)
+	wind_pulse_hz = clampf(_num(block, "wind_pulse_hz", 3.0), 0.0, pulse_hz)
+	pulse_colour = Color.from_string(str(block.get("pulse_colour", DEFAULT_PULSE_COLOUR)), Color(DEFAULT_PULSE_COLOUR))
 	aim_line_px = clampf(_num(block, "aim_line_px", 2.0), 1.0, 4.0)
 	aim_dash_px = clampf(_num(block, "aim_dash_px", 6.0), 2.0, 32.0)
 	aim_dash_speed = clampf(_num(block, "aim_dash_speed", 60.0), 0.0, 400.0)
 	reticle_px = clampf(_num(block, "reticle_px", 9.0), 4.0, 24.0)
 	drop_ring_px = clampf(_num(block, "drop_ring_px", 3.0), 1.0, 6.0)
+	bracket_px = clampf(_num(block, "bracket_px", 3.0), 1.0, 12.0)
+	var box: Variant = block.get("hero_box_px", [24, 48])
+	if box is Array and (box as Array).size() >= 2 and ((box as Array)[0] is float or (box as Array)[0] is int) and ((box as Array)[1] is float or (box as Array)[1] is int):
+		hero_box_px = Vector2(clampf(float(box[0]), 8.0, 96.0), clampf(float(box[1]), 8.0, 128.0))
 	reduce_flashing = bool(settings.get("reduce_flashing", false)) or bool(settings.get("photosensitivity", false))
 	reduce_motion = bool(settings.get("reduce_motion", false))
 
@@ -86,6 +117,19 @@ static func threat_type(kind: StringName) -> StringName:
 	if RANGED_KINDS.has(kind):
 		return RANGED
 	return AREA
+
+
+## The glyph over the head for attack kind [param kind] (see the class
+## description): melee and ranged never share a shape.
+static func glyph_for(kind: StringName) -> StringName:
+	if CHARGE_KINDS.has(kind):
+		return GLYPH_CHARGE
+	match threat_type(kind):
+		MELEE:
+			return GLYPH_BANG
+		RANGED:
+			return GLYPH_RETICLE
+	return GLYPH_DROP
 
 
 ## Rim colour of threat type [param threat].

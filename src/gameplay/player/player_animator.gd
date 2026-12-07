@@ -21,6 +21,10 @@ const FPS_BASE: float = 100.0
 ## recovery, so the art always matches the hitbox whatever the weapon timing.
 const SMEAR_FRAME: Dictionary = {&"attack_1": 1, &"attack_2": 1, &"attack_3": 1, &"heavy": 2}
 
+## Opacity of the hero on the off frames of the hurt blink (R11): a ghost,
+## never gone. ([lane:combat])
+const BLINK_GHOST_ALPHA: float = 0.4
+
 var sprite: AnimatedSprite2D = null
 var puppet: PlayerPuppet = null
 var current: StringName = &""
@@ -70,7 +74,12 @@ func anim_length(anim: StringName) -> float:
 ## Per frame update. [param frozen] pauses the animation during hit-stop.
 func update_visual(motor: PlayerMotor, runner: AttackRunner, delta: float, frozen: bool, blink_hidden: bool) -> void:
 	scale.x = float(motor.facing)
-	visible = not blink_hidden
+	# Art round 2 ([lane:combat]): a blink-off frame ghosts the hero instead
+	# of hiding him, so his place never vanishes in a crowded fight.
+	visible = true
+	var ghost: Node2D = sprite if sprite != null else puppet
+	if ghost != null:
+		ghost.self_modulate.a = BLINK_GHOST_ALPHA if blink_hidden else 1.0
 	var anim: StringName = _anim_for(motor, runner)
 	var restart: bool = anim != current
 	if motor.state == PlayerMotor.State.ATTACK and runner.move != null and runner.move != _last_move:

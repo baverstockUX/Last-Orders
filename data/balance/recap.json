@@ -21,8 +21,9 @@
       "tavern_w": 150,
       "quick_w": 170,
       "figure_w": 96,
+      "figure_w_compact": 60,
       "figure_h": 80,
-      "figure_scales": [1, 0.75, 0.5],
+      "figure_scales": [2, 1, 0.75, 0.5],
       "compact_text_pct": 130
     },
     "reveal": {
@@ -32,8 +33,9 @@
     "words": {
       "title": "What got you",
       "killing": "{attack}",
-      "hp_before": "{damage} damage at {hp} HP",
-      "timeline": "Last hits",
+      "hp_before": "{damage} damage with {hp} HP left",
+      "timeline": "Last hits:",
+      "timeline_sep": "·",
       "timeline_hit": "{name}: {attack}, {damage} damage",
       "timeline_a11y": "Last hits: {list}",
       "top_source": "Most damage: {name} ({pct}%)",
@@ -239,8 +241,8 @@
         "button": "Straight back down",
         "tavern": "Back to the tavern",
         "waits": "New in the tavern",
-        "fortune": "Ysolde's die",
-        "result": "{plate}: {label}",
+        "fortune": "Ysolde's die:",
+        "result": "{row}, {label}",
         "tale": "Tonight's Tale: {tale}",
         "a11y": "Straight back down: the next night starts with {tale} and a quick Fortune Roll"
       }

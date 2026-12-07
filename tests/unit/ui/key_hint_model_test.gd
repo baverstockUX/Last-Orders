@@ -341,3 +341,13 @@ func test_shipped_combat_short_list_fits_one_row_in_jersey() -> void:
 	var plan: Dictionary = KeyHintBar.plan(widths, float(m.gap_px()), float(cfg.get("tight_gap_px", 4)), 640.0 - side * 2.0, int(cfg.get("max_rows", 2)))
 	assert_array(Array(plan["rows"])).is_equal([5])
 	assert_float(float(plan["gap"])).is_equal(float(m.gap_px()))
+
+
+# Art round 2 (lane combat): fights keep the strip to one row in the bottom
+# band (under the floor); other scenes keep the shared max_rows.
+func test_fights_keep_one_row() -> void:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(UI_JSON)) as Dictionary
+	var m := KeyHintModel.new((data["ui"] as Dictionary)["key_hints"] as Dictionary)
+	assert_int(int(m.placement(&"combat_room").get("max_rows", 0))).is_equal(1)
+	assert_int(int(m.placement(&"boss_room").get("max_rows", 0))).is_equal(1)
+	assert_bool(m.placement(&"tavern").has("max_rows")).is_false()

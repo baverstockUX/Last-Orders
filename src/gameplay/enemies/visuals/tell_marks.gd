@@ -1,16 +1,34 @@
 class_name TellMarks
 extends RefCounted
-## World marks of a ranged or flying tell (scorecard lane room-readability):
-## the archer's aim line with a reticle closing on its mark, and the drop
-## marker under a Tallow Moth (or any non-boss lob): a dotted fall line from
-## the thrower down to a ground ring where the wax will land. Both draw for
-## the whole telegraph in the tell's threat colour on an Ink under-stroke,
-## so they read on any wall, and the drop ring follows the target until the
-## release fixes the landing point (the lob lands where the target stood).
-## Static drawing on the caller's canvas item, plus the pure maths the tests
-## check.
+## World marks of a ranged or thrown tell (scorecard lane room-readability,
+## art round 2): the archer's aim line ending in four corner brackets that
+## close on the hero's box (outside it, so the hero's silhouette stays
+## clean), and the drop marker of a Tallow Moth (or any non-boss lob): a
+## dotted arc along the throw's real path that comes down onto a ground ring
+## with inward ticks, the hazard telegraph of art bible 4.3. Everything is
+## Ember red F3 (Flame F4 on the light beat of the pulse) on an Ink
+## under-stroke, so it reads on any wall and never borrows a player colour.
+##
+## Two archers aiming at one hero share one set of brackets with a pip per
+## archer ([method stack]), not two sets. Static drawing on the caller's
+## canvas item, plus the pure maths the tests check.
 
 const P = preload("res://src/gameplay/enemies/visuals/enemy_palette.gd")
+
+## Share of the aim line (from the archer) drawn light: thin broken dashes.
+## The last part, towards the hero, is drawn at full weight.
+const LIGHT_SHARE: float = 0.66
+## Physics frames an aim note stays fresh ([method note_aim]).
+const AIM_FRESH_FRAMES: int = 3
+## Bracket arm length, world px.
+const BRACKET_ARM_PX: float = 6.0
+## How far the brackets start outside their tightest place (k = 0), world px.
+const BRACKET_OPEN_PX: float = 12.0
+## Height of the arc a lob is thrown on (LobAction's flight), world px.
+const LOB_ARC_PX: float = 140.0
+
+## target id -> {owner id: {"k": float, "frame": int}}: who aims at whom.
+static var _aims: Dictionary = {}
 
 
 ## Dash segments along a line of [param length] px: [code][from, to][/code]
@@ -38,56 +56,209 @@ static func reticle_radius(k: float, base: float) -> float:
 	return base * (2.0 - clampf(k, 0.0, 1.0))
 
 
+## Gap between the hero's box and the aim brackets at tell progress
+## [param k]: [constant BRACKET_OPEN_PX] past [param tight] at the start,
+## [param tight] at the end.
+static func bracket_gap(k: float, tight: float) -> float:
+	return tight + BRACKET_OPEN_PX * (1.0 - clampf(k, 0.0, 1.0))
+
+
+## Where a ray from [param from] along unit [param dir] first enters
+## [param box] (distance), or -1 when it misses. A ray starting inside
+## enters at 0.
+static func ray_enter(from: Vector2, dir: Vector2, box: Rect2) -> float:
+	var t_min: float = 0.0
+	var t_max: float = INF
+	for axis: int in 2:
+		var o: float = from[axis]
+		var d: float = dir[axis]
+		var lo: float = box.position[axis]
+		var hi: float = box.end[axis]
+		if absf(d) < 0.000001:
+			if o < lo or o > hi:
+				return -1.0
+			continue
+		var t1: float = (lo - o) / d
+		var t2: float = (hi - o) / d
+		if t1 > t2:
+			var sw: float = t1
+			t1 = t2
+			t2 = sw
+		t_min = maxf(t_min, t1)
+		t_max = minf(t_max, t2)
+		if t_min > t_max:
+			return -1.0
+	return t_min
+
+
+## Length of an aim line that reaches [param reach] px before a wall, cut
+## where it meets the bracket box [param box] (so it ends at the brackets,
+## never over the hero or past him into the wall).
+static func aim_length(from: Vector2, dir: Vector2, reach: float, box: Rect2) -> float:
+	var enter: float = ray_enter(from, dir, box)
+	return clampf(enter, 0.0, reach) if enter >= 0.0 else reach
+
+
+## Notes that [param owner_id] aims at [param target_id] at tell progress
+## [param k] on physics frame [param frame] (call each physics tick of the
+## tell).
+static func note_aim(target_id: int, owner_id: int, k: float, frame: int) -> void:
+	var row: Dictionary = _aims.get(target_id, {})
+	row[owner_id] = {"k": k, "frame": frame}
+	_aims[target_id] = row
+
+
+## Forgets [param owner_id]'s aim at [param target_id] (release or cancel).
+static func drop_aim(target_id: int, owner_id: int) -> void:
+	if _aims.has(target_id):
+		(_aims[target_id] as Dictionary).erase(owner_id)
+		if (_aims[target_id] as Dictionary).is_empty():
+			_aims.erase(target_id)
+
+
+## The shared aim at [param target_id] as [param owner_id] sees it now
+## (see [method stack]).
+static func aim_group(target_id: int, owner_id: int, frame: int) -> Dictionary:
+	return stack(_aims.get(target_id, {}), owner_id, frame, AIM_FRESH_FRAMES)
+
+
+## Pure: of the aims in [param row] (owner id -> {"k", "frame"}) noted within
+## [param fresh] frames of [param frame], the leader (lowest id) draws the
+## brackets, once, at the most advanced k, with one pip per archer.
+## Returns {"lead": bool, "count": int, "k": float}. An owner not in the row
+## leads alone.
+static func stack(row: Dictionary, owner_id: int, frame: int, fresh: int) -> Dictionary:
+	var count: int = 0
+	var lead: int = owner_id
+	var k: float = 0.0
+	var seen_self: bool = false
+	for id: Variant in row:
+		var e: Dictionary = row[id]
+		if frame - int(e.get("frame", -9999)) > fresh:
+			continue
+		count += 1
+		k = maxf(k, float(e.get("k", 0.0)))
+		lead = mini(lead, int(id))
+		if int(id) == owner_id:
+			seen_self = true
+	if not seen_self:
+		return {"lead": true, "count": 1, "k": k}
+	return {"lead": lead == owner_id, "count": count, "k": k}
+
+
 ## Draws an aim line on [param ci] from local [param from] in direction
-## [param dir] for [param length] px with marching dashes, and a reticle at
-## local [param mark] closing over tell progress [param k].
-static func draw_aim(ci: CanvasItem, from: Vector2, dir: Vector2, length: float, mark: Vector2, k: float, col: Color, style: TellStyle, time_s: float) -> void:
+## [param dir] for [param length] px (already cut at the brackets, see
+## [method aim_length]): thin broken dashes near the archer, full weight on
+## the last third, solid when [param imminent]; then the brackets round
+## [param box] (local) closing over [param k] when [param group] says this
+## archer leads.
+static func draw_aim(ci: CanvasItem, from: Vector2, dir: Vector2, length: float, box: Rect2, k: float, col: Color, style: TellStyle, time_s: float, imminent: bool = false, group: Dictionary = {}) -> void:
 	var w: float = style.aim_line_px
-	var to: Vector2 = from + dir * length
-	ci.draw_line(from, to, Color(P.INK, 0.55 + 0.35 * k), w + 2.0)
 	var march: float = 0.0 if style.reduce_motion else time_s * style.aim_dash_speed
-	for seg: Vector2 in dash_segments(length, style.aim_dash_px, march):
-		ci.draw_line(from + dir * seg.x, from + dir * seg.y, Color(col, 0.55 + 0.45 * k), w)
-	draw_reticle(ci, mark, reticle_radius(k, style.reticle_px), col)
-	ci.draw_circle(from, 2.0 + 2.0 * k, P.INK)
-	ci.draw_circle(from, 1.0 + 2.0 * k, col)
+	var split: float = length * LIGHT_SHARE
+	var c := Color(col, 0.8 + 0.2 * clampf(k, 0.0, 1.0))
+	# Light part: 1 px dashes with gaps twice as long, on a 3 px Ink stroke.
+	var light: Array[Vector2] = _solid(split) if imminent else dash_segments(split, style.aim_dash_px * 0.5, march)
+	for seg: Vector2 in light:
+		ci.draw_line(from + dir * seg.x, from + dir * seg.y, P.INK, 3.0)
+	for seg: Vector2 in light:
+		ci.draw_line(from + dir * seg.x, from + dir * seg.y, c, 1.0)
+	# Full weight towards the hero.
+	var heavy_len: float = maxf(length - split, 0.0)
+	var base: Vector2 = from + dir * split
+	ci.draw_line(base, base + dir * heavy_len, P.INK, w + 2.0)
+	var heavy: Array[Vector2] = _solid(heavy_len) if imminent else dash_segments(heavy_len, style.aim_dash_px, march)
+	for seg: Vector2 in heavy:
+		ci.draw_line(base + dir * seg.x, base + dir * seg.y, c, w)
+	ci.draw_rect(Rect2(from - Vector2(2, 2), Vector2(4, 4)), P.INK)
+	ci.draw_rect(Rect2(from - Vector2(1, 1), Vector2(2, 2)), col)
+	if bool(group.get("lead", true)):
+		draw_brackets(ci, box, float(group.get("k", k)), col, style, int(group.get("count", 1)), imminent)
 
 
-## A reticle of radius [param r] at local [param c]: Ink backed ring and
-## four ticks pointing in.
-static func draw_reticle(ci: CanvasItem, c: Vector2, r: float, col: Color) -> void:
-	ci.draw_arc(c, r, 0.0, TAU, 24, P.INK, 3.0)
-	ci.draw_arc(c, r, 0.0, TAU, 24, col, 1.0)
-	for d: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
-		ci.draw_line(c + d * (r + 4.0), c + d * (r - 3.0), P.INK, 3.0)
-		ci.draw_line(c + d * (r + 3.0), c + d * (r - 2.0), col, 1.0)
+## Four corner brackets round [param box] (local), [method bracket_gap]
+## outside it at progress [param k], Ink backed, on whole pixels; with
+## [param count] archers above one a pip each over the top. Imminent
+## brackets are drawn one pixel heavier.
+static func draw_brackets(ci: CanvasItem, box: Rect2, k: float, col: Color, style: TellStyle, count: int = 1, imminent: bool = false) -> void:
+	var g: float = roundf(bracket_gap(k, style.bracket_px))
+	var r := Rect2(box.position.round() - Vector2(g, g), box.size.round() + Vector2(g, g) * 2.0)
+	var arm: float = BRACKET_ARM_PX
+	var t: float = 2.0 if imminent else 1.0
+	for corner: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:
+		var at := Vector2(r.position.x + r.size.x * corner.x, r.position.y + r.size.y * corner.y)
+		var sx: float = 1.0 if corner.x == 0.0 else -1.0
+		var sy: float = 1.0 if corner.y == 0.0 else -1.0
+		# Horizontal and vertical arms from the corner, inwards.
+		var h := Rect2(at.x if sx > 0.0 else at.x - arm, at.y if sy > 0.0 else at.y - t, arm, t)
+		var v := Rect2(at.x if sx > 0.0 else at.x - t, at.y if sy > 0.0 else at.y - arm, t, arm)
+		ci.draw_rect(h.grow(1.0), P.INK)
+		ci.draw_rect(v.grow(1.0), P.INK)
+	for corner: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:
+		var at := Vector2(r.position.x + r.size.x * corner.x, r.position.y + r.size.y * corner.y)
+		var sx: float = 1.0 if corner.x == 0.0 else -1.0
+		var sy: float = 1.0 if corner.y == 0.0 else -1.0
+		ci.draw_rect(Rect2(at.x if sx > 0.0 else at.x - arm, at.y if sy > 0.0 else at.y - t, arm, t), col)
+		ci.draw_rect(Rect2(at.x if sx > 0.0 else at.x - t, at.y if sy > 0.0 else at.y - arm, t, arm), col)
+	if count > 1:
+		var n: int = mini(count, 4)
+		var span: float = float(n) * 4.0 - 2.0
+		var x0: float = roundf(r.get_center().x - span * 0.5)
+		for i: int in n:
+			var pip := Rect2(Vector2(x0 + float(i) * 4.0, r.position.y - 5.0), Vector2(2, 2))
+			ci.draw_rect(pip.grow(1.0), P.INK)
+			ci.draw_rect(pip, col)
 
 
-## A drop marker on [param ci]: a dotted fall line from local [param from]
-## to the ground point [param ground], and a ground ring of [param radius]
-## whose inner ring closes over tell progress [param k].
-static func draw_drop(ci: CanvasItem, from: Vector2, ground: Vector2, radius: float, k: float, col: Color, style: TellStyle) -> void:
-	var span: Vector2 = ground - from
-	var length: float = span.length()
-	if length > 1.0:
-		var dir: Vector2 = span / length
-		for seg: Vector2 in dash_segments(length, 3.0, 0.0):
-			ci.draw_line(from + dir * seg.x, from + dir * seg.y, P.INK, 3.0)
-		for seg: Vector2 in dash_segments(length, 3.0, 0.0):
-			ci.draw_line(from + dir * seg.x, from + dir * seg.y, Color(col, 0.5 + 0.4 * k), 1.0)
-	var flat := Vector2(1.0, 0.3)
-	_ellipse(ci, ground, radius, flat, P.INK, style.drop_ring_px + 2.0)
-	_ellipse(ci, ground, radius, flat, col, style.drop_ring_px)
-	_ellipse(ci, ground, radius * (1.0 - clampf(k, 0.0, 1.0)) + 2.0, flat, Color(P.CANDLE, 0.8), 1.0)
-	for i: int in 2:
-		var tip: Vector2 = ground + Vector2(0, -14.0 - 7.0 * i)
-		ci.draw_colored_polygon(PackedVector2Array([tip + Vector2(-6, -5), tip + Vector2(6, -5), tip + Vector2(0, 1)]), P.INK)
-		ci.draw_colored_polygon(PackedVector2Array([tip + Vector2(-4, -4), tip + Vector2(4, -4), tip + Vector2(0, -1)]), col)
+## Point at progress [param f] (0 to 1) along a lob thrown from
+## [param from] to land at [param ground] on an arc [param arc_h] px high
+## (LobAction's flight path).
+static func lob_point(from: Vector2, ground: Vector2, f: float, arc_h: float) -> Vector2:
+	var ff: float = clampf(f, 0.0, 1.0)
+	return from.lerp(ground, ff) + Vector2(0.0, -sin(ff * PI) * arc_h)
+
+
+## Length of the inward ticks on a drop ring of [param radius] at tell
+## progress [param k]: they close in from a stub to 45 % of the radius.
+static func tick_length(k: float, radius: float) -> float:
+	return lerpf(2.0, radius * 0.45, clampf(k, 0.0, 1.0))
+
+
+## A drop marker on [param ci]: a dotted arc from local [param from] along
+## the throw's path down to [param ground], and a ground ring of
+## [param radius] (flattened, Ink backed) with eight inward ticks that close
+## over tell progress [param k]. The arc's last stretch comes straight down
+## onto the ring. [param time_s] runs the light dot down the arc.
+static func draw_drop(ci: CanvasItem, from: Vector2, ground: Vector2, radius: float, k: float, col: Color, style: TellStyle, arc_h: float = LOB_ARC_PX, time_s: float = 0.0) -> void:
+	var dots: int = clampi(int(from.distance_to(ground) / 7.0) + 8, 10, 64)
+	# A light dot runs down the arc towards the ring (none under Reduce motion).
+	var lit: int = -1 if style.reduce_motion else posmod(int(time_s / 0.07), 4)
+	for i: int in range(1, dots):
+		var p: Vector2 = lob_point(from, ground, float(i) / float(dots), arc_h).round()
+		ci.draw_rect(Rect2(p - Vector2(2, 2), Vector2(4, 4)), P.INK)
+		ci.draw_rect(Rect2(p - Vector2(1, 1), Vector2(2, 2)), style.pulse_colour if i % 4 == lit else col)
+	var flat := Vector2(1.0, 0.35)
+	var ring_w: float = style.drop_ring_px
+	_ellipse(ci, ground, radius, flat, P.INK, ring_w + 2.0)
+	_ellipse(ci, ground, radius, flat, col, ring_w)
+	var tick: float = tick_length(k, radius)
+	for i: int in 8:
+		var a: float = TAU * float(i) / 8.0
+		var dir := Vector2(cos(a) * flat.x, sin(a) * flat.y)
+		var outer: Vector2 = ground + dir * radius
+		var inner: Vector2 = ground + dir * maxf(radius - tick, 0.0)
+		ci.draw_line(outer, inner, P.INK, 4.0)
+		ci.draw_line(outer, inner, col, 2.0)
+
+
+static func _solid(length: float) -> Array[Vector2]:
+	var out: Array[Vector2] = [Vector2(0.0, length)]
+	return out
 
 
 static func _ellipse(ci: CanvasItem, c: Vector2, r: float, flat: Vector2, col: Color, width: float) -> void:
 	var pts := PackedVector2Array()
-	for i: int in 25:
-		var a: float = TAU * float(i) / 24.0
+	for i: int in 33:
+		var a: float = TAU * float(i) / 32.0
 		pts.append(c + Vector2(cos(a) * flat.x, sin(a) * flat.y) * r)
 	ci.draw_polyline(pts, col, width)

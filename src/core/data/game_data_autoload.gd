@@ -31,6 +31,7 @@ var _hot_reload: bool = false
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_hot_reload = OS.is_debug_build() and OS.has_feature("editor") and not OS.has_feature("web")
+	_hot_reload = _hot_reload and not Array(OS.get_cmdline_user_args()).any(func(a: String) -> bool: return a.begins_with("--shot") or a.contains("-shot=") or a.begins_with("--route=") or a.begins_with("--seconds=") or a == "--autoplay")  # [lane:screens] capture runs: no reload, no toast
 	set_process(false)
 
 

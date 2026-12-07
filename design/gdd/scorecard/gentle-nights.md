@@ -23,7 +23,7 @@ and feats. After three early deaths in a row, Mara offers it once.
    - `assist_luck` Extra starting Luck: None / +1 / +2 (from the next night).
    - `assist_steadying` Steadying: each death while on banks a fall; each fall
      is 2% damage resistance for later nights, capped at 20%. The Assist tab
-     shows the banked amount on a "Reset Steadying (N% now)" button.
+     shows the banked amount on a "Reset (now N%)" button in the value column under Steadying.
    - `assist_gentle` Gentle Nights: on sets the preset (60%, +25%, +1, Steadying
      on); off returns every option to neutral. Changing one option keeps the
      switch showing whether any help is on.

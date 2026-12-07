@@ -131,17 +131,18 @@ func _draw() -> void:
 				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
-## Styled non-boss lobs (scorecard readability): during the tell, a dotted
-## fall line from the thrower to where the lob will land (under the target
-## now; the release fixes it there) and a closing ground ring.
+## Styled non-boss lobs (scorecard readability, art round 2): during the
+## tell, a dotted arc along the real throw (from where the release throws,
+## on the flight's arc) down to where the lob will land (under the target
+## now; the release fixes it there), and a ground ring whose ticks close in.
 func _draw_drop_preview() -> void:
 	if attack.kind != &"lob" or not _body_ok() or body.is_boss or not body.telegraph.styled():
 		return
-	var from: Vector2 = body.global_position + Vector2(0, -body.def.body_size.y * 0.5)
+	var from: Vector2 = body.global_position + Vector2(float(body.facing) * 20.0, -body.def.body_size.y * 0.9)
 	var ground: Vector2 = _preview_ground
 	if ground == Vector2.INF:
 		return
-	TellMarks.draw_drop(self, from - global_position, ground - global_position, radius, tell_k(), body.telegraph.tell_colour(), body.telegraph.style)
+	TellMarks.draw_drop(self, from - global_position, ground - global_position, radius, tell_k(), body.telegraph.tell_colour(), body.telegraph.style, TellMarks.LOB_ARC_PX, t)
 
 
 func _draw_die(pos: Vector2, tumbling: bool) -> void:

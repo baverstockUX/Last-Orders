@@ -117,7 +117,7 @@ func add_halo(figure: Node2D, size: Vector2) -> Sprite2D:
 	var s := Sprite2D.new()
 	s.name = "FigureHalo"
 	s.set_meta(&"figure_halo", true)
-	s.texture = LightPoolTexture.texture(_cfg.halo_band_radii(), _cfg.halo_band_alpha, 4)
+	s.texture = LightPoolTexture.texture(_cfg.halo_band_radii(), _cfg.halo_band_alpha, _cfg.dither_px)  # [lane:combat] hard bands, no checker
 	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	s.modulate = Color(_cfg.halo_colour, a)
 	s.z_as_relative = false

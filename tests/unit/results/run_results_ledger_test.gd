@@ -118,3 +118,17 @@ func test_embers_parts_skips_stakes_without_a_bonus() -> void:
 	var r: Dictionary = _result("death")
 	r["stakes"] = {}
 	assert_str(ResultsLedger.embers_parts(r, WORDS)).is_equal("Rooms 40   Gold 7   Mara's tip 5")
+
+
+func test_embers_total_adds_house_stakes_prize_embers() -> void:
+	# Arrange: the prize is credited to the profile on its own, so the page's
+	# total must add it to agree with its prize line (screens round 2).
+	var r: Dictionary = _result("victory")
+	r["stakes"] = {"points": 9, "mult": 1.45, "bonus_embers": 0, "prizes": [{"points": 8, "embers": 100}]}
+	# Act and assert
+	assert_int(ResultsLedger.embers_total(r)).is_equal(152)
+	assert_str(ResultsLedger.embers_parts(r, WORDS)).ends_with("Prize +100")
+
+
+func test_embers_total_without_stakes_is_the_run_embers() -> void:
+	assert_int(ResultsLedger.embers_total(_result("death"))).is_equal(52)

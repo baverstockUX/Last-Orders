@@ -12,6 +12,8 @@ extends Node2D
 
 ## Gap in game pixels between the end of the name and the pips.
 const GAP_PX: float = 3.0
+## Air between tankards, game px: a handle never touches the next mug.  # [lane:screens]
+const PIP_GAP_PX: float = 2.0
 
 var _names: NameTags
 var _book: BondBook
@@ -25,6 +27,7 @@ func _init(names: NameTags, db: GameDb, profile: ProfileData, flags: FlagStore) 
 	_names = names
 	_book = BondBook.new(db, profile)
 	_flags = flags
+	process_mode = Node.PROCESS_MODE_ALWAYS  # [lane:screens] hides under paused modals too
 	_layer = CanvasLayer.new()
 	_layer.layer = NameTags.LAYER
 	_layer.follow_viewport_enabled = true
@@ -44,7 +47,7 @@ func refresh() -> void:
 
 
 func _process(_delta: float) -> void:
-	_layer.visible = is_visible_in_tree()
+	_layer.visible = is_visible_in_tree() and ModalCloser.top() == null  # [lane:screens] never over a modal
 	_root.transform = _names.get_global_transform()
 	if Engine.get_process_frames() % 30 == 0:
 		for p: String in _steps:
@@ -59,13 +62,18 @@ func _draw_pips() -> void:
 			continue
 		var r: Rect2 = _names.label_rect(p)
 		var a: float = _names.alpha(p)
-		_draw_row(Vector2(r.end.x + GAP_PX + 35.0 * 0.5, r.get_center().y + 1.0), step, a)
+		_draw_row(Vector2(r.end.x + GAP_PX + _row_w() * 0.5, r.get_center().y + 1.0), step, a)
 
 
 func _draw_row(centre: Vector2, step: int, alpha: float) -> void:
-	var total: float = 4.0 * 8.0 + 3.0
-	var x0: float = roundf(centre.x - total * 0.5)
-	var y0: float = roundf(centre.y - 4.0)
+	var w: float = float(BondGlyphs.PIP_PX)
+	var x0: float = roundf(centre.x - _row_w() * 0.5)
+	var y0: float = roundf(centre.y - w * 0.5)
 	for i: int in 4:
 		var tex: Texture2D = BondGlyphs.pip_texture(i < step)
-		_root.draw_texture_rect(tex, Rect2(Vector2(x0 + float(i) * 9.0, y0), Vector2(8, 8)), false, Color(1, 1, 1, alpha))
+		_root.draw_texture_rect(tex, Rect2(Vector2(x0 + float(i) * (w + PIP_GAP_PX), y0), Vector2(w, w)), false, Color(1, 1, 1, alpha))
+
+
+# Width of a row of four tankards with their gaps, game px.
+func _row_w() -> float:
+	return 4.0 * float(BondGlyphs.PIP_PX) + 3.0 * PIP_GAP_PX

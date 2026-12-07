@@ -83,6 +83,8 @@ func _open() -> void:
 	if SceneRouter.input_service != null:
 		SceneRouter.input_service.release_all()
 	theme = load(THEME_PATH) as Theme
+	# Two answers side by side: the hint strip says left and right.
+	set_meta(&"key_hint_context", "card_pair")
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = true
 	AudioDirector.play_sfx(&"ui_open")
@@ -103,9 +105,17 @@ func _open() -> void:
 	var width: float = float(offer.get("card_width_px", 380)) + extra_pct * float(offer.get("card_width_per_text_pct", 0.0))
 	panel.custom_minimum_size = Vector2(width, 0)
 	centre.add_child(panel)
+	# The 9-slice margin inside the oak frame, so the words never touch it
+	# (screens round 2: the body started 3 px from the inner edge).
+	var pad := MarginContainer.new()
+	var inset: int = int(offer.get("text_inset_px", 6))
+	pad.add_theme_constant_override(&"margin_left", inset)
+	pad.add_theme_constant_override(&"margin_right", inset)
+	pad.add_theme_constant_override(&"margin_bottom", 2)
+	panel.add_child(pad)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override(&"separation", 6)
-	panel.add_child(box)
+	pad.add_child(box)
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override(&"separation", 6)
 	box.add_child(head)
@@ -130,23 +140,29 @@ func _open() -> void:
 	var body := Label.new()
 	body.theme_type_variation = &"LabelBody"
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body.custom_minimum_size = Vector2(width - 24.0, 0)
+	body.custom_minimum_size = Vector2(width - 24.0 - 2.0 * float(inset), 0)
 	body.text = _text("offer_text", "")
 	box.add_child(body)
 	var foot := HBoxContainer.new()
 	foot.add_theme_constant_override(&"separation", 6)
+	foot.alignment = BoxContainer.ALIGNMENT_BEGIN
 	box.add_child(foot)
+	# Both answers wear the same plank at the same height, tops aligned;
+	# only focus marks the one chosen (screens round 2).
 	_no = _button(_text("offer_no", "Not now"), _answer.bind(false))
-	_no.theme_type_variation = &"ButtonSmall"
+	_no.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	foot.add_child(_no)
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(gap)
 	_yes = _button(_text("offer_yes", "Gentle Nights, please"), _answer.bind(true))
+	_yes.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	foot.add_child(_yes)
 	UiFocus.chain([_no, _yes], false)
 	var closer: ModalCloser = ModalCloser.attach(self, panel, _answer.bind(false))
 	closer.handle_cancel = false
+	# "Not now" already closes it: no corner X as well (screens round 2).
+	closer.rules.hide_button = true
 	_yes.grab_focus()
 
 

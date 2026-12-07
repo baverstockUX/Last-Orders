@@ -61,6 +61,8 @@ func _run(relics: Array, perks: Array) -> RunData:
 		run.relics.append({"id": str(id), "state": {"picked": true}})
 	for id: Variant in perks:
 		run.perk_ids.append(str(id))
+	if _args.has("keepsake"):  # [lane:icons] carry a keepsake for the HUD locket shot
+		run.run_flags["keepsake"] = {"id": str(_args["keepsake"]), "rank": 1}
 	return run
 
 
@@ -131,13 +133,17 @@ func _icons() -> void:
 		em.texture = BuildBadge.emblem_texture(str(BuildIdentity.family(db, f)["emblem"]), BuildIdentity.colour(db, f))
 		em.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		em.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		em.size = Vector2(36, 36)
-		em.position = at
+		em.size = Vector2(48, 48)  # [lane:icons] 16 px emblem at 3x
+		em.position = at + Vector2(0, -10)
 		root.add_child(em)
 		var em1 := TextureRect.new()
 		em1.texture = em.texture
-		em1.position = at + Vector2(44, 12)
+		em1.position = at + Vector2(54, -6)
 		root.add_child(em1)
+		var em2 := TextureRect.new()  # [lane:icons] the hand-drawn 12 px emblem
+		em2.texture = BuildBadge.emblem_texture(str(BuildIdentity.family(db, f)["emblem"]), BuildIdentity.colour(db, f), 12)
+		em2.position = at + Vector2(56, 14)
+		root.add_child(em2)
 		var l := Label.new()
 		l.theme_type_variation = &"LabelHud"
 		l.text = str(BuildIdentity.family(db, f)["name"])

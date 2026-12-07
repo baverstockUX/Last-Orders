@@ -36,6 +36,8 @@ var show_edge_arrow: bool = true
 var rim: TellRim = null
 ## Threat type of the current or last tell ([TellStyle]).
 var threat: StringName = TellStyle.MELEE
+## Glyph over the head of the current or last tell ([method TellStyle.glyph_for]).
+var glyph: StringName = TellStyle.GLYPH_BANG  # [lane:combat]
 
 
 ## Starts a tell of [param seconds]; [param save_stat] tints the save ring.
@@ -46,6 +48,7 @@ func begin(seconds: float, save_stat: StringName = &"", kind: StringName = &"mel
 	_len = maxf(0.05, seconds)
 	_save_color = P.stat_color(save_stat) if save_stat != &"" else Color.TRANSPARENT
 	threat = TellStyle.threat_type(kind)
+	glyph = TellStyle.glyph_for(kind)  # [lane:combat]
 	if styled():
 		if rim == null:
 			rim = TellRim.new(style)
@@ -59,8 +62,8 @@ func styled() -> bool:
 	return style != null and style.enabled
 
 
-## The colour this tell reads in: the threat colour (Candle on the bright
-## beat of the imminent pulse), or Ember red when unstyled.
+## The colour this tell reads in: Ember red (Flame on the light beat of the
+## rim's pulse), or Ember red when unstyled.
 func tell_colour() -> Color:
 	if not styled():
 		return P.TELL
@@ -103,6 +106,9 @@ func _push_rim() -> void:
 
 func _draw() -> void:
 	if not _active:
+		return
+	if styled():
+		_draw_styled()  # [lane:combat]
 		return
 	var k: float = clampf(_t / _len, 0.0, 1.0)
 	var g := Vector2(glint.x * float(facing), glint.y)
@@ -158,6 +164,86 @@ static func draw_glyph(ci: CanvasItem, kind: StringName, at: Vector2, col: Color
 			ci.draw_rect(Rect2(at + Vector2(-1, -8) * s, Vector2(2, 6) * s), col)
 			ci.draw_rect(Rect2(at + Vector2(-2, 0) * s, Vector2(4, 3) * s), P.INK)
 			ci.draw_rect(Rect2(at + Vector2(-1, 1) * s, Vector2(2, 1) * s), col)
+
+
+# Art round 2 ([lane:combat]): one mark per tell, by attack class. The
+# class glyph sits over the head; a melee swing adds a swing arc at the
+# weapon that sweeps open over the tell, a shot a plain closing ring (no
+# ticks, so it never reads as a second reticle) at the bow hand. Drops and
+# charges carry their timing on the ground mark instead, so nothing sits
+# on the body. A save attack keeps its save-colour ring.
+func _draw_styled() -> void:
+	var k: float = clampf(_t / _len, 0.0, 1.0)
+	var g := Vector2(glint.x * float(facing), glint.y)
+	var tc: Color = tell_colour()
+	var heavy: bool = imminent()
+	match glyph:
+		TellStyle.GLYPH_BANG:
+			var f: float = float(facing)
+			var r: float = 12.0
+			var sweep: float = lerpf(0.35, 1.6, k)
+			var mid: float = 0.0 if facing > 0 else PI
+			var c: Vector2 = g + Vector2(-4.0 * f, 6.0)
+			draw_arc(c, r, mid - sweep * 0.5, mid + sweep * 0.5, 12, P.INK, 4.0 if heavy else 3.0)
+			draw_arc(c, r, mid - sweep * 0.5, mid + sweep * 0.5, 12, tc, 2.0 if heavy else 1.0)
+		TellStyle.GLYPH_RETICLE:
+			var ring_r: float = roundf(lerpf(8.0, 4.0, k))
+			draw_arc(g, ring_r, 0.0, TAU, 20, P.INK, 3.0)
+			draw_arc(g, ring_r, 0.0, TAU, 20, tc, 1.0)
+			draw_rect(Rect2(g - Vector2(2, 2), Vector2(4, 4)), P.INK)
+			draw_rect(Rect2(g - Vector2(1, 1), Vector2(2, 2)), tc)
+	if _save_color.a > 0.0:
+		var sr: float = lerpf(18.0, 6.0, k) + 4.0
+		draw_arc(g, sr, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - k), 24, _save_color, 2.0)
+	draw_class_glyph(self, glyph, Vector2(0, glint.y - 16.0), tc, 1.0, facing, heavy)
+	if show_edge_arrow:
+		_edge_arrow()
+
+
+## Draws attack-class glyph [param kind] ([constant TellStyle.GLYPH_BANG]
+## and so on) on [param ci] centred above [param at], Ink backed, on whole
+## pixels at [param size] times its art size: "!" for a swing, a reticle for
+## a shot, two chevrons pointing [param dir] for a charge, two down
+## chevrons for a drop. [param heavy] (imminent) draws it a pixel bolder.
+## Shared with the room overlay's edge arrows. ([lane:combat])
+static func draw_class_glyph(ci: CanvasItem, kind: StringName, at: Vector2, col: Color, size: float, dir: int = 1, heavy: bool = false) -> void:
+	var s: float = maxf(roundf(size), 1.0)
+	var o: Vector2 = at.round()
+	var b: float = 1.0 if heavy else 0.0
+	match kind:
+		TellStyle.GLYPH_RETICLE:
+			var c: Vector2 = o + Vector2(0, -5) * s
+			ci.draw_arc(c, 5.0 * s, 0.0, TAU, 16, P.INK, (3.0 + b) * s)
+			ci.draw_arc(c, 5.0 * s, 0.0, TAU, 16, col, (1.0 + b) * s)
+			for d: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+				ci.draw_line(c + d * 3.0 * s, c + d * 9.0 * s, P.INK, 3.0 * s)
+			for d: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+				ci.draw_line(c + d * 3.5 * s, c + d * 8.5 * s, col, 1.0 * s)
+		TellStyle.GLYPH_DROP, TellStyle.GLYPH_CHARGE:
+			var down: bool = kind == TellStyle.GLYPH_DROP
+			var f: float = 1.0 if dir >= 0 else -1.0
+			for i: int in 2:
+				var tip: Vector2
+				var outer: PackedVector2Array
+				var inner: PackedVector2Array
+				if down:
+					tip = o + Vector2(0, -7.0 + 6.0 * float(i)) * s
+					outer = PackedVector2Array([tip + Vector2(-7, -5) * s, tip + Vector2(7, -5) * s, tip + Vector2(0, 2 + b) * s])
+					inner = PackedVector2Array([tip + Vector2(-5, -4) * s, tip + Vector2(5, -4) * s, tip + Vector2(0, b) * s])
+				else:
+					tip = o + Vector2(f * (-3.0 + 6.0 * float(i)), -6.0) * s
+					outer = PackedVector2Array([tip + Vector2(-5 * f, -7) * s, tip + Vector2(-5 * f, 7) * s, tip + Vector2((2 + b) * f, 0) * s])
+					inner = PackedVector2Array([tip + Vector2(-4 * f, -5) * s, tip + Vector2(-4 * f, 5) * s, tip + Vector2(b * f, 0) * s])
+				ci.draw_colored_polygon(outer, P.INK)
+				ci.draw_colored_polygon(inner, col)
+		_:
+			# "!": a 2 px bar 7 tall and a 2 x 2 dot, a 1 px Ink outline round both.
+			var w: float = 2.0 + b
+			var x: float = o.x - roundf(w * 0.5) * s
+			ci.draw_rect(Rect2(Vector2(x - s, o.y - 12.0 * s), Vector2(w + 2.0, 9.0) * s), P.INK)
+			ci.draw_rect(Rect2(Vector2(x, o.y - 11.0 * s), Vector2(w, 7.0) * s), col)
+			ci.draw_rect(Rect2(Vector2(x - s, o.y - 2.0 * s), Vector2(w + 2.0, 4.0) * s), P.INK)
+			ci.draw_rect(Rect2(Vector2(x, o.y - 1.0 * s), Vector2(w, 2.0) * s), col)
 
 
 func _star(c: Vector2, s: float, col: Color) -> void:

@@ -2,8 +2,9 @@ class_name KeepsakeBadge
 extends Control
 ## The carried keepsake on the HUD and the pause page
 ## (design/gdd/scorecard/bonds-keepsakes.md rule 6). On the HUD it is a
-## 16 x 16 slot with a Honey frame (relics have none) standing just left of
-## the relic strip; on the pause page a row under the act line naming it and
+## 20 x 20 locket (round, so it reads apart from the square relic slots:
+## Ink outside, a Hearthlight bond ring, Soot inside, the 16 px keepsake
+## icon) standing just left of the relic strip, tops aligned; on the pause page a row under the act line naming it and
 ## its rank. On the run map it sits in the header strip, left of the act
 ## and row. All hide when nothing is carried.
 ## [codeblock]
@@ -12,8 +13,32 @@ extends Control
 ## KeepsakeBadge.attach_free(_strip, Vector2(600, 3))     # RunMap header strip
 ## [/codeblock]
 
-## Slot size in HUD pixels (the relic strip's 16 x 16 icons).
-const SLOT: int = 16
+## Slot size in HUD pixels (the relic strip's 20 x 20 art slots).
+const SLOT: int = 20
+## The locket: "." outside, "1" Ink, "K" Hearthlight H5 ring, "J" its
+## shaded lower arc, "2" Soot (art critique round 2).
+const LOCKET: Array = [
+	".....1111111111.....",
+	"...11KKKKKKKKKK11...",
+	"..1KK2222222222KK1..",
+	".1K22222222222222K1.",
+	".1K22222222222222K1.",
+	"1K2222222222222222K1",
+	"1K2222222222222222K1",
+	"1K2222222222222222K1",
+	"1K2222222222222222K1",
+	"1K2222222222222222K1",
+	"1K2222222222222222K1",
+	"1J2222222222222222J1",
+	"1J2222222222222222J1",
+	"1J2222222222222222J1",
+	"1J2222222222222222J1",
+	".1J22222222222222J1.",
+	".1J22222222222222J1.",
+	"..1JJ2222222222JJ1..",
+	"...11JJJJJJJJJJ11...",
+	".....1111111111.....",
+]
 const GAP: float = 4.0
 
 var _follow: Control
@@ -73,18 +98,30 @@ func _process(_delta: float) -> void:
 		queue_redraw()
 	if visible and _follow != null:
 		var w: float = _follow.size.x
-		position = Vector2(roundf(_follow.position.x - (GAP if w > 0.0 else 0.0) - SLOT), roundf(_follow.position.y + (_follow.size.y - SLOT) * 0.5 if _follow.size.y > 0.0 else _follow.position.y))
+		# Tops aligned with the relic slots (they sit at the top of the strip).
+		position = Vector2(roundf(_follow.position.x - (GAP if w > 0.0 else 0.0) - SLOT), roundf(_follow.position.y))
 
 
 func _draw() -> void:
 	if _id.is_empty():
 		return
-	var r := Rect2(Vector2.ZERO, Vector2(SLOT, SLOT))
-	draw_rect(r, Color(UiPalette.INK, 0.7))
-	draw_rect(r.grow(-0.5), UiPalette.HONEY, false, 1.0)
+	draw_texture(locket_texture(), Vector2.ZERO)
 	var db: GameDb = live_db()
-	var tex: Texture2D = BondGlyphs.keepsake_texture(Keepsakes.def(db, _id) if db != null else {})
-	draw_texture_rect(tex, Rect2(Vector2(2, 2), Vector2(12, 12)), false)
+	var tex: Texture2D = BondGlyphs.keepsake_texture(Keepsakes.def(db, _id) if db != null else {}, BondGlyphs.SIZE_BIG)
+	draw_texture_rect(tex, Rect2(Vector2(2, 2), Vector2(16, 16)), false)
+
+
+static var _locket: Texture2D
+
+
+## The locket frame (cached).
+static func locket_texture() -> Texture2D:
+	if _locket == null:
+		var rows: Array = []
+		for r: String in LOCKET:
+			rows.append(r)
+		_locket = PaletteGrid.texture(rows, false)
+	return _locket
 
 
 ## Shows (or hides) the "Carrying" row on the pause page in [param menu],
@@ -116,5 +153,5 @@ static func pause_row(menu: Container, after: Control) -> void:
 	var h: Dictionary = Keepsakes.held(run)
 	row.visible = not h.is_empty() and db != null
 	if row.visible:
-		(row.get_node("Icon") as TextureRect).texture = BondGlyphs.keepsake_texture(Keepsakes.def(db, str(h["id"])))
+		(row.get_node("Icon") as TextureRect).texture = BondGlyphs.keepsake_texture(Keepsakes.def(db, str(h["id"])), BondGlyphs.SIZE_BIG)
 		(row.get_node("Text") as Label).text = "Carrying %s" % Keepsakes.label(run, db)

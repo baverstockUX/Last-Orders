@@ -44,3 +44,20 @@ func test_overlay_text_is_outlined_world_text_at_role_sizes() -> void:
 		assert_int(status.get_theme_constant(&"shadow_offset_y")).is_equal(1)
 	else:
 		assert_int(status.get_theme_constant(&"outline_size")).is_equal(UiThemeBuilder.WORLD_OUTLINE)
+
+
+# Art round 2 (lane combat): the off-screen tell plate stays inside the view
+# and clear of the HUD corners.
+func test_tell_plate_keeps_clear_of_the_hud_corners() -> void:
+	var view := Vector2(640, 360)
+	var half: float = 9.0
+	# Top-left corner (tray and bars): pushed below the HUD box.
+	var p: Vector2 = RoomOverlay.plate_point(Vector2(20, 20), view, half)
+	assert_float(p.y).is_greater_equal(RoomOverlay.HUD_LEFT.y + RoomOverlay.HUD_CLEAR_PX)
+	# Top-right corner (Luck and gold).
+	var q: Vector2 = RoomOverlay.plate_point(Vector2(630, 10), view, half)
+	assert_float(q.y).is_greater_equal(RoomOverlay.HUD_RIGHT.y + RoomOverlay.HUD_CLEAR_PX)
+	assert_float(q.x).is_less_equal(view.x - half)
+	# A plate on the right edge mid-height is left where it is.
+	assert_vector(RoomOverlay.plate_point(Vector2(625, 180), view, half)).is_equal(Vector2(625, 180))
+	assert_float(RoomOverlay.plate_point(Vector2(639, 180), view, half).x).is_equal(629.0)

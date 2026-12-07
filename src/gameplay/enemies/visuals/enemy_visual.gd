@@ -35,6 +35,21 @@ var _look_scale: float = 1.0
 var _body_size: Vector2 = Vector2(24, 32)
 
 
+## How far the act rim colour replaces the top inner edge (art round 2).
+const RIM_AMOUNT: float = 0.85
+
+
+## The act rim light of art bible 4.6.3 for an enemy of [param act]: Bone N7
+## in Act 1, T6 in Act 2, V6 in Act 3. ([lane:combat])
+static func act_rim(act: int) -> Color:
+	match act:
+		2:
+			return P.TEAL[5]
+		3:
+			return P.VELVET[5]
+	return P.BONE
+
+
 ## Builds the look for [param def]; [param use_art] false forces the fallback.
 func build(def: EnemyDef, use_art: bool = true) -> void:
 	material_fx = ShaderMaterial.new()
@@ -50,6 +65,10 @@ func build(def: EnemyDef, use_art: bool = true) -> void:
 		sprite.material = material_fx
 		sprite.centered = true
 		add_child(sprite)
+		# Art round 2 ([lane:combat]): the act rim light inside the top outline.
+		if not def.is_boss():
+			material_fx.set_shader_parameter(&"rim_color", act_rim(def.home_act))
+			material_fx.set_shader_parameter(&"rim_amount", RIM_AMOUNT)
 	else:
 		art = ProceduralEnemyArt.new()
 		art.archetype = def.id

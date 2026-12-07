@@ -19,6 +19,11 @@ uniform vec4 tell_color : source_color = vec4(0.702, 0.196, 0.184, 1.0);
 uniform float tell_amount : hint_range(0.0, 1.0) = 0.0;
 uniform int tell_px = 1;
 uniform float tell_fill : hint_range(0.0, 1.0) = 0.0;
+// Act rim light (art bible 4.6.3, art round 2): the first pixel inside the
+// Ink outline along the top edge takes the act's rim colour (Bone in Act 1,
+// T6 in Act 2, V6 in Act 3), rim_amount of the way. Sprites only.
+uniform vec4 rim_color : source_color = vec4(0.796, 0.749, 0.722, 1.0);
+uniform float rim_amount : hint_range(0.0, 1.0) = 0.0;
 
 varying vec2 local_pos;
 
@@ -55,6 +60,14 @@ void fragment() {
 			+ texture(TEXTURE, UV + vec2(px.x, -px.y)).a + texture(TEXTURE, UV + vec2(-px.x, px.y)).a;
 		if (n > 0.5) {
 			c = vec4(tell_color.rgb, tell_amount);
+		}
+	}
+	if (rim_amount > 0.0 && c.a > 0.5) {
+		vec2 px = TEXTURE_PIXEL_SIZE;
+		float up1 = texture(TEXTURE, UV - vec2(0.0, px.y)).a;
+		float up2 = texture(TEXTURE, UV - vec2(0.0, px.y * 2.0)).a;
+		if (up1 > 0.5 && up2 < 0.5) {
+			c.rgb = mix(c.rgb, rim_color.rgb, rim_amount);
 		}
 	}
 	if (c.a > 0.0 && tell_fill > 0.0) {

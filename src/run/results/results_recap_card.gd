@@ -72,7 +72,9 @@ func _ready() -> void:
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(col)
 	var caption: Label = _label(str(_words.get("title", "")), &"LabelMicro")
-	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# Left, over the figure and the facts beside it (screens round 2: a
+	# centred header floated apart from the left-aligned block).
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	col.add_child(caption)
 	col.add_child(_killing_row(k))
 	col.add_child(_advice_strip())
@@ -160,24 +162,43 @@ static func _leaf_h(c: Control) -> float:
 func _wrap_to(card_w: float) -> void:
 	var inner: float = card_w - get_theme_stylebox(&"panel").get_minimum_size().x
 	var facts_w: float = floorf(inner - _stage.custom_minimum_size.x - 4.0)
-	# Big text: when the facts cannot fit beside the figure, the figure goes
-	# and the facts take the card's whole width.
+	# Big text (screens round 2: the figure is the card's anchor, so it is
+	# the last thing to go): the last hits move under the figure and facts
+	# on a line of their own, then the figure's stage narrows, and only a
+	# name that still cannot fit beside it sends the figure away.
+	if _strip.get_combined_minimum_size().x > facts_w and _strip.get_parent() == _facts:
+		var row: Control = _stage.get_parent() as Control
+		var col: Control = row.get_parent() as Control
+		_facts.remove_child(_strip)
+		col.add_child(_strip)
+		col.move_child(_strip, row.get_index() + 1)
 	var name_label: Label = _facts.get_child(0) as Label
 	var name_w: float = name_label.get_theme_font(&"font").get_string_size(name_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, name_label.get_theme_font_size(&"font_size")).x
-	if _strip.get_combined_minimum_size().x > facts_w or name_w > facts_w * 1.4:
+	if name_w > facts_w * 1.4:
+		var layout: Dictionary = _cfg.get("layout", {}) if _cfg.get("layout") is Dictionary else {}
+		_stage.custom_minimum_size.x = minf(_stage.custom_minimum_size.x, float(layout.get("figure_w_compact", 60)))
+		facts_w = floorf(inner - _stage.custom_minimum_size.x - 4.0)
+	if name_w > facts_w * 2.2:
 		_stage.visible = false
 		facts_w = floorf(inner)
 	# A name or a hit too long for one line steps down a size rather than
 	# wrap: the facts column keeps room for the states and the last hits.
 	_one_line_or_smaller(_facts.get_child(0) as Label, facts_w, &"Label")
 	_one_line_or_smaller(_facts.get_child(1) as Label, facts_w, &"LabelMicro")
-	for l: Label in [_facts.get_child(0) as Label, _facts.get_child(1) as Label, _states]:
+	var hp_line: Label = _facts.get_child(2) as Label
+	hp_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	for l: Label in [_facts.get_child(0) as Label, _facts.get_child(1) as Label, hp_line, _states]:
 		_wrap(l, facts_w)
 	# The numbers of the last hits stay a space apart at any Text size.
 	var micro: Font = _strip_caption.get_theme_font(&"font")
 	_strip.add_theme_constant_override(&"separation", maxi(3, ceili(micro.get_string_size(" ", HORIZONTAL_ALIGNMENT_LEFT, -1, _strip_caption.get_theme_font_size(&"font_size")).x)))
 	var advice_w: float = floorf(inner - _advice.get_theme_stylebox(&"panel").get_minimum_size().x - 14.0)
 	_wrap(_advice_label, advice_w)
+	# The top source wraps rather than lose the name to an ellipsis.
+	_top.clip_text = false
+	_top.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+	_top.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_wrap(_top, floorf(inner))
 
 
 static func _one_line_or_smaller(l: Label, width: float, smaller: StringName) -> void:
@@ -237,7 +258,8 @@ func _killing_row(k: Dictionary) -> HBoxContainer:
 	var said: Array = k.get("state_words", []) if k.get("state_words") is Array else []
 	_states = _label(ResultsKiller.sentence_case(", ".join(PackedStringArray(said)).to_lower()), &"LabelMicro")
 	_states.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_states.add_theme_color_override(&"font_color", UiPalette.readable_on(UiPalette.GOLD, UiKit.surface(&"oak")))
+	# Honey: a context tag, not a crit, elite or coin (art bible 4.3; screens round 2).
+	_states.add_theme_color_override(&"font_color", UiPalette.readable_on(UiPalette.HONEY, UiKit.surface(&"oak")))
 	_states.visible = not said.is_empty()
 	_facts.add_child(_states)
 	_strip = _timeline()
@@ -282,9 +304,16 @@ func _timeline() -> HBoxContainer:
 	_strip_caption = _label(str(_words.get("timeline", "")), &"LabelMicro")
 	_strip_caption.add_theme_color_override(&"font_color", UiPalette.readable_on(UiPalette.PEWTER, surface))
 	strip.add_child(_strip_caption)
+	var sep: String = str(_words.get("timeline_sep", ""))
 	for i: int in hits.size():
 		var h: Dictionary = hits[i]
 		var last: bool = i == hits.size() - 1
+		if i > 0 and sep != "":
+			# A thin dot between hits, so the numbers read as a sequence
+			# (screens round 2: "10 19 19 5 19" read as one cryptic run).
+			var dot: Label = _label(sep, &"LabelMicro")
+			dot.add_theme_color_override(&"font_color", UiPalette.readable_on(UiPalette.ASH, surface))
+			strip.add_child(dot)
 		var n: Label = _label(str(int(h.get("damage", 0))), &"LabelMicro")
 		n.add_theme_color_override(&"font_color", UiPalette.readable_on(UiPalette.FLAME if last else UiPalette.BONE, surface))
 		n.tooltip_text = str(_words.get("timeline_hit", "")).format({"name": str(h.get("name", "")), "attack": str(h.get("attack", "")), "damage": int(h.get("damage", 0))})

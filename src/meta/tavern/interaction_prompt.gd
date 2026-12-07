@@ -70,6 +70,8 @@ func _ready() -> void:
 	_row.add_child(_label)
 	modulate.a = 0.0
 	visible = false
+	# Keeps syncing while a modal pauses the tree, so it can hide under it.
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	_sync()
 
 
@@ -82,7 +84,9 @@ func _process(_delta: float) -> void:
 func _sync() -> void:
 	if _layer == null:
 		return
-	_layer.visible = is_visible_in_tree()
+	# World prompts never draw over a modal (screens round 2: "[E] Try the
+	# front d..." showed cut by the Gentle Nights card's edge).
+	_layer.visible = is_visible_in_tree() and ModalCloser.top() == null
 	_anchor.global_position = global_position
 	_anchor.scale = scale
 	_anchor.modulate = modulate

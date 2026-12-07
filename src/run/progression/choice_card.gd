@@ -74,6 +74,9 @@ var _cost_label: Label
 var _family_row: HBoxContainer
 var _family_pip: Panel
 var _family_label: Label
+var _family_arrow: Control
+var _family_after: Label
+var _family_raw: String = ""
 
 
 ## Fills the card with [param title] and [param body]. [param card_size] in
@@ -116,13 +119,18 @@ func setup(title: String, body: String, card_size: Vector2) -> void:
 	rule.add_theme_constant_override(&"separation", 5)
 	_col.add_child(rule)
 	_body_label = _label(body, &"LabelInkMicro", UiPalette.SOOT)
-	_body_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_col.add_child(_body_label)
 	# The cost side of a trade-off, in Blood ink under the gain
 	# (design/gdd/scorecard/builds.md: the cost reads as clearly as the gain).
 	_cost_label = _label("", &"LabelInkMicro", UiPalette.BLOOD)
 	_cost_label.visible = false
 	_col.add_child(_cost_label)
+	# The spare height goes under the cost, so the rules text and the cost
+	# read from the top and the family, mark and footer sit on the bottom.
+	var spare := Control.new()
+	spare.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	spare.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_col.add_child(spare)
 	# The build family tag: a pip in the family colour and its set progress.
 	_family_row = HBoxContainer.new()
 	_family_row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -138,6 +146,19 @@ func setup(title: String, body: String, card_size: Vector2) -> void:
 	_family_label = _label("", &"LabelInkMicro", UiPalette.DARK_OAK)
 	_family_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_family_row.add_child(_family_label)
+	# "3 > 4" reads as a drawn arrow between two labels (the pixel font has
+	# no arrow glyph): label, arrow, label.
+	_family_arrow = Control.new()
+	_family_arrow.custom_minimum_size = Vector2(8, 7) * _arrow_unit()
+	_family_arrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_family_arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_family_arrow.visible = false
+	_family_arrow.draw.connect(_draw_family_arrow)
+	_family_row.add_child(_family_arrow)
+	_family_after = _label("", &"LabelInkMicro", UiPalette.DARK_OAK)
+	_family_after.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_family_after.visible = false
+	_family_row.add_child(_family_after)
 	_chip_row = CenterContainer.new()
 	_chip_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_chip_row.visible = false
@@ -266,12 +287,27 @@ func stat_chip() -> StatChip:
 func set_build(cost: String, family_text: String, family_colour: Color) -> void:
 	if _cost_label == null:
 		return
-	_cost_label.text = "Cost: " + cost if cost != "" else ""
+	# One sentence after "Cost:": its first word in lower case (not a
+	# number or a name in capitals).
+	var shown: String = cost
+	if shown.length() > 1 and shown[1] == shown[1].to_lower() and shown[0] != shown[0].to_lower():
+		shown = shown[0].to_lower() + shown.substr(1)
+	_cost_label.text = "Cost: " + shown if cost != "" else ""
 	_cost_label.visible = cost != ""
 	_family_row.visible = family_text != ""
-	_family_label.text = family_text
+	_family_raw = family_text
+	var m: RegExMatch = RegEx.create_from_string("^(.*?)(\\d+)>(\\d+)(.*)$").search(family_text)
+	if m != null:
+		_family_label.text = m.get_string(1) + m.get_string(2)
+		_family_after.text = m.get_string(3) + m.get_string(4)
+	else:
+		_family_label.text = family_text
+		_family_after.text = ""
+	_family_arrow.visible = m != null
+	_family_after.visible = m != null
 	var pip := StyleBoxFlat.new()
-	pip.bg_color = family_colour
+	# A pale family colour vanishes on parchment: those swatches take Gold.
+	pip.bg_color = family_colour if family_colour.get_luminance() < 0.72 else UiPalette.GOLD
 	pip.border_color = UiPalette.INK
 	pip.set_border_width_all(1)
 	_family_pip.add_theme_stylebox_override(&"panel", pip)
@@ -290,7 +326,37 @@ func cost_text() -> String:
 
 ## The family tag as shown ("" when none), for bots and tests.
 func family_text() -> String:
-	return _family_label.text if _family_label != null and _family_row.visible else ""
+	return _family_raw if _family_label != null and _family_row.visible else ""
+
+
+# A 6 x 5 (font px) arrow in the family ink: shaft and head, whole pixels.
+func _draw_family_arrow() -> void:
+	var c: Color = _family_label.get_theme_color(&"font_color") if _family_label != null else UiPalette.DARK_OAK
+	# One arrow pixel is one pixel of the pixel font (Jersey 10: an em of
+	# 10 font pixels), so it matches the strokes beside it at any Text size.
+	var u: float = _arrow_unit()
+	var y: float = floorf(_family_arrow.size.y * 0.5 / u) * u
+	_family_arrow.draw_rect(Rect2(u, y, 5.0 * u, u), c)
+	_family_arrow.draw_rect(Rect2(4.0 * u, y - 2.0 * u, u, 5.0 * u), c)
+	_family_arrow.draw_rect(Rect2(5.0 * u, y - u, u, 3.0 * u), c)
+	_family_arrow.draw_rect(Rect2(6.0 * u, y, u, u), c)
+
+
+func _arrow_unit() -> float:
+	var fs: int = _family_label.get_theme_font_size(&"font_size") if _family_label != null else 10
+	return maxf(1.0, roundf(float(fs) / 10.0))
+
+
+## Height of the rules text at the card's current width, px.
+func body_height() -> float:
+	return _body_label.get_minimum_size().y if _body_label != null else 0.0
+
+
+## Holds the rules text at least [param h] px tall, so cards in a row start
+## their cost lines on one baseline.
+func hold_body_height(h: float) -> void:
+	if _body_label != null:
+		_body_label.custom_minimum_size.y = h
 
 
 ## Updates the footer line.
@@ -356,7 +422,7 @@ func _tint_text() -> void:
 	var dim: bool = disabled
 	if _chip != null:
 		_chip.dimmed = dim
-	for l: Label in [_name_label, _body_label, _foot_label, _cost_label, _family_label]:
+	for l: Label in [_name_label, _body_label, _foot_label, _cost_label, _family_label, _family_after]:
 		if dim:
 			l.add_theme_color_override(&"font_color", UiPalette.readable_on(UiPalette.DUSK, UiKit.surface(&"card_disabled")))
 		else:

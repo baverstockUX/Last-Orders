@@ -62,10 +62,13 @@ func _init() -> void:
 	_root = Node2D.new()
 	_layer.add_child(_root)
 	_measure_font()
+	# Keeps running while a modal pauses the tree, so the names hide under it.
+	process_mode = Node.PROCESS_MODE_ALWAYS
 
 
 func _process(_delta: float) -> void:
-	_layer.visible = is_visible_in_tree()
+	# Names never draw over a modal panel or card (screens round 2).
+	_layer.visible = is_visible_in_tree() and ModalCloser.top() == null
 	_root.transform = get_global_transform()
 
 

@@ -856,8 +856,8 @@
       "name": "Quake Gauntlet",
       "rarity": "uncommon",
       "family": "bruiser",
-      "description": "Heavies throw a shockwave (12 + 2 per level). Light attacks deal 15% less.",
-      "cost": "Light attacks deal 15% less.",
+      "description": "Heavies send a shockwave (12, +2 per level). Light attacks -15% damage.",
+      "cost": "Light attacks -15% damage.",
       "effects": [
         {
           "type": "build_hook",
@@ -980,8 +980,8 @@
       "name": "Counting Board",
       "rarity": "uncommon",
       "family": "gambler",
-      "description": "Every 4th attack is a guaranteed crit. Crits deal x1.75 instead of x2.",
-      "cost": "Crits deal x1.75 instead of x2.",
+      "description": "Every 4th attack is a guaranteed crit. Crits deal \u00d71.75, not \u00d72.",
+      "cost": "Crits deal \u00d71.75, not \u00d72.",
       "effects": [
         {
           "type": "build_hook",

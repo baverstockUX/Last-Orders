@@ -126,3 +126,25 @@ func test_veteran_profiles_get_the_wager_now_text() -> void:
 	assert_bool(board.reveal_due()).is_true()
 	assert_str(board.reveal_text()).contains("Veteran Nights are a wager now")
 	assert_dict(board.chosen()).is_empty()
+
+
+func test_claimable_lists_every_unwon_prize_the_stake_reaches() -> void:
+	# Arrange: 9 pts staked reaches the 4 and 8 pt prizes (screens round 2:
+	# the panel must not call the 8 pt prize "next" at 9 pts).
+	var board := StakesBoard.new(_db(), _open())
+	# Act
+	var got: Array[Dictionary] = board.claimable(9)
+	# Assert
+	assert_int(got.size()).is_equal(2)
+	assert_int(int(got[0]["points"])).is_equal(4)
+	assert_int(int(got[1]["points"])).is_equal(8)
+	assert_int(int(board.next_reward_above(9)["points"])).is_equal(12)
+
+
+func test_claimable_skips_prizes_already_won() -> void:
+	var p: ProfileData = _open()
+	var board := StakesBoard.new(_db(), p)
+	board.record_night(5, "newcomer", true)
+	assert_int(board.claimable(9).size()).is_equal(1)
+	assert_int(int(board.claimable(9)[0]["points"])).is_equal(8)
+	assert_bool(board.claimable(3).is_empty()).is_true()

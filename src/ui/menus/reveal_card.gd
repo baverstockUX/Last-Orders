@@ -74,6 +74,9 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	# One button: the hint strip offers Select and Back, never Choose
+	# (screens round 2).
+	set_meta(&"key_hint_context", "card")
 	# The kit theme, so the dialog wears it on any layer (a CanvasLayer
 	# overlay does not inherit a scene's theme).
 	if theme == null and ResourceLoader.exists(THEME_PATH):
@@ -117,7 +120,9 @@ func _ready() -> void:
 	var body := Label.new()
 	body.theme_type_variation = &"LabelBody"
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# Left-aligned: centred paragraphs are hard to scan; only the heading is
+	# centred (screens round 2).
+	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	body.custom_minimum_size = Vector2(WIDTH_PX - SIDE_PX * 2 - 16, 0)
 	body.text = text
 	box.add_child(body)

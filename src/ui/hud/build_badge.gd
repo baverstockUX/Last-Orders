@@ -14,94 +14,148 @@ extends Control
 ## _root.add_child(BuildBadge.new())
 ## [/codeblock]
 
-## Pixel emblems per family (12 x 12; "#" ink outline, "o" family colour,
-## "." clear). Drawn here so the badge needs no art files.
+## Family emblem symbols (art critique round 2): hand-drawn 3/4 objects in
+## their own materials, in the [PaletteGrid] legend, outlined in Ink. The
+## 16 px emblem sets the 12 x 12 symbol in a chamfered Soot frame whose ring
+## is the family colour (one frame for the whole set); the 12 px emblem is a
+## separate hand-drawn 10 x 10 symbol for small spots, never a downscale.
+## Keys are the [code]emblem[/code] ids of builds.json. "boot" (the Fumbler)
+## is drawn as a cracked Pewter d20 showing a 1, the fumble sign (art bible 4.3).
 const EMBLEMS: Dictionary = {
-	"die": [
-		"..########..",
-		".#oooooooo#.",
-		"#oo#oooo#oo#",
-		"#oo#oooo#oo#",
-		"#oooooooooo#",
-		"#oooo##oooo#",
-		"#oooo##oooo#",
-		"#oooooooooo#",
-		"#oo#oooo#oo#",
-		"#oo#oooo#oo#",
-		".#oooooooo#.",
-		"..########..",
-	],
-	"fist": [
-		"..#.#.#.#...",
-		".#o#o#o#o#..",
-		".#o#o#o#o#..",
-		"#oooooooooo#",
-		"#oooooooooo#",
-		"#ooooooooo#.",
-		"#o###oooooo#",
-		"#ooooooooo#.",
-		".#oooooooo#.",
-		"..#ooooooo#.",
-		"..#oooooo#..",
-		"...######...",
-	],
-	"book": [
-		"............",
-		".####..####.",
-		"#oooo##oooo#",
-		"#o##o#o##oo#",
-		"#oooo#ooooo#",
-		"#o##o#o##oo#",
-		"#oooo#ooooo#",
-		"#o##o#o##oo#",
-		"#oooo#ooooo#",
-		"#####o######",
-		".....#......",
-		"............",
-	],
-	"boot": [
-		"...######...",
-		"...#oooo#...",
-		"...#oooo#...",
-		"...#oooo#...",
-		"...#oooo#...",
-		"...#oooo#...",
-		"..#ooooo#...",
-		".#oooooo####",
-		"#oooooooooo#",
-		"#oooooooooo#",
-		"############",
-		"............",
-	],
-	"coin": [
-		"...######...",
-		"..#oooooo#..",
-		".#oo####oo#.",
-		"#oo#oooo#oo#",
-		"#oo#ooooooo#",
-		"#oo#ooooooo#",
-		"#oo#ooooooo#",
-		"#oo#oooo#oo#",
-		".#oo####oo#.",
-		"..#oooooo#..",
-		"...######...",
-		"............",
-	],
-	"shield": [
-		"############",
-		"#oooo##oooo#",
-		"#oooo##oooo#",
-		"#oooo##oooo#",
-		"############",
-		"#oooo##oooo#",
-		".#ooo##ooo#.",
-		".#ooo##ooo#.",
-		"..#oo##oo#..",
-		"...#o##o#...",
-		"....####....",
-		"............",
-	],
+	"die": {
+		"big": [
+			"............",
+			"....88888...",
+			"...882888.6.",
+			"..88888886..",
+			".777777766..",
+			".727772766..",
+			".777777656..",
+			".777277766..",
+			".777777765..",
+			".727772765..",
+			".77777776...",
+			"............",
+		],
+		"small": [
+			"..........", "...88886..", "..888886..", ".7777766..", ".7277276..",
+			".7777766..", ".7727765..", ".7777765..", ".777776...", "..........",
+		],
+	},
+	"fist": {
+		"big": [
+			"............",
+			"....fdfd....",
+			"..fdfdfdfd..",
+			"..edededed..",
+			"..fdfdfdfd..",
+			"..edededed..",
+			".fffffedcd..",
+			".ccccccdcd..",
+			"..eddddddc..",
+			"...ddddcc...",
+			"...dddccc...",
+			"............",
+		],
+		"small": [
+			"..........", "...fdfd...", ".fdfdfdfd.", ".edededed.", ".fdfdfdfd.",
+			"fffffedcd.", "ccccccdcd.", ".eddddddc.", "..ddddcc..", "..........",
+		],
+	},
+	"book": {
+		"big": [
+			"......r.....",
+			".....rFr....",
+			".888..r.888.",
+			".8p888.888p8",
+			".88pp8.8pp88",
+			".8p888.888p8",
+			".88pp8.8pp88",
+			".8888877888.",
+			"..qq7q.qq7q.",
+			"....qq.qq...",
+			"............",
+			"............",
+		],
+		"small": [
+			"....r.....", ".888..888.", ".8p8888p8.", ".88p88p88.", ".8p8888p8.",
+			".88887888.", "..qq7qq7q.", "...qq.qq..", "..........", "..........",
+		],
+	},
+	"boot": {
+		"big": [
+			"............",
+			".....66.....",
+			"...666655...",
+			".6666776555.",
+			".6667747455.",
+			".6677747455.",
+			".6777747775.",
+			".7777777777.",
+			".5556666555.",
+			"...555555...",
+			".....44.....",
+			"............",
+		],
+		"small": [
+			"..........", "....66....", "..666655..", ".66677555.", ".66747455.",
+			".67747775.", ".77777777.", "..555555..", "....44....", "..........",
+		],
+	},
+	"coin": {
+		"big": [
+			"............",
+			"....c.c.....",
+			"...cdcdc....",
+			"....eee.....",
+			"...dddd.....",
+			"..eeeedd....",
+			".eeeeeddEE..",
+			".eeeedddEFE.",
+			".eedddddEE..",
+			"..dddddcc...",
+			"...cccc.....",
+			"............",
+		],
+		"small": [
+			"..........", "...c.c....", "...cdc....", "...eed....", "..eeedd...",
+			".eeeeddEF.", ".eedddcEE.", "..ddddcc..", "...cccc...", "..........",
+		],
+	},
+	"shield": {
+		"big": [
+			"............",
+			".kkkkkkkkkk.",
+			".kkkkkkkkkj.",
+			".kkkk77kkjj.",
+			".jjjj76jjii.",
+			".jjj7665iii.",
+			".kkkj55jkjj.",
+			"..kkkkkkjj..",
+			"..kkkkkjjj..",
+			"...kkkjjj...",
+			"....kjjj....",
+			"............",
+		],
+		"small": [
+			"..........", ".kkkkkkkk.", ".kkk77kkj.", ".jjj76jji.", ".jj7665ii.",
+			".kkj55jjj.", "..kkkkjj..", "...kkjj...", "....kj....", "..........",
+		],
+	},
 }
+## Emblem sizes in px: the framed HUD emblem and the small one.
+const EMBLEM_PX: int = 16
+const EMBLEM_SMALL_PX: int = 12
+## Set pips: [constant PIP_PX] square with an Ink edge, lit Gold, unlit Dusk.
+const PIP_PX: int = 6
+const PIP_GAP: int = 2
+## Padding inside the oak tag, px.
+const PAD := Vector2(4, 3)
+## Width of the set-rule card, px (it wraps to two or three lines).
+const CARD_W: float = 168.0
+## The badge's Candle flash and the new pip's spark, seconds.
+const FLASH_S: float = 0.06
+const SPARK_S: float = 0.45
 ## How often the run is polled, seconds.
 const POLL_S: float = 0.25
 ## How long a new set rule stays up, seconds.
@@ -114,13 +168,21 @@ static var _emblem_cache: Dictionary = {}
 var _signature: String = ""
 var _poll_t: float = 0.0
 var _family: String = ""
+var _colour: Color = UiPalette.BONE
 var _tiers_on: Dictionary = {}
 var _row: HBoxContainer
 var _emblem: TextureRect
 var _name: Label
-var _pips: HBoxContainer
-var _news: Label
+var _pips: Control
+var _pip_count: int = 0
+var _pips_lit: int = 0
+var _card: Control
+var _news: RichTextLabel
+var _news_plain: String = ""
 var _news_t: float = 0.0
+var _flash_t: float = 0.0
+var _spark_t: float = 0.0
+var _spark_pip: int = -1
 var _primed: bool = false
 
 
@@ -135,26 +197,33 @@ func _ready() -> void:
 	_emblem = TextureRect.new()
 	_emblem.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_emblem.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	_emblem.custom_minimum_size = Vector2(EMBLEM_PX, EMBLEM_PX)
 	_emblem.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_row.add_child(_emblem)
 	_name = Label.new()
 	_name.theme_type_variation = &"LabelHud"
 	_name.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_name.add_theme_constant_override(&"shadow_offset_x", 0)
+	_name.add_theme_constant_override(&"shadow_offset_y", 0)
 	_row.add_child(_name)
-	_pips = HBoxContainer.new()
-	_pips.add_theme_constant_override(&"separation", 2)
-	_pips.alignment = BoxContainer.ALIGNMENT_CENTER
+	_pips = Control.new()
 	_pips.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pips.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_pips.draw.connect(_draw_pips)
 	_row.add_child(_pips)
-	_news = Label.new()
-	_news.theme_type_variation = &"LabelHud"
-	_news.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_card = Control.new()
+	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_card.visible = false
+	_card.draw.connect(func() -> void: draw_oak_tag(_card, Rect2(Vector2.ZERO, _card.size)))
+	add_child(_card)
+	_news = RichTextLabel.new()
+	_news.bbcode_enabled = true
+	_news.fit_content = true
+	_news.scroll_active = false
 	_news.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_news.custom_minimum_size = Vector2(190, 0)
-	_news.add_theme_color_override(&"font_color", UiPalette.CANDLE)
 	_news.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_news.visible = false
-	add_child(_news)
+	_news.add_theme_color_override(&"default_color", UiPalette.CANDLE)
+	_card.add_child(_news)
 
 
 func _process(delta: float) -> void:
@@ -164,9 +233,14 @@ func _process(delta: float) -> void:
 		_poll()
 	if _news_t > 0.0:
 		_news_t -= delta
-		_news.modulate.a = clampf(_news_t / 0.6, 0.0, 1.0)
+		_card.modulate.a = clampf(_news_t / 0.4, 0.0, 1.0)
 		if _news_t <= 0.0:
-			_news.visible = false
+			_card.visible = false
+	if _flash_t > 0.0 or _spark_t > 0.0:
+		_flash_t = maxf(_flash_t - delta, 0.0)
+		_spark_t = maxf(_spark_t - delta, 0.0)
+		queue_redraw()
+		_pips.queue_redraw()
 	_place()
 
 
@@ -177,7 +251,7 @@ func family_shown() -> String:
 
 ## The set rule on show ("" when none), for bots, tests and evidence.
 func news_shown() -> String:
-	return _news.text if _news.visible else ""
+	return _news_plain if _card.visible else ""
 
 
 func _poll() -> void:
@@ -223,56 +297,130 @@ func refresh(summary: Dictionary, db: GameDb) -> void:
 		_family = ""
 		return
 	var colour: Color = summary.get("colour", UiPalette.BONE)
+	_colour = colour
 	var changed: bool = fam != _family
 	_family = fam
 	_emblem.texture = emblem_texture(str(BuildIdentity.family(db, fam).get("emblem", "die")), colour)
 	_name.text = str(summary.get("name", ""))
 	_name.add_theme_color_override(&"font_color", colour)
-	for c: Node in _pips.get_children():
-		c.queue_free()
 	var count: int = int(summary.get("count", 0))
-	for t: int in BuildIdentity.tiers(db, fam):
-		var pip := Panel.new()
-		pip.custom_minimum_size = Vector2(5, 5)
-		pip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = colour if count >= t else UiPalette.UMBRA
-		sb.border_color = UiPalette.INK
-		sb.set_border_width_all(1)
-		pip.add_theme_stylebox_override(&"panel", sb)
-		_pips.add_child(pip)
+	var tiers: Array = BuildIdentity.tiers(db, fam)
+	_pip_count = tiers.size()
+	_pips_lit = 0
+	for t: Variant in tiers:
+		if count >= int(t):
+			_pips_lit += 1
+	_pips.custom_minimum_size = Vector2(_pip_count * PIP_PX + maxi(_pip_count - 1, 0) * PIP_GAP, PIP_PX)
+	_pips.queue_redraw()
 	visible = true
 	_row.reset_size()
-	size = _row.size
+	size = _row.size + PAD * 2.0
+	queue_redraw()
 	if first_look:
 		return
 	if not fresh.is_empty():
 		var b: Dictionary = fresh.back()
-		_show_news("%s %d: %s" % [BuildIdentity.short_name(db, str(b["family"])), int(b["tier"]), str(b["text"])])
+		_show_news(BuildIdentity.short_name(db, str(b["family"])), int(b["tier"]), str(b["text"]))
 		_flourish(colour)
 	elif changed:
 		_flourish(colour)
 
 
-func _show_news(text: String) -> void:
-	_news.text = text
-	_news.visible = true
-	_news.modulate.a = 1.0
+## The set rule as card text: "Gambler 3" in Straw, the rule's name (the
+## words before its first colon) in the family colour, the rest in Candle.
+static func news_bbcode(family_name: String, tier: int, text: String, colour: Color) -> String:
+	var head: String = "[color=#%s]%s %d[/color]  " % [UiPalette.STRAW.to_html(false), family_name, tier]
+	var cut: int = text.find(": ")
+	if cut > 0 and cut <= 24:
+		return head + "[color=#%s]%s[/color]%s" % [colour.to_html(false), text.left(cut), text.substr(cut)]
+	return head + text
+
+
+func _show_news(family_name: String, tier: int, text: String) -> void:
+	_news_plain = "%s %d: %s" % [family_name, tier, text]
+	var f: Font = get_theme_font(&"font", &"LabelHud")
+	if f != null:
+		_news.add_theme_font_override(&"normal_font", f)
+	_news.add_theme_font_size_override(&"normal_font_size", get_theme_font_size(&"font_size", &"LabelHud"))
+	_news.text = news_bbcode(family_name, tier, text, _colour)
+	_news.position = PAD + Vector2(1, 0)
+	_news.custom_minimum_size = Vector2(CARD_W - PAD.x * 2.0 - 2.0, 0)
+	_news.size = _news.custom_minimum_size
+	_card.size = Vector2(CARD_W, 0.0)
+	_fit_card()
+	_card.visible = true
+	_card.modulate.a = 1.0
 	_news_t = NEWS_S
-
-
-func _flourish(colour: Color) -> void:
-	AudioDirector.play_sfx(&"relic_land")
-	pivot_offset = size * Vector2(1.0, 0.5)
+	_place()
 	var reduced: bool = AccessibilityApplier.motion_reduced(UiThemeBuilder.live_settings())
-	var t := create_tween()
-	modulate = Color(2.0, 2.0, 2.0, 1.0) if not reduced else Color.WHITE
-	t.tween_property(self, "modulate", Color.WHITE, 0.35)
-	if not reduced:
-		scale = Vector2(1.4, 1.4)
-		t.parallel().tween_property(self, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_name.add_theme_color_override(&"font_color", colour)
+	if reduced:
+		_card.modulate.a = 0.0
+		create_tween().tween_property(_card, "modulate:a", 1.0, 0.12)
+	else:
+		# Swings down from its top rail like a hanging sign (art bible 7).
+		_card.pivot_offset = Vector2(_card.size.x * 0.5, 0.0)
+		_card.scale = Vector2(1.0, 0.0)
+		var t := create_tween()
+		t.tween_property(_card, "scale", Vector2(1.0, 1.06), 0.11)
+		t.tween_property(_card, "scale", Vector2.ONE, 0.05)
+
+
+func _flourish(_colour_unused: Color) -> void:
+	AudioDirector.play_sfx(&"relic_land")
+	_flash_t = FLASH_S
+	_spark_t = SPARK_S
+	_spark_pip = _pips_lit - 1
+	queue_redraw()
+	_pips.queue_redraw()
+
+
+func _draw() -> void:
+	if not visible:
+		return
+	var r := Rect2(Vector2.ZERO, size)
+	draw_oak_tag(self, r)
+	if _flash_t > 0.0:
+		var calm: bool = AccessibilityApplier.reduce_flashing(UiThemeBuilder.live_settings())
+		if not calm:
+			draw_rect(r.grow(-2.0), Color(UiPalette.CANDLE, 0.55))
+		draw_rect(Rect2(r.position + Vector2(0.5, 0.5), r.size - Vector2.ONE), UiPalette.CANDLE, false, 1.0)
+
+
+func _draw_pips() -> void:
+	for i: int in _pip_count:
+		var at := Vector2(i * (PIP_PX + PIP_GAP), 0)
+		_pips.draw_rect(Rect2(at, Vector2(PIP_PX, PIP_PX)), UiPalette.INK)
+		_pips.draw_rect(Rect2(at + Vector2.ONE, Vector2(PIP_PX - 2, PIP_PX - 2)), UiPalette.GOLD if i < _pips_lit else UiPalette.DUSK)
+		if i < _pips_lit:
+			_pips.draw_rect(Rect2(at + Vector2.ONE, Vector2(1, 1)), UiPalette.SPARK)
+	if _spark_t > 0.0 and _spark_pip >= 0 and _spark_pip < _pip_count:
+		# A small 4-ray Gold spark on the new pip (a cousin of the crit burst).
+		var c := Vector2(_spark_pip * (PIP_PX + PIP_GAP) + PIP_PX / 2 - 1, PIP_PX / 2 - 1)
+		var reach: int = 2 + int(ceilf(3.0 * _spark_t / SPARK_S))
+		for d: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+			for k: int in range(2, reach + 1):
+				var p: Vector2 = c + d * float(k)
+				var p2: Vector2 = p + (Vector2(1, 0) if d.x == 0.0 else Vector2(0, 1))
+				_pips.draw_rect(Rect2(p, Vector2(1, 1)), UiPalette.GOLD if k > 2 else UiPalette.SPARK)
+				_pips.draw_rect(Rect2(p2, Vector2(1, 1)), UiPalette.GOLD if k > 2 else UiPalette.SPARK)
+
+
+## The HUD's oak tag (art bible 7 panels, small): Ink outside, a Dark oak
+## edge, Soot fill, a Honey highlight along the top and left, chamfered
+## corners and a brass stud at each top corner.
+static func draw_oak_tag(ci: CanvasItem, r: Rect2) -> void:
+	var p: Vector2 = r.position
+	var w: float = r.size.x
+	var h: float = r.size.y
+	ci.draw_rect(Rect2(p + Vector2(1, 0), Vector2(w - 2, h)), UiPalette.INK)
+	ci.draw_rect(Rect2(p + Vector2(0, 1), Vector2(w, h - 2)), UiPalette.INK)
+	ci.draw_rect(Rect2(p + Vector2(1, 1), Vector2(w - 2, h - 2)), UiPalette.DARK_OAK)
+	ci.draw_rect(Rect2(p + Vector2(2, 2), Vector2(w - 4, h - 4)), UiPalette.SOOT)
+	ci.draw_rect(Rect2(p + Vector2(2, 2), Vector2(w - 4, 1)), UiPalette.HONEY)
+	ci.draw_rect(Rect2(p + Vector2(2, 3), Vector2(1, h - 5)), UiPalette.HONEY)
+	for x: float in [2.0, w - 4.0]:
+		ci.draw_rect(Rect2(p + Vector2(x, 2), Vector2(2, 2)), UiPalette.GOLD)
+		ci.draw_rect(Rect2(p + Vector2(x, 2), Vector2(1, 1)), UiPalette.SPARK)
 
 
 # Right-aligned under the HUD's relic strip (a sibling: same coordinates),
@@ -293,30 +441,55 @@ func _place() -> void:
 		right = c.position.x + c.size.x
 		top = c.position.y + c.size.y + GAP
 	_row.reset_size()
-	size = _row.size
+	size = (_row.size + PAD * 2.0).round()
 	position = Vector2(roundf(right - size.x), roundf(top))
-	_row.position = Vector2.ZERO
-	_news.size = Vector2(190, 0)
-	_news.position = Vector2(roundf(size.x - 190.0), size.y + 2.0)
+	_row.position = PAD
+	if _card.visible:
+		_fit_card()
+	_card.position = Vector2(roundf(size.x - _card.size.x), size.y + 2.0)
 
 
-## The 12 x 12 emblem [param emblem_id] in [param colour] with an Ink
-## outline (cached per emblem and colour).
-static func emblem_texture(emblem_id: String, colour: Color) -> Texture2D:
-	var key: String = "%s:%s" % [emblem_id, colour.to_html(false)]
+# The card hugs the wrapped rule text (it settles after the text's layout pass).
+func _fit_card() -> void:
+	var h: float = roundf(float(_news.get_content_height()) + PAD.y * 2.0)
+	if not is_equal_approx(_card.size.y, h) or not is_equal_approx(_card.size.x, CARD_W):
+		_card.size = Vector2(CARD_W, h)
+		_card.pivot_offset = Vector2(CARD_W * 0.5, 0.0)
+		_card.queue_redraw()
+
+
+## The family emblem [param emblem_id] with [param colour] as its frame ring
+## at [param px] (16: framed, for the HUD badge; 12: the small symbol alone).
+## Cached per emblem, colour and size.
+static func emblem_texture(emblem_id: String, colour: Color, px: int = EMBLEM_PX) -> Texture2D:
+	var key: String = "%s:%s:%d" % [emblem_id, colour.to_html(false), px]
 	if _emblem_cache.has(key):
 		return _emblem_cache[key]
-	var rows: Array = EMBLEMS.get(emblem_id, EMBLEMS["die"])
-	var img := Image.create(12, 12, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0, 0, 0, 0))
-	for y: int in rows.size():
-		var row: String = rows[y]
-		for x: int in mini(row.length(), 12):
-			match row[x]:
-				"#":
-					img.set_pixel(x, y, UiPalette.INK)
-				"o":
-					img.set_pixel(x, y, colour)
+	var art: Dictionary = EMBLEMS.get(emblem_id, EMBLEMS["die"])
+	var img: Image
+	if px <= EMBLEM_SMALL_PX:
+		img = Image.create_empty(EMBLEM_SMALL_PX, EMBLEM_SMALL_PX, false, Image.FORMAT_RGBA8)
+		img.fill(Color(0, 0, 0, 0))
+		PaletteGrid.stamp(img, PaletteGrid.image(art["small"]), Vector2i(1, 1))
+	else:
+		img = PaletteGrid.image(_frame_rows(EMBLEM_PX), true, {"X": colour})
+		PaletteGrid.stamp(img, PaletteGrid.image(art["big"]), Vector2i(2, 2))
 	var tex := ImageTexture.create_from_image(img)
 	_emblem_cache[key] = tex
 	return tex
+
+
+# A chamfered square frame: "X" ring (the family colour), Soot inside.
+static func _frame_rows(n: int) -> Array:
+	var rows: Array = []
+	for y: int in n:
+		var r: String = ""
+		for x: int in n:
+			if x == 0 or y == 0 or x == n - 1 or y == n - 1 or ((x == 1 or x == n - 2) and (y == 1 or y == n - 2)):
+				r += "."
+			elif x == 1 or y == 1 or x == n - 2 or y == n - 2:
+				r += "X"
+			else:
+				r += "2"
+		rows.append(r)
+	return rows

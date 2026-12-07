@@ -28,6 +28,7 @@
       },
       "_comment_declutter": "Playtest 2026-12-06 (too much on screen). legend: ahead (only chamber kinds the lantern shows below the hero), all (every kind of the act) or off. show_seed: the run seed under the notice.",
       "legend": "ahead",
+      "legend_rows": 2,
       "show_seed": false
     },
     "scene_fade_s": 0.25,
@@ -256,7 +257,7 @@
       "_comment": "Corner close button on every modal (ModalCloser). The hit area keeps touch_min_target_css at the smallest supported screen (CSS px); the disc is what is drawn.",
       "min_screen_css": [568, 320],
       "disc_px": 24,
-      "corner_inset_px": 6,
+      "corner_inset_px": 8,
       "nudge_scale": 1.06,
       "nudge_s": 0.2
     },
@@ -274,7 +275,7 @@
       "alpha": 0.6,
       "poll_s": 0.2,
       "gap_px": 9,
-      "_layout_comment": "Kit look (KeyHintBar.plan): cap_gap_px between a keycap and its word; when the hints do not fit one row the gap between hints tightens to tight_gap_px, then the hints wrap onto up to max_rows rows (row_gap_px apart), and only then drop from the end. band_alpha and band_pad_px [x, y] set the faint Ink band behind the strip.",
+      "_layout_comment": "Kit look (KeyHintBar.plan): cap_gap_px between a keycap and its word; when the hints do not fit one row the gap between hints tightens to tight_gap_px, then the hints wrap onto up to max_rows rows (row_gap_px apart), and only then drop from the end. band_alpha and band_pad_px [x, y] set the faint Ink band behind the strip. A scene may set its own max_rows: fights keep one row in the bottom band under the floor (art round 2), dropping the last hints (Map, Pause) when they do not fit.",
       "cap_gap_px": 3,
       "tight_gap_px": 4,
       "max_rows": 2,
@@ -291,8 +292,10 @@
         "title": {"context": "title", "align": "left", "side_px": 10},
         "tavern": {"context": "tavern", "focus_context": "menu"},
         "run_map": {"context": "map", "align": "left", "side_px": 10},
-        "combat_room": {"context": "combat", "short_context": "combat_short", "focus_context": "menu"},
-        "boss_room": {"context": "combat", "short_context": "combat_short", "focus_context": "menu"},
+        "combat_room": {"context": "combat", "short_context": "combat_short", "focus_context": "menu",
+        "max_rows": 1},
+        "boss_room": {"context": "combat", "short_context": "combat_short", "focus_context": "menu",
+        "max_rows": 1},
         "event": {"context": "run_menu", "align": "right", "bottom_px": 8, "side_px": 26},
         "merchant": {"context": "run_menu", "align": "right", "bottom_px": 8, "side_px": 26},
         "hearth": {"context": "run_menu", "align": "right", "bottom_px": 8, "side_px": 26},
@@ -362,6 +365,15 @@
         "results_skip": [{"keys": ["Enter"], "text": "Skip"}],
         "confirm": [
           {"keys": ["Enter"], "text": "Continue"}
+        ],
+        "card": [
+          {"keys": ["Enter"], "text": "Select"},
+          {"keys": ["Escape"], "text": "Back"}
+        ],
+        "card_pair": [
+          {"keys": ["Left", "Right"], "text": "Choose"},
+          {"keys": ["Enter"], "text": "Select"},
+          {"keys": ["Escape"], "text": "Back"}
         ],
         "dialogue": [
           {"keys": ["Enter"], "text": "Next"},
@@ -563,7 +575,8 @@
         "stage_min_h": 60,
         "crown_gap_px": 1,
         "mara_portrait": "res://assets/art/portraits/mara.png",
-        "compact_drop": ["relics", "rooms", "level", "bosses"]
+        "compact_drop": ["relics", "gold", "rooms", "level", "bosses"],
+        "compact_drop_first": 2
       },
       "reveal": {
         "open_s": 0.3,
@@ -622,9 +635,10 @@
         },
         "tale_told": "{tale}, told",
         "embers": "Embers earned",
-        "embers_parts": "Rooms {rooms}   Gold {gold}   Mara's tip {tip}",
-        "embers_bonus": "   Bonus {bonus}",
-        "embers_stakes": "   House Stakes {stakes}",
+        "embers_parts": "Rooms {rooms}  Gold {gold}  Tip {tip}",
+        "embers_bonus": "  Bonus {bonus}",
+        "embers_stakes": "  Stakes +{stakes}",
+        "embers_prize": "  Prize +{prize}",
         "seed": "Seed {seed}",
         "new_best": "New best",
         "new_best_a11y": "{label}: {value}, a new best",
@@ -643,8 +657,8 @@
           "boss": "Boss",
           "elite": "Elite"
         },
-        "victory_caption": "Walked out a winner",
-        "victory_name": "The House is beaten",
+        "victory_caption": "",
+        "victory_name": "Walked out a winner",
         "abandon_caption": "Left the table",
         "abandon_name": "Still breathing",
         "mara": "Mara"

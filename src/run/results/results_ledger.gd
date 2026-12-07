@@ -63,6 +63,26 @@ static func outcome_of(result: Dictionary) -> String:
 ## The Embers breakdown line for [param result]: rooms, gold, Mara's tip,
 ## any bonus (the rest of the total) and the House Stakes bonus
 ## ([code]result.stakes.bonus_embers[/code], design/gdd/scorecard/house-stakes.md).
+## Embers the night pays in all: the run's [code]embers[/code] plus any House
+## Stakes prize Embers (credited to the profile on their own, so the page's
+## total must add them or it disagrees with its own prize line; screens
+## round 2).
+static func embers_total(result: Dictionary) -> int:
+	return int(result.get("embers", 0)) + prize_embers(result)
+
+
+## The House Stakes prize Embers in [param result] (0 without a stakes block).
+static func prize_embers(result: Dictionary) -> int:
+	var block: Variant = result.get("stakes")
+	if not (block is Dictionary):
+		return 0
+	var total: int = 0
+	for p: Variant in (block as Dictionary).get("prizes", []):
+		if p is Dictionary:
+			total += maxi(0, int((p as Dictionary).get("embers", 0)))
+	return total
+
+
 static func embers_parts(result: Dictionary, words: Dictionary) -> String:
 	var rooms_e: int = int(result.get("embers_rooms", 0))
 	var gold_e: int = int(result.get("embers_gold", 0))
@@ -75,6 +95,9 @@ static func embers_parts(result: Dictionary, words: Dictionary) -> String:
 		parts += str(words.get("embers_bonus", "")).format({"bonus": bonus_e})
 	if stakes_e > 0:
 		parts += str(words.get("embers_stakes", "   House Stakes {stakes}")).format({"stakes": stakes_e})
+	var prize_e: int = prize_embers(result)
+	if prize_e > 0:
+		parts += str(words.get("embers_prize", "  Prize +{prize}")).format({"prize": prize_e})
 	return parts
 
 

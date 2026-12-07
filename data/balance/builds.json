@@ -56,7 +56,7 @@
         "name": "The Bruiser",
         "short": "Bruiser",
         "fantasy": "Hit once, hit hard, and let them pick up the pieces.",
-        "colour": "#B3322F",
+        "colour": "#E0602F",
         "emblem": "fist",
         "sets": {
           "2": {
@@ -99,7 +99,7 @@
         "name": "The Fumbler",
         "short": "Fumbler",
         "fantasy": "Every slip is a set-up. Trip, laugh, and come up swinging.",
-        "colour": "#94B04A",
+        "colour": "#988C94",
         "emblem": "boot",
         "sets": {
           "2": {

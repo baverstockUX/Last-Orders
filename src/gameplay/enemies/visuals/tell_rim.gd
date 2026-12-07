@@ -12,14 +12,15 @@ extends RefCounted
 ##   ^                      |                                |
 ##   +------- end() --------+------------- end() ------------+
 ## [/codeblock]
-## WIND: rim [member TellStyle.rim_px] wide in the threat colour.
-## IMMINENT: rim [member TellStyle.imminent_rim_px] wide, pulsing to Candle
-## at [member TellStyle.pulse_hz] (steady under Reduce flashing). A tell that
-## outlasts its length stays IMMINENT until the release arrives.
+## WIND: rim [member TellStyle.rim_px] wide in Ember red, pulsing slowly to
+## [member TellStyle.pulse_colour] (Flame) at [member TellStyle.wind_pulse_hz].
+## IMMINENT: rim [member TellStyle.imminent_rim_px] wide, pulsing faster at
+## [member TellStyle.pulse_hz]. Both are steady Ember red under Reduce
+## flashing (the width still changes). Never Candle or Spark: those are the
+## player's and the crit's (art round 2). A tell that outlasts its length
+## stays IMMINENT until the release arrives.
 
 enum Phase { IDLE, WIND, IMMINENT }
-
-const CANDLE: Color = Color("#F4EDE1")
 
 var phase: Phase = Phase.IDLE
 ## Seconds since the tell began, and its length.
@@ -82,16 +83,35 @@ func width_px() -> int:
 	return 0
 
 
-## True on the bright beat of the imminent pulse (never under Reduce
-## flashing, never while winding up).
+## The pulse rate now: [member TellStyle.wind_pulse_hz] while winding up,
+## [member TellStyle.pulse_hz] when imminent, 0 when idle.
+func pulse_hz() -> float:
+	match phase:
+		Phase.WIND:
+			return _style.wind_pulse_hz
+		Phase.IMMINENT:
+			return _style.pulse_hz
+	return 0.0
+
+
+## Share of each pulse period spent on the light beat: a short blink while
+## winding up (Ember red dominates), half and half when imminent.
+const WIND_DUTY: float = 0.25
+const IMMINENT_DUTY: float = 0.5
+
+
+## True on the light beat of the pulse (never under Reduce flashing).
 func pulse_on() -> bool:
-	if phase != Phase.IMMINENT or _style.reduce_flashing or _style.pulse_hz <= 0.0:
+	var hz: float = pulse_hz()
+	if phase == Phase.IDLE or _style.reduce_flashing or hz <= 0.0:
 		return false
-	return fmod(t * _style.pulse_hz, 1.0) >= 0.5
+	var duty: float = IMMINENT_DUTY if phase == Phase.IMMINENT else WIND_DUTY
+	return fmod(t * hz, 1.0) >= 1.0 - duty
 
 
-## The rim colour now (transparent when idle).
+## The rim colour now: Ember red, Flame on the light beat (transparent
+## when idle).
 func colour() -> Color:
 	if phase == Phase.IDLE:
 		return Color(0, 0, 0, 0)
-	return CANDLE if pulse_on() else _style.colour(threat)
+	return _style.pulse_colour if pulse_on() else _style.colour(threat)

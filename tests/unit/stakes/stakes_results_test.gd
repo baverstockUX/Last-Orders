@@ -33,7 +33,7 @@ func test_bold_win_stamp_and_lines() -> void:
 	var lines: Array = StakesResults.results_lines({"stakes": block}, _db(), p)
 	assert_int(lines.size()).is_equal(2)
 	assert_str(str(lines[0]["label"])).is_equal("Stakes")
-	assert_str(str(lines[0]["value"])).is_equal("8 pts, Embers x1.4 (+40)")
+	assert_str(str(lines[0]["value"])).is_equal("8 pts, Embers ×1.4 (+40)")
 	assert_str(str(lines[1]["value"])).contains("High Roller")
 	assert_str(str(lines[1]["value"])).contains("+150 Embers")
 

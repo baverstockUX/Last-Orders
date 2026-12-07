@@ -334,7 +334,7 @@
       "id": "eagle_eye",
       "name": "Eagle Eye",
       "family": "gambler",
-      "description": "Crit range +1 (cap 17 to 20). Your attacks fumble on a natural 1 or 2.",
+      "description": "Crit range +1 (cap 17\u00a0to\u00a020). Your attacks fumble on a natural 1 or 2.",
       "cost": "Your attacks fumble on a natural 1 or 2.",
       "weight": 10,
       "max_stacks": 1,

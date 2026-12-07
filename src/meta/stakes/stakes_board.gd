@@ -158,6 +158,32 @@ func next_reward() -> Dictionary:
 	return {}
 
 
+## The prizes not yet won whose threshold [param points] reaches: a win
+## tonight at that stake would claim every one of them (screens round 2:
+## the panel said "Next prize at 8 pts" while 9 were staked).
+## [codeblock]
+## board.claimable(board.points())   # [{"points": 4, ...}, {"points": 8, ...}]
+## [/codeblock]
+func claimable(points: int) -> Array[Dictionary]:
+	var have: Array[int] = claimed()
+	var out: Array[Dictionary] = []
+	for r: Dictionary in rewards():
+		var at: int = int(r.get("points", 0))
+		if at <= points and not have.has(at):
+			out.append(r)
+	return out
+
+
+## The first prize not yet won above [param points] ({} when none).
+func next_reward_above(points: int) -> Dictionary:
+	var have: Array[int] = claimed()
+	for r: Dictionary in rewards():
+		var at: int = int(r.get("points", 0))
+		if at > points and not have.has(at):
+			return r
+	return {}
+
+
 ## The title of the highest prize won ("" when none).
 func title() -> String:
 	var out: String = ""

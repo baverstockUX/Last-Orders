@@ -78,6 +78,8 @@ const DEMOS: PackedStringArray = ["keepsakes", "bonds", "bond_scene", "bond_icon
 
 ## Steps of the [code]--tavern-bondset[/code] spread.
 const DEMO_SPREAD: Dictionary = {"mara": 2, "brenna": 1, "ysolde": 3, "pip": 4, "tobin": 2, "hal": 0}
+## Share of the way to the next step each demo patron has come.  # [lane:screens]
+const DEMO_PART: Dictionary = {"mara": 0.6, "brenna": 0.35, "ysolde": 0.2, "tobin": 0.8, "hal": 0.3}
 
 
 ## Seeds the tavern's in-memory demo profile [param p] from [param demo]
@@ -90,6 +92,11 @@ static func seed_demo(p: ProfileData, db: GameDb, demo: Dictionary) -> void:
 	if demo.has("bondset"):
 		for patron: String in DEMO_SPREAD:
 			book.set_step(patron, int(DEMO_SPREAD[patron]))
+			# [lane:screens] part of the way to the next step, as in play
+			var s0: int = int(DEMO_SPREAD[patron])
+			if s0 < BondRules.MAX_STEP:
+				var gap: int = BondRules.points_for_step(s0 + 1, book.thresholds()) - BondRules.points_for_step(s0, book.thresholds())
+				book.add_points(patron, floori(float(gap) * DEMO_PART.get(patron, 0.5)))
 		book.give_missing(func(_id: String) -> bool: return false)
 		book.choose("ysoldes_bone_die")
 	if str(demo.get("demo", "")) == "bond_scene":

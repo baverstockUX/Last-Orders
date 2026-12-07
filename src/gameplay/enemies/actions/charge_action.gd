@@ -71,10 +71,17 @@ func _draw() -> void:
 		var x1: float = a.end.x - global_position.x
 		var flick: bool = fmod(t, 0.12) < 0.07
 		draw_line(Vector2(x0, y), Vector2(x1, y), P.INK, 4.0)
-		draw_line(Vector2(x0, y), Vector2(x1, y), P.TELL if flick else P.CANDLE, 2.0 if k < 0.7 else 3.0)
+		draw_line(Vector2(x0, y), Vector2(x1, y), P.TELL if flick else P.FLAME, 2.0 if k < 0.7 else 3.0)  # [lane:combat] Flame, never Candle
 		return
+	# Art round 2 ([lane:combat]): full Ember red chevrons on an Ink outline,
+	# marching the way the charge runs (still under Reduce motion), bolder
+	# in the last part of the tell.
+	var still: bool = body != null and is_instance_valid(body) and body.telegraph != null and body.telegraph.style != null and body.telegraph.style.reduce_motion
+	var march: float = 0.0 if still else fmod(t * 120.0, 22.0)
+	var w: float = 2.0 if k < 0.65 else 3.0
 	for i: int in 5:
-		var x: float = _dir * (24.0 + float(i) * 22.0 + fmod(t * 120.0, 22.0))
-		var c := Color(P.TELL, (0.3 + 0.7 * k) * (1.0 - float(i) / 6.0))
-		draw_line(Vector2(x, -10), Vector2(x + _dir * 8.0, -4), c, 2.0)
-		draw_line(Vector2(x + _dir * 8.0, -4), Vector2(x, 2), c, 2.0)
+		var x: float = roundf(_dir * (24.0 + float(i) * 22.0 + march))
+		var c := Color(P.TELL if k < 0.65 or fmod(t, 0.16) < 0.1 else P.FLAME, 1.0 - float(i) * 0.12)
+		var pts := PackedVector2Array([Vector2(x, -10), Vector2(x + _dir * 8.0, -4), Vector2(x, 2)])
+		draw_polyline(pts, P.INK, w + 2.0)
+		draw_polyline(pts, c, w)

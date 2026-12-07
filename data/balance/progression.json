@@ -69,8 +69,9 @@
         "middle_weight_mult": {"hearth": 0.0, "elite": 0.45, "merchant": 0.35, "treasure": 0.5},
         "fewer_hearths": {"row7_keep": 1, "row7_replacement": "event"},
         "copy": {
-          "greedy": "The greedy way: {elites}, {gold} gold in purses and a relic at the bottom.",
-          "safe": "The safe way: {rest}, no elites.",
+          "greedy": "Greedy lane: {elites}, {gold} gold, a relic.",
+          "safe": "Safe lane: {rest}, no elites.",
+          "room_head": "This room:",
           "elite_one": "1 elite",
           "elite_many": "{n} elites",
           "rest_both": "a hearth and a merchant",

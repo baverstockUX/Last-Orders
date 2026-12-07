@@ -80,6 +80,10 @@ var far_gain: Dictionary = {}
 var mid_gain: Dictionary = {}
 ## Act -> how far the room tint (ambience modulate) is lifted towards white.
 var gloom_lift: Dictionary = {}
+## Act -> the brightest luma (0 to 1, before the room tint) a far or mid
+## backdrop pixel may keep (art bible 4.5 value cap; art round 2). Brighter
+## pixels are scaled down to it, so the lift stays in the dark stripes.
+var value_cap: Dictionary = {}
 ## Act -> energy of the character light, a [DirectionalLight2D] that lights
 ## only the hero and the enemies, so figures sit a clear value step above
 ## the lifted wall (art bible 4.5 figure and ground).
@@ -152,6 +156,7 @@ func _init(block: Dictionary = {}, settings: Dictionary = {}) -> void:
 	far_gain = _dict(bd, "far_gain")
 	mid_gain = _dict(bd, "mid_gain")
 	gloom_lift = _dict(bd, "gloom_lift")
+	value_cap = _dict(bd, "value_cap")
 	var ch: Dictionary = _dict(block, "characters")
 	character_energy = _dict(ch, "light_energy")
 	character_colour = _colour(ch, "light_colour", character_colour)
@@ -270,6 +275,12 @@ func far_gain_for(act: int) -> float:
 ## Brightness multiplier of the mid backdrop layer in [param act].
 func mid_gain_for(act: int) -> float:
 	return 1.0 if legacy else clampf(_num(mid_gain, str(act), 1.0), 0.5, 3.0)
+
+
+## The backdrop value cap in [param act] (luma 0.05 to 1; 1, no cap, when
+## the act has none or under [member legacy]).
+func value_cap_for(act: int) -> float:
+	return 1.0 if legacy else clampf(_num(value_cap, str(act), 1.0), 0.05, 1.0)
 
 
 ## Share (0 to 0.8) by which the room tint is lifted towards white in [param act].

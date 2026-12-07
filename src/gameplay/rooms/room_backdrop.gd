@@ -38,6 +38,9 @@ func setup(area: String, ramp_id: String, parallax: Dictionary, ambience: Dictio
 	var mid_gain: float = lighting.mid_gain_for(act) if lighting != null else 1.0
 	_add_layer("Far", far_texture, float(parallax.get("far", 0.1)), repeat_px, float(parallax.get("far_shade", 1.0)) * far_gain)
 	_add_layer("Mid", mid_texture, float(parallax.get("mid", 0.35)), repeat_px, float(parallax.get("mid_shade", 1.0)) * mid_gain)
+	var cap: float = lighting.value_cap_for(act) if lighting != null else 1.0  # [lane:combat]
+	if cap < 1.0:
+		_cap_layers(cap)
 	_add_dust(bounds, Color(str(ambience.get("dust", "#988C94"))), int(ambience.get("dust_amount", 24)))
 	var cm := CanvasModulate.new()
 	cm.name = "Gloom"
@@ -49,6 +52,23 @@ func setup(area: String, ramp_id: String, parallax: Dictionary, ambience: Dictio
 		tint.a = 1.0
 	cm.color = tint
 	add_child(cm)
+
+
+# Art round 2 ([lane:combat]): holds every backdrop pixel at or under luma
+# [param cap] (art bible 4.5), scaling brighter pixels down to it, and keeps
+# the soft candle lights off the capped layers.
+func _cap_layers(cap: float) -> void:
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://src/gameplay/rooms/lighting/backdrop_cap.gdshader")
+	mat.set_shader_parameter(&"cap", cap)
+	for layer: Node in get_children():
+		if layer is Parallax2D:
+			for s: Node in layer.get_children():
+				if s is Sprite2D:
+					(s as Sprite2D).material = mat
+					# Candle lights add after the cap; under a cap they skip the
+					# backdrop (the stepped pools still light the wall).
+					(s as Sprite2D).light_mask = 0
 
 
 static func _cached(ramp_id: String, layer: String) -> Texture2D:

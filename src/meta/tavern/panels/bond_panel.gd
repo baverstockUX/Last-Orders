@@ -15,6 +15,10 @@ signal round_bought(patron: String)
 
 const ROW_H: float = 26.0
 const PIP_SCALE: int = 2
+## Air between tankards, viewport px: a mug's handle never touches the next.
+const PIP_GAP_PX: int = 4
+## One width for every "Buy a round" button, so the column lines up.
+const BUY_W: float = 134.0
 
 var db: GameDb
 var profile: ProfileData
@@ -28,6 +32,8 @@ var _rows: Dictionary = {}
 var _buttons: Dictionary = {}
 var _answer: Label
 var _embers: Label
+## The patron whose disabled round button has focus ("" for none).
+var _why_for: String = ""
 
 
 func _init(p_db: GameDb, p_profile: ProfileData, p_flags: FlagStore, p_visit: int, p_focus: String = "") -> void:
@@ -38,7 +44,8 @@ func _init(p_db: GameDb, p_profile: ProfileData, p_flags: FlagStore, p_visit: in
 	focus_patron = p_focus
 	book = BondBook.new(db, profile)
 	title = book.text("bond_page_title")
-	frame_size = Vector2(560, 290)
+	frame_size = Vector2(620, 290)
+	fit_height = true
 	parchment = false
 	footer = "Confirm: buy a round    Cancel: close"
 
@@ -56,11 +63,19 @@ func _build() -> void:
 	foot.add_theme_constant_override("separation", 10)
 	body.add_child(foot)
 	_answer = para("", 400, 12, P.W6)
+	_answer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(_answer)
-	_embers = label("", 11, P.N6)
-	_embers.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_embers.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	foot.add_child(_embers)
+	# The purse wears the same ember icon as the tavern HUD chip.
+	var purse := HBoxContainer.new()
+	purse.add_theme_constant_override("separation", 3)
+	purse.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	foot.add_child(purse)
+	var ember := PixelIcon.new()
+	ember.icon = &"ember"
+	ember.custom_minimum_size = Vector2(12, 12)
+	purse.add_child(ember)
+	_embers = label("", 11, P.N8)
+	purse.add_child(_embers)
 	_refresh()
 
 
@@ -79,20 +94,30 @@ func _row(patron: String) -> Control:
 	name_l.custom_minimum_size = Vector2(58, 0)
 	row.add_child(name_l)
 	var pips := Control.new()
-	pips.custom_minimum_size = Vector2(4 * 8 * PIP_SCALE + 3 * PIP_SCALE, ROW_H)
+	var pip_w: int = BondGlyphs.PIP_PX * PIP_SCALE
+	pips.custom_minimum_size = Vector2(4 * pip_w + 3 * PIP_GAP_PX, ROW_H)
 	pips.draw.connect(func() -> void:
-		BondGlyphs.draw_pips(pips, pips.size * 0.5, book.step(patron), PIP_SCALE))
+		var y0: float = roundf((pips.size.y - float(pip_w)) * 0.5)
+		for i: int in 4:
+			pips.draw_texture_rect(BondGlyphs.pip_texture(i < book.step(patron)),
+				Rect2(Vector2(i * (pip_w + PIP_GAP_PX), y0), Vector2(pip_w, pip_w)), false))
 	row.add_child(pips)
 	var meta := VBoxContainer.new()
 	meta.add_theme_constant_override("separation", 0)
-	meta.custom_minimum_size = Vector2(92, 0)
+	meta.custom_minimum_size = Vector2(104, 0)
+	meta.alignment = BoxContainer.ALIGNMENT_CENTER
 	var step_l := label("", 11, P.N8)
 	meta.add_child(step_l)
 	var bar := Control.new()
-	bar.custom_minimum_size = Vector2(88, 4)
+	bar.custom_minimum_size = Vector2(100, 4)
+	# Progress inside the step: a Dusk track with a Pewter rim, filled in
+	# Candle (a full bar at Kin).
 	bar.draw.connect(func() -> void:
-		bar.draw_rect(Rect2(Vector2.ZERO, bar.size), P.N3)
-		bar.draw_rect(Rect2(Vector2.ZERO, Vector2(roundf(bar.size.x * book.progress(patron)), bar.size.y)), P.H4))
+		var full: float = 1.0 if book.step(patron) >= BondRules.MAX_STEP else book.progress(patron)
+		bar.draw_rect(Rect2(Vector2.ZERO, bar.size), P.N4)
+		bar.draw_rect(Rect2(Vector2.ZERO, bar.size), P.N5, false, 1.0)
+		if full > 0.0:
+			bar.draw_rect(Rect2(Vector2.ZERO, Vector2(maxf(2.0, roundf(bar.size.x * full)), bar.size.y)), P.H4))
 	meta.add_child(bar)
 	row.add_child(meta)
 	var keep := Control.new()
@@ -106,17 +131,26 @@ func _row(patron: String) -> Control:
 	row.add_child(keep)
 	var keep_box := VBoxContainer.new()
 	keep_box.add_theme_constant_override("separation", -2)
-	keep_box.custom_minimum_size = Vector2(170, 0)
+	keep_box.custom_minimum_size = Vector2(150, 0)
+	keep_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	keep_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	var keep_l := label("", 11, P.W5)
-	keep_l.clip_text = true
+	keep_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	keep_box.add_child(keep_l)
 	var keep_sub := label("", 11, P.N6)
 	keep_box.add_child(keep_sub)
 	row.add_child(keep_box)
 	var buy := button("", 11)
 	buy.size_flags_horizontal = Control.SIZE_SHRINK_END
+	buy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	buy.custom_minimum_size = Vector2(BUY_W, 0)
+	buy.icon = PixelIcon.make_texture(&"ember")
+	buy.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	buy.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	buy.focus_mode = Control.FOCUS_ALL
 	buy.pressed.connect(_buy.bind(patron))
+	buy.focus_entered.connect(_show_why.bind(patron))
+	buy.focus_exited.connect(_show_why.bind(""))
 	row.add_child(buy)
 	_rows[patron] = {"step": step_l, "keep": keep_l, "keep_sub": keep_sub, "pips": pips, "bar": bar, "icon": keep}
 	_buttons[patron] = buy
@@ -142,17 +176,45 @@ func _refresh() -> void:
 		for key: String in ["pips", "bar", "icon"]:
 			(r[key] as Control).queue_redraw()
 		var buy: Button = _buttons[p]
-		buy.text = "Round, %d" % book.round_cost()
+		buy.text = book.text("round_button", {"cost": book.round_cost()})
 		buy.tooltip_text = book.text("round_label", {"name": book.patron_name(p), "cost": book.round_cost()})
+		buy.accessibility_name = buy.tooltip_text
 		buy.disabled = not book.can_buy_round(p, visit)
 	if _embers != null:
-		_embers.text = embers_text(profile.embers) if book.round_open(visit) else book.text("round_done")
+		_embers.text = embers_text(profile.embers)
+
+
+## Why [param patron]'s round cannot be bought now ("" when it can).
+func why_not(patron: String) -> String:
+	if book.can_buy_round(patron, visit):
+		return ""
+	var name_s: String = book.patron_name(patron)
+	if book.step(patron) >= BondRules.MAX_STEP:
+		return book.text("round_kin", {"name": name_s, "step": book.step_name(BondRules.MAX_STEP)})
+	if not book.round_open(visit):
+		return book.text("round_done")
+	return book.text("round_poor", {"cost": book.round_cost()})
+
+
+# A disabled round button explains itself at the foot while it has focus;
+# the patron's answer to a bought round is left alone.
+func _show_why(patron: String) -> void:
+	if _answer == null:
+		return
+	var why: String = why_not(patron) if not patron.is_empty() else ""
+	if why.is_empty() and _why_for.is_empty():
+		return
+	_why_for = patron if not why.is_empty() else ""
+	_answer.add_theme_color_override("font_color", P.N7 if not why.is_empty() else P.W6)
+	_answer.text = why
 
 
 func _buy(patron: String) -> void:
 	if not book.buy_round(patron, visit):
 		return
 	AudioDirector.play_sfx(&"coins")
+	_why_for = ""
+	_answer.add_theme_color_override("font_color", P.W6)
 	_answer.text = "%s: \"%s\"" % [book.patron_name(patron), BondTavern.round_line(db, flags, profile, patron)]
 	round_bought.emit(patron)
 	_refresh()

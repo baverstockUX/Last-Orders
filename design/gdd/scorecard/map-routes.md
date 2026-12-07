@@ -36,7 +36,7 @@ Code: `src/run/map/` (`map_generator.gd`, `route_lanes.gd`, `lane_marks.gd`) and
      - greedy: elites xN, +gold, relic;
      - safe: hearth, merchant, "No elites".
    - Other lit greedy chambers show their "+N".
-   - The card replaces the flavour text with the lane line, for example "The greedy way: 2 elites, 88 gold in purses and a relic at the bottom."
+   - The card replaces the flavour text with the lane line, for example "Greedy lane: 2 elites, 88 gold, a relic.", and the room's own rewards follow under "This room:"
    - The legend gains Greedy and Safe entries while lane chambers remain below the hero.
 5. **`fewer_hearths`** (an int rank in the map options; anything that is not a number counts as 0).
    - **Rank 1:** middle rows draw no hearths.

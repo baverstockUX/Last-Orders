@@ -122,7 +122,10 @@ func refresh(force: bool) -> void:
 	# A focused control inside a node with a "key_hint_context" meta (the
 	# Tale book: Turn page, Tell this tale) names its own keys.
 	var own: String = _focus_context()
-	if not own.is_empty() and not get_tree().paused and not _dialogue_open():
+	# [lane:screens] also while paused: a modal card over a paused scene
+	# (Gentle Nights offer, reveal cards) names its own keys too; the pause
+	# menu sets no meta, so it keeps the paused context.
+	if not own.is_empty() and not _dialogue_open():
 		ctx = own
 	var pct: int = UiThemeBuilder.live_text_pct()
 	var held: Dictionary = _held()
@@ -316,7 +319,7 @@ func _build(ctx: String, sid: StringName) -> void:
 		widths.append(w)
 		items.append(item)
 	var tight: float = float(model.cfg.get("tight_gap_px", 4))
-	var max_rows: int = int(model.cfg.get("max_rows", 2))
+	var max_rows: int = int(place.get("max_rows", model.cfg.get("max_rows", 2)))  # [lane:combat] fights keep one row in the bottom band
 	var fit: Dictionary = plan(widths, float(model.gap_px()), tight, max_w, max_rows)
 	var rows: PackedInt32Array = fit["rows"]
 	var at: int = 0

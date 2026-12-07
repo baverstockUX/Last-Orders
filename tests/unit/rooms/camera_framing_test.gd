@@ -147,3 +147,42 @@ func test_reduce_motion_holds_the_zoom_still() -> void:
 	assert_float(f.target).is_equal(1.0)
 	f.set_reduce_motion(false)
 	assert_float(f.current).is_equal(1.5)
+
+
+# --- Art round 2 (lane combat): the opening frame --------------------------------
+
+## A 40 x 6 room: a floor on row 5, the hero on (2, 4).
+static func _flat_room() -> RoomLayout:
+	var l := RoomLayout.new()
+	l.width = 40
+	l.height = 6
+	for x: int in 40:
+		l.cells[Vector2i(x, 5)] = RoomLayout.TILE_SOLID
+	l.player_spawn = Vector2i(2, 4)
+	return l
+
+
+func test_entry_steps_in_from_the_wall_along_the_floor() -> void:
+	var l: RoomLayout = _flat_room()
+	assert_vector(Vector2(CameraFraming.entry_cell(l, l.player_spawn, 6))).is_equal(Vector2(8, 4))
+	# 0 keeps the authored spawn.
+	assert_vector(Vector2(CameraFraming.entry_cell(l, l.player_spawn, 0))).is_equal(Vector2(2, 4))
+
+
+func test_entry_stops_at_a_gap_a_hazard_or_a_spawn_marker() -> void:
+	var gap: RoomLayout = _flat_room()
+	gap.cells.erase(Vector2i(6, 5))
+	assert_vector(Vector2(CameraFraming.entry_cell(gap, gap.player_spawn, 6))).is_equal(Vector2(5, 4))
+	var spiked: RoomLayout = _flat_room()
+	spiked.hazards.append({"cells": [Vector2i(7, 4)]})
+	# A cell short of the hazard's neighbourhood.
+	assert_vector(Vector2(CameraFraming.entry_cell(spiked, spiked.player_spawn, 6))).is_equal(Vector2(5, 4))
+	var marked: RoomLayout = _flat_room()
+	marked.spawn_markers.append({"cell": Vector2i(5, 4), "group": "", "kind": RoomLayout.SPAWN_FLOOR})
+	assert_vector(Vector2(CameraFraming.entry_cell(marked, marked.player_spawn, 6))).is_equal(Vector2(4, 4))
+
+
+func test_entry_from_the_right_wall_steps_left() -> void:
+	var l: RoomLayout = _flat_room()
+	l.player_spawn = Vector2i(37, 4)
+	assert_vector(Vector2(CameraFraming.entry_cell(l, l.player_spawn, 6))).is_equal(Vector2(31, 4))

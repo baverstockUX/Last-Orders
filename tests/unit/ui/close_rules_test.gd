@@ -91,3 +91,12 @@ func test_hit_area_is_44_css_px_on_the_smallest_phone() -> void:
 
 func test_hit_area_with_no_base_falls_back_to_the_minimum() -> void:
 	assert_int(CloseRules.hit_px(44.0, Vector2(568, 320), Vector2.ZERO)).is_equal(44)
+
+
+func test_hide_button_keeps_cancel_but_draws_no_corner_button() -> void:
+	# Arrange: a page whose own buttons lead out (screens round 2).
+	var rules := CloseRules.new()
+	rules.hide_button = true
+	# Act and assert
+	assert_bool(rules.shows_button()).is_false()
+	assert_int(rules.decide(CloseRules.Source.CANCEL)).is_equal(CloseRules.Action.CLOSE)

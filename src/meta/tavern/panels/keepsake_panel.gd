@@ -41,12 +41,15 @@ func _init(p_db: GameDb, p_profile: ProfileData) -> void:
 	book = BondBook.new(db, profile)
 	title = book.text("shelf_title")
 	frame_size = Vector2(540, 280)
+	fit_height = true
 	footer = "Confirm: carry    Cancel: step back"
 	_selected = book.chosen()
 
 
 func _build() -> void:
-	body.add_child(label(book.text("shelf_hint"), 11, P.N7))
+	var hint := label(book.text("shelf_hint"), 11, P.N7)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	body.add_child(hint)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 6)
@@ -59,10 +62,21 @@ func _build() -> void:
 		if not book.owns(str(k["id"])) and not book.is_present(p):
 			continue
 		row.add_child(_card(str(k["id"])))
+	# The words start under the shelf's first card and run to the frame's
+	# right side, tall enough for the longest keepsake so the frame never
+	# jumps as focus moves.
+	var n: int = row.get_child_count()
+	var row_w: float = n * CARD.x + (n - 1) * 6.0
+	var inner_w: float = frame_size.x - 12.0
+	var indent: float = maxf(0.0, floorf((inner_w - row_w) * 0.5))
+	var col_w: float = inner_w - indent - 8.0
+	var shelf_pad := MarginContainer.new()
+	shelf_pad.add_theme_constant_override("margin_left", int(indent))
+	body.add_child(shelf_pad)
 	var info := VBoxContainer.new()
 	info.add_theme_constant_override("separation", 1)
-	info.custom_minimum_size = Vector2(500, 96)
-	body.add_child(info)
+	info.custom_minimum_size = Vector2(col_w, 84)
+	shelf_pad.add_child(info)
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 8)
 	info.add_child(head)
@@ -71,11 +85,13 @@ func _build() -> void:
 	_tag = label("", 11, P.N6)
 	_tag.size_flags_vertical = Control.SIZE_SHRINK_END
 	head.add_child(_tag)
-	_gain = para("", 500, 12, P.L3)
+	# Rules text in Candle, the price in Ember red after "Cost:" (bible 4.3),
+	# the keepsake's story in Pewter.
+	_gain = para("", col_w, 12, P.N8)
 	info.add_child(_gain)
-	_cost = para("", 500, 12, P.F4)
+	_cost = para("", col_w, 12, P.F3)
 	info.add_child(_cost)
-	_blurb = para("", 500, 11, P.N6)
+	_blurb = para("", col_w, 11, P.N6)
 	info.add_child(_blurb)
 	_carry = button(book.text("carry"))
 	_carry.theme_type_variation = &"ButtonPrimary"
@@ -169,10 +185,30 @@ func _draw_card(b: Button, id: String) -> void:
 	var pos: Vector2 = ((b.size - s) * 0.5 - Vector2(0, 4)).round()
 	b.draw_texture_rect(tex, Rect2(pos, s), false, Color.WHITE if owned else Color(P.N3, 1.0))
 	if not id.is_empty() and owned:
+		# Rank pips: 5 px squares, 2 px apart; reached ones Honey, the rest
+		# Umbra with a Pewter rim.
 		var rank: int = book.rank(id)
+		var x0: float = roundf(b.size.x * 0.5 - (3 * 5 + 2 * 2) * 0.5)
 		for i: int in 3:
-			var c: Color = P.H5 if i < rank else P.N4
-			b.draw_rect(Rect2(Vector2(b.size.x * 0.5 - 10 + i * 8, b.size.y - 8), Vector2(4, 4)), c)
+			var pr := Rect2(Vector2(x0 + i * 7, b.size.y - 9), Vector2(5, 5))
+			if i < rank:
+				b.draw_rect(pr, P.W5)
+			else:
+				b.draw_rect(pr, P.N3)
+				b.draw_rect(pr.grow(-0.5), P.N6, false, 1.0)
+	elif not owned:
+		_draw_lock(b, Vector2(b.size.x - 12, 4))
+
+
+# A small padlock (Pewter shackle, Dusk body, Ink keyhole) at [param at],
+# 8 x 9 px: this keepsake is still to come.
+func _draw_lock(b: Button, at: Vector2) -> void:
+	b.draw_rect(Rect2(at + Vector2(2, 0), Vector2(4, 1)), P.N6)
+	b.draw_rect(Rect2(at + Vector2(1, 1), Vector2(1, 3)), P.N6)
+	b.draw_rect(Rect2(at + Vector2(6, 1), Vector2(1, 3)), P.N6)
+	b.draw_rect(Rect2(at + Vector2(0, 4), Vector2(8, 5)), P.N6)
+	b.draw_rect(Rect2(at + Vector2(1, 5), Vector2(6, 3)), P.N4)
+	b.draw_rect(Rect2(at + Vector2(3, 5), Vector2(2, 2)), P.N1)
 
 
 func _show(id: String) -> void:
@@ -195,10 +231,14 @@ func _show(id: String) -> void:
 		var r: Dictionary = Keepsakes.rank_def(db, id, rank)
 		_tag.text = "%s  %s" % [fam_name, book.text("rank", {"rank": rank})]
 		_gain.text = str(r.get("gain", ""))
-		_cost.text = str(r.get("cost", ""))
+		var cost: String = str(r.get("cost", ""))
+		if cost.length() > 1 and cost[1] == cost[1].to_lower():
+			cost = cost[0].to_lower() + cost.substr(1)
+		_cost.text = book.text("cost", {"cost": cost}) if not cost.is_empty() else ""
 		_blurb.text = str(k.get("blurb", ""))
 	else:
 		_tag.text = fam_name
-		_gain.text = book.text("locked", {"name": book.patron_name(patron)})
+		_gain.text = book.text("locked", {"name": book.patron_name(patron),
+			"step": book.step_name(db.balance_int(BondBook.SECTION, "keepsake_step", 2))})
 		_cost.text = ""
 		_blurb.text = ""

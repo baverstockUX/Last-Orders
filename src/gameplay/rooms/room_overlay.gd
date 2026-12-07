@@ -163,10 +163,10 @@ func _draw() -> void:
 			continue
 		if active:
 			telling[body] = true
-			_arrow(e["pos"], e["dir"], tel.tell_colour(), tell_arrow_scale)
-			var glyph_at: Vector2 = Vector2(e["pos"]) - Vector2(e["dir"]) * 16.0 + Vector2(0, 6)
 			if tel.styled():
-				Telegraph.draw_glyph(self, tel.threat, glyph_at, tel.tell_colour(), 1.0)
+				_tell_plate(body, tel, centre, zoom, view)  # [lane:combat]
+			else:
+				_arrow(e["pos"], e["dir"], tel.tell_colour(), tell_arrow_scale)
 		elif not _tracked.has(body):
 			var p: Vector2 = e["pos"]
 			draw_circle(p, 3.0, Color(RoomPalette.INK, idle_pip_alpha))
@@ -179,6 +179,56 @@ func _draw() -> void:
 		if bool(e["on_screen"]):
 			continue
 		_arrow(e["pos"], e["dir"], _tracked[t]["colour"], 1.0)
+
+
+## Art round 2 ([lane:combat]): the edge mark of an off-screen tell. A
+## plate of at least [constant PLATE_PX] (Soot fill, 1 px Ink edge) carrying
+## the attack-class glyph, with an arrow on its outer side pointing at the
+## attacker. It shows for the whole tell while the attacker is off screen,
+## whether or not its aim line crosses the screen (the line shows where the
+## shot goes, the plate where it comes from). It takes the rim's pulse
+## (Ember red, Flame on the light beat) and grows by 2 px with a bolder
+## glyph when the tell turns imminent. It keeps [constant HUD_CLEAR_PX] clear
+## of the HUD corners.
+const PLATE_PX: float = 20.0
+const HUD_CLEAR_PX: float = 24.0
+## Top HUD corner boxes in view px (left cluster with the dice tray, right
+## Luck and gold), which the plate keeps clear of.
+const HUD_LEFT := Vector2(150.0, 112.0)
+const HUD_RIGHT := Vector2(96.0, 24.0)
+
+
+func _tell_plate(body: Node2D, tel: Telegraph, centre: Vector2, zoom: Vector2, view: Vector2) -> void:
+	var heavy: bool = tel.imminent()
+	var half: float = roundf(PLATE_PX * 0.5) + (1.0 if heavy else 0.0)
+	var e: Dictionary = edge_point(body.global_position + Vector2(0, -20), centre, zoom, view, half + 10.0)
+	var pos: Vector2 = plate_point(Vector2(e["pos"]), view, half + 9.0)
+	var dir: Vector2 = e["dir"]
+	var col: Color = tel.tell_colour()
+	var r := Rect2((pos - Vector2(half, half)).round(), Vector2(half, half) * 2.0)
+	# Arrow on the side that faces the attacker.
+	var side: Vector2 = dir.orthogonal()
+	var tip: Vector2 = pos + dir * (half + 7.0)
+	var base: Vector2 = pos + dir * (half - 1.0)
+	draw_colored_polygon(PackedVector2Array([tip + dir, base + side * 7.0, base - side * 7.0]), RoomPalette.INK)
+	draw_colored_polygon(PackedVector2Array([tip - dir, base + side * 5.0, base - side * 5.0]), col)
+	draw_rect(r, RoomPalette.INK)
+	draw_rect(r.grow(-1.0), RoomPalette.SOOT)
+	var f: int = 1 if dir.x >= 0.0 else -1
+	Telegraph.draw_class_glyph(self, tel.glyph, pos + Vector2(0, 7), col, 1.0, f, heavy)
+
+
+## Where a tell plate of half size [param half] goes for an edge point
+## [param p] in a view of [param view] px: inside the view and pushed out
+## of the HUD corner boxes by [constant HUD_CLEAR_PX] (below them).
+static func plate_point(p: Vector2, view: Vector2, half: float) -> Vector2:
+	var out := Vector2(clampf(p.x, half + 2.0, view.x - half - 2.0), clampf(p.y, half + 2.0, view.y - half - 2.0))
+	var left := Rect2(Vector2.ZERO, HUD_LEFT + Vector2(HUD_CLEAR_PX, HUD_CLEAR_PX))
+	var right := Rect2(Vector2(view.x - HUD_RIGHT.x - HUD_CLEAR_PX, 0.0), HUD_RIGHT + Vector2(HUD_CLEAR_PX, HUD_CLEAR_PX))
+	for box: Rect2 in [left, right]:
+		if box.grow(half).has_point(out):
+			out.y = box.end.y + half
+	return out.round()
 
 
 func _arrow(pos: Vector2, dir: Vector2, c: Color, s: float) -> void:

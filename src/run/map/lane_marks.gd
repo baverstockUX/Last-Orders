@@ -50,7 +50,7 @@ static func tally_items(lane: StringName, sum: Dictionary) -> Array[Dictionary]:
 		return out
 	if lane == RouteLanes.GREEDY:
 		if int(sum.get("elites", 0)) > 0:
-			out.append({"icon": &"elite", "text": "x%d" % int(sum["elites"]), "kind": "chamber"})
+			out.append({"icon": &"elite", "text": "×%d" % int(sum["elites"]), "kind": "chamber"})
 		if int(sum.get("purse", 0)) > 0:
 			out.append({"icon": &"gold", "text": "+%d" % int(sum["purse"]), "kind": "reward"})
 		if bool(sum.get("relic", false)):
@@ -101,8 +101,11 @@ static func draw(ci: CanvasItem, plan: CutawayLayout, graph: MapGraph, known: Ca
 static func draw_pennant(ci: CanvasItem, lane: StringName, at: Vector2, alpha: float = 1.0) -> void:
 	var ink := Color(RunPalette.N1, alpha)
 	var greedy: bool = lane == RouteLanes.GREEDY
-	var face := Color(RunPalette.F5 if greedy else RunPalette.L3, alpha)
-	var shade := Color(RunPalette.W4 if greedy else RunPalette.L2, alpha)
+	# Greedy: a Blood cloth with a gold coin, so it never reads as the gold
+	# treasure chest beside it in the legend (screens round 2: colour and
+	# shape both differ); safe: Lichen with a hearth flame.
+	var face := Color(RunPalette.F2 if greedy else RunPalette.L3, alpha)
+	var shade := Color(RunPalette.F1 if greedy else RunPalette.L2, alpha)
 	var w: float = float(PENNANT.x)
 	var h: float = float(PENNANT.y)
 	# The nail and the cloth's top hem.
@@ -124,9 +127,11 @@ static func draw_pennant(ci: CanvasItem, lane: StringName, at: Vector2, alpha: f
 		ci.draw_rect(Rect2(at + Vector2(float(x), 1.0), Vector2(1, drop)), face if x < PENNANT.x - 1 else shade)
 	# The device: a coin (greedy) or a small flame (safe).
 	if greedy:
-		ci.draw_rect(Rect2(at + Vector2(2, 2), Vector2(4, 4)), Color(RunPalette.W2, alpha))
-		ci.draw_rect(Rect2(at + Vector2(2, 2), Vector2(3, 3)), Color(RunPalette.F6, alpha))
-		ci.draw_rect(Rect2(at + Vector2(3, 3), Vector2(1, 1)), Color(RunPalette.W4, alpha))
+		# A round 5 px coin: Gold rim, Spark face, Tan stamp.
+		ci.draw_rect(Rect2(at + Vector2(3, 2), Vector2(3, 5)), Color(RunPalette.F5, alpha))
+		ci.draw_rect(Rect2(at + Vector2(2, 3), Vector2(5, 3)), Color(RunPalette.F5, alpha))
+		ci.draw_rect(Rect2(at + Vector2(3, 3), Vector2(3, 3)), Color(RunPalette.F6, alpha))
+		ci.draw_rect(Rect2(at + Vector2(4, 4), Vector2(1, 1)), Color(RunPalette.W4, alpha))
 	else:
 		ci.draw_rect(Rect2(at + Vector2(4, 2), Vector2(1, 1)), Color(RunPalette.F6, alpha))
 		ci.draw_rect(Rect2(at + Vector2(3, 3), Vector2(3, 2)), Color(RunPalette.F4, alpha))

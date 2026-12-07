@@ -77,6 +77,16 @@ var busy: bool = false:
 ## What a tap outside the frame does.
 var outside: Outside = Outside.CLOSE
 
+## True for a panel whose own buttons already lead out (a results page with
+## two exit buttons, a panel with Done): no corner close button is drawn, but
+## cancel and the back gesture still close it (screens round 2: a redundant
+## X beside "Done" said the same thing twice).
+var hide_button: bool = false:
+	set(value):
+		if hide_button != value:
+			hide_button = value
+			changed.emit()
+
 
 ## Builds rules. [param p_outside] says what a tap outside the frame means.
 func _init(p_closable: bool = true, p_outside: Outside = Outside.CLOSE) -> void:
@@ -91,7 +101,7 @@ func can_close() -> bool:
 
 ## True when the corner close button is shown at all.
 func shows_button() -> bool:
-	return closable
+	return closable and not hide_button
 
 
 ## True when the shown close button can be pressed.

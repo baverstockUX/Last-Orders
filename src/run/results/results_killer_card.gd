@@ -54,6 +54,8 @@ func _ready() -> void:
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(col)
 	var caption: Label = _label(str(_who.get("caption", "")), &"LabelMicro")
+	# No caption after a win: the heading alone says it (screens round 2).
+	caption.visible = caption.text != ""
 	col.add_child(caption)
 	_stage = Stage.new()
 	_stage.warm = good
@@ -71,7 +73,7 @@ func _ready() -> void:
 	if kind == "elite":
 		_note.add_theme_color_override(&"font_color", UiPalette.readable_on(UiPalette.GOLD, UiKit.surface(&"oak")))
 	col.add_child(_note)
-	accessibility_name = "%s %s" % [caption.text, _name.text]
+	accessibility_name = ("%s %s" % [caption.text, _name.text]).strip_edges()
 	_build_figure(kind)
 	_stage.resized.connect(_place)
 	_place()
