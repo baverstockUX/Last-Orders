@@ -76,9 +76,50 @@ RECIPES = {
                   F("heavy", 4, ang=30.0, ball=("abs", 15), erase=[(65, 65, 68, 68)]), F("heavy", 5, ang=35.0, ball=("abs", 5), dy=1),
                   F("heavy", 6, ang=55.0, ball=("abs", 60), bow=2.0), F("heavy", 7, ang=50.0, ball=("abs", 78)), F("heavy", 7, ang=45.0, ball=("abs", 68))],
     },
+    "warhammer": {
+        # two heavy blows (light_1 uses attack_1, the finisher attack_3); the
+        # hammer is held in the near hand and drawn over the body
+        "attack_1": [F("attack_1", 0, da=-10), F("attack_1", 1, smear=(-160, 3, 0), front=1), F("attack_1", 2, front=1, da=6),
+                     F("attack_1", 3, front=1, da=10)],
+        "attack_2": [F("attack_2", 0, front=1), F("attack_2", 1, smear=(80, 3, 0)), F("attack_2", 2),
+                     F("attack_2", 3, front=1)],
+        # the finisher is a flat sidearm sweep on the lunge, unlike the
+        # heavy's overhead smash into the floor
+        "attack_3": [T(0, ang=-80.0), T(1, ang=30.0, smear=(-150, 3, 0), front=1), T(2, ang=38.0, front=1),
+                     T(3, ang=25.0, front=1), T(4, ang=40.0, front=1)],
+        "heavy": [F("heavy", 1), F("heavy", 3), F("heavy", 4, smear=(-175, 5, 0), front=1, flash=1, da=-48),
+                  F("heavy", 4, front=1, da=-44)] + [F("heavy", 5, front=1, da=-36), F("heavy", 6, front=1, da=10), F("heavy", 7, front=1, da=12), F("heavy", 7, front=1, da=16)],
+    },
+    "spear": {
+        # thrusts on the rapier's lunge poses: a level jab, a low jab, then
+        # the finisher rising with the longest smear; the head always leads
+        "attack_1": [T(0, ang=15.0), T(1, da=-4, streak=1), T(2, da=-4), T(3)],
+        "attack_2": [T(3, da=8), T(1, da=16, streak=1, streak_len=16.0), T(2, da=16), T(4, da=-15)],
+        "attack_3": [T(0, ang=20.0), T(1, dx=3, da=-10, streak=1, streak_len=26.0), T(2, dx=3, da=-10), T(3, dx=1), T(4)],
+        # the heavy: an overhead wind-up, then the longest, flattest lunge
+        # with three speed lines, and a low pull-back to recover
+        "heavy": [T(0, ang=15.0), F("heavy", 1, ang=-30.0), T(1, dx=6, da=-2, streak=3, streak_len=34.0, flash=1), T(2, dx=6, da=-2),
+                  T(2, dx=3, da=10), T(3, dx=1, da=14), T(4, da=14), T(4, da=10)],
+    },
+    "twin_daggers": {
+        # quick cuts with the near-hand dagger: a forehand cut (attack_1), a
+        # rising backhand cut (attack_2), a lunging slash to finish; the
+        # second dagger rides reverse-grip in the far hand at the chest, and
+        # joins the heavy as a crossing second slash
+        "attack_1": [F("attack_1", 0), F("attack_1", 1, smear=(-100, 5, 0), front=1), F("attack_1", 2, front=1),
+                     F("attack_1", 3, front=1)],
+        "attack_2": [F("attack_2", 0, front=1), F("attack_2", 1, smear=(95, 4, 0), front=1), F("attack_2", 2, front=1),
+                     F("attack_2", 3, front=1)],
+        "attack_3": [T(0), T(1, dx=3, smear=(-150, 5, 0), front=1, da=-6), T(2, dx=3, front=1), T(3, dx=1, front=1), T(4, front=1)],
+        "heavy": [F("heavy", 1), F("heavy", 3), F("heavy", 4, smear=(-110, 3, 0), front=1, flash=1, cross=1),
+                  F("heavy", 4, front=1, da=8)] + [F("heavy", i, front=1) for i in range(5, 8)] + [F("heavy", 7, front=1)],
+    },
 }
 LABEL = {"attack_1": "attack1", "attack_2": "attack2", "attack_3": "attack3", "heavy": "heavy"}
-FILE_ID = {"rapier": "rapier", "cleaver": "cleaver", "chain_flail": "chain-flail"}
+FILE_ID = {"rapier": "rapier", "cleaver": "cleaver", "chain_flail": "chain-flail", "warhammer": "warhammer",
+           "spear": "spear", "twin_daggers": "twin-daggers"}
+
+
 
 
 # Old-sword bits the cleaner cannot tell from the figure (a pommel drawn in
@@ -87,6 +128,7 @@ ERASE = {("attack_2", 2): [(80, 43, 85, 49)]}
 
 
 CHAIN = 8.0
+DETECT = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "detect.json")))
 
 
 def geometry(base, i, f):
@@ -135,6 +177,33 @@ def draw(wid, base, i, f, ex):
         if "smear" in ex:
             sweep, ri, ro = ex["smear"]
             layers.append(wp.arc_smear(pivot, ang + sweep, ang, 10.0 + ri, 10.0 + ro))
+    elif wid == "warhammer":
+        wp.warhammer(L, hand, ang, flash=flash)
+        if "smear" in ex:
+            sweep, ri, _ = ex["smear"]
+            r = 6.0 + wp.WH_HAFT
+            # the smear stops just short of the head so its outline holds
+            layers.append(wp.arc_smear(hand, ang + sweep, ang, r - 6.0 - ri, r + 1.0))
+    elif wid == "twin_daggers":
+        wp.dagger(L, hand, ang, reverse=bool(ex.get("rev")))
+        c = DETECT[base][i]["centre"]
+        wp.far_dagger(L, (c[0] + ex.get("fx", 2.0), c[1] + ex.get("fy", -3.0)), flash=flash)
+        if "smear" in ex:
+            sweep, ri, _ = ex["smear"]
+            a0 = ang + 180.0 if ex.get("rev") else ang
+            layers.append(wp.arc_smear(hand, a0 + sweep, a0, 9.0 - ri, 15.0))
+        if ex.get("cross"):
+            # the far dagger's crossing slash: a second, smaller crescent
+            # sweeping the other way below the first
+            # the far dagger's crossing slash: a straight tapered cut from
+            # the far shoulder down through the main crescent, an X with it
+            layers.append(wp.slash_line((hand[0] - 7.0, hand[1] - 13.0), (hand[0] + 11.0, hand[1] + 7.0)))
+    elif wid == "spear":
+        wp.spear(L, hand, ang, flash=flash)
+        if ex.get("streak"):
+            layers.append(wp.spear_streak(hand, ang, length=float(ex.get("streak_len", 20.0)), lines=int(ex.get("streak", 1))))
+        if ex.get("glint"):
+            layers.append(wp.tip_glint(hand, ang, wp.SPEAR_SHAFT + 9.5, 1.6))
     else:
         if ex.get("spin"):
             reach = wp.HAFT + CHAIN + 3.6
@@ -179,6 +248,9 @@ def draw(wid, base, i, f, ex):
         out[fist] = bare[fist]
     for lay in layers:
         out = wp.composite(out, *lay)
+    if wid == "warhammer" and layers:
+        # the hammer head sits in front of its own smear, outline whole
+        out[m] = img[m]
     if wid == "chain_flail":
         out = wp.fill_pinholes(out)
     out = shift(out, int(ex.get("dx", 0)))
@@ -193,7 +265,7 @@ def draw(wid, base, i, f, ex):
 # go in sprite.json "weapon_anims", which the game reads; the rest are kept
 # under "weapon_anims_pending" (ignored by the game, read by evidence.py)
 # until they pass.
-SHIPPED = {"rapier", "cleaver", "chain_flail"}
+SHIPPED = {"rapier", "cleaver", "chain_flail", "warhammer", "spear"}
 
 
 def build(preview=None):
