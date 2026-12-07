@@ -66,3 +66,27 @@ func test_die_is_the_kit_glyph_at_64_px_and_never_transformed() -> void:
 	assert_float(glyph.rotation).is_equal(0.0)
 	assert_that(glyph.position).is_equal(Vector2(68, 53))
 	assert_int(glyph.face).is_equal(17)
+
+
+# Regression (2026-12-07): round 3 kept the die upright, so Ysolde's throw
+# only bounced. It rolls again, turned in game pixels, and lands upright.
+func test_die_rolls_while_thrown_and_rests_upright() -> void:
+	var die: FortuneDie = auto_free(FortuneDie.new())
+	add_child(die)
+	die.size = Vector2(200, 170)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	die.throw(12, rng)
+	var glyph: D20Glyph = null
+	for c: Node in die.get_children():
+		if c is D20Glyph:
+			glyph = c
+	var steps: Dictionary = {}
+	for i: int in 20:
+		die._process(die.tumble_s / 20.0)
+		if die.is_rolling():
+			steps[D20Glyph.spin_step(glyph.spin)] = true
+	assert_int(steps.size()).is_greater(4)
+	assert_bool(die.is_rolling()).is_false()
+	assert_float(glyph.spin).is_equal(0.0)
+	assert_float(glyph.rotation).is_equal(0.0)

@@ -54,6 +54,16 @@ var flash: bool = false:
 	set(v):
 		flash = v
 		queue_redraw()
+## How far the die is turned while it rolls, in radians (clockwise). The
+## renderer never turns it: the body and numeral are turned together as
+## one pixel-art image in game pixels (Scale2x twice, then a nearest sample
+## at each cell centre, as RotSprite does), quantised to
+## [constant SPIN_STEPS] angles a turn, so every pixel stays a whole game
+## pixel (art bible 8.1). Squash and flash show only when it is 0.
+var spin: float = 0.0:
+	set(v):
+		spin = v
+		queue_redraw()
 ## Sets the numeral's scale: 0 picks it from [member die_size] (2x on a
 ## 64 px die, else 1x); otherwise a font-like size, 12 px per step
 ## (24 gives 2x).
@@ -127,10 +137,21 @@ const TONES: Dictionary[StringName, Array] = {
 }
 
 static var _bodies: Dictionary = {}
+## Turned dice keyed by size, look, numeral and angle step ([member spin]).
+static var _spun: Dictionary = {}
+## Body sprites at 4x after Scale2x twice, keyed by size and look.
+static var _bodies_4x: Dictionary = {}
+## Angles a full turn of [member spin] is drawn at.
+const SPIN_STEPS: int = 24
 
 
 func _draw() -> void:
 	if not _snap_transform():
+		return
+	var step: int = spin_step(spin)
+	if step != 0:
+		var shown: int = face if die_size >= MIN_NUMERAL_DIE else 0
+		draw_texture(spun_texture(die_size, look, shown, numeral_scale(), step), Vector2.ZERO)
 		return
 	draw_texture(body_texture(die_size, look, squash_px, flash), Vector2.ZERO)
 	if face > 0 and die_size >= MIN_NUMERAL_DIE:
@@ -151,6 +172,118 @@ func _snap_transform() -> bool:
 	if not g.is_equal_approx(whole):
 		draw_set_transform_matrix(g.affine_inverse() * whole)
 	return true
+
+
+## How far a rolling die is turned at progress [param k] (0 to 1) of a roll
+## of [param turns] turns, in radians: fast at the start, slowing on the
+## same ease-out as the dice travel, upright (0) at rest.
+static func roll_spin(k: float, turns: float) -> float:
+	var kk: float = clampf(k, 0.0, 1.0)
+	var ex: float = 1.0 - pow(1.0 - kk, 3.0)
+	return (1.0 - ex) * TAU * turns
+
+
+## The angle step (0 to [constant SPIN_STEPS] - 1) a turn of [param angle]
+## radians is drawn at; 0 is upright.
+static func spin_step(angle: float) -> int:
+	return posmod(roundi(angle / TAU * float(SPIN_STEPS)), SPIN_STEPS)
+
+
+## The die of size [param s] and [param p_look] showing [param p_face] (0 for
+## none) with numerals at scale [param k], turned [param step] of
+## [constant SPIN_STEPS], as a cached texture.
+static func spun_texture(s: int, p_look: StringName, p_face: int, k: int, step: int) -> Texture2D:
+	var key: String = "%d|%s|%d|%d|%d" % [s, p_look, p_face, k, step]
+	if _spun.has(key):
+		return _spun[key]
+	if _spun.size() > 600:
+		_spun.clear()
+	var tex := ImageTexture.create_from_image(spun_image(s, p_look, p_face, k, step))
+	_spun[key] = tex
+	return tex
+
+
+## The turned die as an [s] x [s] RGBA8 [Image] (see [member spin]). The
+## body is sampled from its Scale2x x 4 copy so its edges stay clean lines;
+## the numeral, square blocks already, is sampled as it is. Every output
+## pixel is a source pixel, so the palette and alpha 0 or 1 hold.
+static func spun_image(s: int, p_look: StringName, p_face: int, k: int, step: int) -> Image:
+	var big: Image = _body_4x(s, p_look)
+	var num: Image = null
+	var num_at := Vector2i.ZERO
+	if p_face > 0 and s >= MIN_NUMERAL_DIE:
+		var text: String = str(p_face)
+		var box: Vector2i = PixelNumerals.text_size(text, k)
+		var rows: Vector2i = face_rows(s, 0)
+		num_at = Vector2i((s - box.x + 1) >> 1, maxi(rows.x, rows.y - box.y - k))
+		var colours: Array = LOOKS.get(p_look, LOOKS[&"bone"])
+		num = PixelNumerals.make_texture(text, colours[4], k, colours[3]).get_image()
+	var out := Image.create_empty(s, s, false, Image.FORMAT_RGBA8)
+	out.fill(Color(0, 0, 0, 0))
+	var a: float = -TAU * float(step) / float(SPIN_STEPS)
+	var ca: float = cos(a)
+	var sa: float = sin(a)
+	var c: float = float(s) / 2.0
+	var bw: int = big.get_width()
+	for y: int in s:
+		for x: int in s:
+			var dx: float = float(x) + 0.5 - c
+			var dy: float = float(y) + 0.5 - c
+			var sx: float = dx * ca - dy * sa + c
+			var sy: float = dx * sa + dy * ca + c
+			if sx < 0.0 or sy < 0.0 or sx >= float(s) or sy >= float(s):
+				continue
+			if num != null:
+				var nx: int = floori(sx) - num_at.x
+				var ny: int = floori(sy) - num_at.y
+				if nx >= 0 and ny >= 0 and nx < num.get_width() and ny < num.get_height():
+					var nc: Color = num.get_pixel(nx, ny)
+					if nc.a > 0.5:
+						out.set_pixel(x, y, nc)
+						continue
+			var bc: Color = big.get_pixel(mini(floori(sx * 4.0), bw - 1), mini(floori(sy * 4.0), bw - 1))
+			if bc.a > 0.5:
+				out.set_pixel(x, y, bc)
+	return out
+
+
+## Builds the 4x body that turning a die of size [param s] and
+## [param p_look] needs (about 13 ms on desktop), so the first frame of a
+## roll does not hitch. Call when the die is shown, before it is thrown.
+static func warm_spin(s: int, p_look: StringName) -> void:
+	_body_4x(s, p_look)
+
+
+# The body at 4x for spun_image, cached: Scale2x twice, so diagonal edges
+# turn into clean lines rather than stair noise.
+static func _body_4x(s: int, p_look: StringName) -> Image:
+	var key: String = "%d|%s" % [s, p_look]
+	if _bodies_4x.has(key):
+		return _bodies_4x[key]
+	var img: Image = scale2x(scale2x(body_image(s, p_look)))
+	_bodies_4x[key] = img
+	return img
+
+
+## [param img] doubled with the Scale2x (EPX) rule: each pixel becomes four,
+## and a corner takes a neighbour's colour where two neighbours agree, so
+## diagonals stay one line wide. Colours are only ever copied.
+static func scale2x(img: Image) -> Image:
+	var w: int = img.get_width()
+	var h: int = img.get_height()
+	var out := Image.create_empty(w * 2, h * 2, false, Image.FORMAT_RGBA8)
+	for y: int in h:
+		for x: int in w:
+			var p: Color = img.get_pixel(x, y)
+			var up: Color = img.get_pixel(x, maxi(y - 1, 0))
+			var dn: Color = img.get_pixel(x, mini(y + 1, h - 1))
+			var lf: Color = img.get_pixel(maxi(x - 1, 0), y)
+			var rt: Color = img.get_pixel(mini(x + 1, w - 1), y)
+			out.set_pixel(x * 2, y * 2, up if (lf == up and lf != dn and up != rt) else p)
+			out.set_pixel(x * 2 + 1, y * 2, rt if (up == rt and up != lf and rt != dn) else p)
+			out.set_pixel(x * 2, y * 2 + 1, lf if (dn == lf and dn != rt and lf != up) else p)
+			out.set_pixel(x * 2 + 1, y * 2 + 1, dn if (rt == dn and rt != up and dn != lf) else p)
+	return out
 
 
 ## The die body for size [param s], [param p_look], squash [param sq] and

@@ -26,6 +26,7 @@
     "float_text_rise_px": 12,
     "save_card_s": 1.2,
     "check_tumble_s": 0.8,
+    "check_spin_turns": 2,
     "check_mod_step_s": 0.15,
     "check_skip_after_s": 0.3,
     "tumble_frame_s": 0.05,

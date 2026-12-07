@@ -143,6 +143,9 @@ func _process(delta: float) -> void:
 		var hop: float = absf(sin(p * PI * 2.0)) * (1.0 - p) * 14.0
 		_die.position.y = DIE_Y - roundf(hop)
 		_die.squash_px = 0
+		# It rolls as it hops, slowing to upright (turned in game pixels by
+		# D20Glyph, so it stays on the grid); Reduce motion keeps it still.
+		_die.spin = 0.0 if _reduce_motion() else D20Glyph.roll_spin(p, _f("check_spin_turns", 2.0))
 	flow.advance(delta)
 	if _land_frames > 0:
 		_land_frames -= 1
@@ -186,6 +189,7 @@ func _land() -> void:
 		return
 	_landed = true
 	_die.position.y = DIE_Y
+	_die.spin = 0.0
 	_die.face = flow.result.natural
 	if flow.result.kind != &"fortune":
 		_die.look = &"crit" if flow.result.natural == 20 else (&"fumble" if flow.result.natural == 1 else &"bone")
@@ -370,6 +374,8 @@ func _build() -> void:
 	_die.position = Vector2(0, 0)
 	die_holder.add_child(_die)
 	_die.position = Vector2(0, DIE_Y)
+	D20Glyph.warm_spin(64, &"bone")
+	D20Glyph.warm_spin(64, &"velvet")
 	_die2 = D20Glyph.new()
 	_die2.die_size = 40
 	_die2.numeral_size = 14
