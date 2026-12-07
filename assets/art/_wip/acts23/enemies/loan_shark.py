@@ -42,12 +42,17 @@ SPEC = {"cell": (128, 80), "anchor": [64, 79], "tier": "normal", "ramp": "V", "p
         "ground": True}
 GLINT = (16, -58)  # data/enemies.json loan_shark params.glint
 
-SUIT = pix.Mat(["V2", "V3", "V4", "V5"], line="V2", light=0.3, shadow=0.3, side=False)
+SUIT = pix.Mat(["V3", "V4", "V5"], line="V2", light=0.16, shadow=0.34, hl=False, side=False)
 SUIT_REAR = pix.Mat(["V2", "V3"], line="V1", light=0.3, shadow=0.0, hl=False, side=False)
 TROUS = pix.Mat(["V2", "V3", "V4"], line="V1", light=0.22, shadow=0.35, hl=False, side=False)
 SKIN = pix.Mat(["C2", "C3", "C4", "C5"], line="C2", light=0.4, shadow=0.2, side=False)
 BONE = pix.Mat(["N6", "N7", "N8"], line="N5", light=0.4, shadow=0.25, hl=False, side=False)
 IRON = pix.Mat(["N2", "N4", "N5", "N6"], line="N1", light=0.45, shadow=0.2, side=False)
+HOOK = pix.Mat(["N5", "N6", "N7", "N8"], line="N4", light=0.5, shadow=0.2, side=False)
+SHIRT = pix.Mat(["N7"], flat=True)
+PAGE = pix.Mat(["N7"], flat=True)
+CLASP = pix.Mat(["F5"], flat=True)
+LEDGER = pix.Mat(["W2", "W3", "W4"], line="W1", light=0.3, shadow=0.3, hl=False, side=False)
 RIM = "V6"
 SMEAR = ("N7", "N8")   # body, leading edge: the Debt Collector's smear
 HIP = (62, 53)
@@ -64,36 +69,46 @@ def hook_shape(f, c, top, ang, size=1.0, mirror=1):
 
     def q(s, t):
         return (top[0] + ux * s * size + vx * t * size, top[1] + uy * s * size + vy * t * size)
-    shank = c.capsule(q(0, 0), q(7, 0), 1.3)
-    curl = c.ellipse(*q(9.5, 2.6), 3.6 * size, 3.6 * size) & ~c.ellipse(*q(9.0, 2.6), 1.9 * size, 1.9 * size)
-    curl &= ~c.poly([q(0, 1.5), q(9, 1.5), q(9, 8), q(0, 8)])
-    barb = c.poly([q(5.5, 5.4), q(9, 6.4), q(6.0, 7.6)])
-    eye = c.ellipse(*q(-1.2, 0), 1.8, 1.8)
-    f.add(shank | curl | barb | eye, IRON, shadow=0, clean=False, rim=False)
-    return q(5.5, 6.2)
+    shank = c.capsule(q(-0.5, 0), q(6.5, 0), 1.05)
+    curl = c.ellipse(*q(8.0, 2.8), 3.9 * size, 3.9 * size) & ~c.ellipse(*q(7.8, 2.8), 1.8 * size, 1.8 * size)
+    curl &= ~c.poly([q(0, 1.6), q(7.7, 1.6), q(7.7, 9), q(0, 9)])
+    barb = c.poly([q(2.6, 6.6), q(6.2, 5.0), q(6.2, 8.2)])   # the point, turned up like a gaff
+    eye = c.ellipse(*q(-1.5, 0), 1.7, 1.7) & ~c.ellipse(*q(-1.5, 0), 0.6, 0.6)
+    f.add(shank | curl | barb | eye, HOOK, shadow=0, clean=False, rim=False)
+    # a Candle highlight on the outside of the curve
+    hx, hy = [round(v) for v in q(11.1, 2.4)]
+    f.over(c.rect(hx, hy, hx + 1, hy + 2) & curl, "N8")
+    return q(4.0, 6.4)
 
 
 def chain(f, c, p0, p1, n=None):
-    """Iron links (2 x 2) from p0 to p1, Ash and Pewter alternating."""
+    """A bead chain like the Debt Collector's: 2 x 2 links every 3 px, lit
+    top row, alternating light (N7 over N6) and dark (N6 over N5) links, the
+    1 px gaps between them left open so the outline breaks the links."""
     L = math.hypot(p1[0] - p0[0], p1[1] - p0[1])
-    n = n or max(2, int(L / 3.0))
+    n = n or max(2, int(round(L / 3.0)))
     for k in range(n + 1):
         x, y = pix.lerp(p0, p1, k / n)
-        m = c.rect(round(x) - 1, round(y) - 1, round(x) + 1, round(y) + 1)
-        f.over(m, "N6" if k % 2 == 0 else "N5")
+        x, y = round(x) - 1, round(y) - 1
+        top, bot = ("N7", "N6") if k % 2 == 0 else ("N6", "N5")
+        f.over(c.rect(x, y, x + 2, y + 1), top)
+        f.over(c.rect(x, y + 1, x + 2, y + 2), bot)
 
 
-def cash_box(f, c, ctr, open_=False):
-    """A 9 x 6 iron cash box with an Ink coin slot; open_ shows it on its
-    side on the floor with the lid sprung."""
+def ledger(f, c, ctr, open_=False):
+    """A small Ochre ledger (8 x 6) with a Bone page edge and a Gold clasp,
+    tucked under the rear arm; open_ shows it fallen open on the floor."""
     cx, cy = round(ctr[0]), round(ctr[1])
     if open_:
-        f.add(c.rect(cx - 5, cy - 3, cx + 4, cy + 3), IRON, shadow=0)
-        f.add(c.poly([(cx + 4, cy - 3), (cx + 9, cy - 7), (cx + 10, cy - 6), (cx + 5, cy - 2)]), IRON, shadow=0)
-        f.over(c.rect(cx - 3, cy - 2, cx + 3, cy - 1), "N1")
+        f.add(c.poly([(cx - 7, cy + 2), (cx, cy), (cx + 7, cy + 2), (cx + 7, cy + 4), (cx - 7, cy + 4)]), LEDGER,
+              shadow=0, rim=False)
+        f.over(c.poly([(cx - 6, cy + 1), (cx, cy - 1), (cx + 6, cy + 1), (cx + 6, cy + 2), (cx - 6, cy + 2)]), "N7")
+        f.over(c.rect(cx - 5, cy, cx + 6, cy + 1) & c.poly([(cx - 6, cy + 1), (cx, cy - 1), (cx + 6, cy + 1)]), "N8")
+        f.over(c.rect(cx, cy - 1, cx + 1, cy + 3), "W2")
         return
-    f.add(c.rect(cx - 5, cy - 3, cx + 4, cy + 3), IRON, shadow=0)
-    f.over(c.rect(cx - 2, cy - 2, cx + 2, cy - 1), "N1")
+    f.add(c.rect(cx - 4, cy - 3, cx + 4, cy + 3), LEDGER, shadow=0, rim=False)
+    f.add(c.rect(cx - 3, cy + 1, cx + 4, cy + 2), PAGE, shadow=0, rim=False, line=False, clean=False, cast=False)
+    f.add(c.rect(cx - 4, cy - 1, cx - 3, cy + 1), CLASP, shadow=0, rim=False, line=False, clean=False, cast=False)
 
 
 def front_arm(f, c, p, B):
@@ -111,6 +126,8 @@ def front_arm(f, c, p, B):
     cuff = c.capsule(pix.lerp(ef, hf, 0.8), hf, 2.9)
     f.add(cuff, BONE, shadow=0, rim=False)
     f.add(c.ellipse(hf[0], hf[1], 2.8, 2.6), SKIN, shadow=0)
+    cl = pix.lerp(ef, hf, 0.78)
+    f.px(round(cl[0]), round(cl[1]), "F5")   # gold cufflink
     return tip
 
 
@@ -129,7 +146,7 @@ def draw(p, flash=False, glint_at=None, sm=None):
     hb = p.get("hand_b", B(54, 54))
     eb = ik(sh_b, hb, 10, 10, bend=p.get("bend_b", 1))
     if p.get("box", True):
-        cash_box(f, c, p.get("box_at", B(52, 49)))
+        ledger(f, c, p.get("box_at", B(52, 49)))
     f.add(c.capsule(sh_b, eb, 3.6, 3.2) | c.capsule(eb, hb, 3.2, 2.8), SUIT_REAR)
     f.add(c.ellipse(hb[0], hb[1], 2.6, 2.4), SKIN, shadow=0)
     # legs (rear, front): trousers and iron shoes; a lifted heel = on the toe
@@ -158,14 +175,20 @@ def draw(p, flash=False, glint_at=None, sm=None):
                      B(51, 57), B(53, 48)])
     f.add(jacket, SUIT)
     # shirt front, a 2 px tie, the lapel, a banknote in the breast pocket
-    f.add(c.poly([B(62, 34), B(70, 34), B(66, 50)]), BONE, shadow=0)
-    tx, ty = [round(v) for v in B(66, 37)]
-    f.over(c.rect(tx, ty, tx + 1, ty + 6), "F2")
-    f.over(c.rect(tx, ty + 6, tx + 1, ty + 8), "F1")
-    f.add(c.poly([B(60, 34), B(63, 34), B(66, 50), B(61, 42)]), SUIT, shadow=0)
+    # white shirt-front wedge: 4 px at the collar, narrowing to the tie knot
+    shirt = c.poly([B(62.5, 34), B(68.5, 34), B(66.2, 46), B(65.4, 46)])
+    f.add(shirt, SHIRT, shadow=0, rim=False, line=False, clean=False, cast=False)
+    tx, ty = [round(v) for v in B(66, 36)]
+    f.over(c.rect(tx, ty, tx + 1, ty + 6), "V1")
+    # lapel line (collar to waist) and two gold buttons below the wedge
+    f.over(c.line(B(63, 34.5), B(65.6, 47.5), 1.0) & jacket, "V2")
+    for by_ in (48.5, 52.5):
+        bx_, byy = [round(v) for v in B(67.2, by_)]
+        f.px(bx_, byy, "F5")
+    # a folded white pocket square (one Candle peak)
     nx, ny = [round(v) for v in B(57, 40)]
-    f.over(c.rect(nx, ny, nx + 2, ny + 1), "L3")
-    f.over(c.rect(nx, ny + 1, nx + 2, ny + 3), "L2")
+    f.over(c.rect(nx, ny + 1, nx + 3, ny + 2), "N7")
+    f.px(nx + 1, ny, "N8")
     if p.get("arm_back"):
         tip = front_arm(f, c, p, B)
     # head: shark wedge jutting forward, pale underjaw, gills, grin, eye
@@ -180,8 +203,9 @@ def draw(p, flash=False, glint_at=None, sm=None):
     under = c.poly([H(-7, 3), H(4, 2.5), H(16, 2 + jaw), H(13, 5 + jaw), H(4, 8 + jaw * 0.5), H(-4, 8), H(-8, 6)])
     f.add(under, BONE)
     teeth_row(f, c, H, jaw, skull | under)
-    for k in range(3):
-        f.over(c.line(H(-6 + k * 2.4, 0), H(-7 + k * 2.4, 4), 1.0) & (skull | under), "C2")
+    for k in range(2):
+        gx_, gy_ = [round(v) for v in H(-4 + k * 2.5, -3)]
+        f.over(c.rect(gx_, gy_, gx_ + 1, gy_ + 3) & skull, "C2")
     ex, ey = [int(round(v)) for v in H(8, -4)]
     f.over(c.rect(ex - 1, ey - 1, ex + 2, ey), "C1")
     f.px(ex, ey, "N1" if p.get("dead") else "F3")
@@ -191,8 +215,8 @@ def draw(p, flash=False, glint_at=None, sm=None):
     if not p.get("arm_back"):
         tip = front_arm(f, c, p, B)
     for (kind, x, y, a) in p.get("props", ()):
-        if kind == "box":
-            cash_box(f, c, (x, y), open_=a == 1)
+        if kind == "ledger":
+            ledger(f, c, (x, y), open_=a == 1)
         elif kind == "hook":
             hook_shape(f, c, (x, y), a)
     if sm:
@@ -201,7 +225,11 @@ def draw(p, flash=False, glint_at=None, sm=None):
         f.post(m & ~c.ellipse(sm[0][0], sm[0][1], sm[1] - 2, sm[1] - 2), SMEAR[1])
     if glint_at:
         tell_glint(f, glint_at[0], glint_at[1])
-    return clean_rim(f.render(rim_key=RIM, flash=flash, rim_top=0.6, rim_side=0.45))
+    return finish(f, flash=flash, rim_top=0.6, rim_side=0.45)
+
+
+def finish(f, flash=False, rim_top=0.6, rim_side=0.45):
+    return clean_rim(f.render(rim_key=RIM, flash=flash, rim_top=rim_top, rim_side=rim_side))
 
 
 def teeth_row(f, c, H, jaw, face):
@@ -288,7 +316,7 @@ def frames():
     for q in poses:
         sw = q.pop("sw")
         b = q["by"]
-        idle.append(draw(dict(hand_f=(80, 52 + b), hook_top=(81 + sw * 1.5, 61 + b), hook_ang=90 - sw * 12,
+        idle.append(draw(dict(hand_f=(80, 52 + b), hook_top=(81 + sw * 1.5, 63 + b), hook_ang=90 - sw * 12,
                               hook_mirror=-1, hand_b=(55, 54 + b), **q)))
     out["idle"] = idle
     go = ground_offset(idle[0])
@@ -304,12 +332,16 @@ def frames():
         dict(by=0, feet=((64, 0), (66, 4)), sw=-0.4, tilt=1),
     ]
     mv = []
+    sws = [q.pop("sw") for q in cyc]
     for i, q in enumerate(cyc):
-        sw = q.pop("sw")
+        sw = sws[i]
+        lag_sw = sws[i - 1]   # the hook follows where the hand was a frame ago
         prev = cyc[i - 1]["by"]
         lag = (1 if q["by"] > prev else -1 if q["by"] < prev else 0)
-        mv.append(draw(dict(lean=8, hand_f=(80 + sw * 3, 52 + q["by"]), hook_top=(80 + sw * 3.5, 61 + q["by"]),
-                            hook_ang=90 + sw * 18, hook_mirror=-1, hand_b=(55 - sw * 2.5, 54 + q["by"]), jaw=0.5,
+        trail = (sw - lag_sw) * 3.0   # hand moving forward: hook hangs back
+        mv.append(draw(dict(lean=8, hand_f=(82 + sw * 3, 52 + q["by"]),
+                            hook_top=(83 + lag_sw * 3.5 - (1 if trail > 0 else 0), 63 + q["by"]),
+                            hook_ang=90 + trail * 6, hook_mirror=-1, hand_b=(55 - sw * 2.5, 54 + q["by"]), jaw=0.5,
                             fin_lag=(1, -lag), **q)))
     out["move"] = mv
     # windup: rears back, the hook swung up beside the head; the glint sits
@@ -347,7 +379,7 @@ def death():
                        knees=((54, 70), (70, 70)), feet=((50, 0), (66, 0)), fin=0.9, dead=True)))
     d.append(draw(dict(bx=-1, by=10, lean=16, hand_f=(84, 70), hook_top=(88, 75), hook_ang=10, jaw=1.6, tilt=10,
                        knees=((56, 75), (68, 75)), feet=((46, 0), (60, 0)), box=False,
-                       props=(("box", 40, 74, 0),), fin=0.8, dead=True)))
+                       props=(("ledger", 40, 74, 0),), fin=0.8, dead=True)))
     for k in range(4):
         d.append(lying(k))
     return d
@@ -360,7 +392,7 @@ def lying(k):
     f = pix.Frame(128, 80)
     c = f.c
     sink = 0 if k == 0 else 1
-    cash_box(f, c, (36, 74), open_=k >= 1)
+    ledger(f, c, (36, 74), open_=k >= 1)
     # legs trailing back
     f.add(c.capsule((50, 74), (30, 76), 3.4, 3.0), SUIT_REAR, rim=False)
     f.add(c.capsule((50, 72 + sink * 0.5), (34, 72.5 + sink * 0.5), 3.2, 2.8), TROUS, rim=False)
@@ -385,8 +417,8 @@ def lying(k):
     under = c.poly([H(-7, 3), H(16, 2), H(12, 6), H(-5, 7)])
     f.add(under, BONE)
     teeth_row(f, c, H, 0.6 + (0.8 if k == 3 else 0), skull | under)
-    for j in range(3):
-        f.over(c.line(H(-6 + j * 2.4, -1), H(-7 + j * 2.4, 3), 1.0), "C2")
+    for j in range(2):
+        f.over(c.rect(hx - 4 + j * 3, hy - 4, hx - 3 + j * 3, hy - 1), "C2")
     f.over(c.rect(hx + 7, hy - 4, hx + 9, hy - 3), "N1")
     # arm flung forward; the hook in the hand, then dropped clear of it
     f.add(c.capsule((76, 73), (100, 76), 3.2, 2.8), SUIT)
@@ -396,4 +428,4 @@ def lying(k):
         hook_shape(f, c, (107, 71), 10)
     else:
         hook_shape(f, c, (110, 76), -4, mirror=-1)
-    return clean_rim(f.render(rim_key=RIM, rim_top=0.9, rim_side=0.6))
+    return finish(f, rim_top=0.9, rim_side=0.6)

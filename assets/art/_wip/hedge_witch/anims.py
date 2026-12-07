@@ -39,48 +39,65 @@ AIRBORNE = {"jump", "fall", "double_jump", "air_dash"}
 
 
 def idle():
-    """Round 2 (critic A 3, B 9): one key pose drawn once; the breath moves
-    the shoulders and hood down 1 px as a block on
-    frames 1 and 2 (nothing is redrawn, so the hood does not boil), and the
-    lantern sways 1 px out a frame later (2 and 3), back, and 1 px past
-    on 5, as a hinge would. Every frame changes, none by more than about
-    130 px."""
+    """Round 3 (A W7, B 1): one key pose; on the breath in (frames 2 to 4)
+    the shoulders and hood rise 1 px as a block (nothing above the chest
+    is redrawn, so the hood does not boil); the cloak tail drifts back and
+    returns and the front fold of the hem lifts 1 px, out of phase with the
+    breath; the lantern settles 1 px down and back on frames 2 and 3, as a
+    hinge would."""
     out = []
-    breath = [0, 1, 1, 0, 0, 0]
-    sway = [0, 0, 1, 1, 0, -1]
+    breath = [0, -1, -1, -1, 0, 0]
+    wind = [0.0, 1.3, 2.4, 3.0, 2.2, 1.0]
+    flut = [0.0, 1.0, 2.1, 3.1, 4.2, 5.2]
+    hem = [0.0, 0.0, 1.0, 1.0, 1.0, 0.0]
+    lift = [0.0, 0.0, 1.0, 2.0, 2.0, 1.0]
+    sway = [0, 0, -1, 0, 0, 1]
+    drop = [0, 1, 1, 1, 0, 0]
     cut = 47
     for i in range(6):
         out.append((pose(hip=(HX, HY), head=(0, 0), staff=(73.0, 55.0, -90.0, 33.0),
-                         hands=((57.5, 61.5), (73.0, 55.0)), swing=0, lantern_dx=sway[i],
-                         flutter=0.0, wind=0.0, shift_upper=(cut, breath[i], 71) if breath[i] else None), {}))
+                         hands=((57.5, 61.5), (73.0, 55.0)), swing=0, lantern_dx=sway[i], lantern_dy=drop[i],
+                         flutter=flut[i], wind=wind[i], hood_wind=0.0, hood_flut=0.0, hood_lift=0.0,
+                         hem_up=hem[i], skirt=hem[i] * 0.6, lift=lift[i], flut_amp=1.5,
+                         shift_upper=(cut, breath[i], 71) if breath[i] else None), {}))
     return out
 
 
+# Round 3 (A W2): the run as authored foot tracks. Ankle x per frame for
+# one leg; the other leg runs 4 frames behind. Planted on frames 0 to 2 and
+# travelling back 12 px a frame (150 px/s at 80 ms), toe-off on 3, then
+# the swing forward. Stride (front contact to toe-off) is 30 px with the
+# boot: toe at about x 78 on contact, heel at about x 48 at toe-off.
+RUN_X = [74.0, 62.0, 50.0, 46.0, 53.0, 63.0, 71.0, 76.0]
+RUN_LIFT = [0.0, 0.0, 0.0, 3.0, 8.0, 9.0, 5.0, 1.5]
+
+
 def run():
-    """Round 2 (A 5, B 4): two strides (the far leg is a step darker, so 0
-    to 3 and 4 to 7 differ), the skirt cut higher on the run so the boots
-    and shins read, the staff carried at about 35 degrees and moving with
-    the stride, the torso counter-swaying; the lantern lag comes from
-    lag_lantern()."""
+    """Round 3 (A W2, B): a 30 px stride with the planted foot moving back
+    12 px a frame; on the passing frames (1, 5) the hem splits at the
+    front so the leading boot and shin show below it; the staff tip rises
+    1 px on contact and drops 1 px on passing with the body bob; the
+    lantern lags a frame (lag_lantern)."""
     out = []
     for i in range(8):
         ph = i / 8 * 2 * math.pi
         feet = []
         for k in (0, 1):
-            q = ph + (math.pi if k == 0 else 0.0)
-            q %= 2 * math.pi
-            x = HX + 2.0 + 8.5 * math.cos(q)
-            lift = 0.0 if q <= math.pi else 7.5 * math.sin(q - math.pi)
-            feet.append((x, GROUND, lift))
-        bob = round(1.0 * math.cos(2 * ph))
-        hip = (HX + 1.0, HY + 1.0 + bob)
+            j = (i + (4 if k == 0 else 0)) % 8
+            feet.append((RUN_X[j], GROUND, RUN_LIFT[j]))
+        # contact (0, 4) low, passing (1, 5) and push-off high
+        bob = {0: 1, 1: -1, 2: -1, 3: 0, 4: 1, 5: -1, 6: -1, 7: 0}[i]
+        hip = (HX + 1.0, HY + 2.0 + bob)
         arm_x = 4.0 * math.cos(ph)
         gx = 72.0 + 1.6 * math.sin(ph)
-        gy = 55.0 + bob + 0.8 * math.cos(ph)
-        out.append((pose(hip=hip, lean=13.0 + 1.5 * math.sin(ph), feet=tuple(feet),
-                         staff=(gx, gy, -35.0 + 4.0 * math.cos(ph), 26.0), staff_len=50.0,
+        # tip up on contact, down on passing: the grip moves against the bob
+        gy = 55.0 + bob - 2.0 * bob
+        passing = i in (1, 5)
+        out.append((pose(hip=hip, lean=13.0 + 1.5 * math.sin(ph), feet=tuple(feet), knee=1.0,
+                         staff=(gx, gy, -35.0 + 3.0 * math.cos(ph), 26.0), staff_len=50.0,
                          hands=((57.0 - arm_x, 60.0 + bob), (gx, gy)), swing=-14 + round(5 * math.sin(ph)),
-                         wind=6.0 + 1.0 * math.sin(2 * ph), flutter=ph * 2, lift=1.0, hem_up=3.0), {}))
+                         wind=6.0 + 1.0 * math.sin(2 * ph), flutter=ph * 2, lift=1.0,
+                         hem_up=6.0 if passing else 3.5, hem_split=passing), {}))
     return out
 
 
@@ -98,11 +115,16 @@ def jump():
 
 
 def fall():
+    """Round 3 (B 4): the cloak tail and the hood point flap between an up
+    and a down beat (4 to 5 px at the tips), the hem rises with the up
+    beat, and the lantern lifts 1 px against the fall on the up beat."""
     return [
         (pose(hip=(HX, HY), lean=2, feet=((57, GROUND - 1, 1), (66, GROUND, 0)), staff=(71, 52, -68, 27),
-              hands=((53, 50), (71, 52)), swing=12, wind=6, lift=3, flutter=0.0), {}),
+              hands=((53, 50), (71, 52)), swing=10, wind=4, lift=1.0, flutter=0.0, flut_amp=1.4,
+              hood_wind=2.0, hood_lift=0.0, hood_flut=-1.0), {}),
         (pose(hip=(HX, HY), lean=2, feet=((57, GROUND - 1, 1), (66, GROUND, 0)), staff=(71, 52, -68, 27),
-              hands=((53, 49), (71, 52)), swing=16, wind=7, lift=3.5, flutter=2.5), {}),
+              hands=((53, 49), (71, 52)), swing=18, wind=9, lift=6.0, flutter=2.8, flut_amp=1.4,
+              hood_wind=4.5, hood_lift=7.0, hood_flut=1.4, lantern_dy=-1.0), {}),
     ]
 
 
@@ -119,10 +141,11 @@ def _puff(r, cy):
     """Player-owned burst under the feet: a flat round ring, Straw and Candle."""
     def fx(c, info):
         cx = 62.0
-        outer = c.ellipse(cx, cy, r, r * 0.35)
-        inner = c.ellipse(cx, cy - 0.3, r - 1.6, r * 0.35 - 0.9)
+        cy_ = cy + info.get("dy", 0.0)
+        outer = c.ellipse(cx, cy_, r, r * 0.35)
+        inner = c.ellipse(cx, cy_ - 0.3, r - 1.6, r * 0.35 - 0.9)
         ring = outer & ~inner
-        return [(ring, "W6"), (ring & (c.X > cx - r * 0.55) & (c.X < cx + r * 0.55) & (c.Y < cy), "N8")]
+        return [(ring, "W6"), (ring & (c.X > cx - r * 0.55) & (c.X < cx + r * 0.55) & (c.Y < cy_), "N8")]
     return fx
 
 
@@ -130,10 +153,13 @@ def double_jump():
     return [
         (pose(hip=(HX, HY), lean=20, feet=((60, 70, 0), (67, 69, 0)), staff=(71, 50, -50, 26),
               hands=((55, 52), (71, 50)), swing=-25, wind=3, lift=-5, flutter=0.5), dict(effects=_puff(7, 72.5))),
-        (pose(hip=(HX, HY), lean=24, feet=((61, 69, 0), (68, 68, 0)), staff=(71, 49, -45, 26),
-              hands=((55, 51), (71, 49)), swing=-30, wind=4, lift=-6, flutter=1.5), dict(effects=_puff(10, 73.0))),
-        (pose(hip=(HX, HY), lean=10, feet=((58, 74, 0), (66, 72, 0)), staff=(71, 50, -60, 27),
-              hands=((56, 54), (71, 50)), swing=-12, wind=3, lift=-3, flutter=2.5), {}),
+        # round 3 (A W9): the tuck. Knees 4 px higher than round 2 on
+        # frames 1 and 2, the hem lifted with them
+        (pose(hip=(HX, HY), lean=24, feet=((60, 65, 0), (68, 64, 0)), knee=1.0, staff=(71, 49, -45, 26),
+              hands=((55, 51), (71, 49)), swing=-30, wind=4, lift=-2, hem_up=4.0, flutter=1.5),
+         dict(effects=_puff(10, 73.0))),
+        (pose(hip=(HX, HY), lean=12, feet=((58, 69, 0), (67, 67, 0)), staff=(71, 50, -60, 27),
+              hands=((56, 54), (71, 50)), swing=-12, wind=3, lift=0, hem_up=3.0, flutter=2.5), {}),
         (pose(hip=(HX, HY), lean=6, feet=((57, 77, 0), (65, 76, 0)), staff=(71, 51, -66, 27),
               hands=((55, 55), (71, 51)), swing=0, wind=2, lift=1, flutter=3.5), {}),
     ]
@@ -144,7 +170,7 @@ def air_dash():
         (pose(hip=(HX, HY + 2), lean=40, feet=((52, 76, 0), (60, 78, 0)), staff=(76, 54, -12, 30),
               hands=((70, 57), (76, 54)), two_hand=True, back_grip=8, swing=-35, wind=10, lift=-1, flutter=0.0), {}),
         (pose(hip=(HX, HY + 4), lean=58, feet=((46, 72, 0), (53, 76, 0)), staff=(80, 58, -4, 30),
-              hands=((72, 60), (80, 58)), two_hand=True, back_grip=8, swing=-55, wind=14, lift=-2, flutter=1.5), {}),
+              hands=((72, 60), (80, 58)), two_hand=True, back_grip=8, swing=-70, swing_fix=True, wind=14, lift=-2, flutter=1.5), {}),
         (pose(hip=(HX, HY + 2), lean=34, feet=((52, 76, 0), (61, 78, 0)), staff=(76, 54, -20, 29),
               hands=((70, 57), (76, 54)), two_hand=True, back_grip=8, swing=-25, wind=9, lift=-1, flutter=3.0), {}),
     ]
@@ -169,17 +195,23 @@ def _sm(cen, ro, ri, a0, a1):
 
 
 def attack_1():
-    """Overhead-forward swing: crook from behind the shoulder down in front."""
+    """Overhead-forward swing: crook from behind the shoulder down in front.
+    Round 3 (B 3): the body commits. Frame 0 turns the shoulders and hood
+    back (lean -14, head back 2 px); the smear frame drops the hips 2 px and
+    leans the torso into the swing; the cloak swings forward on frame 2
+    (forward wind) and settles back on frame 3."""
     return [
-        (pose(hip=(HX - 1, HY + 1), lean=-6, feet=((56, GROUND, 0), (68, GROUND, 0)), staff=(58, 47, -140, 26),
-              hands=((56, 50), (58, 47)), two_hand=True, back_grip=7, elbow=(1, 1), swing=-20, wind=1, lift=0, flutter=0.5), {}),
-        (pose(hip=(HX + 2, HY + 3), lean=15, feet=((55, GROUND, 0), (72, GROUND, 0)), staff=(74, 54, 10, 26),
-              hands=((71, 55), (74, 54)), two_hand=True, back_grip=7, swing=55, wind=6, lift=0, flutter=1.5),
-         _sm((65, 51), 31, 25, 235, 20)),
-        (pose(hip=(HX + 2, HY + 3), lean=16, feet=((55, GROUND, 0), (72, GROUND, 0)), staff=(74, 58, 22, 25),
-              hands=((70, 58), (74, 58)), two_hand=True, back_grip=7, swing=30, wind=4, lift=0, flutter=2.5), {}),
+        (pose(hip=(HX - 2, HY + 1), lean=-14, head=(-2, 0), head_ang=-10, feet=((55, GROUND, 0), (68, GROUND, 0)),
+              staff=(57, 46, -140, 26), hands=((55, 49), (57, 46)), two_hand=True, back_grip=7, elbow=(1, 1), swing=-20,
+              wind=2, lift=0, flutter=0.5), {}),
+        (pose(hip=(HX + 3, HY + 5), lean=22, feet=((55, GROUND, 0), (73, GROUND, 0)), staff=(75, 56, 12, 26),
+              hands=((72, 57), (75, 56)), two_hand=True, back_grip=7, swing=55, wind=6, lift=0, flutter=1.5),
+         _sm((65, 52), 31, 25, 235, 20)),
+        (pose(hip=(HX + 3, HY + 4), lean=18, feet=((55, GROUND, 0), (73, GROUND, 0)), staff=(75, 59, 22, 25),
+              hands=((71, 59), (75, 59)), two_hand=True, back_grip=7, swing=30, wind=-2.5, hood_wind=1.0, lift=1,
+              flutter=2.5, flut_amp=1.4), {}),
         (pose(hip=(HX, HY + 1), lean=8, feet=((56, GROUND, 0), (69, GROUND, 0)), staff=(72, 54, -55, 26),
-              hands=((60, 60), (72, 54)), swing=8, wind=1, lift=0, flutter=3.5), {}),
+              hands=((60, 60), (72, 54)), swing=8, wind=1.5, lift=0, flutter=3.5), {}),
     ]
 
 
@@ -211,18 +243,22 @@ def _thrust_streak(c, info):
 def attack_3():
     """Lunge thrust, crook first: the biggest reach of the combo."""
     return [
-        # round 2 (B 2, A 8): a wind-up, staff drawn back 8 px behind the hip,
-        # torso leaning back, front heel down
-        (pose(hip=(HX - 4, HY + 2), lean=-11, feet=((53, GROUND, 0), (67, GROUND, 0)), staff=(54, 55, -6, 28),
-              hands=((49, 57), (54, 55)), two_hand=True, back_grip=7, swing=10, wind=1, lift=0, flutter=0.5), {}),
-        (pose(hip=(HX + 3, HY + 4), lean=24, feet=((51, GROUND, 0), (76, GROUND, 0)), staff=(84, 55, -2, 32),
-              hands=((76, 56), (84, 55)), two_hand=True, back_grip=8, swing=-45, wind=6, lift=-1, flutter=1.5),
+        # round 3 (B 2): a true wind-back. The staff is drawn in until the
+        # crook and lantern sit at her chest, the butt trailing behind; the
+        # hips are 6 px back over the back foot, the torso leans back and the
+        # hood drops 1 px
+        (pose(hip=(HX - 6, HY + 2), lean=-14, head=(0, 1), head_ang=-6,
+              feet=((50, GROUND, 0), (65, GROUND, 0)), staff=(53, 59, -9, 15),
+              hands=((46, 60), (53, 59)), two_hand=True, back_grip=7, swing=12, wind=-1, lift=0, flutter=0.5), {}),
+        # the lunge covers 11 px at the hip and 36 px at the crook
+        (pose(hip=(HX + 5, HY + 4), lean=26, feet=((50, GROUND, 0), (80, GROUND, 0)), staff=(88, 55, -2, 31),
+              hands=((80, 56), (88, 55)), two_hand=True, back_grip=8, swing=-45, wind=7, lift=-1, flutter=1.5),
          dict(effects=_thrust_streak)),
         # the snap: the staff comes back 4 px, the lantern swings down and back
-        (pose(hip=(HX + 2, HY + 4), lean=20, feet=((51, GROUND, 0), (76, GROUND, 0)), staff=(79, 56, -5, 32),
-              hands=((71, 57), (79, 56)), two_hand=True, back_grip=8, swing=-5, wind=4, lift=0, flutter=2.5), {}),
-        (pose(hip=(HX + 1, HY + 2), lean=12, feet=((53, GROUND, 0), (72, GROUND, 0)), staff=(77, 55, -20, 29),
-              hands=((70, 57), (77, 55)), two_hand=True, back_grip=8, swing=10, wind=2, lift=0, flutter=3.5), {}),
+        (pose(hip=(HX + 4, HY + 4), lean=22, feet=((50, GROUND, 0), (80, GROUND, 0)), staff=(84, 56, -5, 31),
+              hands=((76, 57), (84, 56)), two_hand=True, back_grip=8, swing=-5, wind=4, lift=0, flutter=2.5), {}),
+        (pose(hip=(HX + 2, HY + 2), lean=12, feet=((52, GROUND, 0), (74, GROUND, 0)), staff=(78, 55, -20, 29),
+              hands=((70, 57), (78, 55)), two_hand=True, back_grip=8, swing=10, wind=2, lift=0, flutter=3.5), {}),
         (pose(hip=(HX, HY + 1), lean=6, feet=((56, GROUND, 0), (69, GROUND, 0)), staff=(73, 55, -70, 27),
               hands=((59, 60), (73, 55)), swing=6, wind=1, lift=0, flutter=4.5), {}),
     ]
@@ -282,10 +318,15 @@ def hurt():
               hands=((54, 58), (70, 54)), swing=-25, wind=-2, lift=1, flutter=0.5), dict(flash=True)),
         # round 2 (A 7, B 12): a real recoil, 4 px back with the head thrown
         # back, then a crouch 5 px lower
-        (pose(hip=(HX - 6, HY + 1), lean=-20, head=(-2, -1), feet=((51, GROUND, 0), (63, GROUND, 2)), staff=(65, 54, -104, 27),
-              hands=((49, 57), (65, 54)), swing=-30, wind=-3, lift=1, flutter=1.0), {}),
-        (pose(hip=(HX - 5, HY + 5), lean=6, feet=((50, GROUND, 0), (65, GROUND, 0)), staff=(68, 59, -96, 27),
-              hands=((53, 64), (68, 59)), swing=-10, wind=-1, lift=-1, flutter=1.6), {}),
+        # round 3 (A W3): back on model. The lantern hangs from the hook as
+        # in idle and swings 2 px forward with the knock-back (fixed, not
+        # lagged back into the staff); the head tips 8 degrees, not 20, so
+        # the face stays the idle profile; the hood keeps its curl
+        (pose(hip=(HX - 6, HY + 1), lean=-20, head_ang=-8, head=(-1, -1), feet=((51, GROUND, 0), (63, GROUND, 2)),
+              staff=(67, 54, -98, 27), hands=((49, 57), (67, 54)), swing=16, swing_fix=True, wind=1, hood_wind=1.5,
+              lift=1, flutter=1.0), {}),
+        (pose(hip=(HX - 5, HY + 5), lean=6, feet=((50, GROUND, 0), (65, GROUND, 0)), staff=(71, 59, -90, 27),
+              hands=((53, 64), (71, 59)), swing=10, swing_fix=True, wind=0.5, hood_wind=1.0, lift=-1, flutter=1.6), {}),
     ]
 
 
@@ -328,7 +369,8 @@ def lag_lantern(entries, loop):
     staff tip by a frame or two (her equivalent of the Newcomer's scarf).
     Each frame's swing blends the authored swing of the frame before with
     its own and adds a trail opposite the tip's motion since that frame."""
-    idx = [i for i, (p, kw) in enumerate(entries) if isinstance(p, dict) and not p.get("lantern_at")]
+    idx = [i for i, (p, kw) in enumerate(entries) if isinstance(p, dict) and not p.get("lantern_at")
+           and not p.get("swing_fix")]
     if len(idx) < 2:
         return entries
     auth = {i: entries[i][0]["swing"] for i in idx}
@@ -362,6 +404,19 @@ def render(entry):
     return witch.draw(p, **kw)
 
 
+def shift_pose(p, dy):
+    """Moves every absolute point of a pose dy px vertically."""
+    q = dict(p)
+    q["hip"] = (p["hip"][0], p["hip"][1] + dy)
+    q["piv"] = (p["piv"][0], p["piv"][1] + dy)
+    q["feet"] = tuple((x, y + dy, l) for x, y, l in p["feet"])
+    q["hands"] = tuple((x, y + dy) for x, y in p["hands"])
+    gx, gy, ang, st = p["staff"]
+    q["staff"] = (gx, gy + dy, ang, st)
+    q["dy"] = p.get("dy", 0.0) + dy
+    return q
+
+
 def render_all(name):
     """Renders one animation; airborne ones are drawn unclipped."""
     import witch
@@ -378,6 +433,9 @@ def render_all(name):
             kw = dict(kw)
             if name in AIRBORNE:
                 kw.setdefault("floor", None)
-                p = dict(p, staff_len=50.0)
+                # round 3 (A W1): drawn 8 px higher so no cloak hem is cut
+                # by the canvas edge before build.to_floor sets it down;
+                # the outline then closes under the lowest pixel
+                p = shift_pose(dict(p, staff_len=50.0), -8.0)
             out.append(witch.draw(p, **kw))
     return out

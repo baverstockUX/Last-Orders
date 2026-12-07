@@ -19,6 +19,14 @@ side-on slump for the death.
 Tell (bite 0.4 s, bowl over 0.6 s): forequarters drop, hackles rise, the
 head rears with the jaws gaping; the glint sits on the upper jaw at
 params.glint [18, -30], clear of the eye.
+
+Round 3 (critic-a12-r2-A/B): the head is a hand-placed template (W4 skull
+plane, W1 brow shelf, F3 eye in an N2 socket, drop ear, masked muzzle with
+an N5 top plane, shut, panting and 3 px open jaws), tilted by column shear;
+the collar is a 2 px W5/W4/W2 ring square to the neck with a 3 x 4 tap
+(1 px Gold F5) hanging off the throat; a breathing idle (about 300 px a
+step); a reaching gallop with a 2 px body stretch; a 10 px plus bite
+crescent (N8, N7 tail).
 """
 import math
 
@@ -26,7 +34,7 @@ import numpy as np
 
 import pix
 from enemies.rig import ik, glint
-from a12util import ScaledFrame, finish, jaw_smear
+from a12util import ScaledFrame, finish, arc_mask, tpl, stamp
 
 W, H = 96, 48
 AX, AY = 48, 47
@@ -45,10 +53,41 @@ GX, GY = AX + SPEC["glint"][0], AY + SPEC["glint"][1]
 FUR = pix.Mat(["W2", "W3", "W4"], line="W1", light=0.3, shadow=0.28, hl=False)
 FAR = pix.Mat(["N2", "W1", "W2"], line="N2", light=0.25, shadow=0.2, hl=False)
 MASK = pix.Mat(["N2", "N3", "N4", "N5"], line="N2", light=0.3, shadow=0.25)
-HOOP = pix.Mat(["W4", "W5", "F5", "F6"], line="W2", light=0.4, shadow=0.25, side=False)
+# the skull: a broad W4 top plane, W3 sides, W2 under the jaw line
+HEAD = pix.Mat(["W2", "W3", "W4"], line="W1", light=0.45, shadow=0.22, hl=False)
+# round 3: the collar is a brass ring (W5 lit face, W4 mid, W2 underside);
+# Gold F5 is kept for a single specular pixel on the tap
+HOOP = pix.Mat(["W2", "W4", "W5"], line="W2", light=0.4, shadow=0.3, side=False, hl=False)
 TAP = pix.Mat(["W3", "W5", "F5", "F6"], line="W2", light=0.4, shadow=0.3, side=False)
 RIM = "N7"
 GROUND = 54.6  # paw soles, drawing coordinates
+
+# the spigot tap, pixel offsets from the ring's throat point (x forward,
+# y down): a 3 x 2 barrel, a 2 px nozzle turned down at the front, and a
+# 2 px handle standing up off the barrel; 1 px of Gold F5 as its specular
+TAP_PX = {(0, 0): "W5", (1, 0): "F5", (2, 0): "W5",
+          (0, 1): "W2", (1, 1): "W4", (2, 1): "W4",
+          (2, 2): "W4", (2, 3): "W2",
+          (1, -1): "W4", (1, -2): "W5"}
+
+
+HEAD_KEY = {"4": "W4", "3": "W3", "2": "W2", "1": "W1", "R": "N7", "E": "W2", "e": "F3", "s": "N2",
+            "h": "N5", "n": "N4", "m": "N3", "k": "N2", "o": "N1", "r": "F1", "t": "N7"}
+_TOP = [
+    "....RRRRR.....",
+    "..RR44444R....",
+    ".R444444444...",
+    "E1344444444hR.",
+    "EE33111144hhh.",
+    "EE3sees1nnhhhR",
+    "E2333ss1nnnnno",
+    ".23333kmnnnnnm",
+    ".223333kmmmmmm",
+]
+HEAD_PANT = _TOP + ["..22233krrrrt.", "...2222kmmmmm.", "....222kkkkk.."]
+HEAD_SHUT = _TOP + ["..22233kkmmmm.", "...2222kmmmm..", "....222kkkk..."]
+# jaws wide: a 3 px F1 gap, a fang down from the upper jaw, one up from the lower
+HEAD_OPEN = _TOP + ["..22233krrrrrt", "...2222krrrrr.", "....222krrrr..", "....22kmmmmt..", ".....2kkkkk..."]
 
 
 class _Raw:
@@ -77,64 +116,105 @@ def leg_hind(c, hip, paw, a=8.5, b=7.0, r=(4.8, 3.0, 2.5)):
     return m
 
 
-def collar(f, c, cx, cy, rot, tap=True, drip=None):
-    """The brass cask hoop (about 5 px wide on screen) and the spigot that
-    sticks out forward and down from the throat, past the outline."""
-    hoop = c.ellipse(cx, cy + 0.5, 3.2, 9.6, rot=rot)
-    f.add(hoop, HOOP, shadow=0, clean=False)
-    # a dark seam down the middle of the band (two staves of the hoop)
-    a = math.radians(rot)
-    ux, uy = -math.sin(a), math.cos(a)
-    seam = c.line((cx - ux * 5.5, cy + 1 - uy * 5.5), (cx + ux * 4.5, cy + 1 + uy * 4.5), 1.0) & hoop
-    f.over(seam, "W4")
+def ring(f, c, n0, n1, t=0.42, tap=True, drip=None):
+    """The brass collar: a 2 px band hand-placed round the neck, square to
+    the neck line, from 1 px above the nape to 1 px below the throat (W5
+    lit face over the top third, W4 mid, W2 underside, a W1 shadow line on
+    the fur behind it); the spigot tap hangs off its throat end, forward and
+    down, out in the silhouette."""
+    ux, uy = n1[0] - n0[0], n1[1] - n0[1]
+    L = math.hypot(ux, uy) or 1.0
+    ux, uy = ux / L, uy / L
+    cx, cy = n0[0] + ux * L * t, n0[1] + uy * L * t
+    neck = c.capsule(n0, n1, 7.0, 6.0)
+    q = f.to_px(cx, cy)
+    nx, ny = -uy, ux  # square to the neck, pointing down
+    if ny < 0:
+        nx, ny = -nx, -ny
+    step = (1, 0) if abs(ux) >= abs(uy) else (0, -1)  # the band's second pixel, toward the head
+    pts = []
+    s = 0.0
+    while s > -12:  # up to the nape
+        x, y = int(round(q[0] + nx * s)), int(round(q[1] + ny * s))
+        if not (0 <= y < H and 0 <= x < W and neck[y, x]):
+            pts.insert(0, (x, y))
+            break
+        if (x, y) not in pts:
+            pts.insert(0, (x, y))
+        s -= 0.5
+    s = 0.5
+    while s < 12:  # down to the throat
+        x, y = int(round(q[0] + nx * s)), int(round(q[1] + ny * s))
+        if (x, y) not in pts:
+            pts.append((x, y))
+        if not (0 <= y < H and 0 <= x < W and neck[y, x]):
+            break
+        s += 0.5
+    n = len(pts)
+    for i, (x, y) in enumerate(pts):
+        fr = i / max(n - 1, 1)
+        back, front = ("W4", "W5") if fr < 0.75 else ("W2", "W4") if i < n - 1 else ("W2", "W2")
+        if 0 < i < n - 1:
+            f.pp(x - step[0], y - step[1], "W1")
+            f.pp(x + 2 * step[0], y + 2 * step[1], "W1")
+    for i, (x, y) in enumerate(pts):
+        fr = i / max(n - 1, 1)
+        back, front = ("W4", "W5") if fr < 0.75 else ("W2", "W4") if i < n - 1 else ("W2", "W2")
+        f.pp(x, y, back)
+        f.pp(x + step[0], y + step[1], front)
+    bottom = pts[-1]
     if not tap:
         return
-    sx, sy = cx + 3.0, cy + 9.0
-    spout = c.capsule((sx - 2.0, sy), (sx + 10.5, sy - 0.4), 2.5, 2.2) | c.ellipse(sx + 11.0, sy + 2.0, 2.3, 3.0)
-    stem = c.rect(sx + 4.4, sy - 4.6, sx + 6.8, sy)
-    bar = c.rect(sx + 2.6, sy - 6.6, sx + 8.8, sy - 4.0)
-    f.add(spout | stem | bar, TAP, shadow=0)
-    if drip is not None:
-        q = f.to_px(sx + 11.0, sy + 5.4)
-        for k in range(2):
-            f.pp(q[0], q[1] + 1 + drip + k, "W5", post=True)
+    # a W1 line round the tap so it reads as a separate brass object even
+    # where it overlaps the chest
+    for (dx, dy) in TAP_PX:
+        for ox, oy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            if (dx + ox, dy + oy) not in TAP_PX:
+                f.pp(bottom[0] + 2 + dx + ox, bottom[1] - 1 + dy + oy, "W1")
+    for (dx, dy), k in TAP_PX.items():
+        f.pp(bottom[0] + 2 + dx, bottom[1] - 1 + dy, k)
+    if drip is not None and drip >= 0:
+        f.pp(bottom[0] + 4, bottom[1] + 4 + drip, "W5", post=True)
+        if drip < 2:
+            f.pp(bottom[0] + 4, bottom[1] + 5 + drip, "W4", post=True)
 
 
-def draw(p, flash=False, glint_on=False, smear_on=None, drip=None):
+def draw(p, flash=False, glint_on=False, smear_on=False, drip=None):
     f = frame()
     c = f.c
     bx, by, lean = p.get("bx", 0) / S, p.get("by", 0) / S, p.get("lean", 0)
+    st = p.get("st", 0) / S  # gallop stretch: forequarters forward, hindquarters back
     piv = (46 + bx, 40 + by)
 
-    def B(pt):
-        return pix.rot((pt[0] + bx, pt[1] + by), piv, lean)
+    def B(pt, k=0.0):
+        return pix.rot((pt[0] + bx + k * st, pt[1] + by), piv, lean)
 
     fy = lambda q: (q[0] + bx * p.get("feet_follow", 0), min(q[1], GROUND))  # noqa: E731
     # far legs (behind the body): one step darker, a separate plane
-    f.add(leg_hind(c, B((33, 40)), fy(p["hb"])), FAR, shadow=0)
-    f.add(leg_front(c, B((58, 41)), fy(p["fb"])), FAR, shadow=0)
-    # tail: docked stub, raised
+    f.add(leg_hind(c, B((33, 40), -1), fy(p["hb"])), FAR, shadow=0)
+    f.add(leg_front(c, B((58, 41), 1), fy(p["fb"])), FAR, shadow=0)
+    # tail: docked stub, raised; it ticks through the idle
     ta = math.radians(p.get("tail", -50))
-    t0 = B((24, 34))
-    f.add(c.capsule(t0, (t0[0] - 3.4, t0[1] + 6.5 * math.sin(ta)), 2.6, 1.9), FUR, shadow=0)
-    # body: haunch, tucked waist, barrel chest (breath lifts the ribcage)
-    br = p.get("breath", 0.0)
-    hip_m = c.ellipse(*B((32, 38)), 9.0, 7.5)
-    waist = c.poly([B((32, 31)), B((54, 30)), B((56, 44)), B((44, 42)), B((34, 45))])
-    q = B((55, 38.5 - 0.6 * br))
-    chest = c.ellipse(q[0], q[1], 11.0, 9.5 + 0.6 * br, rot=-8 - lean)
+    t0 = B((24, 34), -1)
+    tl = p.get("tail_len", 7.0)
+    f.add(c.capsule(t0, (t0[0] - 3.0 + 1.5 * math.cos(ta), t0[1] + tl * math.sin(ta)), 2.6, 1.9), FUR, shadow=0)
+    # body: haunch, tucked waist, barrel chest
+    hip_m = c.ellipse(*B((32, 38), -1), 9.0, 7.5)
+    waist = c.poly([B((32, 31), -1), B((54, 30), 1), B((56, 44), 1), B((44, 42)), B((34, 45), -1)])
+    q = B((53.5, 39.5), 1)
+    chest = c.ellipse(q[0], q[1], 10.6, 9.0, rot=-8 - lean)
     hack = p.get("hackles", 0)
     if hack:
-        waist |= c.poly([B((38, 31)), B((42, 31 - hack)), B((46, 30.5)), B((50, 30 - hack)), B((54, 31))])
+        waist |= c.poly([B((38, 31)), B((42, 31 - hack)), B((46, 30.5)), B((50, 30 - hack), 1), B((54, 31), 1)])
     body_m = hip_m | waist | chest
-    f.add(body_m, FUR)
+    f.add(body_m, FUR, rim="all")
     # near legs
-    f.add(leg_hind(c, B((35, 41)), fy(p["hf"])), FUR, shadow=1)
-    f.add(leg_front(c, B((56, 42)), fy(p["ff"]), r=(4.0, 3.1, 2.7)), FUR, shadow=1)
+    f.add(leg_hind(c, B((35, 41), -1), fy(p["hf"])), FUR, shadow=1)
+    f.add(leg_front(c, B((56, 42), 1), fy(p["ff"]), r=(4.0, 3.1, 2.7)), FUR, shadow=1)
     # Cellar Mould mange: two fixed patches (haunch, shoulder), lit pixel on top
     mange = c.empty()
-    for (x, y, rx, ry) in ((31, 34.5, 3.0, 1.9), (49, 32.5, 2.8, 1.9)):
-        qq = B((x, y))
+    for (x, y, rx, ry, k) in ((31, 34.5, 3.0, 1.9, -1), (49, 32.5, 2.8, 1.9, 1)):
+        qq = B((x, y), k)
         mange |= c.ellipse(qq[0], qq[1], rx, ry)
     mange &= body_m
     f.over(mange, "M3")
@@ -143,45 +223,38 @@ def draw(p, flash=False, glint_on=False, smear_on=None, drip=None):
     # neck and head
     hx, hy = p.get("head", (70, 30))
     ha = p.get("hang", 0)  # head tilt: negative raises the muzzle
-    hx, hy = hx + bx, hy + by
-    neck = c.capsule(B((58, 34)), (hx - 3, hy + 2), 7.0, 6.0)
-    f.add(neck, FUR, shadow=0)
-    # the brass keg hoop and spigot (under the head, over the neck)
-    cx, cy = pix.lerp(B((58, 34)), (hx - 3, hy + 2), 0.3)
-    collar(f, c, cx, cy, p.get("collar_rot", 22) + lean * 0.5, drip=drip)
+    hx, hy = hx + bx + st, hy + by
+    n0, n1 = B((58, 34), 1), (hx - 3, hy + 2)
+    neck = c.capsule(n0, n1, 7.0, 6.0)
+    f.add(neck, FUR, shadow=0, rim="all")
+    ring(f, c, n0, n1, t=p.get("ring_t", 0.3), tap=p.get("tap", True), drip=drip)
 
-    def Hd(dx, dy):
-        return pix.rot((hx + dx, hy + dy), (hx, hy), ha)
-
+    # the head: a hand-placed template (skull W4 top plane, W3 sides, W2
+    # under the jaw line, W1 brow shelf over an F3 eye in an N2 socket, the
+    # drop ear behind the skull, the black mask on the muzzle with an N5 top
+    # plane); tilted by shearing the columns, so the 1 px features survive
     jaw = p.get("jaw", 0.0)
-    cran = c.ellipse(*Hd(0, -1), 6.6, 5.8)
-    brow = c.ellipse(*Hd(3, -3.5), 4.5, 2.6)
-    f.add(cran | brow, FUR)
-    f.add(c.poly([Hd(-5, -4), Hd(-2, -7.5 - p.get("ear", 0)), Hd(1, -5), Hd(-1, -2)]), FUR, shadow=0)
-    piv_j = Hd(2, 2.5)
-    J = lambda pt: pix.rot(pt, piv_j, 34 * jaw)  # noqa: E731
-    mz = c.poly([Hd(2, -3), Hd(10.5, -1.5), Hd(11, 2.5), Hd(3, 3)])
-    lj = c.poly([piv_j, J(Hd(10, 3.2)), J(Hd(9.5, 5.6)), J(Hd(2, 6))])
-    f.add(lj, MASK, shadow=0)
-    f.add(mz, MASK, shadow=1)
-    if jaw > 0.25:
-        gap = c.poly([Hd(3, 2.6), Hd(10.6, 2.3), J(Hd(10, 3.2)), Hd(3, 4)])
-        f.over(gap & ~mz, "F1")
-        t1 = f.to_px(*Hd(9.4, 3.0))
-        f.pp(t1[0], t1[1], "N7")
-        f.pp(t1[0], t1[1] + 1, "N7")
-    # nose (2 px Ink) and the eye (2 px Ember under the brow)
-    nz = f.to_px(*Hd(10.4, -1.4))
-    f.pp(nz[0], nz[1], "N1")
-    f.pp(nz[0] - 1, nz[1], "N1")
-    e = f.to_px(*Hd(2.6, -2.6))
-    f.pp(e[0], e[1], "F3")
-    f.pp(e[0] + 1, e[1], "F3")
+    rows = HEAD_SHUT if jaw < 0.2 else (HEAD_PANT if jaw < 0.7 else HEAD_OPEN)
+    t = tpl(rows, HEAD_KEY)
+    if p.get("eye_shut"):
+        t = {q: ("W1" if k == "F3" else k) for q, k in t.items()}
+    k = max(-0.6, min(0.6, -ha / 60.0))
+    t = {(x, y - int(math.floor((x - 2) * k))): v for (x, y), v in t.items()}
+    hp = f.to_px(hx, hy)
+    ox, oy = hp[0] - 6, hp[1] - 6
+    stamp(f, t, ox, oy)
     if smear_on:
-        tip = Hd(11, 1.0)
-        rr = math.hypot(tip[0] - piv_j[0], tip[1] - piv_j[1]) + 4.5
-        dd = math.degrees(math.atan2(tip[1] - piv_j[1], tip[0] - piv_j[0]))
-        jaw_smear(f, piv_j, rr, gape=smear_on, w=3.0, direction=dd)
+        # the bite smear: a crescent of at least 10 px swept from above the
+        # nose down past the lower jaw, 2 px thick at its widest, N8 with N7
+        # at the trailing end
+        pc = pix.Canvas(W, H)
+        hinge = (ox + 7.0, oy + 8.5)
+        a0, a1 = -80.0, 70.0
+        m = arc_mask(pc, hinge, 10.5, a0 % 360, a1 % 360, 1.0, 2.6)
+        ang = np.degrees(np.arctan2(pc.Y - hinge[1], pc.X - hinge[0]))
+        tt = ((ang - a0) % 360) / (a1 - a0)
+        f.post(m, "N8")
+        f.post(m & (tt < 0.3), "N7")
     if glint_on:
         glint(_Raw(f), GX, GY, size=2)
     return finish(f.render(rim_key=RIM, flash=flash, rim_top=0.5, rim_side=0.3), "W1", flash=flash)
@@ -198,21 +271,24 @@ def P(**kw):
 
 def frames():
     out = {}
-    # idle: the body and head hold; the ribcage rises 1 px, the stub tail
-    # wags, ale drips from the tap
-    out["idle"] = [draw(P(jaw=0.35, breath=0, tail=-50, drip=0)),
-                   draw(P(jaw=0.35, breath=1, tail=-58, drip=1)),
-                   draw(P(jaw=0.35, breath=1.6, tail=-66, drip=2)),
-                   draw(P(jaw=0.35, breath=1, tail=-58, drip=3))]
-    # move: a gallop on one body silhouette (gather, push, extend, flight,
-    # land, gather); the body only bobs 1 px, the legs do the work
+    # idle: a breathing cycle. The chest and back rise 1 px on frames 1 and
+    # 2 (legs stay planted), the head bobs a frame behind, the jowl drops as
+    # it pants, the stub tail ticks up and back; ale drips off the tap
+    out["idle"] = [draw(P(jaw=0.3, by=0, head=(70, 30), tail=-45, drip=0)),
+                   draw(P(jaw=0.4, by=-0.5, head=(70, 29.4), tail=-62, drip=1)),
+                   draw(P(jaw=0.55, by=-1, head=(70.6, 28.6), tail=-75, tail_len=8.0, drip=2)),
+                   draw(P(jaw=0.45, by=-0.5, head=(70.4, 29.6), tail=-58, drip=3))]
+    # move: a reaching gallop. Gather (all four feet under), push (hind
+    # drive back), full extension (forelegs right out in front, hind legs
+    # right out behind, body stretched 2 px), flight (legs tucked, body up),
+    # front landing, rear swing through
     g = [
-        dict(by=1, lean=2, hb=(40, 54), hf=(43, 54), fb=(52, 54), ff=(55, 54), tail=-40),
-        dict(by=0, lean=0, hb=(31, 54), hf=(34, 54), fb=(60, 51), ff=(64, 49), tail=-48),
-        dict(by=-1, lean=-2, hb=(25, 51), hf=(28, 50), fb=(67, 52), ff=(71, 53), tail=-56),
-        dict(by=-1, lean=-1, hb=(27, 49), hf=(31, 50), fb=(67, 54), ff=(70, 54), tail=-56),
-        dict(by=0, lean=1, hb=(34, 52), hf=(38, 54), fb=(60, 54), ff=(63, 54), tail=-48),
-        dict(by=1, lean=2, hb=(38, 54), hf=(42, 53), fb=(54, 54), ff=(57, 54), tail=-40),
+        dict(by=1, lean=2, st=-1, hb=(42, 54), hf=(46, 54), fb=(50, 54), ff=(55, 54), tail=-38, head=(70, 31)),
+        dict(by=0, lean=0, st=0, hb=(28, 54), hf=(31, 54), fb=(63, 50), ff=(69, 48), tail=-48, head=(70, 30)),
+        dict(by=-1, lean=-2, st=2, hb=(17, 50), hf=(21, 52), fb=(74, 51), ff=(81, 50), tail=-60, head=(71, 29)),
+        dict(by=-2, lean=-1, st=1, hb=(30, 48), hf=(34, 49), fb=(62, 47), ff=(66, 48), tail=-56, head=(70, 29)),
+        dict(by=0, lean=2, st=0, hb=(35, 51), hf=(39, 50), fb=(66, 54), ff=(71, 54), tail=-46, head=(70, 31)),
+        dict(by=1, lean=3, st=-1, hb=(39, 53), hf=(44, 54), fb=(58, 54), ff=(62, 54), tail=-40, head=(70, 32)),
     ]
     out["move"] = [draw(P(jaw=0.45, **q)) for q in g]
     # windup: forequarters drop, hackles up, the head rears, jaws gape
@@ -226,8 +302,7 @@ def frames():
     a1 = P(bx=8, by=0, lean=-3, jaw=0.45, head=(74, 31), hang=4, hb=(37, 54), hf=(40, 54), fb=(76, 53), ff=(80, 54), tail=-50)
     a2 = P(bx=8, by=0, lean=1, jaw=0.0, head=(73, 33), hang=10, hb=(39, 54), hf=(43, 54), fb=(73, 54), ff=(77, 54), tail=-45)
     a3 = P(bx=5, by=1, lean=5, jaw=0.15, head=(71, 35), hang=20, hackles=2, hb=(34, 54), hf=(38, 53), fb=(66, 54), ff=(70, 54), tail=-35)
-    sm_c = (74 + 8 / S + 6, 31 + 0.5)
-    out["attack"] = [draw(a0), draw(a1, smear_on=70), draw(a2), draw(a3)]
+    out["attack"] = [draw(a0), draw(a1, smear_on=True), draw(a2), draw(a3)]
     # hurt: yelp, recoil back onto the haunches
     out["hurt"] = [draw(P(bx=-3, by=1, lean=-8, jaw=0.9, head=(67, 28), hang=-18, ff=(57, 53), tail=-15)),
                    draw(P(bx=-1, by=1, lean=-3, jaw=0.5, head=(69, 30), hang=-6, tail=-25))]
@@ -262,19 +337,24 @@ def slump(k):
     f.add(c.capsule((57, 50 + s), (64, 53.0), 3.2, 2.4) | c.ellipse(66, 53.0, 2.8, 1.8), FUR, shadow=0)
     # tail flat on the floor
     f.add(c.capsule((22, 50 + s), (17, 53), 2.4, 1.8), FUR, shadow=0)
-    # head down on the floor, jaw slack
-    f.add(c.ellipse(69, 48.5 + s * 0.5, 6.2, 5.0), FUR)
-    f.add(c.poly([(67, 45 + s), (70, 42.5 + s), (72, 45.5 + s)]), FUR, shadow=0)
-    f.add(c.poly([(70, 47.5), (79, 49.5), (79, 54), (70, 54)]), MASK)
-    f.over(c.rect(77, 53, 80, 54.6), "F2")
-    e = f.to_px(70, 47.5 + s * 0.5)
-    f.pp(e[0], e[1], "W1")
-    f.pp(e[0] + 1, e[1], "W1")
+    # head down on the floor, jaw slack, eye shut (the same head template,
+    # tipped muzzle-down)
+    t = tpl(HEAD_PANT, HEAD_KEY)
+    t = {q: ("W1" if v == "F3" else v) for q, v in t.items()}
+    t = {(x, y - int(math.floor((x - 2) * -0.25))): v for (x, y), v in t.items()}
+    hp = f.to_px(70, 47.0 + s * 0.5)
+    stamp(f, t, hp[0] - 6, hp[1] - 6)
     # the hoop stays round the neck
-    collar(f, c, 62, 46 + s * 0.5, 8, tap=False)
+    ring(f, c, (58, 47 + s * 0.5), (66, 46 + s * 0.5), t=0.5, tap=False)
     # the tap, loose on the floor, rolling clear and stopping
     tx = (82, 85, 87, 87)[k]
-    f.add(c.capsule((tx - 3, 52.6), (tx + 3, 52.6), 2.0, 1.8) | c.rect(tx - 1, 48.5, tx + 1.2, 52), TAP, shadow=0)
+    q = f.to_px(tx, 54.6)
+    lying = {(0, -2): "W5", (1, -2): "F5", (2, -2): "W5", (3, -2): "W4", (0, -1): "W4", (1, -1): "W4",
+             (2, -1): "W2", (3, -1): "W2", (1, -3): "W5", (0, 0): "W2", (3, 0): "W2"}
+    if k == 1:  # mid-roll: on its end
+        lying = {(0, -3): "W5", (1, -3): "F5", (0, -2): "W4", (1, -2): "W4", (0, -1): "W4", (1, -1): "W2",
+                 (2, -2): "W5", (0, 0): "W2", (1, 0): "W2"}
+    stamp(f, lying, q[0], q[1] - 1)
     if k >= 1:
         q = f.to_px(72, 55)
         for i in range(2 + 2 * min(k, 2)):

@@ -61,7 +61,10 @@ def exterior(alpha):
 
 
 def finish(img: Image.Image, dark: str, flash=False) -> Image.Image:
-    """flash is accepted for symmetry with render() and changes nothing."""
+    """flash: the frame is a Candle-white tell frame, so enclosed gaps are
+    filled with Candle too (round 3: no dark specks inside a flash frame)."""
+    if flash:
+        dark = "N8"
     arr = np.array(img)
     al = arr[..., 3]
     ext = exterior(al)
@@ -106,3 +109,60 @@ def jaw_smear(f, centre, r, gape=80, outer="N8", inner="N7", w=2.4, direction=0.
     rim = m & (np.hypot(c.X - centre[0], c.Y - centre[1]) > r - 1.0)
     f.post(rim, outer)
     return m
+
+
+# --------------------------------------------------------------------------- round 3
+# Hand-placed pixel templates. At 25 to 30 px a head, a claw or a tap reads
+# better hand-placed than built from shaded ellipses (critic-a12-r2-A/B: the
+# hound's head and collar, the crab's claw), so these parts are authored as
+# small character grids and stamped as overlays: they join the silhouette,
+# so the Ink outline is drawn round them like any other part.
+
+def tpl(rows, legend):
+    """Character grid -> {(x, y): colour key}; '.' and ' ' are empty."""
+    out = {}
+    for y, r in enumerate(rows):
+        for x, ch in enumerate(r):
+            if ch in ". ":
+                continue
+            out[(x, y)] = legend[ch]
+    return out
+
+
+def rotate_tpl(t, deg, pivot):
+    """Rotates a template about pivot (template coordinates) by deg
+    (positive = clockwise on screen) with an 8x supersampled nearest
+    lookup, so 1 px lines survive (RotSprite-lite)."""
+    if not deg:
+        return dict(t)
+    a = math.radians(deg)
+    ca, sa = math.cos(a), math.sin(a)
+    xs = [p[0] for p in t]
+    ys = [p[1] for p in t]
+    R = int(max(max(xs) - min(xs), max(ys) - min(ys)) + 4)
+    out = {}
+    px0, py0 = pivot
+    for oy in range(int(py0) - R, int(py0) + R + 1):
+        for ox in range(int(px0) - R, int(px0) + R + 1):
+            votes = {}
+            for sy in range(4):
+                for sx in range(4):
+                    X = ox + (sx + 0.5) / 4 - px0 - 0.5
+                    Y = oy + (sy + 0.5) / 4 - py0 - 0.5
+                    # inverse rotation
+                    x = X * ca + Y * sa + px0 + 0.5
+                    y = -X * sa + Y * ca + py0 + 0.5
+                    k = t.get((int(math.floor(x)), int(math.floor(y))))
+                    if k is not None:
+                        votes[k] = votes.get(k, 0) + 1
+            if sum(votes.values()) >= 8:
+                out[(ox, oy)] = max(votes, key=lambda kk: (votes[kk], kk == "F3"))
+    return out
+
+
+def stamp(f, t, x0, y0, post=False):
+    """Writes a template at pixel (x0, y0) (template origin) on a pix.Frame;
+    on a ScaledFrame use pixel coordinates (pp)."""
+    put = f.pp if hasattr(f, "pp") else f.px
+    for (x, y), k in t.items():
+        put(int(x0 + x), int(y0 + y), k, post)
