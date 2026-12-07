@@ -139,6 +139,10 @@ func _show_result(animate: bool) -> void:
 	_plate.text = session.plate_text(r)
 	_row_name.text = str(band.get("label", "Row %d" % row))
 	_tier.text = "Row %d   %s" % [row, table.tier_name(row).to_upper()]
+	# A natural 20 or natural 1 is named, as the roll panel's plaque does.
+	var natural: String = NaturalMoment.plaque_text(NaturalMoment.kind_of(int(r.get("natural", 0))))
+	if not natural.is_empty():
+		_tier.text = "%s   %s" % [natural, _tier.text]
 	var bad: bool = table.is_bad(row)
 	var top: bool = int(r.get("natural", 0)) == FortuneDie.FACES
 	_row_name.add_theme_color_override("font_color", P.F6 if top else (P.V5 if bad else P.H5))

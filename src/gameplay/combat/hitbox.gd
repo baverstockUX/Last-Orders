@@ -62,6 +62,8 @@ func _physics_process(delta: float) -> void:
 		return
 	if clock != null and clock.is_stopped():
 		return
+	if clock != null:
+		delta *= clock.time_scale
 	_time_left -= delta
 	if _time_left <= 0.0:
 		deactivate()

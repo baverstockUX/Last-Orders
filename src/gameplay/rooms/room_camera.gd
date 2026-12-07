@@ -7,6 +7,14 @@ extends Camera2D
 ## The composition root connects [code]Bus.camera_shake_requested[/code] to
 ## [method shake] and sets [member shake_scale] from the accessibility
 ## setting [code]screen_shake_pct[/code], so the camera reads no autoloads.
+##
+## Staged moments push the camera in with [method push_at] or
+## [method push_node]: a [CameraPush] weight eases the zoom up and leans the
+## focus towards a point of interest, then eases both back. The push runs on
+## real time (the camera has no combat clock), so it plays through slow
+## motion. The project stretches with canvas_items, so the world is drawn at
+## window resolution and a zoom such as 1.08 only resizes art pixels for the
+## length of the push; the focus stays rounded to whole pixels throughout.
 
 ## The node followed (the player).
 var target: Node2D = null
@@ -29,6 +37,11 @@ var _shake_time: float = 0.0
 var _shake_total: float = 0.0
 var _shake_seed: float = 0.0
 var _last_target_x: float = 0.0
+var _push: CameraPush = CameraPush.new()
+var _push_point: Vector2 = Vector2.ZERO
+var _push_node: Node2D = null
+var _push_offset: Vector2 = Vector2.ZERO
+var _push_lean: float = 1.0
 
 
 ## Applies [param tuning] (balance.rooms.camera) and the room [param bounds]
@@ -72,6 +85,48 @@ func shake(amplitude: float, duration_s: float) -> void:
 		_shake_seed += 17.0
 
 
+## Pushes in on world point [param point]: zoom to [param zoom_to] over
+## [param in_s], hold [param hold_s] (negative: until [method release_push]),
+## then ease back over [param out_s]. [param lean] (0 to 1) is how far the
+## focus moves from the followed target towards the point.
+func push_at(point: Vector2, zoom_to: float, in_s: float, hold_s: float, out_s: float, lean: float = 1.0) -> void:
+	_push_node = null
+	_push_point = point
+	_push_lean = clampf(lean, 0.0, 1.0)
+	_push.start(zoom_to, in_s, hold_s, out_s)
+
+
+## As [method push_at], but the point follows [param node] plus
+## [param offset] (a hero still falling as they die).
+func push_node(node: Node2D, offset: Vector2, zoom_to: float, in_s: float, hold_s: float, out_s: float, lean: float = 1.0) -> void:
+	push_at(node.global_position + offset if node != null else _focus, zoom_to, in_s, hold_s, out_s, lean)
+	_push_node = node
+	_push_offset = offset
+
+
+## Starts easing a push back out over [param out_s] seconds (negative keeps
+## the length given when it started).
+func release_push(out_s: float = -1.0) -> void:
+	_push.release(out_s)
+
+
+## Drops any push at once (zoom back to 1).
+func cancel_push() -> void:
+	_push.cancel()
+	zoom = Vector2.ONE
+
+
+## 0 to 1: how far the camera is pushed in right now.
+func push_weight() -> float:
+	return _push.weight()
+
+
+## The focus for push weight [param k]: [param follow] (the normal follow
+## point) leaning [param lean] of the way to [param point].
+static func pushed_focus(follow: Vector2, point: Vector2, k: float, lean: float) -> Vector2:
+	return follow.lerp(point, clampf(k, 0.0, 1.0) * clampf(lean, 0.0, 1.0))
+
+
 func _physics_process(delta: float) -> void:
 	if target == null or not is_instance_valid(target):
 		return
@@ -88,4 +143,12 @@ func _physics_process(delta: float) -> void:
 		var k: float = clampf(_shake_time / _shake_total, 0.0, 1.0)
 		var t: float = _shake_time * shake_frequency + _shake_seed
 		offset_px = Vector2(sin(t * 1.7) + sin(t * 3.1) * 0.5, cos(t * 2.3) + sin(t * 4.3) * 0.5) * _shake_amp * k * k * 0.67
-	global_position = (_focus + offset_px).round()
+	var focus: Vector2 = _focus
+	if _push.is_active():
+		var k: float = _push.advance(delta)
+		if _push_node != null and is_instance_valid(_push_node):
+			_push_point = _push_node.global_position + _push_offset
+		focus = pushed_focus(_focus, _push_point, k, _push_lean)
+		var z: float = _push.zoom()
+		zoom = Vector2(z, z)
+	global_position = (focus + offset_px).round()

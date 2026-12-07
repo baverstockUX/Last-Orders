@@ -1,5 +1,5 @@
 {
- "_comment": "Prompts for assets/audio/sfx/oneshots (ElevenLabs eleven_text_to_sound_v3, prompt_influence 0.6). files lists each kept take; generation ids are the ElevenLabs flow 'Last Orders SFX pass 1'. Pass 2 (veterans and classes, December 2026) entries carry \"pass\": 2; their generation ids are on the ElevenLabs flow 'Last Orders SFX pass 2 (veterans and classes)' (eleven_text_to_sound_v3, prompt_influence 0.6, four takes per prompt), and the takes and loudness targets kept are in tools/audio/sfx_pass2_pick.json.",
+ "_comment": "Prompts for assets/audio/sfx/oneshots (ElevenLabs eleven_text_to_sound_v3, prompt_influence 0.6). files lists each kept take; generation ids are the ElevenLabs flow 'Last Orders SFX pass 1'. Pass 2 (veterans and classes, December 2026) entries carry \"pass\": 2; their generation ids are on the ElevenLabs flow 'Last Orders SFX pass 2 (veterans and classes)' (eleven_text_to_sound_v3, prompt_influence 0.6, four takes per prompt), and the takes and loudness targets kept are in tools/audio/sfx_pass2_pick.json. Pass 3 (dice moments, stingers and transitions, December 2026) entries carry \"pass\": 3; their generation ids are on the ElevenLabs flow 'Last Orders SFX pass 3 (dice moments, stingers, transitions)' (flow id dR9kwmNRrMfqavEhBwhR, eleven_text_to_sound_v3, prompt_influence 0.6, duration_seconds as listed; four takes for nat20, nat1 and moment_last_kill, two for the rest), and the takes and loudness targets kept are in tools/audio/sfx_pass3_pick.json. Takes were chosen from measurements (length, level, spectrum), not by ear: listen before shipping.",
  "sounds": {
   "footstep": {
    "prompt": "Single leather boot footstep on damp stone floor, close-mic, short dry scuff",
@@ -970,6 +970,221 @@
      "file": "player_death_hedge_witch.ogg",
      "generation": "9niGrGoTx9fV7iuzvKYU"
     }
+   ]
+  },
+  "nat20": {
+   "prompt": "Bright triumphant magical chime with a shower of small gold coins, sparkling bell-like ring, short game reward sting",
+   "pass": 3,
+   "duration_seconds": 1.5,
+   "target_rms_dbfs": -18,
+   "files": [
+    {
+     "file": "nat20.ogg",
+     "generation": "X4qli8GhjfcEjV9GTK9e"
+    }
+   ],
+   "takes_generated": [
+    "wh402uziqvh4Pw9mnsVR",
+    "LtTZcloMQA0WiBdN9b1v",
+    "X4qli8GhjfcEjV9GTK9e",
+    "SCLIWogeYoQvEJKc9I8c"
+   ]
+  },
+  "nat1": {
+   "prompt": "Bone die cracking with a dry snap then a dull low thud on a wooden table, short dusty descending failure sting",
+   "pass": 3,
+   "duration_seconds": 1.2,
+   "target_rms_dbfs": -17,
+   "files": [
+    {
+     "file": "nat1.ogg",
+     "generation": "jsQLg9oM7uNiXyEtDDwj"
+    }
+   ],
+   "takes_generated": [
+    "9MSQZ2h3eedulbRJaleM",
+    "jsQLg9oM7uNiXyEtDDwj",
+    "ckjcPnlf6ynJG2dXFpmG",
+    "iSf5mMgEgoEwCNlXbq72"
+   ]
+  },
+  "moment_last_kill": {
+   "prompt": "Short reverse whoosh sucking inward into a clear ringing metallic tone, time slowing down, cinematic slow motion impact accent",
+   "pass": 3,
+   "duration_seconds": 1.5,
+   "target_rms_dbfs": -18,
+   "files": [
+    {
+     "file": "moment_last_kill.ogg",
+     "generation": "l5z4NHsKkMfk8lqmOpYC"
+    }
+   ],
+   "takes_generated": [
+    "ktG7SWZSBSox4Aqmr0e0",
+    "l5z4NHsKkMfk8lqmOpYC",
+    "wvCT8k8ezecxrpKcHrv8",
+    "rMoj97YjwfqywefNUwXZ"
+   ]
+  },
+  "moment_death": {
+   "prompt": "Single low church bell toll, deep and sombre, with a slow human breath exhaling over the decay",
+   "pass": 3,
+   "duration_seconds": 3.0,
+   "target_rms_dbfs": -19,
+   "files": [
+    {
+     "file": "moment_death.ogg",
+     "generation": "FFQpYHZd3KP85cOe6Ecd"
+    }
+   ],
+   "takes_generated": [
+    "oztU8SQP0D1Oc2ugB6La",
+    "FFQpYHZd3KP85cOe6Ecd"
+   ]
+  },
+  "moment_boss_card": {
+   "prompt": "Heavy wooden slam with a single deep war drum hit and a short low brass stab, boss title card impact",
+   "pass": 3,
+   "duration_seconds": 1.8,
+   "target_rms_dbfs": -15,
+   "files": [
+    {
+     "file": "moment_boss_card.ogg",
+     "generation": "5Urp3kTORUwAiZm60BNS"
+    }
+   ],
+   "takes_generated": [
+    "l1UoecMLwtUiM5t40seR",
+    "5Urp3kTORUwAiZm60BNS"
+   ]
+  },
+  "moment_levelup": {
+   "prompt": "Quick rising bright chime, three ascending glockenspiel notes with a soft shimmer, short level up accent",
+   "pass": 3,
+   "duration_seconds": 1.2,
+   "target_rms_dbfs": -19,
+   "files": [
+    {
+     "file": "moment_levelup.ogg",
+     "generation": "mUde4FkU9W1DM28S5h0T"
+    }
+   ],
+   "takes_generated": [
+    "j0EwAx4nANTlm5uSYBgt",
+    "mUde4FkU9W1DM28S5h0T"
+   ]
+  },
+  "stinger_victory": {
+   "prompt": "Triumphant medieval tavern folk flourish, bright strummed lute run and hand drum ending on a happy major chord, short victory jingle",
+   "pass": 3,
+   "duration_seconds": 3.5,
+   "target_rms_dbfs": -17,
+   "files": [
+    {
+     "file": "stinger_victory.ogg",
+     "generation": "xxupnS4TgivzvXOhSkld"
+    }
+   ],
+   "takes_generated": [
+    "46q8v1CpCJ0hs5rtXGIX",
+    "xxupnS4TgivzvXOhSkld"
+   ]
+  },
+  "stinger_defeat": {
+   "prompt": "Wistful falling solo lute phrase, slow descending minor notes, ending on a single soft bell, short sad medieval tavern defeat jingle",
+   "pass": 3,
+   "duration_seconds": 3.5,
+   "target_rms_dbfs": -18,
+   "files": [
+    {
+     "file": "stinger_defeat.ogg",
+     "generation": "NK8WGVbRKwRszdRE8STL"
+    }
+   ],
+   "takes_generated": [
+    "exgCy45tvZGZ0a3JHJpc",
+    "NK8WGVbRKwRszdRE8STL"
+   ]
+  },
+  "transition_iris": {
+   "prompt": "Soft muffled thud of a heavy wooden door closing, quiet, close, short",
+   "pass": 3,
+   "duration_seconds": 0.5,
+   "target_rms_dbfs": -23,
+   "files": [
+    {
+     "file": "transition_iris.ogg",
+     "generation": "74hUBAnDsyL29pkuy7vL"
+    }
+   ],
+   "takes_generated": [
+    "74hUBAnDsyL29pkuy7vL",
+    "jFftCJk2lxSBz7SnQep2"
+   ]
+  },
+  "transition_page": {
+   "prompt": "Single thick parchment page turning in an old book, quiet papery flick, short",
+   "pass": 3,
+   "duration_seconds": 0.5,
+   "target_rms_dbfs": -26,
+   "files": [
+    {
+     "file": "transition_page.ogg",
+     "generation": "RKz8XkOfy2jdH93QO8cV"
+    }
+   ],
+   "takes_generated": [
+    "RKz8XkOfy2jdH93QO8cV",
+    "ERufLwB1oANZBtw5zTun"
+   ]
+  },
+  "transition_shutter": {
+   "prompt": "Small wooden window shutter snapping shut, quick wooden clack with a light rattle, quiet, short",
+   "pass": 3,
+   "duration_seconds": 0.5,
+   "target_rms_dbfs": -24,
+   "files": [
+    {
+     "file": "transition_shutter.ogg",
+     "generation": "KPkzbnDLxE9W3S8roDXx"
+    }
+   ],
+   "takes_generated": [
+    "t6bTWsd1E6wYlXHc5fF7",
+    "KPkzbnDLxE9W3S8roDXx"
+   ]
+  },
+  "transition_ember": {
+   "prompt": "Soft short whoosh of a small flame flaring up, gentle fire puff with faint ember crackle, quiet",
+   "pass": 3,
+   "duration_seconds": 0.5,
+   "target_rms_dbfs": -25,
+   "files": [
+    {
+     "file": "transition_ember.ogg",
+     "generation": "YxZ7gl5a5QFuADgFhwh8"
+    }
+   ],
+   "takes_generated": [
+    "YxZ7gl5a5QFuADgFhwh8",
+    "B3jUHRnu6a6XvruhO5pQ"
+   ]
+  },
+  "transition_stairs": {
+   "prompt": "Three quick leather boot footsteps descending stone stairs, close, dry, quiet, short",
+   "pass": 3,
+   "duration_seconds": 0.6,
+   "target_rms_dbfs": -24,
+   "note": "Both takes came back as one footstep, so the file is a sequence of the two takes (step, step 2, step at 0, 0.13 and 0.26 s, each 2 dB lower, cut at 0.48 s): _sequences in tools/audio/sfx_pass3_pick.json.",
+   "files": [
+    {
+     "file": "transition_stairs.ogg",
+     "generation": "sequence:LIxuSX9o4cNgRTL1YJoR+Wvj1GJggGZypNChdtUhI+LIxuSX9o4cNgRTL1YJoR"
+    }
+   ],
+   "takes_generated": [
+    "LIxuSX9o4cNgRTL1YJoR",
+    "Wvj1GJggGZypNChdtUhI"
    ]
   }
  }

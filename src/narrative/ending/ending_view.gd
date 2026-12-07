@@ -269,6 +269,8 @@ func _play() -> void:
 	_title.text = script_.title()
 	_subtitle.text = script_.subtitle()
 	await _tween(_black, "color:a", 1.0, fade)
+	# The won run's flourish under the title card (the music ducks under it).
+	AudioDirector.play_stinger(StingerChoice.for_outcome(StingerChoice.OUTCOME_VICTORY))
 	await _tween(_title, "modulate:a", 1.0, fade)
 	await _tween(_subtitle, "modulate:a", 1.0, fade * 0.5)
 	await _wait(db.balance_float("meta", "ending.title_s", 4.0))

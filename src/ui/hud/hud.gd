@@ -631,7 +631,13 @@ func _update_xp(levelled: bool) -> void:
 			_ring.flash = 1.0
 			var t: Tween = create_tween()
 			t.tween_property(_ring, "flash", 0.0, 0.5)
-		_popup(&"level", "LEVEL UP", _f("float_text_s", 0.8) + 0.4)
+		# The room stages a brief freeze and a ring first (RoomMoments); the
+		# pop-up follows it by balance.rooms.moments.level_up.popup_delay_s.
+		var delay: float = _db.balance_float("rooms", "moments.level_up.popup_delay_s", 0.0) if _db != null else 0.0
+		if delay > 0.0 and is_inside_tree():
+			get_tree().create_timer(delay).timeout.connect(func() -> void: _popup(&"level", "LEVEL UP", _f("float_text_s", 0.8) + 0.4))
+		else:
+			_popup(&"level", "LEVEL UP", _f("float_text_s", 0.8) + 0.4)
 
 
 # XP to go from level L to L+1 (progression.md F1: round(base x L^exp),

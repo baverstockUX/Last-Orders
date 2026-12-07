@@ -4,6 +4,9 @@
 #   then builds the two mixes (crit_ring, fumble_clunk).
 #   Later passes: <work dir> holds analysis.json ({label: [{gid}, ...]}) and raw/<gid>.mp3;
 #   <pick json> is {label: [[take indices], target RMS dBFS]}. No mixes; the manifest goes to <work dir>.
+#   Pass 3 on: the pick json may also carry "_sequences": {name: {"files": [processed .ogg names],
+#   "offsets_s": [...], "gains_db": [...], "max_s": optional cut with a 60 ms fade}}, which lays processed takes one after another into <name>.ogg
+#   (transition_stairs: three quick footsteps from two single-step takes).
 # PICK: cue -> (take indices, target RMS dBFS of the audible part).
 import json, subprocess, numpy as np, sys, os
 WORK=sys.argv[2] if len(sys.argv)>3 else '/tmp/sfxgen'
@@ -25,7 +28,8 @@ PICK={
 'fire_crackle':([0],-21)}
 PASS1=len(sys.argv)<=3
 if not PASS1:
-    PICK={k:(v[0],v[1]) for k,v in json.load(open(sys.argv[3])).items()}
+    PICKJSON=json.load(open(sys.argv[3]))
+    PICK={k:(v[0],v[1]) for k,v in PICKJSON.items() if not k.startswith('_')}
 SR=44100
 def load(gid):
     raw=subprocess.run(['ffmpeg','-v','error','-i',f'{WORK}/raw/{gid}.mp3','-f','f32le','-ac','2','-ar',str(SR),'-'],capture_output=True).stdout
@@ -72,5 +76,14 @@ for name,a_,b_,off,gb in ([] if not PASS1 else [('crit_ring.ogg','hit_crit.ogg',
     o=mix(a_,b_,off,gb)
     subprocess.run(['ffmpeg','-v','error','-y','-f','f32le','-ac','2','-ar',str(SR),'-i','-','-c:a','libvorbis','-q:a','5',f'{OUT}/{name}'],input=o.tobytes())
     manifest[name[:-4]]=[dict(file=name,gid='mix:'+a_+'+'+b_,dur=round(len(o)/SR,2))]
+for name,q in ({} if PASS1 else PICKJSON.get('_sequences',{})).items():
+    parts=[load2(f)*10**(g/20) for f,g in zip(q['files'],q['gains_db'])]
+    n=max(int(o*SR)+len(x) for o,x in zip(q['offsets_s'],parts)); o=np.zeros((n,2),np.float32)
+    for off,x in zip(q['offsets_s'],parts): o[int(off*SR):int(off*SR)+len(x)]+=x
+    if 'max_s' in q and len(o)>int(q['max_s']*SR):
+        o=o[:int(q['max_s']*SR)].copy(); fo=int(0.06*SR); o[-fo:]*=np.linspace(1,0,fo)[:,None]
+    pk=np.abs(o).max(); o*=10**(-1/20)/pk if pk>10**(-1/20) else 1
+    subprocess.run(['ffmpeg','-v','error','-y','-f','f32le','-ac','2','-ar',str(SR),'-i','-','-c:a','libvorbis','-q:a','5',f'{OUT}/{name}.ogg'],input=o.tobytes())
+    manifest[name]=[dict(file=name+'.ogg',gid='sequence:'+'+'.join(q['files']),dur=round(len(o)/SR,2),peak_db=round(float(20*np.log10(np.abs(o).max())),1))]
 json.dump(manifest,open(f'{OUT}/../manifest.json' if PASS1 else f'{WORK}/manifest.json','w'),indent=1)
 for k,v in manifest.items(): print(k,[(f['file'],f['dur'],f['peak_db']) for f in v])

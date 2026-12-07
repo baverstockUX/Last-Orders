@@ -21,6 +21,13 @@ extends Node2D
 ## [method free_offset], sideways first, then lifted clear of the row below;
 ## when every slot is busy the oldest numbers in its way end early.
 ##
+## A natural 20 crit and a natural 1 fumble add their moment on top
+## ([method natural]; [NaturalMoment], balance.d20.moments, combat context):
+## a ring of light, gold coins and a warm wash, or a dust puff and a
+## moment of grey, with cue "nat20_combat" or "nat1_combat". It is all over
+## inside 0.35 s, takes no input and follows Reduce motion and Reduce
+## flashing. The wash sits on its own canvas layer under the HUD.
+##
 ## The node is top level, so add it anywhere (the player keeps one as a child)
 ## and pass world positions. Randomness is cosmetic only ([member rng]).
 
@@ -40,10 +47,14 @@ const OVERLAY_LAYER: int = 1
 var rng: RandomNumberGenerator = null
 ## Timings from balance.combat.fx; the owner fills it on setup.
 var cfg: Dictionary = {}
+## [code]balance.d20[/code] (its moments section); read from the loaded
+## data at the first natural 20 or 1 when left empty.
+var d20_config: Dictionary = {}
 
 var _fx: Array[Dictionary] = []
 var _overlay_layer: CanvasLayer
 var _overlay: Node2D
+var _wash: NaturalBurst
 
 
 func _ready() -> void:
@@ -77,11 +88,21 @@ func _r(lo: float, hi: float) -> float:
 ## [param dir] is the hit direction (+1 right, -1 left). A crit plays the
 ## hand-drawn starburst strip and a small gold puff.
 func spark(pos: Vector2, style: StringName, dir: int = 1) -> void:
+	_spark(pos, _debug_style(style), dir)
+
+
+func _spark(pos: Vector2, style: StringName, dir: int) -> void:
 	match style:
 		HitFeedback.STYLE_CRIT:
 			var nf: bool = AccessibilityApplier.reduce_flashing(UiThemeBuilder.live_settings())
 			_add({"k": KIND_SPARK, "p": pos, "life": crit_life(_f("crit_frame_s", 0.04)), "nf": nf, "dir": dir})
 			burst(pos, int(_f("crit_particles", 6)), [CombatPalette.GOLD, CombatPalette.SPARK], 180.0)
+		HitFeedback.STYLE_NAT20:
+			_spark(pos, HitFeedback.STYLE_CRIT, dir)
+			natural(pos, NaturalMoment.NAT20)
+		HitFeedback.STYLE_NAT1:
+			_spark(pos, HitFeedback.STYLE_FUMBLE, dir)
+			natural(pos, NaturalMoment.NAT1)
 		HitFeedback.STYLE_FUMBLE:
 			puff(pos, CombatPalette.PEWTER, 10.0)
 		HitFeedback.STYLE_BUFFED:
@@ -90,6 +111,62 @@ func spark(pos: Vector2, style: StringName, dir: int = 1) -> void:
 		_:
 			_add({"k": KIND_SHARDS, "p": pos, "life": _f("spark_s", 0.2), "dir": dir, "c0": CombatPalette.CANDLE, "c1": CombatPalette.STRAW})
 			burst(pos, 6, [CombatPalette.STRAW, CombatPalette.CANDLE], 160.0)
+
+
+## The natural 20 or natural 1 moment at [param pos] ([param kind] is a
+## [NaturalMoment] kind), on top of the crit starburst or fumble puff the
+## caller already showed: plays its cue, opens the ring and throws the
+## coins (20) or puffs dust (1), and washes the screen. Returns the plan it
+## played (empty for no moment), for tests.
+func natural(pos: Vector2, kind: StringName) -> Dictionary:
+	if d20_config.is_empty():
+		d20_config = NaturalBurst.shipped_d20()
+	var p: Dictionary = NaturalMoment.plan(kind, NaturalMoment.COMBAT, d20_config, UiThemeBuilder.live_settings())
+	if p.is_empty():
+		return p
+	NaturalBurst.play_cue(p["cue"])
+	if float(p["ring_px"]) > 0.0:
+		ring(pos, float(p["ring_px"]), CombatPalette.SPARK, float(p["ring_s"]), CombatPalette.GOLD)
+	for i: int in int(p["sparks"]):
+		var a: float = _r(-PI, 0.0)
+		var s: float = float(p["spark_travel_px"]) / maxf(float(p["spark_s"]), 0.05) * _r(1.2, 2.2)
+		_add({"k": KIND_PARTICLE, "p": pos, "v": Vector2(cos(a), sin(a)) * s, "life": float(p["spark_s"]) * _r(0.7, 1.0),
+			"c": CombatPalette.GOLD if NaturalMoment.is_coin(i) else CombatPalette.SPARK})
+	if float(p["dust_px"]) > 0.0:
+		puff(pos + Vector2(-6, 4), CombatPalette.BONE * Color(1, 1, 1, 0.6), float(p["dust_px"]) * 0.6, float(p["dust_s"]))
+		puff(pos + Vector2(6, 4), CombatPalette.PEWTER * Color(1, 1, 1, 0.5), float(p["dust_px"]) * 0.5, float(p["dust_s"]))
+	if float(p["tint_alpha"]) > 0.0 or float(p["desaturate"]) > 0.0:
+		_screen_wash().play(p, Vector2.ZERO, 0.0)
+	return p
+
+
+# Debug builds: --force-natural=20 (or 1) shows every crit spark with the
+# natural 20 (or natural 1) moment, for evidence captures on a bench that
+# stages a plain crit.
+static func _debug_style(style: StringName) -> StringName:
+	if style != HitFeedback.STYLE_CRIT or not OS.is_debug_build():
+		return style
+	for a: String in OS.get_cmdline_user_args():
+		if a == "--force-natural=20":
+			return HitFeedback.STYLE_NAT20
+		if a == "--force-natural=1":
+			return HitFeedback.STYLE_NAT1
+	return style
+
+
+# The screen wash (warm tint or grey) on its own layer: above the world and
+# its ambient tint, below the HUD. Built at the first natural 20 or 1. The
+# ring, coins and dust are drawn in the world by this node, so the wash is
+# given a plan and draws nothing else at the origin worth seeing.
+func _screen_wash() -> NaturalBurst:
+	if _wash == null:
+		var layer := CanvasLayer.new()
+		layer.layer = OVERLAY_LAYER
+		add_child(layer)
+		_wash = NaturalBurst.new()
+		_wash.world_marks = false
+		layer.add_child(_wash)
+	return _wash
 
 
 ## Life of the crit starburst: every frame of the strip once, at

@@ -68,8 +68,13 @@
         "elite": "music_elite_act{act}"
       }
     },
+    "stinger": {
+      "_comment": "Run results and ending stingers (AudioDirector.play_stinger, StingerChoice): the music that carries on under the results screen is ducked by duck.stinger_db for duck_s seconds while stinger_victory or stinger_defeat plays, then comes back over duck.release_s. 0 turns the duck off.",
+      "duck_s": 3.2
+    },
     "duck": {
       "dialogue_db": -5.0,
+      "stinger_db": -10.0,
       "attack_s": 0.25,
       "release_s": 0.7
     },

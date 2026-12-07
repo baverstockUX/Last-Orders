@@ -21,7 +21,9 @@ extends Node2D
 ## (every non-boss spawn is that Veteran champion), --boss-form=<form id>,
 ## --veteran (Veteran champion rolls, see [VeteranGate]), --room-autoclear (smoke
 ## test: every enemy dies shortly after spawning and the player is walked to
-## the open exit; prints each step).
+## the open exit; prints each step), --moment=last_kill|boss_kill|level_up|death
+## --moment-at=N (plays that staged moment N seconds in, for QA screenshots;
+## death deals a real killing blow).
 
 const PLAYER_SCENE: String = "res://src/gameplay/player/player.tscn"
 const HUD_SCENE: String = "res://src/ui/hud/hud.tscn"
@@ -69,6 +71,17 @@ var _speed_modified: bool = false
 ## Timed belt buffs (Mana Tonic regen, Flagon Ale tipsy) for this room.
 var _buffs: ConsumableBuffs
 var _last_hit_by: String = ""
+## Staged moments (last kill, death, level-up, boss entrance).
+var _moments: RoomMoments
+## Where the most recent enemy died, and whether it was a boss.
+var _last_kill_pos: Vector2 = Vector2.ZERO
+var _last_kill_boss: bool = false
+## The run level last seen, to catch a level-up in combat.
+var _level_seen: int = 0
+## True while a boss entrance holds the player and the other enemies.
+var _intro_hold: bool = false
+## True once the death moment owns the route to the results.
+var _death_staged: bool = false
 
 
 func _ready() -> void:
@@ -92,8 +105,10 @@ func _ready() -> void:
 	_spawn_player()
 	_setup_camera()
 	_setup_hud()
+	_setup_moments()
 	_setup_waves()
 	_add_pause_menu()
+	_start_debug_moment()
 	_start_debug_capture()
 
 
@@ -108,6 +123,8 @@ func _exit_tree() -> void:
 
 func _on_settings_changed(_key: StringName) -> void:
 	_feedback.configure(Profile.data.effective_settings(), _db.balance_float("settings", "hit_stop_reduced_factor", 0.5))
+	if _moments != null:
+		_moments.set_access(MomentPlan.access(Profile.data.effective_settings(), _feedback.stop_multiplier()))
 
 
 func _add_pause_menu() -> void:
@@ -207,6 +224,9 @@ func _spawn_player() -> void:
 	_actors.add_child(_player)
 	var h: Variant = _player.get(&"health")
 	_player_health = h as Health
+	if _player_health != null:
+		# The killing blow itself: the death moment starts on this frame.
+		_player_health.died.connect(_on_player_killing_blow)
 	if _player.has_signal(&"died"):
 		Signal(_player, &"died").connect(_on_player_died)
 	var hurt: Node = _player.get_node_or_null(^"Hurtbox")
@@ -257,6 +277,31 @@ func _setup_hud() -> void:
 				controls.call(&"setup", _db.controls().get("touch", {}), Profile.data.effective_settings())
 
 
+## Staged moments: the node gets the camera, the feedback bus (so shakes
+## follow the shake setting), the world speed setter and the sound call.
+func _setup_moments() -> void:
+	_moments = RoomMoments.new()
+	_moments.name = "Moments"
+	add_child(_moments)
+	_moments.setup(_db.balance_value("rooms", "moments", {}),
+		MomentPlan.access(Profile.data.effective_settings(), _feedback.stop_multiplier()),
+		_camera, _world, _feedback, _set_world_speed,
+		func(cue: StringName) -> void: AudioDirector.play_sfx(cue))
+	_level_seen = _run.level
+
+
+## World speed for a staged moment: the player's [CombatClock] and the
+## enemies' [MomentEnemyClock] (0 frozen, 1 normal). UI, tweens and audio are
+## untouched; Engine.time_scale is never used.
+func _set_world_speed(scale: float) -> void:
+	if _player != null and is_instance_valid(_player):
+		var player_clock: CombatClock = _player.get(&"clock") as CombatClock
+		if player_clock != null:
+			player_clock.time_scale = scale
+	if _enemy_ctx != null and _enemy_ctx.clock is MomentEnemyClock:
+		(_enemy_ctx.clock as MomentEnemyClock).time_scale = scale
+
+
 func _setup_waves() -> void:
 	if ResourceLoader.exists(FACTORY_SCRIPT):
 		_factory = load(FACTORY_SCRIPT) as GDScript
@@ -265,6 +310,8 @@ func _setup_waves() -> void:
 		float(t.get("spawn_hazard_clearance_px", 96)), float(t.get("spawn_edge_pref_px", 160)))
 	var ns: Dictionary = _run.node_state
 	_enemy_ctx = EnemyFactory.make_context(act, _db, _streams, _tale_id())
+	# The room's clock adds slow motion for the staged moments.
+	_enemy_ctx.clock = MomentEnemyClock.new()
 	_enemy_ctx.arena = _bounds
 	# Saves read out once, on the HUD's save card (hud-and-menus.md rule 4).
 	_enemy_ctx.show_save_popups = false
@@ -315,8 +362,20 @@ func _physics_process(delta: float) -> void:
 		_check_fall()
 		_update_wading()
 		_tick_buffs(delta)
+		_check_level_up()
 		if Input.is_action_just_pressed(&"use_item"):
 			_use_item()
+
+
+## A level gained in combat gets its beat: a brief freeze and a ring from
+## the hero, just before the HUD's LEVEL UP pop-up.
+func _check_level_up() -> void:
+	if _run.level == _level_seen:
+		return
+	var gained: bool = _run.level > _level_seen and _level_seen > 0
+	_level_seen = _run.level
+	if gained and _moments != null:
+		_moments.play_level_up(_player)
 
 
 ## Pit safety net (player-controller.md edge case): falling below the room
@@ -510,6 +569,8 @@ func _on_spawn_requested(enemy_id: String, spawn_point: String, bodies: int) -> 
 			Signal(b, &"killed").connect(_on_enemy_killed.bind(b), CONNECT_ONE_SHOT)
 		if not view.has_point(b.position):
 			_overlay.track(b, 1.2, RoomPalette.EMBER_RED)
+		if _intro_hold and not bool(b.get(&"is_boss")):
+			b.process_mode = Node.PROCESS_MODE_DISABLED
 	if _args.has("autoclear"):
 		print("CombatRoom: spawned %s at %s" % [enemy_id, pos])
 		get_tree().create_timer(0.6).timeout.connect(func() -> void:
@@ -520,23 +581,50 @@ func _on_spawn_requested(enemy_id: String, spawn_point: String, bodies: int) -> 
 		_boss_intro(body)
 
 
-## Boss entrance (enemies.md boss intro): the body holds its intro pose while
-## the HUD shows the name banner and the boss bar, and the Tale's boss line
-## plays as a status caption.
+## Boss entrance (enemies.md boss intro), staged by [RoomMoments]: the bars
+## slide in while the player and the other enemies hold and the camera
+## pushes to the boss; the name card slams in with the Tale's boss line as
+## the boss strikes its intro pose (its own shake and cue land there too);
+## the bars leave, the HUD returns with the boss bar, and the fight starts.
+## Confirm skips to the bars leaving.
 func _boss_intro(body: Node2D) -> void:
 	var boss_health: Health = body.get(&"health") as Health
 	var title: String = str(body.get(&"display_name"))
-	if _hud != null and _hud.has_method(&"show_boss"):
-		_hud.call(&"show_boss", body)
-		if _hud.has_method(&"show_banner") and title != "":
-			_hud.call(&"show_banner", title)
-	elif boss_health != null:
+	var has_hud: bool = _hud != null and _hud.has_method(&"show_boss")
+	if not has_hud and boss_health != null:
 		_overlay.show_boss(title, boss_health)
 	var line: String = str(_db.tale(_tale_id()).get("boss_line", "")) if _tale_id() != "" and _db.has_entry(&"tales", _tale_id()) else ""
-	if line != "":
-		_overlay.status("\"%s\"" % line, _db.balance_float("enemies", "intro_s", 2.0) + 1.0)
-	if body.has_method(&"play_intro"):
-		body.call(&"play_intro")
+	# Harmless from the first frame; the pose waits for the card.
+	var brain: Object = body.get(&"brain") as Object
+	if brain != null and brain.has_method(&"start_intro"):
+		brain.call(&"start_intro")
+	_set_intro_hold(true)
+	if _hud is CanvasLayer:
+		(_hud as CanvasLayer).visible = false
+	_moments.play_boss_entrance(body, title, line,
+		func() -> void:
+			if is_instance_valid(body) and body.has_method(&"play_intro"):
+				body.call(&"play_intro"),
+		func() -> void:
+			if _hud is CanvasLayer:
+				(_hud as CanvasLayer).visible = true
+			if has_hud and is_instance_valid(body):
+				_hud.call(&"show_boss", body),
+		func() -> void:
+			_set_intro_hold(false)
+			if is_instance_valid(body) and body.has_method(&"finish_intro"):
+				body.call(&"finish_intro"))
+
+
+## Holds (or frees) the player's control and every enemy but the boss for
+## the boss entrance. The boss holds itself in its intro state.
+func _set_intro_hold(on: bool) -> void:
+	_intro_hold = on
+	if _player != null and is_instance_valid(_player) and _player.has_method(&"set_locked"):
+		_player.call(&"set_locked", on)
+	for b: Node2D in _alive:
+		if is_instance_valid(b) and not bool(b.get(&"is_boss")):
+			b.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
 
 
 ## The bodies for one spawn draw: [method EnemyFactory.create_group] with the
@@ -576,6 +664,8 @@ func _make_enemy(enemy_id: String) -> Node2D:
 func _on_enemy_killed(_signal_body: Node, body: Node2D) -> void:
 	_alive.erase(body)
 	_overlay.untrack(body)
+	_last_kill_pos = body.global_position
+	_last_kill_boss = bool(body.get(&"is_boss"))
 	var xp: int = int(body.get(&"xp_value"))
 	var gold: int = int(body.get(&"gold_value"))
 	if bool(body.get(&"is_boss")):
@@ -601,8 +691,9 @@ func _on_straggler() -> void:
 			_overlay.track(body, -1.0, RoomPalette.GOLD)
 
 
-## CLEARED: the release beat (rooms-and-floors.md Game Feel): hit-stop on the
-## last kill, the exit bars lift with a chime, an arrow points the way.
+## CLEARED: the release beat (rooms-and-floors.md Game Feel): the last kill
+## is staged (freeze, slow motion and a push towards it; longer and stronger
+## for a boss), then the banner, the chime and the exit follow.
 func _on_room_cleared() -> void:
 	if _args.has("autoclear"):
 		print("CombatRoom: cleared")
@@ -610,10 +701,20 @@ func _on_room_cleared() -> void:
 			var exit_door: RoomDoor = _built.get("exit")
 			if exit_door != null:
 				_player.global_position = exit_door.centre() + Vector2(0, 30))
-	var clear: Dictionary = _db.balance_value("rooms", "clear", {})
-	_feedback.hit_stop(float(clear.get("hit_stop_s", 0.2)))
 	if _hud != null and _hud.has_method(&"set_wave"):
 		_hud.call(&"set_wave", 0, 0)
+	if _moments != null and not _death_staged:
+		_moments.play_last_kill(_last_kill_pos if _last_kill_pos != Vector2.ZERO else _player.global_position, _last_kill_boss, _after_last_kill)
+	else:
+		_after_last_kill()
+
+
+## The follow-up to the last kill: banner, room-clear rewards, then the
+## chime and the open exit.
+func _after_last_kill() -> void:
+	if _death_staged or not is_inside_tree():
+		return
+	var clear: Dictionary = _db.balance_value("rooms", "clear", {})
 	if _hud != null and _hud.has_method(&"show_banner"):
 		_hud.call(&"show_banner", "Room cleared")
 	var adjust: Dictionary = RunState.flow.notify(&"on_room_cleared", {"kind": kind, "act": act, "room_id": room_id})
@@ -654,6 +755,21 @@ func _finish(result: Dictionary) -> void:
 	RunState.flow.complete_node(result)
 
 
+## The killing blow (Health.died): the death moment takes over. Freeze,
+## slow motion, the world drains towards the candle palette, the camera
+## closes on the hero, "The night ends" fades up, then the results. Confirm
+## skips to the results.
+func _on_player_killing_blow() -> void:
+	if _finished or _moments == null:
+		return
+	_finished = true
+	_death_staged = true
+	director.player_died()
+	_moments.play_death(_player, func() -> void: RunState.flow.player_died(_last_hit_by))
+
+
+## PlayerBody.died (after its death delay). The death moment already owns
+## the route when the hero has a Health; this is the fallback without one.
 func _on_player_died() -> void:
 	if _finished:
 		return
@@ -699,7 +815,7 @@ func _debug_args() -> Dictionary:
 			continue
 		var kv: PackedStringArray = arg.trim_prefix("--").split("=", true, 1)
 		match kv[0]:
-			"room", "kind", "tale", "champion":
+			"room", "kind", "tale", "champion", "moment":
 				out[kv[0]] = kv[1]
 			"boss-form":
 				out["boss_form"] = kv[1]
@@ -709,9 +825,33 @@ func _debug_args() -> Dictionary:
 				out[kv[0]] = kv[1].to_int()
 			"room-seconds":
 				out["seconds"] = kv[1].to_float()
+			"moment-at":
+				out["moment_at"] = kv[1].to_float()
 	if OS.get_cmdline_user_args().has("--room-autoclear"):
 		out["autoclear"] = true
 	return out
+
+
+## Debug: plays the --moment staged moment --moment-at seconds in.
+func _start_debug_moment() -> void:
+	if not _args.has("moment") or _moments == null:
+		return
+	await get_tree().create_timer(float(_args.get("moment_at", 2.0))).timeout
+	var at: Vector2 = _player.global_position + Vector2(48, 0)
+	for b: Node2D in _alive:
+		if is_instance_valid(b):
+			at = b.global_position
+			break
+	match str(_args["moment"]):
+		"last_kill":
+			_moments.play_last_kill(at, false)
+		"boss_kill":
+			_moments.play_last_kill(at, true)
+		"level_up":
+			_moments.play_level_up(_player)
+		"death":
+			if _player_health != null:
+				_player_health.apply(_player_health.hp)
 
 
 ## Debug: saves a screenshot after --room-seconds and quits (QA evidence).
@@ -723,5 +863,5 @@ func _start_debug_capture() -> void:
 	var img: Image = get_viewport().get_texture().get_image()
 	var path: String = str(_args["shot"])
 	var err: Error = img.save_png(path)
-	print("CombatRoom: screenshot %s -> %s" % [path, error_string(err)])
+	print("CombatRoom: screenshot %s -> %s (zoom %.3f, %d fps)" % [path, error_string(err), _camera.zoom.x if _camera != null else 1.0, Engine.get_frames_per_second()])
 	get_tree().quit()

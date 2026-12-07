@@ -11,6 +11,14 @@ extends CanvasLayer
 ## "Spend Luck (n left)" with "Keep result" focused (hud AC 9). Accept (key,
 ## pad, click or tap) after 0.3 s skips to the result. Keyboard, gamepad and
 ## touch all work; roll speed (Normal, Fast, Instant) scales every timing.
+##
+## A natural 20 or natural 1 gets its moment as the die lands
+## ([NaturalMoment], [NaturalBurst]; numbers in balance.d20.moments): the die
+## turns gold and pops under a ring of light, gold sparks and a warm tint,
+## or cracks and drops as the screen greys and dust puffs, and the plaque
+## reads NATURAL 20 or NATURAL 1 with the verdict under it. It never holds
+## the panel up: accept skips it, and the settings gate it. Debug builds
+## take [code]--force-natural=<n>[/code] to show a chosen face (evidence).
 ## [codeblock]
 ## var panel: RollPanel = preload("res://src/ui/roll_panel/roll_panel.tscn").instantiate()
 ## add_child(panel)
@@ -35,6 +43,10 @@ var _tumble_t: float = 0.0
 var _land_frames: int = 0
 var _shown_lines: int = 0
 var _landed: bool = false
+var _d20: Dictionary = {}
+var _moment: Dictionary = {}
+var _moment_t: float = 0.0
+var _burst: NaturalBurst
 
 ## Resting y of the big die inside its holder (room above for the hops).
 const DIE_Y: int = 12
@@ -77,6 +89,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
 	_ui = GameData.db.balance("ui") if GameData.db != null else {}
+	_d20 = GameData.db.balance("d20") if GameData.db != null else {}
 	_build()
 
 
@@ -86,6 +99,7 @@ func _ready() -> void:
 func present(result: RollResult, luck_available: int, reroll: Callable = Callable()) -> void:
 	_reroll = reroll
 	_read_settings()
+	_debug_force(result)
 	var speed: float = _speed_factor()
 	flow = RollPanelFlow.new(_f("check_tumble_s", 0.8) * speed, _f("check_mod_step_s", 0.15) * speed, _f("check_skip_after_s", 0.3))
 	flow.state_changed.connect(_on_state)
@@ -103,6 +117,10 @@ func _start(result: RollResult, luck: int) -> void:
 	_land_frames = 0
 	_shown_lines = 0
 	_landed = false
+	_moment = {}
+	_moment_t = 0.0
+	_burst.stop()
+	_die.pop_px = 0
 	for c: Node in _tags.get_children():
 		c.queue_free()
 	_title.text = _title_for(result)
@@ -153,6 +171,11 @@ func _process(delta: float) -> void:
 		_die.flash = _land_frames == 1 and not _reduce_flashing()
 		if _land_frames == 0:
 			_die.flash = false
+	elif _landed and not _moment.is_empty():
+		# The natural 20 pop and the natural 1 drop, in whole pixels.
+		_moment_t = _debug_hold(_moment_t + delta)
+		_die.pop_px = NaturalMoment.pop_px_at(_moment_t, _moment)
+		_die.position.y = DIE_Y + NaturalMoment.drop_px_at(_moment_t, _moment)
 
 
 func _input(event: InputEvent) -> void:
@@ -164,8 +187,14 @@ func _input(event: InputEvent) -> void:
 	var pressed: bool = event.is_action_pressed(&"ui_accept") or event.is_action_pressed(&"ui_cancel")
 	pressed = pressed or (event is InputEventMouseButton and (event as InputEventMouseButton).pressed)
 	pressed = pressed or (event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed)
-	if pressed and flow.accept():
-		get_viewport().set_input_as_handled()
+	if pressed:
+		# Accept skips a natural's moment along with the rest (a skip that
+		# lands the die still shows its moment once).
+		var was_landed: bool = _landed
+		if flow.accept():
+			if was_landed:
+				_end_moment()
+			get_viewport().set_input_as_handled()
 
 
 # ------------------------------------------------------------- state view
@@ -191,10 +220,18 @@ func _land() -> void:
 	_die.position.y = DIE_Y
 	_die.spin = 0.0
 	_die.face = flow.result.natural
-	if flow.result.kind != &"fortune":
-		_die.look = &"crit" if flow.result.natural == 20 else (&"fumble" if flow.result.natural == 1 else &"bone")
+	var fortune: bool = flow.result.kind == &"fortune"
+	var kind: StringName = NaturalMoment.for_roll(flow.result, _d20)
+	_die.look = NaturalMoment.look(kind, &"velvet" if fortune else &"bone")
 	_land_frames = 3
 	AudioDirector.play_sfx(&"ui_dice_land")
+	_moment = NaturalMoment.plan(kind, NaturalMoment.FORTUNE if fortune else NaturalMoment.PANEL, _d20, _settings)
+	_moment_t = 0.0
+	if not _moment.is_empty():
+		if not bool(_moment["flash"]):
+			_land_frames = 2
+		AudioDirector.play_sfx(_moment["cue"])
+		_burst.play(_moment, _die.get_global_rect().get_center() - _burst.global_position, _die.die_size / 2.0)
 
 
 func _reveal_lines() -> void:
@@ -254,6 +291,16 @@ func _show_result() -> void:
 	_banner_icon.visible = r.kind != &"fortune"
 	_natural.text = RollText.natural_tag(r)
 	_natural.add_theme_color_override(&"font_color", UiPalette.semantic_text(&"crit_hi" if r.natural == 20 else &"fumble", UiPalette.SOOT, _safe))
+	# A natural 20 or 1 takes the plaque itself (Gold, or the fumble's
+	# Pewter), and the verdict moves to the line under it.
+	var kind: StringName = NaturalMoment.for_roll(r, _d20)
+	if kind != NaturalMoment.NONE:
+		face = VerdictPlaque.natural_face(kind, _safe)
+		_plaque.add_theme_stylebox_override(&"panel", VerdictPlaque.style(face))
+		_banner.add_theme_color_override(&"font_color", VerdictPlaque.text_colour(face))
+		_banner.text = NaturalMoment.plaque_text(kind)
+		_natural.text = RollText.verdict(r)
+		_natural.add_theme_color_override(&"font_color", UiPalette.semantic_text(&"success" if success else &"failure", UiPalette.SOOT, _safe))
 	_banner_row.modulate.a = 1.0
 	# A stamp: one frame at twice the size, then home. Whole scales only,
 	# so the plaque stays on the pixel grid (art bible 8.1).
@@ -316,7 +363,47 @@ func _on_continue() -> void:
 		flow.accept()
 
 
+# Ends a natural's moment early: the light goes, the die keeps its look
+# (and a cracked die its drop).
+func _end_moment() -> void:
+	_burst.stop()
+	_die.pop_px = 0
+	if not _moment.is_empty():
+		_die.position.y = DIE_Y + int(_moment["drop_px"])
+	_moment = {}
+
+
+# Debug builds: --force-natural=<n> shows face n whatever was rolled
+# (evidence captures only; the caller's result object is what it changes).
+func _debug_force(result: RollResult) -> void:
+	if not OS.is_debug_build():
+		return
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--force-natural="):
+			result.natural = clampi(int(a.get_slice("=", 1)), 1, 20)
+			result.dice = [result.natural]
+			if result.kind != &"fortune" and result.dc > 0:
+				result.success = result.total() >= result.dc
+
+
+# Debug builds: --hold-moment=<s> stops a natural's moment at that many
+# seconds in, so a capture can show it (the panel carries on).
+func _debug_hold(t: float) -> float:
+	if not OS.is_debug_build():
+		return t
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--hold-moment="):
+			var at: float = float(a.get_slice("=", 1))
+			if t >= at:
+				_burst.self_driven = false
+				_burst.time = at
+				_burst.advance(0.0)
+				return at
+	return t
+
+
 func _close() -> void:
+	_end_moment()
 	var final: RollResult = flow.result
 	var t: Tween = create_tween()
 	t.tween_property(_panel, "scale:y", 0.0, 0.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -443,6 +530,9 @@ func _build() -> void:
 	# and back keep the result; a tap outside continues, or nudges Keep and
 	# Spend Luck while that choice is open.
 	_closer = ModalCloser.attach(_root, _panel, _on_close_requested, CloseRules.new())
+	# The natural 20 and natural 1 light, over everything, never clickable.
+	_burst = NaturalBurst.new()
+	_root.add_child(_burst)
 
 
 func _button(text: String, cb: Callable) -> Button:

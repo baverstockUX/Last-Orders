@@ -16,6 +16,10 @@ const STYLE_NORMAL: StringName = &"normal"
 const STYLE_BUFFED: StringName = &"buffed"
 const STYLE_CRIT: StringName = &"crit"
 const STYLE_FUMBLE: StringName = &"fumble"
+## A crit on a natural 20: the crit starburst plus the natural 20 moment.
+const STYLE_NAT20: StringName = &"nat20"
+## A fumble on a natural 1: the fumble puff plus the natural 1 moment.
+const STYLE_NAT1: StringName = &"nat1"
 
 var _db: GameDb
 var _bus: Object
@@ -74,9 +78,20 @@ func scaled_shake(amplitude: float) -> float:
 	return amplitude * clampf(float(_setting("screen_shake_pct", 100)) / 100.0, 0.0, 1.0)
 
 
+## Extra shake a natural 20 crit or natural 1 fumble asks for
+## (balance.d20.moments.<kind>.shake_px: the thud of a cracked die), after
+## the Screen shake and Reduce motion settings. 0 for any other hit.
+func moment_shake(info: HitInfo) -> float:
+	var kind: StringName = moment_kind(info)
+	if kind == NaturalMoment.NONE:
+		return 0.0
+	var gates: Dictionary = {"screen_shake_pct": _setting("screen_shake_pct", 100), "reduce_motion": _setting("reduce_motion", false)}
+	return float(NaturalMoment.plan(kind, NaturalMoment.COMBAT, _db.balance("d20"), gates).get("shake_px", 0.0))
+
+
 ## Emits the requests for an outgoing player hit.
 func on_outgoing(info: HitInfo) -> void:
-	_emit(scaled_stop(stop_for(info)), scaled_shake(shake_for(info)))
+	_emit(scaled_stop(stop_for(info)), minf(scaled_shake(shake_for(info)) + moment_shake(info), _c("shake_cap", 8.0)))
 
 
 ## R9: the player took damage (0.09 s, 5 px).
@@ -98,12 +113,28 @@ func _emit(stop_s: float, shake_px: float) -> void:
 		_bus.emit_signal(&"camera_shake_requested", shake_px, _c("shake_duration_s", 0.36))
 
 
-## R12 spark: crit gold, fumble none (grey text only), buffed pale blue, else pale yellow.
+## The natural 20 or natural 1 moment of [param info]: a crit whose die
+## showed 20, a fumble whose die showed 1 ([constant NaturalMoment.NONE]
+## for a widened crit, a plain hit, or a hit with no roll).
+static func moment_kind(info: HitInfo) -> StringName:
+	if info == null or info.roll == null:
+		return NaturalMoment.NONE
+	var kind: StringName = NaturalMoment.for_roll(info.roll)
+	if kind == NaturalMoment.NAT20 and info.is_crit:
+		return kind
+	if kind == NaturalMoment.NAT1 and info.is_fumble:
+		return kind
+	return NaturalMoment.NONE
+
+
+## R12 spark: crit gold (with the natural 20 moment when the die showed
+## 20), fumble none (grey text only; the natural 1 moment when it showed
+## 1), buffed pale blue, else pale yellow.
 static func spark_style(info: HitInfo, damage_buffed: bool = false) -> StringName:
 	if info.is_crit:
-		return STYLE_CRIT
+		return STYLE_NAT20 if moment_kind(info) == NaturalMoment.NAT20 else STYLE_CRIT
 	if info.is_fumble:
-		return STYLE_FUMBLE
+		return STYLE_NAT1 if moment_kind(info) == NaturalMoment.NAT1 else STYLE_FUMBLE
 	return STYLE_BUFFED if damage_buffed else STYLE_NORMAL
 
 

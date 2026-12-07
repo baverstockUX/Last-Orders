@@ -29,6 +29,18 @@ static func face_colour(success: bool, safe: bool = false) -> Color:
 	return UiPalette.semantic(&"success" if success else &"failure", safe)
 
 
+## The plaque face for a natural 20 or natural 1 ([NaturalMoment] kind):
+## the crit Gold, or the fumble's Pewter (colour-blind safe set when
+## [param safe]). Any other kind gives the failure face.
+static func natural_face(kind: StringName, safe: bool = false) -> Color:
+	match kind:
+		NaturalMoment.NAT20:
+			return UiPalette.semantic(&"crit", safe)
+		NaturalMoment.NAT1:
+			return UiPalette.semantic(&"fumble", safe)
+	return face_colour(false, safe)
+
+
 ## Text colour on a plaque of [param face]: Candle or Soot, whichever
 ## contrasts more.
 static func text_colour(face: Color) -> Color:

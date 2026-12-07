@@ -64,6 +64,15 @@ var spin: float = 0.0:
 	set(v):
 		spin = v
 		queue_redraw()
+## Pixels the die has grown by on each axis (the natural 20 pop). Like
+## the squash it never scales: [method stretched] repeats that many rows
+## and columns through the die's middle, so every pixel stays a whole game
+## pixel, and the die grows about its centre. Shows only when [member spin]
+## is 0 and there is no squash.
+var pop_px: int = 0:
+	set(v):
+		pop_px = maxi(v, 0)
+		queue_redraw()
 ## Sets the numeral's scale: 0 picks it from [member die_size] (2x on a
 ## 64 px die, else 1x); otherwise a font-like size, 12 px per step
 ## (24 gives 2x).
@@ -152,6 +161,13 @@ func _draw() -> void:
 	if step != 0:
 		var shown: int = face if die_size >= MIN_NUMERAL_DIE else 0
 		draw_texture(spun_texture(die_size, look, shown, numeral_scale(), step), Vector2.ZERO)
+		return
+	if pop_px > 0 and squash_px == 0:
+		# Grown about the centre; the numeral rides the lower half down.
+		var lift: int = pop_px >> 1
+		draw_texture(popped_texture(die_size, look, pop_px, flash), Vector2(-lift, -lift))
+		if face > 0 and die_size >= MIN_NUMERAL_DIE:
+			_draw_numeral((LOOKS.get(look, LOOKS[&"bone"]) as Array)[4], pop_px - lift)
 		return
 	draw_texture(body_texture(die_size, look, squash_px, flash), Vector2.ZERO)
 	if face > 0 and die_size >= MIN_NUMERAL_DIE:
@@ -334,6 +350,36 @@ static func sprite_image(s: int, p_look: StringName) -> Image:
 	return img
 
 
+## The die body grown by [param pop] px (see [member pop_px]) as a cached
+## texture, [param pop] px larger than [param s] on each axis.
+static func popped_texture(s: int, p_look: StringName, pop: int, p_flash: bool = false) -> Texture2D:
+	var key: String = "%d|%s|pop%d|%d" % [s, p_look, pop, int(p_flash)]
+	if _bodies.has(key):
+		return _bodies[key]
+	var tex := ImageTexture.create_from_image(stretched(body_image(s, p_look, 0, p_flash), pop))
+	_bodies[key] = tex
+	return tex
+
+
+## [param img] grown by [param n] px on each axis: the middle row and the
+## middle column are each repeated [param n] more times, so the outline
+## stays one pixel wide and no pixel is scaled. The result is [param n] px
+## wider and taller than [param img].
+static func stretched(img: Image, n: int) -> Image:
+	var w: int = img.get_width()
+	var h: int = img.get_height()
+	n = clampi(n, 0, maxi(mini(w, h) >> 1, 0))
+	var out := Image.create_empty(w + n, h + n, false, Image.FORMAT_RGBA8)
+	var mid_x: int = w >> 1
+	var mid_y: int = h >> 1
+	for y: int in h + n:
+		var sy: int = y if y <= mid_y else maxi(mid_y, y - n)
+		for x: int in w + n:
+			var sx: int = x if x <= mid_x else maxi(mid_x, x - n)
+			out.set_pixel(x, y, img.get_pixel(sx, sy))
+	return out
+
+
 ## [param img] squashed by [param sq] px: that many rows taken out of the
 ## middle of the die's straight sides, the rest moved down so the die still
 ## stands on its bottom row. Same size as [param img]; whole pixels only.
@@ -459,7 +505,7 @@ static func _on_outline(pt: Vector2, hex: PackedVector2Array) -> bool:
 	return false
 
 
-func _draw_numeral(colour: Color) -> void:
+func _draw_numeral(colour: Color, down: int = 0) -> void:
 	var text: String = str(face)
 	var k: int = numeral_scale()
 	var box: Vector2i = PixelNumerals.text_size(text, k)
@@ -467,7 +513,7 @@ func _draw_numeral(colour: Color) -> void:
 	var y0: int = maxi(rows.x, rows.y - box.y - k)
 	var x0: int = (die_size - box.x + 1) >> 1
 	var face_col: Color = UiPalette.CANDLE if flash else (LOOKS.get(look, LOOKS[&"bone"]) as Array)[3]
-	PixelNumerals.draw(self, Vector2(x0, y0), text, colour, k, face_col)
+	PixelNumerals.draw(self, Vector2(x0, y0 + down), text, colour, k, face_col)
 
 
 ## The numeral's whole-pixel scale: from [member numeral_size] when set,
