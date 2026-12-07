@@ -5,6 +5,7 @@ extends Node2D
 ##
 ## Run: godot --path . res://src/gameplay/player/debug_arena.tscn -- [args]
 ##   --weapon=<id>     weapon from data/weapons.json (default: the starting weapon)
+##   --class=<id>      with --weapon: that class's sprite sheet holding the weapon
 ##   --spell=<id>      spell from data/spells.json (default firebolt)
 ##   --wall=<x>        a solid stone pillar with its near face at x, and the dummy
 ##                     moved behind it (evidence: a Firebolt stops on the wall)
@@ -73,6 +74,10 @@ func _ready() -> void:
 		player.visual.build(PlayerAnimator.ENTITY_ID, true)
 	var run := RunData.new()
 	run.weapon_id = String(args.get("weapon", ""))
+	# --class with --weapon: that class's sheet holding that weapon (the
+	# class's own kit is not applied, so the weapon stays the one asked for)
+	if args.has("class") and args.has("weapon"):
+		run.class_id = String(args["class"])
 	run.spell_id = String(args.get("spell", "firebolt"))
 	var mods: Dictionary = {"stat_might": 1, "stat_finesse": 1, "stat_wits": 1}
 	if args.has("force_crit"):

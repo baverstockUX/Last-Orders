@@ -110,8 +110,11 @@ RECIPES = {
                      F("attack_1", 3, front=1)],
         "attack_2": [F("attack_2", 0, front=1), F("attack_2", 1, smear=(95, 4, 0), front=1), F("attack_2", 2, front=1),
                      F("attack_2", 3, front=1)],
-        "attack_3": [T(0), T(1, dx=3, smear=(-150, 5, 0), front=1, da=-6), T(2, dx=3, front=1), T(3, dx=1, front=1), T(4, front=1)],
-        "heavy": [F("heavy", 1), F("heavy", 3), F("heavy", 4, smear=(-110, 3, 0), front=1, flash=1, cross=1),
+        "attack_3": [T(0), T(1, dx=3, smear=(-115, 5, 0), front=1, da=-6,
+                        clear=[(79, 40, 80, 40), (79, 41, 79, 41), (92, 49, 92, 49), (92, 50, 96, 50), (98, 51, 99, 51), (86, 50, 86, 50),
+                               (89, 43, 89, 43), (90, 44, 90, 44), (91, 46, 91, 46)]), T(2, dx=3, front=1), T(3, dx=1, front=1), T(4, front=1)],
+        "heavy": [F("heavy", 1), F("heavy", 3), F("heavy", 4, smear=(-118, 3, 15), front=1, flash=1, cross=1,
+                    clear=[(81, 56, 81, 56)], put=[(81, 68, "N1"), (80, 69, "N1"), (80, 70, "N1")]),
                   F("heavy", 4, front=1, da=8)] + [F("heavy", i, front=1) for i in range(5, 8)] + [F("heavy", 7, front=1)],
     },
 }
@@ -161,12 +164,23 @@ def draw(wid, base, i, f, ex):
         for x0, y0, x1, y1 in boxes:
             bare[y0:y1, x0:x1] = 0
         bare = clean.reoutline(bare)
+    c = DETECT[base][i]["centre"]
+    far = (c[0] + ex.get("fx", 2.0), c[1] + ex.get("fy", -3.0))
+    return paint(wid, bare, hand, ang, ex, far)
+
+
+def paint(wid, bare, hand, ang, ex, far):
+    """Draws weapon `wid` held at `hand` pointing at `ang` over the bare
+    body (any hero), with the smear and effects named in `ex`. `far` is the
+    off-hand fist (the second dagger)."""
+    flash = bool(ex.get("flash"))
+    behind = None
     L = wp.Layer()
     layers = []
     u = (math.cos(math.radians(ang)), math.sin(math.radians(ang)))
     pivot = (hand[0] - u[0] * 10.0, hand[1] - u[1] * 10.0)
     if wid == "rapier":
-        wp.rapier(L, hand, ang, blade=float(ex.get("blade", 25.0)), smear=bool(ex.get("streak")))
+        wp.rapier(L, hand, ang, blade=float(ex.get("blade", 25.0)), smear=bool(ex.get("streak")), dark=bool(ex.get("dark")))
         if ex.get("glint"):
             layers.append(wp.tip_glint(hand, ang, float(ex.get("blade", 25.0)) + 1.5,
                                        3.6 if ex.get("glint") == 2 else 1.6))
@@ -185,25 +199,40 @@ def draw(wid, base, i, f, ex):
             # the smear stops just short of the head so its outline holds
             layers.append(wp.arc_smear(hand, ang + sweep, ang, r - 6.0 - ri, r + 1.0))
     elif wid == "twin_daggers":
-        wp.dagger(L, hand, ang, reverse=bool(ex.get("rev")))
-        c = DETECT[base][i]["centre"]
-        wp.far_dagger(L, (c[0] + ex.get("fx", 2.0), c[1] + ex.get("fy", -3.0)), flash=flash)
-        if "smear" in ex:
+        wp.dagger(L, hand, ang, blade=float(ex.get("blade", 9.5)), reverse=bool(ex.get("rev")))
+        if not ex.get("cross") and far is not None:
+            # (in the crossing cut the far dagger is out in the X itself)
+            if ex.get("behind"):
+                # the off-hand dagger held low behind her body: only the
+                # blade beyond her silhouette shows, no fist over the body
+                L_far = wp.Layer()
+                wp.dagger(L_far, far, float(ex.get("far_ang", 160.0)), blade=float(ex.get("blade", 9.5)))
+                behind = wp.render(L_far)
+            else:
+                wp.far_dagger(L, far)
+        if "smear" in ex and not ex.get("cross"):
             sweep, ri, _ = ex["smear"]
             a0 = ang + 180.0 if ex.get("rev") else ang
-            layers.append(wp.arc_smear(hand, a0 + sweep, a0, 9.0 - ri, 15.0))
+            ro = float(ex["smear"][2]) if ex["smear"][2] else 15.0
+            layers.append(wp.arc_smear(hand, a0 + sweep, a0, 9.0 - ri, ro, point=True, tail="W6"))
         if ex.get("cross"):
             # the far dagger's crossing slash: a second, smaller crescent
             # sweeping the other way below the first
             # the far dagger's crossing slash: a straight tapered cut from
             # the far shoulder down through the main crescent, an X with it
-            layers.append(wp.slash_line((hand[0] - 7.0, hand[1] - 13.0), (hand[0] + 11.0, hand[1] + 7.0)))
+            # two straight tapered cuts crossing in an X, as on the icon: the
+            # far dagger's from the shoulder down and forwards, the near
+            # dagger's from high in front down and back past the knee
+            hx, hy = hand
+            layers.append(wp.slash_line((hx + 8.5, hy - 8.5), (hx + 19.5, hy + 3.5), width=3.5))
+            layers.append(wp.slash_line((hx + 20.5, hy - 9.5), (hx + 6.5, hy + 8.5), width=4.5))
     elif wid == "spear":
-        wp.spear(L, hand, ang, flash=flash)
+        shaft = float(ex.get("shaft", wp.SPEAR_SHAFT))
+        wp.spear(L, hand, ang, shaft=shaft, flash=flash)
         if ex.get("streak"):
-            layers.append(wp.spear_streak(hand, ang, length=float(ex.get("streak_len", 20.0)), lines=int(ex.get("streak", 1))))
+            layers.append(wp.spear_streak(hand, ang, shaft, length=float(ex.get("streak_len", 20.0)), lines=int(ex.get("streak", 1))))
         if ex.get("glint"):
-            layers.append(wp.tip_glint(hand, ang, wp.SPEAR_SHAFT + 9.5, 1.6))
+            layers.append(wp.tip_glint(hand, ang, shaft + 9.5, 1.6))
     else:
         if ex.get("spin"):
             reach = wp.HAFT + CHAIN + 3.6
@@ -242,6 +271,8 @@ def draw(wid, base, i, f, ex):
     # weapon first, so a smear only fills the air behind it
     if ex.get("front"):
         fm = m
+    if behind is not None:
+        bare = wp.composite(bare, behind[0], behind[1])
     out = wp.composite(bare, img, m, fm)
     if ex.get("front"):
         fist = ((wp.PX - hand[0]) ** 2 + (wp.PY - hand[1]) ** 2 <= 2.6 ** 2) & (bare[..., 3] > 0)
@@ -258,14 +289,20 @@ def draw(wid, base, i, f, ex):
         # plant a hopping body on the feet row (the flail's weight keeps her down)
         dy = int(ex["dy"])
         out = np.concatenate([np.zeros_like(out[:dy]), out[:-dy]], axis=0)
-    return clean.drop_specks(out, max_px=3)
+    out = clean.drop_specks(out, max_px=3)
+    # hand finishing from critic notes: pixels cleared or set in the final cell
+    for x0, y0, x1, y1 in ex.get("clear", ()):
+        out[y0:y1 + 1, x0:x1 + 1] = 0
+    for x, y, c in ex.get("put", ()):
+        out[y, x] = (*wp.RGB[c], 255)
+    return out
 
 
 # Weapons whose strips passed both Opus critics at 8/10 or more. Only these
 # go in sprite.json "weapon_anims", which the game reads; the rest are kept
 # under "weapon_anims_pending" (ignored by the game, read by evidence.py)
 # until they pass.
-SHIPPED = {"rapier", "cleaver", "chain_flail", "warhammer", "spear"}
+SHIPPED = {"rapier", "cleaver", "chain_flail", "warhammer", "spear", "twin_daggers"}
 
 
 def build(preview=None):
