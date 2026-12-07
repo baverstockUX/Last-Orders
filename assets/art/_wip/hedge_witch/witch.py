@@ -38,35 +38,117 @@ import pix  # noqa: E402
 from enemies.rig import ik, smear  # noqa: E402
 
 W, H = 128, 80
-STAFF_LEN = 50.0
+STAFF_LEN = 56.0  # round 2: 6 px longer so the lantern hangs above the hood line in idle
 
-CLOAK = pix.Mat(["L1", "L2", "L2", "L3"], line="L1", light=0.28, shadow=0.28)
+# Round 2 values (critic A 1, B 7): lit planes L2/L3, L1 only for lines,
+# folds and a thin underside, so she holds against the oak tavern wall and
+# the Act 1 stone; the dress mid is A2 with A1 kept to lines and folds.
+CLOAK = pix.Mat(["L1", "L2", "L3", "L3"], line="L1", light=0.45, shadow=0.10)
 CLOAK_IN = pix.Mat(["N2", "L1", "L1", "L2"], line="N2", light=0.2, shadow=0.3, side=False)
-DRESS = pix.Mat(["A1", "A2", "A2", "A3"], line="A1", light=0.30, shadow=0.30)
-SLEEVE = pix.Mat(["A1", "A2", "A2", "A3"], line="A1", light=0.4, shadow=0.25, side=False)
+DRESS = pix.Mat(["A1", "A2", "A2", "A3"], line="A1", light=0.26, shadow=0.10, side=False)
+SLEEVE = pix.Mat(["A1", "A2", "A2", "A3"], line="A1", light=0.4, shadow=0.12, side=False)
 SKIN = pix.Mat(["W3", "W4", "W5", "W5"], line="W2", light=0.35, shadow=0.25, side=False)
 HAIR = pix.Mat(["N2", "N3", "N4", "N4"], line="N2", light=0.4, shadow=0.2, side=False)
 OAK_FLAT = pix.Mat(["W1", "W2", "W3", "W3"], line="W1", flat=True, side=False)
 OAK = pix.Mat(["W1", "W2", "W3", "W4"], line="W1", light=0.45, shadow=0.2, side=False)
-LEATHER = pix.Mat(["W1", "W2", "W3", "W3"], line="W1", light=0.35, shadow=0.25)
+LEATHER = pix.Mat(["W1", "W2", "W3", "W4"], line="W1", light=0.35, shadow=0.2)
 BOOT = pix.Mat(["W1", "W2", "W3", "W4"], line="W1", light=0.35, shadow=0.25, side=False)
 STOCK = pix.Mat(["N2", "N3", "N4", "N4"], line="N2", light=0.3, shadow=0.2, side=False)
 IRON = pix.Mat(["N2", "N3", "N4", "N5"], line="N2", light=0.4, shadow=0.2, side=False)
 HERB = pix.Mat(["L1", "L2", "L3", "L3"], line="L1", light=0.5, shadow=0.0, side=False)
 FOLD = pix.Mat(["L1", "L1", "L1", "L1"], flat=True, side=False)
+# Round 2 (B 4): the far leg one step darker, so the two strides of the run
+# tell apart.
+STOCK_FAR = pix.Mat(["N1", "N2", "N3", "N3"], line="N1", light=0.3, shadow=0.2, side=False)
+BOOT_FAR = pix.Mat(["N2", "W1", "W2", "W3"], line="N2", light=0.35, shadow=0.25, side=False)
 RIM = "W6"
 
 BASE = dict(hip=(62.0, 60.0), lean=4.0, rot=0.0, piv=(62.0, 60.0), head=(0.0, 0.0),
             feet=((58.0, 79.0, 0.0), (66.0, 79.0, 0.0)), hands=((57.0, 62.0), (73.0, 55.0)),
             staff=(73.0, 55.0, -90.0, 27.0), swing=0.0, wind=0.0, lift=0.0, flutter=0.0,
             skirt=0.0, glow=0, knee=1.0, elbow=(-1.0, -1.0), two_hand=False, back_grip=9.0,
-            tuck=False, eye=True, staff_front=True, lantern_lit=True, face_down=False)
+            tuck=False, eye=True, staff_front=True, lantern_lit=True, face_down=False,
+            lantern_dx=0.0, hem_up=0.0, staff_len=STAFF_LEN, shift_upper=None)
 
 
 def pose(**kw):
     p = dict(BASE)
     p.update(kw)
     return p
+
+
+RIM_ON = {pix.RGB[k] for k in ("L1", "L2", "L3", "A1", "A2", "A3")}
+INK = pix.RGB["N1"]
+STAFF_COLS = {pix.RGB[k] for k in ("W2", "W3", "W4")}
+
+
+def rim_pass(img, y_up, y_back, y_front):
+    """Round 2 (critic A 2, B 8): the Straw rim, 1 px, on the cloak and the
+    sleeve wherever they meet the outline: every up-facing edge above y_up,
+    the back (left) edge of the cloak down to the satchel (y_back) and the
+    outer (right) edge of the shoulder and sleeve (y_front). Lone rim pixels
+    are dropped (8.2)."""
+    a = np.array(img)
+    h, w = a.shape[:2]
+    op = a[..., 3] > 0
+    col = [[tuple(int(v) for v in a[y, x, :3]) for x in range(w)] for y in range(h)]
+
+    def outside(x, y, dx, dy, also=()):
+        # (x+dx, y+dy) is the Ink outline with open air (or, for the sleeve,
+        # the staff) beyond it
+        x1, y1, x2, y2 = x + dx, y + dy, x + 2 * dx, y + 2 * dy
+        if not (0 <= x1 < w and 0 <= y1 < h) or not op[y1, x1] or col[y1][x1] != INK:
+            return False
+        return not (0 <= x2 < w and 0 <= y2 < h) or not op[y2, x2] or col[y2][x2] in also
+    r = np.zeros((h, w), bool)
+    for y in range(h):
+        for x in range(w):
+            if not op[y, x] or col[y][x] not in RIM_ON:
+                continue
+            if (y < y_up and outside(x, y, 0, -1)) or (y < y_back and outside(x, y, -1, 0)) or \
+                    (y < y_front and outside(x, y, 1, 0, STAFF_COLS)):
+                r[y, x] = True
+    from scipy import ndimage as ndi
+    lab, n = ndi.label(r, structure=np.ones((3, 3)))
+    if n:
+        sizes = ndi.sum(r, lab, range(1, n + 1))
+        keep = np.zeros(n + 1, bool)
+        keep[1:] = sizes >= 2
+        r = keep[lab]
+    a[r, :3] = pix.RGB["W6"]
+    from PIL import Image
+    return Image.fromarray(a, "RGBA")
+
+
+TRIO = (pix.RGB["F5"], pix.RGB["F6"], pix.RGB["N8"])
+
+
+def no_trio(img):
+    """Principle 2 (critic A 1 and 9, B 5): Gold, Spark and Candle together
+    belong to the d20 and crits. In any frame that carries Candle (a smear,
+    a flash, a burst), the lantern's Spark core drops to Straw."""
+    a = np.array(img)
+    present = [((a[..., :3] == np.array(t)).all(-1) & (a[..., 3] > 0)).any() for t in TRIO]
+    if all(present):
+        m = (a[..., :3] == np.array(TRIO[1])).all(-1)
+        a[m, :3] = pix.RGB["W6"]
+    from PIL import Image
+    return Image.fromarray(a, "RGBA")
+
+
+def shift_upper(img, cut, dy, x1=None):
+    """Idle breath (critic A 3, B 9): rows above `cut` move down dy px as one
+    piece (nothing is redrawn, so the hood never boils); the row at the cut
+    is absorbed."""
+    if not dy:
+        return img
+    a = np.array(img)
+    out = a.copy()
+    x1 = a.shape[1] if x1 is None else x1
+    out[dy:cut + dy, :x1] = a[0:cut, :x1]
+    out[0:dy, :x1] = 0
+    from PIL import Image
+    return Image.fromarray(out, "RGBA")
 
 
 def _poly_rot(c, pts):
@@ -121,8 +203,10 @@ def draw(p, flash=False, smear_spec=None, effects=None, floor=79.0):
     # the back edge trails with `wind`, the hem lifts with `lift` and has
     # three ragged points that ripple with `flutter`.
     hem_y = 15.5 - lift
-    back = [T(-1.5, -16.5), T(-4.5, -13.0), T(-6.0 - wind * 0.3, -6.0 + lift * 0.1),
-            T(-7.5 - wind * 0.7, 2.0 - lift * 0.15), T(-9.0 - wind - max(lift, 0) * 0.4, hem_y - 2 - max(lift, 0) * 0.8)]
+    wv = max(0.0, wind - 7.0) * 0.45  # round 2 (B 11): a streaming cloak ripples, no ruler edge
+    back = [T(-1.5, -16.5), T(-4.5, -13.0), T(-6.0 - wind * 0.3, -6.0 + lift * 0.1 + wv),
+            T(-7.5 - wind * 0.7, 2.0 - lift * 0.15 - wv),
+            T(-9.0 - wind - max(lift, 0) * 0.4, hem_y - 2 - max(lift, 0) * 0.8 + wv * 0.6)]
     hem = []
     n_pts = 5
     for i in range(n_pts + 1):
@@ -135,9 +219,11 @@ def draw(p, flash=False, smear_spec=None, effects=None, floor=79.0):
     front = [T(3.0, 4.0), T(2.5, -6.0), T(2.5, -14.0)]
     cloak_pts = back + hem + front
     cloak = c.poly(cloak_pts)
-    f.add(cloak, CLOAK, rim="all")
+    f.add(cloak, CLOAK, rim="all", shadow=1)
     folds = c.line(T(-4.6, -5.0), hem[1], 1.0) | c.line(T(-2.0, 1.0), hem[3], 1.0)
-    f.add(folds & cloak, FOLD, shadow=0, line=False, rim=False, clean=False)
+    # round 2: the folds are laid on at the end over the cloak's visible
+    # pixels only (as a part they put a line on both sides: a 3 px dark band)
+    cloak_fold, cloak_i = folds & cloak, len(f.parts)
 
     # ------------------------------------------------------------------ back arm
     def arm(sh, hand, bend, mat, front):
@@ -150,7 +236,7 @@ def draw(p, flash=False, smear_spec=None, effects=None, floor=79.0):
     gx, gy, sang, s_top = staff
     u = (math.cos(math.radians(sang)), math.sin(math.radians(sang)))
     top = (gx + u[0] * s_top, gy + u[1] * s_top)
-    bot = (gx - u[0] * (STAFF_LEN - s_top), gy - u[1] * (STAFF_LEN - s_top))
+    bot = (gx - u[0] * (p["staff_len"] - s_top), gy - u[1] * (p["staff_len"] - s_top))
     back_hand = p["hands"][0]
     if p["two_hand"] and not p.get("staff_free"):
         d = p["back_grip"]
@@ -166,7 +252,7 @@ def draw(p, flash=False, smear_spec=None, effects=None, floor=79.0):
         ankle = R((fx, fy - 3.0 - fl))
         hp = T(-1.2 if not front else 1.2, 0.5)
         kn = ik(hp, ankle, 9.0, 8.5, bend=p["knee"])
-        f.add(c.capsule(hp, kn, 2.4, 2.0) | c.capsule(kn, ankle, 2.0, 1.6), STOCK, rim=False)
+        f.add(c.capsule(hp, kn, 2.4, 2.0) | c.capsule(kn, ankle, 2.0, 1.6), STOCK if front else STOCK_FAR, rim=False)
         ba = math.degrees(math.atan2(ankle[1] - kn[1], ankle[0] - kn[0])) - 90.0
         ba = max(-60.0, min(60.0, ba)) if not p["tuck"] else ba
         if p.get("boot_ang") is not None:
@@ -176,7 +262,7 @@ def draw(p, flash=False, smear_spec=None, effects=None, floor=79.0):
         bm = c.poly(bp)
         if fl <= 0 and not rot:
             bm &= c.Y < fy
-        f.add(bm, BOOT, shadow=0, rim=False)
+        f.add(bm, BOOT if front else BOOT_FAR, shadow=0, rim=False)
         return kn, ankle
 
     kb, ab = leg(p["feet"][0], False)
@@ -185,15 +271,21 @@ def draw(p, flash=False, smear_spec=None, effects=None, floor=79.0):
     # ------------------------------------------------------------------ skirt
     sk = p["skirt"]
     kl, kr = (kb, kf) if kb[0] <= kf[0] else (kf, kb)
-    hem_l = (kl[0] - 3.0, kl[1] + 3.2)
-    hem_r = (kr[0] + 3.0 + sk, kr[1] + 3.2)
+    hu = p["hem_up"]
+    hem_l = (kl[0] - 3.0, kl[1] + 3.2 - hu * 0.4)
+    hem_r = (kr[0] + 3.0 + sk, kr[1] + 3.2 - hu)
     skirt = c.poly([T(-4.2, -3.0), T(4.2, -3.0), T(5.2, 0.5), (kr[0] + 2.4, kr[1] - 0.5), hem_r,
                     ((hem_l[0] + hem_r[0]) / 2, (hem_l[1] + hem_r[1]) / 2 + 1.0), hem_l, T(-5.0, 0.5)])
-    f.add(skirt, DRESS)
+    f.add(skirt, DRESS, shadow=1)
+    # round 2 (B 7): one diagonal fold and a lit forward thigh, so the skirt
+    # is cloth and not two slabs
+    fold_end = ((hem_r[0] + kr[0]) / 2 - 1.0, hem_r[1] - 1.5)
+    f.over(c.line(T(1.6, 1.5), fold_end, 1.0) & skirt, "A1")
+    f.over(c.capsule(T(2.6, -1.6), T(3.6, 0.6), 0.8) & skirt, "A3")
 
     # ------------------------------------------------------------------ torso
     torso = c.capsule(T(0, -3.5), T(0.3, -13.0), 4.0, 3.6)
-    f.add(torso, DRESS)
+    f.add(torso, DRESS, shadow=1)
     # belt
     belt = c.capsule(T(-4.0, -4.0), T(4.0, -4.0), 1.0)
     f.add(belt, LEATHER, shadow=1, rim=False)
@@ -203,8 +295,8 @@ def draw(p, flash=False, smear_spec=None, effects=None, floor=79.0):
     bag_c = T(-4.8, -0.5)
     bag = c.poly([T(-7.6, -3.0), T(-2.2, -3.0), T(-2.0, 1.8), T(-3.0, 2.9), T(-6.8, 2.9), T(-7.8, 1.8)])
     # herbs poking out of the bag
-    for (x0, x1, y1) in ((-6.8, -7.8, -7.0), (-4.8, -4.2, -7.8), (-3.0, -2.0, -6.4)):
-        f.add(c.line(T(x0, -3.0), T(x1, y1), 1.3), HERB, shadow=0, rim=False, clean=False)
+    # round 2 (A 10): one 2 to 3 px tuft instead of 1 px sprigs
+    f.add(c.ellipse(*T(-5.6, -4.8), 1.7, 2.3, rot=ang_all - 15), HERB, shadow=0, rim=False, clean=False)
     f.add(bag, LEATHER, rim=False)
     flap = c.poly([T(-7.8, -3.2), T(-2.0, -3.2), T(-2.2, -0.8), T(-4.9, 0.4), T(-7.6, -0.8)])
     f.add(flap, LEATHER, shadow=1, rim=False)
@@ -221,14 +313,18 @@ def draw(p, flash=False, smear_spec=None, effects=None, floor=79.0):
     # ------------------------------------------------------------------ mantle and hood
     mantle = c.ellipse(*T(-0.6, -12.4), 6.2, 4.6, rot=ang_all)
     mantle |= c.poly([T(-6.2, -12.0), T(5.2, -12.0), T(4.0, -8.0), T(-6.6, -7.2)])
-    f.add(mantle, CLOAK)
+    f.add(mantle, CLOAK, shadow=1)
     # hood: a rounded cowl whose soft peak flops backwards (trails with wind)
     tw, tl = max(-3.0, min(wind, 5.0)), lift
     peak = [H_(-1.0, -4.0), H_(-4.5 - tw * 0.3, -4.3 + tw * 0.05 - tl * 0.1),
             H_(-7.5 - tw * 0.7, -3.0 + tw * 0.05 - tl * 0.25),
             H_(-9.6 - tw * 1.0, -0.4 + math.sin(flut) * 0.6 - tl * 0.45)]
     hood = c.ellipse(*H_(-0.9, -0.7), 5.4, 5.9, rot=ang_all)
-    hood |= c.chain(peak, [3.0, 2.8, 2.0, 1.1])
+    # round 2 (A 11): the tip curls down at the end and stays 2 px thick, so
+    # the curl survives at 1x and 50% (the Mould Caster's hood is a plain
+    # triangle)
+    curl = H_(-9.8 - tw * 1.0, 1.9 + math.sin(flut) * 0.6 - tl * 0.45)
+    hood |= c.chain(peak + [curl], [3.0, 2.8, 2.1, 1.5, 1.2])
     opening = c.ellipse(*H_(3.2, 1.3), 4.0, 4.6, rot=ang_all)
     f.add(hood & ~opening, CLOAK, rim="all")
     inner = c.ellipse(*H_(2.4, 1.0), 4.1, 4.9, rot=ang_all) & ~opening & hood
@@ -259,7 +355,9 @@ def draw(p, flash=False, smear_spec=None, effects=None, floor=79.0):
         sw = p["swing"]
         d = (math.sin(math.radians(sw)), math.cos(math.radians(sw)))
         ring = (hook[0] + d[0] * 1.5, hook[1] + d[1] * 1.5)
-        lc = (hook[0] + d[0] * 6.2, hook[1] + d[1] * 6.2)
+        lc = (hook[0] + d[0] * 6.2 + p["lantern_dx"], hook[1] + d[1] * 6.2)
+        if p["lantern_dx"]:
+            ring = ((hook[0] + lc[0]) / 2, (hook[1] + lc[1] - 4.4) / 2)
         if p.get("lantern_at"):
             # fallen: the lantern lies on its side on the floor
             lc, sw = p["lantern_at"], -90.0
@@ -276,7 +374,7 @@ def draw(p, flash=False, smear_spec=None, effects=None, floor=79.0):
         if p["lantern_lit"]:
             f.over(glass, "F5")
             core = c.poly([L(-0.8, -0.8), L(0.8, -0.8), L(0.8, 1.6), L(-0.8, 1.6)])
-            f.over(core, "N8" if p["glow"] >= 2 else "F6")
+            f.over(core, "F6")
         else:
             f.over(glass, "W2")
         return lc
@@ -317,19 +415,29 @@ def draw(p, flash=False, smear_spec=None, effects=None, floor=79.0):
                 sx, sy = int(lc[0] + ox), int(lc[1] + oy)
                 pts = [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)]
                 for (dx, dy) in pts:
-                    f.px(sx + dx, sy + dy, "A3" if (dx or dy) else "N8", post=True)
+                    f.px(sx + dx, sy + dy, "A3" if (dx or dy) else "W6", post=True)
     if effects:
         for m, key in effects(c, dict(lantern=lc, top=top, bot=bot, hook=hook)):
             f.post(m, key)
 
-    return f.render(rim_key=RIM, rim_px=1, rim_top=0.55, rim_side=0.45, flash=flash, keep_flash=())
+    later = c.empty()
+    for m_, _, _ in f.parts[cloak_i:]:
+        later |= m_
+    f.overlays.insert(0, (cloak_fold & ~later, "L1"))
+    img = f.render(rim_key=RIM, rim_px=1, rim_top=0.55, rim_side=0.45, flash=flash, keep_flash=())
+    if not flash:
+        img = rim_pass(img, hip[1] + 2, hip[1] + 1, neck[1] + 9)
+    img = no_trio(img)
+    if p["shift_upper"]:
+        img = shift_upper(img, *p["shift_upper"])
+    return img
 
 
-def draw_ball(theta, centre=(63.0, 68.0), r=11.0, staff_y=None, swing=-20.0, flutter=0.0, show_face=False):
+def draw_ball(theta, centre=(63.0, 68.0), r=11.0, crook_dir=180.0, swing=-20.0, flutter=0.0, show_face=False):
     """Roll frames 2 to 5 (bible 5.5: a tight ball): the cloak wrapped round
     a tucked body, hood at angle theta (0 = right, 90 = down, clockwise as
     she rolls forward), boots and skirt opposite, the staff held level
-    through the ball with the lantern swinging at the crook."""
+    with the ball (crook_dir) and the lantern swinging at the crook."""
     f = _floored(pix.Frame(W, H), 79.0)
     c = f.c
     cx, cy = centre
@@ -364,21 +472,31 @@ def draw_ball(theta, centre=(63.0, 68.0), r=11.0, staff_y=None, swing=-20.0, flu
     if show_face:
         fc = D(theta + 18, r * 0.62)
         f.add(c.ellipse(fc[0], fc[1], 2.3, 2.6) & hood, SKIN, rim=False, line=False, shadow=0)
-    # staff level through the ball, crook forward
-    sy = cy - 3 if staff_y is None else staff_y
-    bot, top = (cx - 16, sy + 0.5), (cx + 30, sy - 0.5)
+    # round 2 (A 6, B 10): the staff turns with the ball, 45 degrees a frame,
+    # crook always in the upper half (crook_dir 180, 225, 270, 315), short
+    # in the hands so it reads as held, not as a skewer
+    a = math.radians(crook_dir)
+    u = (math.cos(a), math.sin(a))
+    sc = (cx, cy - 1.0)
+    top = (sc[0] + u[0] * 19.0, sc[1] + u[1] * 19.0)
+    bot = (sc[0] - u[0] * 12.0, sc[1] - u[1] * 12.0)
     sm = c.capsule(bot, top, 1.05, 1.25)
     f.add(sm, OAK_FLAT, shadow=0, rim=False)
-    f.over(sm & c.capsule((bot[0], bot[1] + 0.9), (top[0], top[1] + 0.9), 0.6), "W2")
-    k1, k2, k3 = (top[0] + 1.8, top[1] - 1.2), (top[0] + 3.6, top[1] + 0.2), (top[0] + 4.0, top[1] + 2.6)
+    n = (-u[1], u[0]) if u[0] >= -0.2 else (u[1], -u[0])
+    if n[1] < -1e-6:
+        n = (-n[0], -n[1])
+    # the crook curls over and down (towards the floor side of the staff)
+    k1 = (top[0] + u[0] * 1.8 - n[0] * 1.2, top[1] + u[1] * 1.8 - n[1] * 1.2)
+    k2 = (top[0] + u[0] * 1.6 + n[0] * 1.2, top[1] + u[1] * 1.6 + n[1] * 1.2)
+    k3 = (top[0] + u[0] * 0.2 + n[0] * 4.2, top[1] + u[1] * 0.2 + n[1] * 4.2)
     f.add(c.chain([top, k1, k2, k3], [1.3, 1.25, 1.15, 1.0]), OAK, shadow=0)
     # hands on the staff
-    for hx_ in (cx - 2, cx + 5):
-        f.add(c.ellipse(hx_, sy, 1.7, 1.6), SKIN, shadow=0, rim=False, clean=False)
+    for dd in (-2.0, 5.0):
+        f.add(c.ellipse(sc[0] + u[0] * dd, sc[1] + u[1] * dd, 1.7, 1.6), SKIN, shadow=0, rim=False, clean=False)
     # lantern
     sw = swing
     d = (math.sin(math.radians(sw)), math.cos(math.radians(sw)))
-    hook = k3
+    hook = (k3[0], k3[1] - 0.6) if u[1] > -0.9 else (k3[0], k3[1])
     ring = (hook[0] + d[0] * 1.5, hook[1] + d[1] * 1.5)
     lc = (hook[0] + d[0] * 6.2, hook[1] + d[1] * 6.2)
     f.add(c.line(hook, ring, 1.0), IRON, shadow=0, rim=False, clean=False, line=False)
@@ -389,7 +507,8 @@ def draw_ball(theta, centre=(63.0, 68.0), r=11.0, staff_y=None, swing=-20.0, flu
     f.add(c.poly([L(-1.6, -4.4), L(1.6, -4.4), L(3.2, -2.4), L(-3.2, -2.4)]), IRON, shadow=0)
     f.over(c.poly([L(-1.5, -1.6), L(1.5, -1.6), L(1.5, 2.0), L(-1.5, 2.0)]), "F5")
     f.over(c.poly([L(-0.8, -0.8), L(0.8, -0.8), L(0.8, 1.6), L(-0.8, 1.6)]), "F6")
-    return f.render(rim_key=RIM, rim_px=1, rim_top=0.55, rim_side=0.45)
+    img = f.render(rim_key=RIM, rim_px=1, rim_top=0.55, rim_side=0.45)
+    return no_trio(img)
 
 
 def draw_lying(stage, lit=True):
@@ -443,7 +562,8 @@ def draw_lying(stage, lit=True):
     f.add(c.poly([L(-2.6, -2.6), L(2.6, -2.6), L(2.6, 3.0), L(-2.6, 3.0)]), IRON, shadow=0, rim=False)
     f.add(c.poly([L(-1.6, -4.4), L(1.6, -4.4), L(3.2, -2.4), L(-3.2, -2.4)]), IRON, shadow=0)
     glass = c.poly([L(-1.5, -1.6), L(1.5, -1.6), L(1.5, 2.0), L(-1.5, 2.0)])
-    f.over(glass, "F5" if lit else "W2")
-    if lit:
+    # round 2 (A 13): the flame gutters Spark, then Gold, then out to Ash
+    f.over(glass, "F5" if lit else "N5")
+    if lit and lit != "low":
         f.over(c.poly([L(-0.8, -0.8), L(0.8, -0.8), L(0.8, 1.6), L(-0.8, 1.6)]), "F6")
     return f.render(rim_key=RIM, rim_px=1, rim_top=0.55, rim_side=0.45)

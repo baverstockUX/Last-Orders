@@ -139,6 +139,51 @@ def count_singles(arr):
     return n
 
 
+def _lin(v):
+    v = v / 255.0
+    return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+
+
+def value_stats(f):
+    """Opaque px, share of non-Ink px at L1 or A1, mean linear luminance of
+    non-Ink px (the measures critic A used in round 1)."""
+    names = {v: k for k, v in pix.RGB.items()}
+    a = np.array(f)
+    cols = [tuple(int(v) for v in c) for c in a[a[..., 3] > 0][:, :3]]
+    ni = [c for c in cols if names.get(c) != "N1"]
+    dark = sum(1 for c in ni if names.get(c) in ("L1", "A1"))
+    lum = np.mean([0.2126 * _lin(c[0]) + 0.7152 * _lin(c[1]) + 0.0722 * _lin(c[2]) for c in ni])
+    return len(cols), dark / max(len(ni), 1), lum
+
+
+def motion_and_value(order):
+    """Round 2 observations: frame-to-frame changed px per animation (the
+    last entry is the wrap to frame 0 for loops), Gold + Spark + Candle per
+    frame, and value measures of idle frame 0 against the Newcomer."""
+    names = {v: k for k, v in pix.RGB.items()}
+    out = ["", "## Motion and reserved colours", "",
+           "| anim | changed px frame to frame | frames with Gold + Spark + Candle |", "|:-|:-|:-|"]
+    _, js = load("hedge_witch")
+    for a in order:
+        frs, ms = frames_of("hedge_witch", a)
+        arr = [np.array(f).astype(int) for f in frs]
+        n = len(arr) if js["anims"][a]["loop"] else len(arr) - 1
+        d = [int((np.abs(arr[i] - arr[(i + 1) % len(arr)]).sum(-1) > 0).sum()) for i in range(n)]
+        trio = []
+        for i, f in enumerate(frs):
+            q = np.array(f)
+            cs = {names.get(tuple(int(v) for v in c)) for c in q[q[..., 3] > 0][:, :3]}
+            if {"F5", "F6", "N8"} <= cs:
+                trio.append(i)
+        out.append("| %s | %s | %s |" % (a, ", ".join(map(str, d)), ", ".join(map(str, trio)) or "none"))
+    out += ["", "## Value (idle frame 0)", "", "| sprite | opaque px | L1 + A1 share of non-Ink px | mean linear luminance of non-Ink px |",
+            "|:-|-:|-:|-:|"]
+    for eid in ("hedge_witch", "newcomer"):
+        px_, share, lum = value_stats(frames_of(eid, "idle")[0][0])
+        out.append("| %s | %d | %.2f | %.3f |" % (eid, px_, share, lum))
+    return out
+
+
 def main(label=""):
     d, js = load("hedge_witch")
     os.makedirs(os.path.join(EV, "strips"), exist_ok=True)
@@ -183,13 +228,17 @@ def main(label=""):
     hw_run = frames_of("hedge_witch", "run")[0][2]
     pairs = [(nc, 260, False), (hw, 310, False), (hw_run, 370, False), (hw_cast, 430, False)]
     tav = tavern_scene(pairs)
-    a1 = act1_scene(pairs)
-    a1g = act1_scene(pairs, ingame=True)
+    # round 2 (critic B): the Act 1 scenes carry the Mould Caster, her
+    # nearest neighbour (green, hooded, a caster), facing her
+    mc = frames_of("mould_caster", "idle")[0][0]
+    a1_pairs = pairs + [(mc, 490, True)]
+    a1 = act1_scene(a1_pairs)
+    a1g = act1_scene(a1_pairs, ingame=True)
     tav.save(os.path.join(EV, "scene_tavern_1x.png"))
     a1.save(os.path.join(EV, "scene_act1_1x.png"))
     up(tav.crop((200, 200, 500, 320)), 3).save(os.path.join(EV, "lineup_tavern_3x.png"))
-    up(a1.crop((200, 208, 500, 328)), 3).save(os.path.join(EV, "lineup_act1_3x.png"))
-    up(a1g.crop((200, 208, 500, 328)), 3).save(os.path.join(EV, "lineup_act1-ingame_3x.png"))
+    up(a1.crop((200, 208, 560, 328)), 3).save(os.path.join(EV, "lineup_act1_3x.png"))
+    up(a1g.crop((200, 208, 560, 328)), 3).save(os.path.join(EV, "lineup_act1-ingame_3x.png"))
     # silhouettes
     sil = Image.new("RGBA", (300, 90), pix.RGB["N7"] + (255,))
     for i, s in enumerate((nc, hw)):
@@ -224,6 +273,7 @@ def main(label=""):
             cut = int(((row[:, 3] == 255) & ~np.all(row[:, :3] == pix.RGB["N1"], axis=-1)).sum())
             lines.append("| %s | %d | %d | %d | %d | %d | %d | %d | %d |" % (a, i, hgt, bottom, off, semi,
                                                                      count_singles(arr), cut, len(cols)))
+    lines += motion_and_value(order)
     with open(os.path.join(EV, "check.md"), "w") as fh:
         fh.write("\n".join(lines) + "\n")
 

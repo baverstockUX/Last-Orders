@@ -1,11 +1,11 @@
 {
   "cell": [
-    112,
-    56
+    96,
+    48
   ],
   "anchor": [
-    56,
-    55
+    48,
+    47
   ],
   "anims": {
     "idle": {
@@ -23,15 +23,15 @@
     "move": {
       "file": "enemy_keg-hound_move_strip06.png",
       "frames": 6,
-      "fps": 14.29,
+      "fps": 12.5,
       "loop": true,
       "frame_ms": [
-        70,
-        70,
-        70,
-        70,
-        70,
-        70
+        80,
+        80,
+        80,
+        80,
+        80,
+        80
       ]
     },
     "windup": {
@@ -49,13 +49,13 @@
     "attack": {
       "file": "enemy_keg-hound_attack_strip04.png",
       "frames": 4,
-      "fps": 33.33,
+      "fps": 13.33,
       "loop": false,
       "frame_ms": [
-        30,
-        30,
-        30,
-        30
+        60,
+        80,
+        80,
+        80
       ]
     },
     "hurt": {

@@ -1,42 +1,51 @@
-"""Tallow Moth (Act 1 normal, Veteran Nights; flying, about 40 px wing span).
+"""Tallow Moth (Act 1 normal, Veteran Nights; flying, about 30 px high).
 
-A moth grown out of a guttering cellar candle: a fat tallow body (Oak and
-skin ramp, Tan to Straw, wax runs down the abdomen like a candle stub), a
-char wick standing out of its back with a live flame on it, feathery char
-antennae, two Ember eyes, and broad dusty wings of Cellar Mould ochre with
-wax drips along their trailing edges. Seen three-quarter so both wings
-spread in a V; the V and the flame on top are its silhouette.
+A moth grown out of a guttering cellar candle: a fat body of tallow wax
+(Bone N7 mid, Candle N8 top light, Honey W5 underside, Tan W4 for the
+selective lines), wax runs hanging from the abdomen, a char wick standing
+out of its back with a live flame on it, feathery char antennae, two
+Ember eyes, and dusty mould-grey wings (Ash N5, Pewter N6, Cellar Mould M2
+shadow, one M4 eye-spot) so the pale wax body is the brightest material
+and the flame on top is the first thing the eye finds.
 
-Body 28 x 22 (data), anchor at the body's bottom centre like the Choir Wisp
-(flyers centre on their body). Tell (wax drip, 0.8 s): the wings lift and
-hold, the abdomen curls under and the flame flares tall; the glint sits on
-the flame at params.glint [0, -24]. Attack (0.1 s active): the abdomen
-flicks and a molten bead (Straw core, Ember red rim: a hostile projectile,
-bible 4.3) drops from its tip.
+Round 2 (critic-a12-r1-A/B): 64 x 48 cell, anchor at the bottom centre
+(32, 47) like the Choir Wisp, nothing drawn below the anchor row and
+nothing touching the canvas edge; wings cut to about 16 px so the figure
+is 28 to 32 px high; idle is one stable 4-step beat (up, mid, down, mid)
+with the body fixed; attack 60/80/80 ms (the runtime scales it into the
+0.1 s active window); the death droops and flattens the wings into the
+puddle instead of shrinking them; no detached smoke.
+
+Body 28 x 22 (data). Tell (wax drip, 0.8 s): the wings lift and hold, the
+abdomen curls under and the flame flares tall; the glint sits on the
+flame at params.glint [0, -24]. Attack: the abdomen flicks and a molten
+bead (Straw core, Ember red rim: a hostile projectile, bible 4.3) drops
+from its tip.
 """
 import math
 
 import pix
-from enemies.rig import glint, tube
+from enemies.rig import glint
+from a12util import finish
 
-W, H = 80, 64
-AX, AY = 40, 47
-OX = 8  # drawing coordinates are 64-cell coordinates shifted right by OX; rows 48 to 63 take the down-stroke
+W, H = 64, 48
+AX, AY = 32, 47
+OX = 0
 SPEC = {
     "cell": (W, H), "anchor": [AX, AY], "ramp": "M", "rim": "N7", "act": 1, "prefix": "enemy_tallow-moth",
     "glint": [0, -24], "hover": 80,
     "timing": {
-        "idle": [150] * 4, "move": [80] * 6, "windup": [80, 120, 200, 400],
-        "attack": [30, 40, 30], "hurt": [80, 80], "death": [80] * 6 + [400],
+        "idle": [100] * 4, "move": [80] * 6, "windup": [80, 120, 200, 400],
+        "attack": [60, 80, 80], "hurt": [80, 80], "death": [80] * 6 + [400],
     },
 }
 GX, GY = AX - OX + SPEC["glint"][0], AY + SPEC["glint"][1]
-WS = 1.38  # wing scale: about 40 px from wing tip to wing tip across a beat
+WS = 0.86  # wing scale: about 16 px from the wing root to the tip
 
-WAX = pix.Mat(["W3", "W4", "W5", "W6"], line="W3", light=0.34, shadow=0.26)
-FUZZ = pix.Mat(["W4", "W5", "W6", "N8"], line="W3", light=0.4, shadow=0.2)
-WING = pix.Mat(["M3", "M4", "M5", "M6"], line="M2", light=0.3, shadow=0.3, side=False)
-WINGF = pix.Mat(["M2", "M3", "M4", "M5"], line="M1", light=0.3, shadow=0.3, side=False)
+WAX = pix.Mat(["W5", "N7", "N8"], line="W4", light=0.3, shadow=0.3, hl=False)
+FUZZ = pix.Mat(["W5", "W6", "N8"], line="W4", light=0.4, shadow=0.25, hl=False)
+WING = pix.Mat(["M2", "N5", "N6"], line="M2", light=0.4, shadow=0.2, side=False, hl=False)
+WINGF = pix.Mat(["M1", "N4", "N5"], line="M1", light=0.3, shadow=0.3, side=False, hl=False)
 CHAR = pix.Mat(["N2", "N3", "N3", "N4"], line="N2", light=0.3, shadow=0.0, hl=False, side=False)
 FLAME = pix.Mat(["F4", "F4", "F4", "F4"], flat=True)
 BEAD = pix.Mat(["W6", "W6", "W6", "W6"], flat=True)
@@ -97,34 +106,42 @@ def draw(p, flash=False, glint_on=False, bead=None, smoke=None, body=True):
         wa = p.get("wing", 0.0)
         fold = p.get("fold", 0.0)
         sc = (1.0 - 0.45 * fold) * WS
-        ang = -165 - 62 * (wa if wa < 0 else wa * 0.65)
+        ang = -140 - 40 * wa
         # far wings: the same beat, a step behind and offset up-right, darker
         root_f = B(34, 31)
         f.add(c.poly(wing_pts(HIND, root_f, ang + 8, 0.85 * sc)), WINGF, shadow=0, rim=False)
         f.add(c.poly(wing_pts(FORE, root_f, ang + 14, 0.9 * sc)), WINGF, shadow=0)
-        # near wings: drawn behind the body so the tallow candle and its flame always read
+        root_n = B(32, 31)
+        wm_ = c.poly(wing_pts(FORE, root_n, ang, sc)) | c.poly(wing_pts(HIND, root_n, ang - 6, 0.95 * sc))
+        # abdomen: a fat candle stub of tallow, segment bands, wax runs below
+        curl = p.get("curl", 0.0)
+        tipx, tipy = 20 + curl * 3, 37 + curl * 5
+        ab = c.ellipse(*B(26, 36.5), 8.0, 4.8, rot=12 + curl * 25 - tilt) | c.ellipse(*B(tipx + 2, tipy), 3.0, 2.8)
+        f.add(ab, WAX)
+        for (x0, y0) in ((24, 33), (28.5, 33)):
+            a0, a1 = B(x0, y0), B(x0 - 1 - curl, y0 + 6)
+            f.over(c.line(a0, a1, 1.0) & ab & ~wm_, "W5")
+        # wax runs hanging off the underside: 2 px wide, Candle with a Honey bead
+        drips = []
+        for (x0, L) in ((22.5, 3), (27.5, 2)):
+            q = B(x0, 40.2 + curl * 1.5)
+            qx, qy = int(round(q[0])), int(round(q[1]))
+            drips.append((qx, qy, L))
+        tip = B(tipx, tipy + 1)
+        for (qx, qy, L) in drips:
+            run = c.rect(qx, qy, qx + 2, qy + L)
+            f.over(run & ~ab & ~wm_, "N8")
+            f.over(c.rect(qx, qy + L - 1, qx + 2, qy + L) & ~ab & ~wm_, "W5")
+        # near wings: over the abdomen (the near side), under the thorax, head and flame
         root_n = B(32, 31)
         f.add(c.poly(wing_pts(HIND, root_n, ang - 6, 0.95 * sc)), WING, shadow=0)
         fw = c.poly(wing_pts(FORE, root_n, ang, 1.0 * sc))
         f.add(fw, WING, shadow=1)
-        # markings: a soot band and an eye-spot, pale wax drips on the outer margin
-        band = c.poly(wing_pts([(9, -1), (11.5, -1.5), (11.5, 8.5), (9, 8.6)], root_n, ang, sc))
-        f.over(band & fw, "M3")
-        es = wing_pts([(16, 3)], root_n, ang, sc)[0]
-        f.over(c.ellipse(es[0], es[1], 1.6, 1.6) & fw, "N2")
-        f.over(c.rect(es[0] - 0.5, es[1] - 1, es[0] + 1.5, es[1]) & fw, "M6")
-        # abdomen: a fat candle stub of tallow, segment bands, wax runs below
-        curl = p.get("curl", 0.0)
-        tipx, tipy = 20 + curl * 3, 37 + curl * 5
-        ab = c.ellipse(*B(26, 36), 8.8, 5.3, rot=12 + curl * 25 - tilt) | c.ellipse(*B(tipx + 2, tipy), 3.0, 2.8)
-        f.add(ab, WAX)
-        for (x0, y0) in ((24, 33), (28, 33)):
-            a0, a1 = B(x0, y0), B(x0 - 1 - curl, y0 + 7)
-            f.over(c.line(a0, a1, 1.0) & ab, "W3")
-        for (x0, L) in ((24, 2.5), (29.5, 1.5)):
-            q = B(x0, 40.8)
-            f.add(c.rect(q[0] - 0.5, q[1] - 1, q[0] + 1.5, q[1] + L), WAX, shadow=0, rim=False, clean=False)
-        tip = B(tipx, tipy + 1)
+        wmask = fw | c.poly(wing_pts(HIND, root_n, ang - 6, 0.95 * sc))
+        # one 2 x 2 Cellar Mould eye-spot in the outer third of the forewing
+        es = wing_pts([(15.5, 3)], root_n, ang, sc)[0]
+        f.over(c.rect(int(es[0]) - 0.5, int(es[1]) - 0.5, int(es[0]) + 1.5, int(es[1]) + 1.5) & fw, "M4")
+
         # thorax: fuzzy, the palest form
         f.add(c.ellipse(*B(33.5, 33.5), 5.8, 5.2), FUZZ)
         # head, eyes
@@ -134,12 +151,9 @@ def draw(p, flash=False, glint_on=False, bead=None, smoke=None, body=True):
         f.px(int(hc[0] + 2), int(hc[1] - 1), "F3")
         # feathered antennae, sweeping up and forward
         aw = p.get("ant", 0.0)
-        for (ox, oy) in ((0, 0), (-2, 1)):
-            pts = [B(39.5 + ox, 31.5 + oy), B(43 + ox, 27.5 + oy - aw), B(47.5 + ox, 26 + oy - aw * 1.5)]
-            f.add(c.chain(pts, [0.9, 0.9, 0.6]), CHAR, shadow=0, rim=False, clean=False)
-        for t in (0.25, 0.7):
-            q = pix.lerp(B(39.5, 31.5), B(43, 27.5 - aw), t * 2) if t < 0.5 else pix.lerp(B(43, 27.5 - aw), B(47.5, 26 - aw * 1.5), (t - 0.5) * 2)
-            f.over(c.rect(q[0] - 0.5, q[1] - 2, q[0] + 0.5, q[1]), "N3")
+        for (ox, oy) in ((0, 0), (-3, 0.5)):
+            pts = [B(39.5 + ox, 31.5 + oy), B(42.5 + ox, 28 + oy - aw), B(46 + ox, 26.5 + oy - aw * 1.5)]
+            f.add(c.chain(pts, [0.6, 0.6, 0.5]), CHAR, shadow=0, rim=False, clean=False)
         # legs tucked under the thorax
         for x0 in (32, 35):
             a0 = B(x0, 38)
@@ -160,55 +174,60 @@ def draw(p, flash=False, glint_on=False, bead=None, smoke=None, body=True):
         f.post(core, "W6")
         if L:
             f.post(c.rect(bx_ - 0.5, by_ - 2.8 - L, bx_ + 0.5, by_ - 2.8), "F4")
-    for (x, y, k) in (smoke or []):
-        f.post(c.rect(x, y, x + 2, y + 2), k)
     if glint_on:
         glint(f, GX, GY, size=2)
-    return f.render(rim_key=RIM, flash=flash, rim_top=0.45, rim_side=0.3)
+    return finish(f.render(rim_key=RIM, flash=flash, rim_top=0.45, rim_side=0.3), "W4")
 
 
 def frames():
     out = {}
-    # idle hover: one full wing beat, body bobs against the stroke, the flame flickers
-    out["idle"] = [draw(dict(wing=-1.0, dy=1, flame=6, lean=-0.5)), draw(dict(wing=0.0, dy=0, flame=7, lean=0.5, ant=1)),
+    # idle hover: one stable 4-step beat (up, mid, down, mid); the body holds,
+    # rising 1 px on the down-stroke; the flame flickers
+    out["idle"] = [draw(dict(wing=-1.0, dy=0, flame=6, lean=-0.5)), draw(dict(wing=0.0, dy=0, flame=7, lean=0.5, ant=1)),
                    draw(dict(wing=1.0, dy=-1, flame=6, lean=1.0, ant=1)), draw(dict(wing=0.0, dy=0, flame=5, lean=0))]
-    # move: nose down, faster beat, the flame streams back
+    # move: nose down, a faster beat, the flame streams back
     mv = []
-    for k, (wa, dyy) in enumerate(((-1.0, 1), (-0.4, 0), (0.5, -1), (1.0, -1), (0.4, 0), (-0.4, 1))):
-        mv.append(draw(dict(wing=wa, dy=dyy, tilt=10, flame=6, lean=-2.5 - (k % 2), ant=1)))
+    for k, (wa, dyy) in enumerate(((-1.0, 0), (-0.4, 0), (0.5, -1), (1.0, -1), (0.4, 0), (-0.4, 0))):
+        mv.append(draw(dict(wing=wa, dy=dyy, tilt=8, flame=6, lean=-2.5 - (k % 2), ant=1)))
     out["move"] = mv
     # windup: wings lift and hold, abdomen curls under, the flame flares tall
     out["windup"] = [draw(dict(wing=-0.6, dy=0, flame=7, curl=0.3), flash=True),
                      draw(dict(wing=-1.0, dy=-1, flame=8, curl=0.7), flash=True),
-                     draw(dict(wing=-1.2, dy=-2, flame=10, curl=1.0, lean=0.5, bead_on_tip=True)),
-                     draw(dict(wing=-1.2, dy=-2, flame=10, curl=1.0, lean=-0.5, bead_on_tip=True), glint_on=True)]
+                     draw(dict(wing=-1.2, dy=-1, flame=10, curl=1.0, lean=0.5, bead_on_tip=True)),
+                     draw(dict(wing=-1.2, dy=-1, flame=10, curl=1.0, lean=-0.5, bead_on_tip=True), glint_on=True)]
     # attack: the abdomen flicks down, the molten bead drops, wings beat down
-    out["attack"] = [draw(dict(wing=0.6, dy=-1, flame=8, curl=-0.6, tilt=-6), bead=(24, 44, 0)),
-                     draw(dict(wing=1.1, dy=0, flame=7, curl=-0.3, tilt=-4), bead=(23, 44.5, 2)),
+    out["attack"] = [draw(dict(wing=0.6, dy=-1, flame=8, curl=-0.6, tilt=-6), bead=(23, 42.5, 0)),
+                     draw(dict(wing=1.1, dy=-1, flame=7, curl=-0.3, tilt=-4), bead=(22, 43.5, 2)),
                      draw(dict(wing=0.3, dy=0, flame=6, curl=0.0))]
     # hurt: knocked back and tumbling, the flame blown flat
-    out["hurt"] = [draw(dict(wing=-1.3, dx=-3, dy=1, tilt=-22, flame=4, lean=-4)),
-                   draw(dict(wing=0.4, dx=-2, dy=0, tilt=-10, flame=5, lean=-2))]
-    # death: the flame gutters to smoke, the wings fold, it drops and melts into a puddle
-    d = [draw(dict(wing=-1.3, dx=-2, tilt=-20, flame=3, lean=-3)),
-         draw(dict(wing=-1.0, dy=3, tilt=-30, flame=0, fold=0.4), smoke=[(30, 21, "N5"), (32, 18, "N4")]),
-         draw(dict(wing=-0.6, dy=7, tilt=-45, flame=0, fold=0.7), smoke=[(29, 18, "N4"), (33, 14, "N4")]),
-         draw(dict(wing=-0.2, dy=10, tilt=-70, flame=0, fold=1.0), smoke=[(31, 11, "N3")])]
+    out["hurt"] = [draw(dict(wing=-1.3, dx=-3, dy=0, tilt=-18, flame=4, lean=-4)),
+                   draw(dict(wing=0.4, dx=-2, dy=0, tilt=-8, flame=5, lean=-2))]
+    # death: the flame gutters out, the wings droop and the moth drops,
+    # landing in a melted heap with both wings flat on the floor
+    d = [draw(dict(wing=-1.3, dx=-2, tilt=-18, flame=3, lean=-3)),
+         draw(dict(wing=0.6, dy=1, tilt=-10, flame=0)),
+         draw(dict(wing=1.2, dy=2, tilt=-4, flame=0, curl=0.5)),
+         draw(dict(wing=1.4, dy=3, tilt=0, flame=0, curl=0.8))]
     for k in range(3):
         d.append(puddle(k))
     out["death"] = d
     return out
 
 
+def flat_wing(root, ang, squash, mirror=True):
+    pts = [(u, v * squash) for (u, v) in FORE]
+    return wing_pts(pts, root, ang, WS, mirror)
+
+
 def puddle(k):
-    """A melted heap of tallow with a crumpled wing and the char wick; the
-    heap spreads a pixel more each frame and stops (the held frame)."""
+    """A melted heap of tallow with both wings lying flat either side of it
+    (full size, squashed into the floor plane) and the dead wick; the heap
+    spreads a pixel a frame and stops (the held frame)."""
     f = frame()
     c = f.c
     sp = min(k, 2)
-    f.add(c.poly(wing_pts(FORE, (30, 44), -175, 0.7)), WINGF, shadow=0)
-    f.add(c.ellipse(32, 45.5, 9 + sp, 2.4) | c.ellipse(32, 43.5, 4.5, 3.0 - sp * 0.4), WAX)
-    f.add(c.poly(wing_pts(FORE, (34, 44), -30, 0.55)), WING, shadow=0)
-    f.add(c.line((32, 41), (33, 38.5 + sp * 0.5), 1.2), CHAR, shadow=0, rim=False, clean=False)
-    f.px(37, 43, "F3")
-    return f.render(rim_key=RIM, rim_top=0.45, rim_side=0.3)
+    f.add(c.poly(flat_wing((28, 44.5), 180, 0.45)), WINGF, shadow=0)
+    f.add(c.ellipse(32, 45.3, 8 + sp, 2.2) | c.ellipse(32, 43.3, 4.5, 2.8 - sp * 0.4), WAX)
+    f.add(c.poly(flat_wing((35, 45), 4, 0.4, mirror=False)), WING, shadow=0)
+    f.add(c.line((32, 41.5), (32.5, 39 + sp * 0.5), 1.2), CHAR, shadow=0, rim=False, clean=False)
+    return finish(f.render(rim_key=RIM, rim_top=0.45, rim_side=0.3), "W4")

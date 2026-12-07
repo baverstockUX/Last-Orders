@@ -1,11 +1,11 @@
 {
   "cell": [
-    112,
-    56
+    96,
+    80
   ],
   "anchor": [
-    56,
-    55
+    48,
+    79
   ],
   "anims": {
     "idle": {
@@ -49,13 +49,13 @@
     "attack": {
       "file": "enemy_bilge-crab_attack_strip04.png",
       "frames": 4,
-      "fps": 28.57,
+      "fps": 13.33,
       "loop": false,
       "frame_ms": [
-        30,
-        40,
-        40,
-        30
+        60,
+        80,
+        80,
+        80
       ]
     },
     "hurt": {

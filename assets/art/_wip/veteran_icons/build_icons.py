@@ -60,6 +60,34 @@ def main(preview_only=False):
         b = Image.new("RGBA", (24, 24), tuple(rgb(HEX["N3"])) + (255,))
         b.alpha_composite(Image.fromarray(im, "RGBA"))
         b.resize((96, 96), Image.NEAREST).save(os.path.join(EV, name.replace(".png", "_4x.png")))
+    # round 2 (critic B): the eight weapon icons on the shipped card frames
+    # at 1x and 3x, and the three new ones at 12x
+    frames = [os.path.join(ROOT, "assets", "art", "ui", "frames", "ui_card-%s_normal_56x56.png" % k) for k in ("common", "oak")]
+    for k in (1, 3):
+        sheet = Image.new("RGBA", (len(row) * 60 * k, len(frames) * 60 * k), tuple(rgb(HEX["N2"])) + (255,))
+        for fi, fp in enumerate(frames):
+            card = Image.open(fp).convert("RGBA")
+            for i, im in enumerate(row):
+                c = card.copy()
+                c.alpha_composite(Image.fromarray(im, "RGBA"), (16, 16))
+                sheet.alpha_composite(c.resize((56 * k, 56 * k), Image.NEAREST), (i * 60 * k + 2 * k, fi * 60 * k + 2 * k))
+        sheet.save(os.path.join(EV, "weapons_cards_%dx.png" % k))
+    big = Image.new("RGBA", (len(imgs) * 26 * 12, 26 * 12), tuple(rgb(HEX["N3"])) + (255,))
+    for i, im in enumerate(imgs.values()):
+        big.alpha_composite(Image.fromarray(im, "RGBA").resize((288, 288), Image.NEAREST), (i * 312 + 12, 12))
+    big.save(os.path.join(EV, "weapons_new_12x.png"))
+    # the art rules of tests/unit/icons/icon_art_rules_test.gd, mirrored
+    ink, trio, ember = HEX["N1"], {HEX["F5"], HEX["F6"], HEX["N8"]}, HEX["F3"]
+    lines += ["", "Art rules (mirror of icon_art_rules_test.gd; observations):", "",
+              "| file | colours with Ink (cap 10) | non-Ink px on the canvas edge | Gold + Spark + Candle | Ember red px |",
+              "|:-|-:|-:|:-|-:|"]
+    for name, im in imgs.items():
+        hexes = ["%02X%02X%02X" % tuple(int(v) for v in p[:3]) for p in im.reshape(-1, 4) if p[3]]
+        n = im.shape[0]
+        edge = sum(1 for y in range(n) for x in range(n) if (x in (0, n - 1) or y in (0, n - 1)) and im[y, x, 3]
+                   and "%02X%02X%02X" % tuple(int(v) for v in im[y, x, :3]) != ink)
+        lines.append("| %s | %d | %d | %s | %d |" % (name, len(set(hexes)), edge, "yes" if trio <= set(hexes) else "no",
+                                                    hexes.count(ember)))
     with open(os.path.join(EV, "check.md"), "w") as fh:
         fh.write("\n".join(lines) + "\n")
     print("\n".join(lines))

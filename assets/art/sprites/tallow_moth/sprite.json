@@ -1,23 +1,23 @@
 {
   "cell": [
-    80,
-    64
+    64,
+    48
   ],
   "anchor": [
-    40,
+    32,
     47
   ],
   "anims": {
     "idle": {
       "file": "enemy_tallow-moth_idle_strip04.png",
       "frames": 4,
-      "fps": 6.67,
+      "fps": 10.0,
       "loop": true,
       "frame_ms": [
-        150,
-        150,
-        150,
-        150
+        100,
+        100,
+        100,
+        100
       ]
     },
     "move": {
@@ -49,12 +49,12 @@
     "attack": {
       "file": "enemy_tallow-moth_attack_strip03.png",
       "frames": 3,
-      "fps": 30.0,
+      "fps": 13.64,
       "loop": false,
       "frame_ms": [
-        30,
-        40,
-        30
+        60,
+        80,
+        80
       ]
     },
     "hurt": {

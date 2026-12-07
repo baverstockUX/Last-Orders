@@ -49,14 +49,14 @@
     "attack": {
       "file": "enemy_bell-ringer_attack_strip05.png",
       "frames": 5,
-      "fps": 8.33,
+      "fps": 13.16,
       "loop": false,
       "frame_ms": [
-        120,
-        120,
-        120,
-        120,
-        120
+        70,
+        70,
+        80,
+        80,
+        80
       ]
     },
     "hurt": {
