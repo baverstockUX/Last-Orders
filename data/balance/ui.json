@@ -10,6 +10,22 @@
       "lantern_lift": 0.5,
       "lantern_glow_px": 44,
       "hint_clear_px": 20,
+      "_comment_brightness": "Polish A p3 (the map read dim). max_dark: how opaque unlit rock gets (was 0.86; lower shows more of the cellar in the dark, one step is about 0.08). lantern_pool_px: the radius of the wide pool the hero's lantern holds the dark back in (was 118).",
+      "max_dark": 0.78,
+      "lantern_pool_px": 132,
+      "_comment_boss_teaser": "The act boss shown from the first row (BossTeaser): while the lair is below the view, the top peek_px of its silhouette stands at the bottom of the cutaway in a faint ember glow (glow: light strength 0 to 1, glow_px: its radius, glow_lift: how much it brightens the rock behind), right of the key hints (left_clear_px), with its label above it; pointing at it puts it on the card. Until the profile records a fight with the boss (story flags bosses_beaten.<id> or deaths_by_enemy.<id>) the label is unmet_label; afterwards its name. lair_glow: the faint light on the unlit lair itself once it scrolls into view.",
+      "boss_teaser": {
+        "enabled": true,
+        "unmet_label": "Something waits below",
+        "unmet_blurb": "Every stair in this act ends at the same door. It can wait. It has had practice.",
+        "met_blurb": "Still down there. Still expecting you. It kept your seat warm.",
+        "peek_px": 40,
+        "glow": 0.7,
+        "glow_px": 70,
+        "glow_lift": 0.3,
+        "left_clear_px": 296,
+        "lair_glow": 0.35
+      },
       "_comment_declutter": "Playtest 2026-12-06 (too much on screen). legend: ahead (only chamber kinds the lantern shows below the hero), all (every kind of the act) or off. show_seed: the run seed under the notice.",
       "legend": "ahead",
       "show_seed": false
@@ -121,14 +137,112 @@
       },
       "verdict_stamp_s": 0.06
     },
+    "cards": {
+      "_comment": "Shared card behaviour (src/ui/common/cards: CardMotion, CardLift, CardPicker). Focus or hover lifts a card lift_px whole px over lift_s with overshoot_px past the top, a shadow of shadow_px grows under it, and it nudges tilt_px towards the pointer's side. A pick: the chosen card pulses pulse_s, the others burn burn_s in cells of burn_cell_px, the chosen card shrinks (shrink_steps whole steps over shrink_share of the flight) to a token_px token and flies fly_s along an arc arc_px high to its home, landing with a pulse of land_s; exit_fade_s then fades the veil. Reduce motion: no lift, tilt, burn or flight, one fade of reduced_fade_s. homes: where a level-up card flies on the map screen (game px on the 640x360 base; the map's top strip): perk and training to the level, seasoned to the heart, skip to the gold, boss_relic to the screen centre where its reveal rises.",
+      "lift_px": 3,
+      "lift_s": 0.09,
+      "overshoot_px": 1,
+      "shadow_px": 2,
+      "tilt_px": 1,
+      "pulse_s": 0.1,
+      "burn_s": 0.28,
+      "fly_s": 0.28,
+      "land_s": 0.12,
+      "exit_fade_s": 0.08,
+      "reduced_fade_s": 0.15,
+      "arc_px": 36,
+      "burn_cell_px": 6,
+      "token_px": 28,
+      "shrink_share": 0.45,
+      "shrink_steps": 4,
+      "homes": {"perk": [270, 11], "training": [270, 11], "seasoned": [12, 11], "skip": [144, 11], "boss_relic": [320, 124]}
+    },
+    "relic_reveal": {
+      "_comment": "The reveal a new relic gets before it joins the tray (RelicRevealLayer, on the map, the Treasure node and any screen that attaches one). The icon rises rise_px over rise_s to scale times its size (nearest neighbour) at the screen centre, centre_y down, inside a stepped glow ring with motes rising motes; its name, rarity and effect sit text_gap under it, text_w wide, over a veil of veil_alpha. After hold_s (or confirm) it flies fly_s along an arc arc_px high to the tray and lands with a pulse of land_s. Reduce motion: fades of reduced_fade_s replace the rise and the flight. target: the tray position when the screen gives none; targets: per screen (map: the strip's relic count; treasure: the status plate).",
+      "rise_s": 0.22,
+      "hold_s": 1.6,
+      "fly_s": 0.32,
+      "land_s": 0.16,
+      "reduced_fade_s": 0.15,
+      "rise_px": 14,
+      "scale": 3,
+      "centre_y": 124,
+      "text_gap": 62,
+      "text_w": 380,
+      "veil_alpha": 0.84,
+      "arc_px": 48,
+      "motes": 8,
+      "target": [385, 11],
+      "targets": {"map": [385, 11], "treasure": [40, 344]}
+    },
     "ui_kit": {
       "_comment": "Shared UI kit (UiKit, FocusPulse). The focus ring breathes focus_pulse_hz times a second down to focus_pulse_low brightness (1 = full), and holds still under Reduce motion.",
       "focus_pulse_hz": 1.5,
       "focus_pulse_low": 0.78
     },
     "fonts": {
-      "_comment": "The UI font switch (UiFonts, art bible 7 typography). style: \"jersey\" (default, chosen 2026-12-07: Jersey 10 pixel font for everyday text, Pixelify Sans for big counters and tight captions (the key strip is Jersey too), Jacquard 12 for short titles), \"pixel\" (the bible: Pixelify Sans for body text and numbers, Jacquard 12 for short titles at 12 or 24 px), \"mixed\" (Jacquard 12 titles and pixel numbers, smooth body text) or \"smooth\" (the old smooth font everywhere). Applied whenever the theme is built or the Text size changes.",
+      "_comment": "The UI font switch (UiFonts, art bible 7 typography). style: \"jersey\" (default, chosen 2026-12-07), \"pixel\" (the bible's first table: Pixelify Sans for body text and numbers, Jacquard 12 for short titles at 12 or 24 px), \"mixed\" (Jacquard 12 titles and pixel numbers, smooth body text) or \"smooth\" (the old smooth font everywhere). Applied whenever the theme is built or the Text size changes. THE TYPOGRAPHY RULE for the jersey style (polish round 4, UiFonts.JERSEY_HEADINGS, font_role_test.gd): two typefaces, never three. Jersey (10, 15 or 20 by size) sets all body text, labels, buttons, numbers, counters and every heading: tip card titles, ribbons, small banners, panel headings (the micro, body, hud, number, subheading and heading roles). Jacquard 12 (blackletter) is only for large titles: the title role, always 2x (cap 24 px), so screen titles and names at title size (LabelTitle, the boss and death cards, the class select names). Blackletter at 1x (cap 12 px) is hard to read and is not used. Pixelify Sans is not used at all in this style, the key hint strip included. A screen never sets a font: it picks a role or a theme variation.",
       "style": "jersey"
+    },
+    "buttons": {
+      "_comment": "Hover and press feedback for every plank button through the shared theme (ButtonFeel, UiThemeBuilder). A hovered or focused button rises hover_lift_px and wears the brighter hover face; a pressed one sinks press_sink_px; the focus ring rides up with the face and keeps breathing (ui_kit.focus_pulse_*). focus_lifts false keeps the lift for the mouse only. Whole pixels, 0 to 3. Under Reduce motion nothing moves: the brighter face alone marks the button.",
+      "hover_lift_px": 1,
+      "press_sink_px": 1,
+      "focus_lifts": true
+    },
+    "class_select": {
+      "_comment": "The class select screen (ClassSelectScreen, ClassCard, ClassSelectModel; veterans-and-classes.md rule 8). Presentation only: which classes exist, their kit and what unlocks them stay in data/classes.json. Words: title (the nightly choice), title_new_story (while a new story is only on offer), back, current_note, new_story_note, locked_name, locked_note, locked_hint (a locked class with no unlock_hint of its own), no_spell, no_weapon, health ({hp}), row_button (the tavern's way in). cards.<class id>: tagline (one line), frame (a UiKit card rarity), flourish (the sprite animation played when the card takes focus and on confirm), trait_name, trait_text ({stats} is the class's stat changes, {kill_mana} and {spell_cost_pct} its run modifiers, so numbers are never typed twice), trait_icon (a PixelIcon id or an item key such as spell:firebolt), unlock_hint (shown on the silhouette). Look: sprite_scale (whole number, nearest), sprite_crop [x, y, w, h] in the 128 x 80 sprite cell, card_w (viewport px, wide enough for a name in the title font; times large_text_card_scale when Text size is over 100%, after which the screen shrinks to fit), name_trim_px (rows of empty line box trimmed above and below the name), silhouette (a UiPalette colour name). Motion, whole pixels: the focused card lifts focus_lift_px over lift_s; confirm bumps it confirm_bump_px and holds confirm_flourish_s while the sprite plays its flourish; a locked card shakes denied_shake_px for denied_s. Under Reduce motion nothing lifts, bumps or shakes and the hold is reduced_confirm_s.",
+      "title": "Who are you tonight?",
+      "title_new_story": "Who walks in from the rain?",
+      "back": "Not yet",
+      "current_note": "Tonight's pick",
+      "new_story_note": "Begins a new story",
+      "locked_name": "A Stranger",
+      "locked_note": "Not met yet",
+      "locked_hint": "Somebody the cellars have not sent up yet.",
+      "no_spell": "No spell yet",
+      "no_weapon": "Bare hands",
+      "health": "{hp} health",
+      "row_button": "Size them up",
+      "sprite_scale": 2,
+      "sprite_crop": [40, 14, 58, 66],
+      "name_trim_px": 4,
+      "card_w": 286,
+      "large_text_card_scale": 1.3,
+      "silhouette": "INK",
+      "focus_lift_px": 3,
+      "lift_s": 0.08,
+      "confirm_bump_px": 2,
+      "confirm_flourish_s": 0.4,
+      "reduced_confirm_s": 0.12,
+      "denied_shake_px": 2,
+      "denied_s": 0.2,
+      "cards": {
+        "newcomer": {
+          "tagline": "In out of the rain, sword borrowed.",
+          "frame": "common",
+          "flourish": "attack_1",
+          "trait_name": "Nothing to lose",
+          "trait_text": "No tricks and no debts. Whoever you were before the rain does the rest.",
+          "trait_icon": "star"
+        },
+        "hedge_witch": {
+          "tagline": "Knows the cellars by their weeds.",
+          "frame": "boon",
+          "flourish": "cast",
+          "trait_name": "Hedgecraft",
+          "trait_text": "{stats}. Kills restore {kill_mana} mana and spells cost {spell_cost_pct}% less.",
+          "trait_icon": "droplet",
+          "unlock_hint": "Win the Final Hand and see who takes your stool."
+        }
+      }
+    },
+    "panels": {
+      "_comment": "The one entrance and exit of every modal panel (PanelMotion, PanelMotionModel). A panel swings open from its top rail over panel_swing_s (above) with the 'back' overshoot, on whole pixels, while the backdrop dims over dim_fade_s; it closes with a quick reverse over close_s and is freed afterwards. Input is handed back the moment a close begins, so close_s never delays the game. Under Reduce motion there is no swing: a plain fade over reduced_fade_s both ways (0 = instant).",
+      "close_s": 0.1,
+      "overshoot": 1.70158,
+      "dim_fade_s": 0.12,
+      "reduced_fade_s": 0.08
     },
     "gamepad": {
       "_comment": "Controller lane (src/input/pad_router.gd). menu_dead_zone: radial left-stick dead zone for menu navigation (held directions repeat at balance.input.menu_repeat_delay_s and menu_repeat_rate_s). focus_grace_s: how long focus may be missing in a menu before it is put back. connect_quiet_s: pads reported this soon after start were already plugged in (no toast). rumble_hurt and rumble_crit: weak and strong motor strength 0 to 1 and length in seconds (strong is the low, heavy motor).",
@@ -295,6 +409,42 @@
         "gentle_smoothing_scale": 4.0,
         "gentle_dip_scale": 0.6
       },
+      "_comment_p4": "Polish pass 4 (2026-12-07): threat (TitleThreat: what stirs in the cellar), sequence (TitleSequence: the opening), menu (TitleMenu: the hanging signs), idle (TitleIdle), version (label text when the project has no application/config/version) and credits (CreditsScreen; the words are in balance/credits.json). Seconds and art px.",
+      "threat": {
+        "_comment": "Calm for calm_s, a hint (eyes, tendrils, a green window or rats, in turn), calm, then the big beat (doors jolt, growl at growl_s, second jolt at second_s, lightning at strike_s with the doors ajar for flash_s). first_s: before the first hint; first_big_by_s: the first big beat begins no later than this. glow: the doors' levels 0 to 4 held in turn over period_s; a jolt surges it to 4 and it falls a level every surge_step_s. eyes: only behind the three cellar windows' bars and the bulkhead door's broken plank; open for open_s with one blink, glancing a px every look_s; pairs at once on the hint and stagger_s between them; in the calm one pair opens by itself, the first after first_s (while the painting still plays alone) and then every ambient_s; hold_pairs is how many a held evidence pose shows. rats: speed, run frame, gap between two, the first one's sniff; pour of them flee at the big beat, pour_gap_s apart. jolt: frame_s per door frame, dust_s, lantern_step_s per px of swing, walker_pause_s and gutter_steps for the tavern's reaction. peek: storm_chance that the storm's own lightning shows the glimpse; fade_* is the stepped slow shadow used under Reduce flashing. Reduced motion: no jolt, dust, swing or rats, glow period times reduced_period_scale.",
+        "_comment_large": "The threat at the size of the picture (TitleUnderglowLayer). under: the light behind the cellar windows, in their pools and in the road, levels 0 to 5; pattern is the calm breath over period_s (keep it at 1 or above so a still shows it), it swells over build_s to build_hint before a hint and build_big before the big beat, a jolt sends it to 5 and it falls a level every surge_step_s. The pools are run-time lights in hard-edged rings (no gradient): each is an ellipse pool_half_w_px either side of its source, from the sill down to pool_reach_px into the road; pool_alpha is its alpha at each level and pool_rings its rings from the rim inwards as [share of the radius, share of the light]. eyes.pulse_levels: the light behind a pair of eyes rises that many levels while they glance sideways. sweep: something large moves along under the building, the first pass after first_s and then every gap_s, at speed_px_s from one end of the wall to the other; each light it passes under drops dim_levels for hold_s (it stays under reduced motion, slowed like the glow: a change of light, not of place). passer: a shape crosses behind one window's bars, the first after first_s and then every gap_s, a px every step_s, width_px wide, and that window's light drops dim_levels while it stands in front. feeler: the slow tendril out of the broken window, first after first_s then every gap_s; out_s, hold_s, back_s in steps. strain: the bulkhead doors lift a px for hold_s every gap_s. ripples: step_s per puddle ring. tendrils: grow_s out, hold_s, back_s, in steps; none reaches further than about thirty px; one px thick for tip_px behind the tip, two for neck_px (longer than any of them, so never three), the lit edge broken every edge_break_px. window: a downstairs window burns green for on_s with flicker_s blinks (a stepped fade of fade_s under Reduce flashing or reduced motion). react (big beat): every window gutters by gutter_steps in a wave from art column wave_from_x at wave_px_s, the chimney coughs smoke_puffs, the inn sign swings a px every sign_step_s, the logo glow gutters a step every logo_gutter_step_s (its letters stay gold). Reduced motion: no passer, feeler, strain, rings, tendrils, swing, cough or wave. Reduce flashing: no lightning; the lit wall and the fingers' shadows rise and sink slowly with peek.fade_* and always sink back to the calm.",
+        "enabled": true,
+        "first_s": 3.0,
+        "first_big_by_s": 12.0,
+        "calm_s": [6.0, 11.0],
+        "glow": {"pattern": [1, 2, 2, 3, 3, 3, 2, 2], "period_s": 7.0, "surge_step_s": 0.4, "reduced_period_scale": 2.0},
+        "under": {"pattern": [1, 1, 2, 2, 2, 1], "period_s": 6.0, "build_s": 3.5, "build_hint": 3, "build_big": 4, "surge_step_s": 0.5, "pool_half_w_px": 21, "pool_reach_px": 3, "pool_alpha": [0.0, 0.7, 0.9, 1.0, 1.0, 1.0], "pool_rings": [[1.0, 0.2], [0.72, 0.42], [0.42, 0.7]]},
+        "passer": {"first_s": 1.4, "gap_s": [3.5, 6.5], "step_s": 0.12, "width_px": 5, "dim_levels": 2},
+        "feeler": {"first_s": 2.2, "gap_s": [5.0, 9.0], "out_s": 1.8, "hold_s": 1.6, "back_s": 1.2, "steps": 14},
+        "strain": {"gap_s": [5.0, 9.0], "hold_s": 0.3},
+        "sweep": {"first_s": 3.6, "gap_s": [5.0, 8.0], "speed_px_s": 150.0, "hold_s": 0.7, "dim_levels": 2},
+        "ripples": {"step_s": 0.09},
+        "tendrils": {"grow_s": 0.9, "hold_s": 1.2, "back_s": 0.7, "steps": 12, "tip_px": 6, "neck_px": 40, "edge_break_px": 9},
+        "window": {"on_s": 1.4, "flicker_s": 0.08, "fade_s": 0.9, "fade_steps": 4},
+        "react": {"gutter_steps": 4.0, "wave_from_x": 430.0, "wave_px_s": 520.0, "smoke_puffs": 6, "sign_step_s": 0.12, "logo_gutter_step_s": 0.08},
+        "eyes": {"open_s": [1.8, 3.0], "blink_s": 0.1, "half_s": 0.09, "pairs": [2, 3], "stagger_s": 0.3, "first_s": 0.8, "ambient_s": [4.0, 7.0], "look_s": 0.45, "hold_pairs": 3, "pulse_levels": 1},
+        "rats": {"speed_px_s": 44.0, "frame_s": 0.08, "gap_s": 0.4, "pause_s": 0.35, "count": [2, 3], "pour": [4, 6], "pour_gap_s": 0.16},
+        "jolt": {"frame_s": 0.05, "growl_s": 0.45, "second_s": 1.3, "strike_s": 1.9, "dust_s": 0.6, "lantern_step_s": 0.14, "walker_pause_s": 1.6, "gutter_steps": 1.5},
+        "peek": {"flash_s": 0.4, "storm_chance": 0.35, "fade_in_s": 1.2, "hold_s": 1.4, "fade_out_s": 1.2, "fade_steps": 4}
+      },
+      "sequence": {
+        "_comment": "The opening: the painting alone for painting_s, the logo struck in (letters cut in over cut_in_s, afterglow until afterglow_s; under Reduce flashing a fade of fade_steps over fade_s), the tagline typed at tagline_cps after tagline_delay_s, then the prompt after prompt_delay_s pulsing at prompt_pulse_hz.",
+        "painting_s": 1.8, "cut_in_s": 0.12, "afterglow_s": 0.7, "fade_s": 0.9, "fade_steps": 4,
+        "tagline_delay_s": 0.35, "tagline_cps": 26.0, "prompt_delay_s": 0.4, "prompt_pulse_hz": 0.8
+      },
+      "menu": {
+        "_comment": "Hanging signs. Every board is as wide as the longest lettering plus pad_px either side, between min_board_w and board_w (the Continue card takes board_w); board_h, the chain gap_px, margins from the right and bottom of the screen, how far the focused board shifts left, the marker lantern's flame, and the drop-in (stagger_s between boards, drop_s each). The post the arm hangs from stands right of the boards: post_w wide, post_rise_px above the arm, its stone footing begins post_foot_px above the bottom of the screen and is six px tall, so it ends inside the frame (the version label sits left of it).",
+        "board_w": 132, "min_board_w": 56, "pad_px": 5, "board_h": 17, "gap_px": 4, "right_px": 16, "bottom_px": 18, "post_w": 6, "post_rise_px": 14, "post_foot_px": 9, "focus_shift_px": 2, "flame_fps": 10.0, "stagger_s": 0.04, "drop_s": 0.14
+      },
+      "idle": {"after_s": 30.0, "fade_s": 0.6, "fade_steps": 4},
+      "version": {"_comment": "The version label: Jersey 10 in Ash, inset_px up from the bottom of the screen and right_px in from its right edge, so it sits under the last sign and left of the sign post's stone footing (descender_px is the font's line box under the baseline).", "text": "0.4.0", "prefix": "v", "inset_px": 4, "right_px": 26, "descender_px": 2},
+      "prompt": {"_comment": "Press any button sits on a small oak tag: tag_pad_*_px of oak round the lettering, which pulses between Candle and dim_colour (Honey) at sequence.prompt_pulse_hz.", "tag_pad_x_px": 10, "tag_pad_y_px": 2, "dim_colour": "#D9A066"},
+      "credits": {"scroll_px_s": 14.0, "fast_scale": 5.0, "dim_alpha": 0.8, "end_hold_s": 2.0},
       "logo_glow": {
         "_comment": "The candle glow behind the logo: a slow FireFlicker; alpha + alpha_per_level * (level - 1).",
         "rate_hz": 0.5,
@@ -319,6 +469,27 @@
       "glow_falloff_end": 0.85,
       "edge_falloff_alpha": 0.3,
       "edge_falloff_start": 0.6,
+      "_comment_outcome": "How a resolved choice lands on the page (EventOutcomeLines, polish A p3). The stamp (PASSED or FAILED for a check, a plain wax seal for a certain choice) comes down over stamp_s and holds stamp_hold_s; then each reward or cost line appears line_step_s after the last, and an HP, gold or Luck line sends its icon to the status strip along an arc fly_arc_px high in fly_steps whole-pixel steps over fly_s, where the number ticks in tick_steps steps over tick_s. Reduce motion: nothing flies or drops; lines fade in reduced_step_s apart over reduced_fade_s and the numbers change at once.",
+      "outcome": {
+        "stamp_s": 0.18,
+        "stamp_hold_s": 0.25,
+        "line_step_s": 0.35,
+        "fly_s": 0.36,
+        "fly_arc_px": 18,
+        "fly_steps": 10,
+        "tick_s": 0.3,
+        "tick_steps": 6,
+        "reduced_step_s": 0.12,
+        "reduced_fade_s": 0.15
+      },
+      "_comment_plate_grade": "Draw-time regrade of the painted plates (EventPlateGrade and canvas_event_plate_grade.gdshader; the PNGs are untouched). Levels: source value black becomes 0 and white becomes 1; gamma above 1 opens the mid-tones; tint multiplies r, g, b afterwards (slightly warm). per_event overrides any of the keys for one event id. enabled false shows the plates as painted.",
+      "plate_grade": {
+        "enabled": true,
+        "default": {"black": 0.02, "white": 0.9, "gamma": 1.25, "tint": [1.04, 1.0, 0.94]},
+        "per_event": {
+          "a2_bell_chamber": {"tint": [1.0, 1.0, 1.0]}
+        }
+      },
       "plate_lights": {
         "a1_leaking_cask": [[59, 39, 36]],
         "a1_rat_dice": [[90, 79, 30]],

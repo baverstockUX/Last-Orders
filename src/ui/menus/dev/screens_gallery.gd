@@ -7,10 +7,14 @@ extends Node
 ## [/codeblock]
 ## Screens: levelup_perk, levelup_training, levelup_relic, levelup_seasoned,
 ## pause, abandon, settings, rebind, roll_fail (a failed check with Luck to
-## spend), roll_pass.
+## spend), roll_pass, confirm (a ConfirmDialog on its own), buttons (plank
+## buttons at rest, focused and pressed), class_select (with
+## --legacy=locked|unlocked|open: the second class locked, on offer as a new
+## story, or selectable each night; --choose=<class id> presses that card).
 ## Options: --settle=<seconds> (wait before the shot, default 0.6),
 ## --on=<setting>[,<setting>] (switch toggles on first, e.g. reduce_motion),
-## --text=125|150, --focus=<n> (focus card n), --hover (hover the focused card).
+## --text=125|150, --focus=<n> (focus card n), --hover (hover the focused card),
+## --motion-at=<0..1> (hold every panel's swing that share of the way open).
 
 var _args: Dictionary = {}
 
@@ -29,6 +33,12 @@ func _ready() -> void:
 	await _show(str(_args.get("screen", "levelup_perk")))
 	if _args.has("gallery-shot"):
 		await get_tree().create_timer(float(_args.get("settle", "0.6")), true, false, true).timeout
+		if _args.has("motion-at"):
+			# Hold every panel's swing part-way open (the newest panel is the
+			# one on show), so the entrance itself can be captured.
+			for n: Node in get_tree().root.find_children("*", "PanelMotion", true, false):
+				PanelMotion.hold_at(n.get_parent() as Control, float(_args["motion-at"]))
+			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		var shot := UiShot.new()
 		add_child(shot)
@@ -106,6 +116,35 @@ func _show(screen: String) -> void:
 						var settings: Node = menu.get(&"_sub") as Node
 						if settings != null:
 							settings.call(&"_on_rebind")
+		"confirm":
+			_backdrop("res://assets/art/backgrounds/act1/far.png")
+			var layer := _overlay()
+			var d := ConfirmDialog.new()
+			layer.add_child(d)
+			d.ask("Pour the last of the good ale down the drain?", "Pour it", "Keep the ale")
+		"buttons":
+			_backdrop("res://assets/art/backgrounds/act1/far.png")
+			_show_buttons(_overlay())
+		"class_select":
+			_backdrop("res://assets/art/backgrounds/act1/far.png")
+			match str(_args.get("legacy", "locked")):
+				"unlocked":
+					Profile.data.legacy = {"classes_unlocked": ["hedge_witch"], "stories_completed": 1, "veteran_seen": true}
+				"open":
+					Profile.data.legacy = {"classes_unlocked": ["hedge_witch"], "stories_completed": 1, "veteran_seen": true, "class_select_open": true}
+					Profile.data.tavern[PlayerClasses.TAVERN_KEY] = "hedge_witch"
+			var select := ClassSelectScreen.new()
+			select.setup(GameData.db, Profile.data)
+			_overlay().add_child(select)
+			select.finished.connect(func(id: String) -> void: print("class_select: finished '%s'" % id))
+			await get_tree().process_frame
+			await get_tree().process_frame
+			if _args.has("focus"):
+				var cards: Array[ClassCard] = select.cards()
+				cards[clampi(int(_args["focus"]), 0, cards.size() - 1)].grab_focus()
+			if _args.has("choose"):
+				await get_tree().create_timer(0.4, true, false, true).timeout
+				select.choose(str(_args["choose"]))
 		"roll_fail", "roll_pass":
 			_backdrop("res://assets/art/backgrounds/act1/far.png")
 			var roll: RollPanel = preload("res://src/ui/roll_panel/roll_panel.tscn").instantiate()
@@ -142,6 +181,61 @@ func _focus_card(panel: LevelUpPanel) -> void:
 	var cards: Array[ChoiceCard] = panel.cards()
 	var i: int = clampi(int(_args["focus"]), 0, cards.size() - 1)
 	cards[i].grab_focus()
+
+
+# A themed full-screen layer for a screen shown on its own.
+func _overlay() -> Control:
+	var layer := CanvasLayer.new()
+	layer.layer = 20
+	add_child(layer)
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.theme = preload("res://assets/ui/theme.tres")
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(root)
+	return root
+
+
+# Three of each plank button: at rest, focused (or hovered) and pressed,
+# so the 1 px lift and sink (ButtonFeel) show side by side.
+func _show_buttons(root: Control) -> void:
+	var centre := CenterContainer.new()
+	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(centre)
+	var panel := PanelContainer.new()
+	panel.theme_type_variation = &"PanelOak"
+	centre.add_child(panel)
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override(&"h_separation", 10)
+	grid.add_theme_constant_override(&"v_separation", 8)
+	panel.add_child(grid)
+	for head: String in ["At rest", "Focused", "Pressed"]:
+		var l := Label.new()
+		l.text = head
+		l.theme_type_variation = &"LabelMicro"
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		grid.add_child(l)
+	var to_focus: Button = null
+	for variation: StringName in [&"", &"ButtonPrimary", &"ButtonDanger"]:
+		for state: int in 3:
+			var b := Button.new()
+			b.text = ["Pour a pint", "Open the cellar", "Abandon night"][[&"", &"ButtonPrimary", &"ButtonDanger"].find(variation)]
+			b.theme_type_variation = variation
+			b.custom_minimum_size = Vector2(120, 20)
+			grid.add_child(b)
+			if state == 1:
+				# Focus lends the hover face: show it on every row.
+				b.add_theme_stylebox_override(&"normal", b.get_theme_stylebox(&"hover"))
+				b.add_theme_color_override(&"font_color", b.get_theme_color(&"font_hover_color"))
+				if to_focus == null:
+					to_focus = b
+			elif state == 2:
+				b.toggle_mode = true
+				b.button_pressed = true
+				b.focus_mode = Control.FOCUS_NONE
+	if to_focus != null:
+		to_focus.grab_focus.call_deferred()
 
 
 func _backdrop(path: String) -> void:

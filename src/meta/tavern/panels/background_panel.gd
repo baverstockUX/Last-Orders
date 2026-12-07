@@ -123,6 +123,8 @@ func _build_class_row() -> void:
 		btn.pressed.connect(_pick_class.bind(id))
 		row.add_child(btn)
 		class_buttons[id] = btn
+	# The full class select screen (cards, kit, sprites) from the row.
+	row.add_child(ClassSelectScreen.row_button(self, classes, _pick_class))
 	_mark_class()
 
 

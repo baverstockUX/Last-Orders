@@ -191,6 +191,11 @@ static func act_index(act: int) -> int:
 
 # --- Textures -------------------------------------------------------------------
 
+## The lair sheet of [param act] (three [constant LAIR_SIZE] cells, one per [enum Look]).
+static func lair_sheet(act: int) -> Texture2D:
+	return _LAIRS[act_index(act)]
+
+
 ## The vignette sheet of [param act] (the card uses an AtlasTexture on it).
 static func vignette_sheet(act: int) -> Texture2D:
 	return _VIGNETTES[act_index(act)]

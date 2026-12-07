@@ -131,6 +131,16 @@ func clear() -> void:
 		_wait[m] = puff_s * float(m) / float(MOUTHS.size())
 
 
+## Coughs [param count] puffs out of the pots at once (the thump from the
+## cellar came up the flue). Nothing under reduced motion.
+func burst(count: int) -> void:
+	if reduced:
+		return
+	@warning_ignore("integer_division")
+	for i: int in clampi(count, 0, MAX_PUFFS / 2):
+		_spawn(MOUTHS[i % MOUTHS.size()])
+
+
 ## Runs [param seconds] of smoke at once in coarse steps, so the plume is
 ## already up when the screen opens.
 func prewarm(seconds: float, wind: float) -> void:

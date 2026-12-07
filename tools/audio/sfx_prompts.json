@@ -1,5 +1,5 @@
 {
- "_comment": "Prompts for assets/audio/sfx/oneshots (ElevenLabs eleven_text_to_sound_v3, prompt_influence 0.6). files lists each kept take; generation ids are the ElevenLabs flow 'Last Orders SFX pass 1'. Pass 2 (veterans and classes, December 2026) entries carry \"pass\": 2; their generation ids are on the ElevenLabs flow 'Last Orders SFX pass 2 (veterans and classes)' (eleven_text_to_sound_v3, prompt_influence 0.6, four takes per prompt), and the takes and loudness targets kept are in tools/audio/sfx_pass2_pick.json. Pass 3 (dice moments, stingers and transitions, December 2026) entries carry \"pass\": 3; their generation ids are on the ElevenLabs flow 'Last Orders SFX pass 3 (dice moments, stingers, transitions)' (flow id dR9kwmNRrMfqavEhBwhR, eleven_text_to_sound_v3, prompt_influence 0.6, duration_seconds as listed; four takes for nat20, nat1 and moment_last_kill, two for the rest), and the takes and loudness targets kept are in tools/audio/sfx_pass3_pick.json. Takes were chosen from measurements (length, level, spectrum), not by ear: listen before shipping. Pass 4 (enemy tell families, boss_dazed, cast_start, low_hp_heartbeat, xp_mote; December 2026) entries carry \"pass\": 4; their generation ids are on the ElevenLabs flow 'SFX pass 4 (enemy tells and HUD ticks)' (flow id ObJKBhmpzjJC30608EMT, eleven_text_to_sound_v3, prompt_influence 0.6, duration_seconds as listed, two takes per prompt, all listed under takes), and the takes and loudness targets kept are in tools/audio/sfx_pass4_pick.json. The six tell_fam_* files are shared wind-ups: data/audio.json points each remaining enemy's tell_<enemy> cue at its family's file with its own pitch.",
+ "_comment": "Prompts for assets/audio/sfx/oneshots (ElevenLabs eleven_text_to_sound_v3, prompt_influence 0.6). files lists each kept take; generation ids are the ElevenLabs flow 'Last Orders SFX pass 1'. Pass 2 (veterans and classes, December 2026) entries carry \"pass\": 2; their generation ids are on the ElevenLabs flow 'Last Orders SFX pass 2 (veterans and classes)' (eleven_text_to_sound_v3, prompt_influence 0.6, four takes per prompt), and the takes and loudness targets kept are in tools/audio/sfx_pass2_pick.json. Pass 3 (dice moments, stingers and transitions, December 2026) entries carry \"pass\": 3; their generation ids are on the ElevenLabs flow 'Last Orders SFX pass 3 (dice moments, stingers, transitions)' (flow id dR9kwmNRrMfqavEhBwhR, eleven_text_to_sound_v3, prompt_influence 0.6, duration_seconds as listed; four takes for nat20, nat1 and moment_last_kill, two for the rest), and the takes and loudness targets kept are in tools/audio/sfx_pass3_pick.json. Takes were chosen from measurements (length, level, spectrum), not by ear: listen before shipping. Pass 4 (enemy tell families, boss_dazed, cast_start, low_hp_heartbeat, xp_mote; December 2026) entries carry \"pass\": 4; their generation ids are on the ElevenLabs flow 'SFX pass 4 (enemy tells and HUD ticks)' (flow id ObJKBhmpzjJC30608EMT, eleven_text_to_sound_v3, prompt_influence 0.6, duration_seconds as listed, two takes per prompt, all listed under takes), and the takes and loudness targets kept are in tools/audio/sfx_pass4_pick.json. The six tell_fam_* files are shared wind-ups: data/audio.json points each remaining enemy's tell_<enemy> cue at its family's file with its own pitch. Pass 5 (title screen threat: title_hatch_thud, title_cellar_growl, title_rats, title_logo_strike; December 2026) entries carry \"pass\": 5; their generation ids are on the ElevenLabs flow 'SFX pass 5 (title screen threat)' (flow id 9JXx235PF3S5iTlJKrZO, eleven_text_to_sound_v3, prompt_influence 0.6, duration_seconds as listed, two takes per prompt, all listed under takes, none re-run), and the takes and loudness targets kept are in tools/audio/sfx_pass5_pick.json.",
  "sounds": {
   "footstep": {
    "prompt": "Single leather boot footstep on damp stone floor, close-mic, short dry scuff",
@@ -1351,6 +1351,74 @@
    "takes": [
     "IzYcRItX9ak9YSYWfzPx",
     "jTXCRN5L6exULvJauHEW"
+   ]
+  },
+  "title_hatch_thud": {
+   "prompt": "A heavy wooden cellar trapdoor bumped hard once from below, muffled deep thud with a short rattle of an iron latch and old planks, outdoors, distant, no voice, game sound effect",
+   "pass": 5,
+   "duration_seconds": 1.0,
+   "files": [
+    {
+     "file": "title_hatch_thud.ogg",
+     "generation": "2ac4gvnWc8hhGcRXxofQ"
+    }
+   ],
+   "takes": [
+    "2ac4gvnWc8hhGcRXxofQ",
+    "oCIGickrx7BtwdYWJf3l"
+   ]
+  },
+  "title_cellar_growl": {
+   "prompt": "Very low distant monstrous growl or groan heard from under wooden floorboards, deep and muffled, slow and quiet, something large stirring in a stone cellar, no words, game sound effect",
+   "pass": 5,
+   "duration_seconds": 2.2,
+   "files": [
+    {
+     "file": "title_cellar_growl.ogg",
+     "generation": "8AELGymgXEIXxDEmyPzF"
+    },
+    {
+     "file": "title_cellar_growl_2.ogg",
+     "generation": "hgjHlv37jdZlxLWJ2yex"
+    }
+   ],
+   "takes": [
+    "hgjHlv37jdZlxLWJ2yex",
+    "8AELGymgXEIXxDEmyPzF"
+   ]
+  },
+  "title_rats": {
+   "prompt": "Brief skittering of two rats running across wet cobblestones, tiny claws scrabbling quickly with one faint squeak, quiet, close-mic, game sound effect",
+   "pass": 5,
+   "duration_seconds": 1.0,
+   "files": [
+    {
+     "file": "title_rats.ogg",
+     "generation": "KNTUZItIf0jU24XOJ2Aj"
+    },
+    {
+     "file": "title_rats_2.ogg",
+     "generation": "MEtLwbn07LUr3xxvzQmo"
+    }
+   ],
+   "takes": [
+    "MEtLwbn07LUr3xxvzQmo",
+    "KNTUZItIf0jU24XOJ2Aj"
+   ]
+  },
+  "title_logo_strike": {
+   "prompt": "A single sharp close thunder crack with a bright ringing metallic shimmer like a struck brass bell or sword, then a short rumbling tail, dramatic title reveal, game sound effect",
+   "pass": 5,
+   "duration_seconds": 2.5,
+   "files": [
+    {
+     "file": "title_logo_strike.ogg",
+     "generation": "8ccWZGGvPDe28LWQvEBv"
+    }
+   ],
+   "takes": [
+    "8ccWZGGvPDe28LWQvEBv",
+    "v4Rj3A1ApzBhEA3iGyc6"
    ]
   }
  }

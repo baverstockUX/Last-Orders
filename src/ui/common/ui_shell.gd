@@ -3,7 +3,7 @@ extends RefCounted
 ## Installs the UI's persistent overlays on the SceneRouter shell, once:
 ## [ToastLayer], [Fader], [BackRouter] (the phone's back gesture as Esc),
 ## [KeyHintBar] (keyboard hints along the bottom), [FocusPulse] (the breathing
-## focus ring), [TipOverlay] (first-night tips) and, in debug builds, [UiShot] when
+## focus ring), [ButtonFeel] (hover lift and press sink), [TipOverlay] (first-night tips) and, in debug builds, [UiShot] when
 ## [code]--shot=[/code] is on the command line. Safe to call from every
 ## screen's composition root (title, HUD, menus); only the first call adds
 ## anything. The first call also applies the Text size setting to the shared
@@ -18,6 +18,7 @@ const SHOT_NAME: StringName = &"UiShot"
 const BACK_NAME: StringName = &"UiBackRouter"
 const KEY_HINTS_NAME: StringName = &"UiKeyHints"
 const PULSE_NAME: StringName = &"UiFocusPulse"
+const FEEL_NAME: StringName = &"UiButtonFeel"
 const TIPS_NAME: StringName = &"UiTips"
 const THEME_PATH: String = "res://assets/ui/theme.tres"
 
@@ -50,6 +51,12 @@ static func install(router: Node) -> void:
 		if GameData.db != null and GameData.db.is_loaded():
 			pulse.configure(GameData.db.balance_value("ui", "ui_kit", {}))
 		router.add_child(pulse)
+	if not router.has_node(NodePath(FEEL_NAME)):
+		var feel := ButtonFeel.new(load(THEME_PATH) as Theme)
+		feel.name = FEEL_NAME
+		if GameData.db != null and GameData.db.is_loaded():
+			feel.configure(GameData.db.balance_value("ui", "buttons", {}))
+		router.add_child(feel)
 	if not router.has_node(NodePath(TIPS_NAME)):
 		var tips := TipOverlay.new()
 		tips.name = TIPS_NAME

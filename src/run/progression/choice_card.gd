@@ -183,6 +183,13 @@ func content_height(width: float) -> float:
 	return h + sep * maxf(shown - 1, 0)
 
 
+## The narrowest the card can be, in game px, and still hold its widest
+## part that cannot wrap (the stat mark, the footer line), frame padding
+## included. Larger Text sizes need more.
+func content_width() -> float:
+	return _col.get_combined_minimum_size().x + PAD.x + PAD.z
+
+
 # Height of wrapped label [param l] at [param width]: its lines at the
 # font's height plus the theme's spacing between them.
 static func _wrapped_height(l: Label, width: float) -> float:

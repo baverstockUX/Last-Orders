@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "credits": {
+    "_comment": "The Credits screen opened from the title menu (src/ui/menus/credits_screen.gd). sections are shown top to bottom; each has an optional heading and lines. style: title (the game's name), lead (larger lines), body (default) or small (licence notices). Edit names here. Font notices are the copyright lines of the OFL.txt files beside each font under assets/. British English, no em dashes.",
+    "sections": [
+      {"style": "title", "lines": ["Last Orders"]},
+      {"style": "lead", "lines": ["A game by Christian Baverstock"]},
+      {"heading": "Built with", "lines": ["Godot Engine 4.7", "godotengine.org"]},
+      {"heading": "Music", "lines": ["Made with Suno"]},
+      {"heading": "Sound effects", "lines": ["Made with ElevenLabs"]},
+      {"heading": "Fonts", "style": "small", "lines": [
+        "Jersey 10, Jersey 15 and Jersey 20",
+        "Copyright 2023 The Soft Type Project Authors",
+        "Jacquard 12",
+        "Copyright 2023 The Soft Type Project Authors",
+        "Pixelify Sans",
+        "Copyright 2021 The Pixelify Sans Project Authors",
+        "New Rocker",
+        "Copyright 2011 Pablo Impallari, Brenda Gallo and Rodrigo Fuenzalida",
+        "All used under the SIL Open Font License 1.1"
+      ]},
+      {"heading": "Thank you", "lines": ["To everyone who stayed for one more round.", "Mind the cellar."]}
+    ]
+  }
+}

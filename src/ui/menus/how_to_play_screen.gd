@@ -44,6 +44,8 @@ var _next: Button
 var _back: Button
 var _hint: Label
 var _closing: bool = false
+var _panel: PanelContainer
+var _dim: ColorRect
 
 
 func _ready() -> void:
@@ -104,8 +106,8 @@ func _close() -> void:
 		return
 	_closing = true
 	AudioDirector.play_sfx(&"ui_back")
+	PanelMotion.close(_panel, queue_free, self, _dim)
 	closed.emit()
-	queue_free()
 
 
 func _on_scheme_changed(_s: StringName) -> void:
@@ -140,6 +142,7 @@ func _build() -> void:
 	dim.color = Color(UiPalette.INK, 0.75)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
+	_dim = dim
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side: String in ["left", "right"]:
@@ -151,6 +154,7 @@ func _build() -> void:
 	var panel := PanelContainer.new()
 	panel.theme_type_variation = &"PanelOak"
 	margin.add_child(panel)
+	_panel = panel
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override(&"separation", 4)
 	panel.add_child(box)
@@ -208,6 +212,7 @@ func _build() -> void:
 	# Cancel and pause are handled above.
 	var closer: ModalCloser = ModalCloser.attach(self, panel, _close)
 	closer.handle_cancel = false
+	PanelMotion.open(panel, dim)
 
 
 func _footer_button(text: String, cb: Callable) -> Button:

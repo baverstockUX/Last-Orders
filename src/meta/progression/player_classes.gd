@@ -46,6 +46,17 @@ func _init(db: GameDb, profile: ProfileData) -> void:
 
 # ---------------------------------------------------------------- data
 
+## The game data these rules read (for screens built from the rules, such
+## as [ClassSelectScreen]).
+func db() -> GameDb:
+	return _db
+
+
+## The profile these rules read and write; null for look-only rules.
+func profile() -> ProfileData:
+	return _profile
+
+
 ## Every class entry in data order.
 func all() -> Array[Dictionary]:
 	return _db.entries(&"classes") if _db != null else []
@@ -172,6 +183,37 @@ func apply(run: RunData, id: String, effects: EffectRegistry = null, ctx: Effect
 		return 0
 	ctx.source = StringName("class:%s" % run.class_id)
 	return effects.apply_all(c.get("effects", []), ctx)
+
+
+## True when [param id] is a class the profile has not unlocked yet (it
+## shows as a silhouette on the class select screen).
+func is_locked(id: String) -> bool:
+	return _db != null and _db.has_entry(&"classes", id) and not is_unlocked(id)
+
+
+## The weapon class [param id] starts a night with: its own
+## [code]weapon_id[/code], else the weapon marked "starting" in
+## data/weapons.json (the rule [RunFlow] applies), else "".
+func starting_weapon(id: String) -> String:
+	var own: String = str(entry(id).get("weapon_id", ""))
+	if not own.is_empty() or _db == null:
+		return own
+	for w: Dictionary in _db.pool(&"weapons"):
+		if bool(w.get("starting", false)):
+			return str(w["id"])
+	return ""
+
+
+## The spell class [param id] starts with, or "" for none.
+func starting_spell(id: String) -> String:
+	return str(entry(id).get("spell_id", ""))
+
+
+## The max HP class [param id] starts with: its own [code]max_hp[/code],
+## else the level 1 base.
+func starting_max_hp(id: String) -> int:
+	var own: int = int(entry(id).get("max_hp", 0))
+	return own if own > 0 or _db == null else Progression.new(_db).base_max_hp(1)
 
 
 ## The one-line kit for [param id] ("Oak Staff and Firebolt, ...").
