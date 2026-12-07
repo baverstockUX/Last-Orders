@@ -1,6 +1,6 @@
 // canvas_vfx_heat_shimmer: technical-artist, Last Orders (2026-12-06).
 // Target: Compatibility renderer (WebGL 2 and OpenGL 3.3), canvas_item,
-// read after a BackBufferCopy in rect mode (HearthFire builds both).
+// read after a BackBufferCopy in viewport mode (HearthFire builds both).
 // Budget: one small rect above a fire (about 30 x 16 art px), one screen
 // read and two hash lookups per pixel.
 //
