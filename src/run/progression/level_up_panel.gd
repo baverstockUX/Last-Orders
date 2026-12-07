@@ -29,6 +29,9 @@ const GAP: float = 12.0
 const RIBBON_Y: float = 24.0
 ## Top of the card row.
 const ROW_Y: float = 82.0
+## The tallest a card may grow (game px from ROW_Y) at large Text sizes:
+## down to just above the key hint strip.
+const ROW_MAX_H: float = 252.0
 
 var _root: Control
 var _veil: ColorRect
@@ -244,16 +247,34 @@ func _layout(cards: Array[ChoiceCard]) -> void:
 	if cards.is_empty():
 		return
 	var w: float = cards[0].size.x
+	var h: float = cards[0].size.y
 	var fit: float = floorf((ROW_MAX_W - GAP * (cards.size() - 1)) / cards.size())
 	if fit < w:
 		w = fit
-		for c: ChoiceCard in cards:
-			c.resize_card(Vector2(w, c.size.y))
+	# The subtitle sits under the ribbon however tall the title's text size
+	# makes it, and the cards under the subtitle.
+	var sub_y: float = RIBBON_Y + maxf(36.0, _ribbon.get_combined_minimum_size().y + 2.0)
+	_subtitle.position.y = sub_y
+	var row_y: float = maxf(ROW_Y, sub_y + _subtitle.get_combined_minimum_size().y + 6.0)
+	# Larger Text sizes: widen the cards (up to the row's width), then grow
+	# them, so no text spills out of the frame.
+	var need: float = _tallest(cards, w)
+	if need > h and w < fit:
+		w = fit
+		need = _tallest(cards, w)
+	if need > h:
+		# Room for a line the label's own word wrap may break that the
+		# font measure did not (word-smart wrapping breaks a little sooner).
+		need += float(UiThemeBuilder.live_role_size(&"micro"))
+	h = maxf(h, ceilf(minf(need, ROW_MAX_H - (row_y - ROW_Y))))
+	for c: ChoiceCard in cards:
+		if c.size != Vector2(w, h):
+			c.resize_card(Vector2(w, h))
 	var total: float = w * cards.size() + GAP * (cards.size() - 1)
 	var x0: float = roundf(320.0 - total * 0.5)
 	for i: int in cards.size():
 		var c: ChoiceCard = cards[i]
-		var target := Vector2(x0 + i * (w + GAP), roundf(ROW_Y + (CARD.y - c.size.y) * 0.5))
+		var target := Vector2(x0 + i * (w + GAP), roundf(row_y + maxf(CARD.y - c.size.y, 0.0) * 0.5))
 		_slots.append(target)
 		var prev: ChoiceCard = cards[(i - 1 + cards.size()) % cards.size()]
 		var next: ChoiceCard = cards[(i + 1) % cards.size()]
@@ -303,3 +324,11 @@ func _on_pressed(id: String) -> void:
 	t.tween_callback(func() -> void:
 		visible = false
 		chosen.emit(kind, id))
+
+
+# The most height any of [param cards] needs at [param width].
+static func _tallest(cards: Array[ChoiceCard], width: float) -> float:
+	var need: float = 0.0
+	for c: ChoiceCard in cards:
+		need = maxf(need, c.content_height(width))
+	return need

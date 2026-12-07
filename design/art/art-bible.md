@@ -345,15 +345,19 @@ outline), pressed (shifted down 1 px).
 | Use | Font | Licence | Size |
 |:-|:-|:-|:-|
 | Titles, boss names, act cards (4 words or fewer) | Jacquard 12 (pixel blackletter, Google Fonts) | SIL Open Font License 1.1 | 12 px or 24 px only |
-| Body, dialogue, tooltips, numbers in UI | monogram (by datagoblin, itch.io) | CC0 (public domain dedication) | Native size and integer multiples only |
+| Body, dialogue, tooltips, buttons, numbers in UI | Jersey 10, 15 and 20 (pixel sans by the designer of Jacquard 12, Google Fonts), rebuilt as "Jersey N Grid" by `assets/art/ui/_source/prep_jersey_font.py` | SIL Open Font License 1.1 | Native size only: Jersey 10 (cap 10 px) for everyday text, Jersey 15 (cap 15 px) and Jersey 20 (cap 20 px) where larger text is needed, never scaled |
+| The key hint strip (keys and words) only when its hints would not fit one row in Jersey, as in combat | Pixelify Sans Grid (rebuilt by `prep_pixel_fonts.py`) | SIL Open Font License 1.1 | Native size and integer multiples only |
 | Damage numbers and die faces | Custom bitmap numerals, 5 x 7 px (2x for crits) with Ink outline | Ours | 1x or 2x |
 
 Store each licence file next to the font in `assets/art/ui/fonts/` and recheck it at download time.
-Fallback if either licence changes: Pixelify Sans (SIL OFL 1.1). Text is Candle N8 on dark panels or
-Soot N2 on parchment. Minimum readable size: monogram at native size; nothing smaller ships.
+Amended 2026-12-07: monogram was never reachable from the build machines and its stand-in,
+Pixelify Sans at 1x (cap 7 px), read too small and thin, so Christian chose Jersey (config
+`ui.fonts.style: "jersey"`; "pixel", "mixed" and "smooth" remain for comparison). Text is Candle N8
+on dark panels or Soot N2 on parchment. Minimum readable size: Jersey 10 at native size (cap 10 px);
+only the combat key hint strip goes smaller.
 
 **Art versus readability decision.** Blackletter suits the tavern but is hard to read, so it is
-restricted to short titles at 12 px or larger; all numbers, rules text and modifiers use monogram.
+restricted to short titles at 12 px or larger; all numbers, rules text and modifiers use Jersey.
 Dark moody rooms versus readable fights is resolved by the value cap in 4.5.
 
 **HUD visuals.** HP bar Blood F2 over Wine F1 in an oak frame (about 96 x 8 px); mana Damp C4

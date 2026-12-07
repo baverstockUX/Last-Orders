@@ -31,6 +31,9 @@ var model: KeyHintModel = KeyHintModel.new()
 var _root: Control
 ## The rows of hints (one, or more when they do not fit one row).
 var _row: VBoxContainer
+## The key names' face when the style sets them apart from the words (null:
+## the theme's Label font).
+var _strip_font: Font = null
 ## The faint backing band behind [member _row].
 var _band: Control
 var _context: String = "\u0000"
@@ -249,6 +252,19 @@ func _build(ctx: String, sid: StringName) -> void:
 		font = ThemeDB.fallback_font
 	# Key names one step under the words; a pixel font snaps to its own size.
 	var cap_px: int = UiFonts.crisp_size(font, maxi(UiThemeBuilder.MIN_FONT_SIZE, word_px - 1))
+	# When the hints do not fit one row in the style's face (the combat
+	# strip's dozen hints), a style may set the whole strip in a narrower
+	# face (UiFonts.compact_style), so it stays one row above the floor
+	# instead of wrapping over the player. Keys and words always share a face.
+	_strip_font = null
+	var word_font: Font = null
+	var compact: StringName = UiFonts.compact_style(style)
+	if compact != style and not _fits_one_row(hints, font, word_px, font, cap_px, pad, sid):
+		word_font = UiFonts.font_for(&"micro", compact, _text_pct)
+		_strip_font = word_font
+		font = word_font
+		word_px = UiThemeBuilder.role_size(&"micro", _text_pct, compact)
+		cap_px = UiFonts.crisp_size(font, maxi(UiThemeBuilder.MIN_FONT_SIZE, word_px - 1))
 	var cap_gap: int = int(model.cfg.get("cap_gap_px", 3))
 	var pixel: bool = UiFonts.is_pixel(&"micro", style)
 	var place: Dictionary = model.placement(sid)
@@ -270,13 +286,15 @@ func _build(ctx: String, sid: StringName) -> void:
 			w += _add_pad_caps(keys, h["pad"], cap_px, font)
 		else:
 			for k: String in h["keys"]:
-				keys.add_child(KeyCap.make(k, cap_px, UiPalette.BONE))
+				keys.add_child(KeyCap.make(k, cap_px, UiPalette.BONE, _strip_font))
 				w += KeyCap.cap_size(k, cap_px, font).x + 1.0
 		w = maxf(w - 1.0, 0.0) + float(cap_gap)
 		var label := Label.new()
 		label.text = tr(str(h["text"]))
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		label.add_theme_font_size_override(&"font_size", word_px)
+		if word_font != null:
+			label.add_theme_font_override(&"font", word_font)
 		label.add_theme_color_override(&"font_color", UiPalette.BONE)
 		# The smooth font keeps its thin Ink outline; a pixel font sits on the
 		# band without one (an engine outline on a pixel font is drawn off-grid).
@@ -317,7 +335,7 @@ func _add_pad_caps(item: HBoxContainer, positions: Array, cap_px: int, font: Fon
 		var cap: Dictionary = KeyHintModel.pad_cap(str(pos), family)
 		var tex: Texture2D = InputPrompts.texture(str(cap["glyph"]))
 		if tex == null:
-			var text_cap: KeyCap = KeyCap.make(str(cap["label"]), cap_px, UiPalette.BONE)
+			var text_cap: KeyCap = KeyCap.make(str(cap["label"]), cap_px, UiPalette.BONE, _strip_font)
 			text_cap.set_meta(&"pad_glyph", "")
 			item.add_child(text_cap)
 			w += KeyCap.cap_size(str(cap["label"]), cap_px, font).x + 1.0
@@ -414,3 +432,21 @@ func _dialogue_open() -> bool:
 func _menu_focus() -> bool:
 	var f: Control = get_viewport().gui_get_focus_owner()
 	return f != null and f.is_visible_in_tree()
+
+
+# True when every hint fits one row at the normal gap with its words in
+# [param font] at [param word_px] and its key names in [param cap_font].
+func _fits_one_row(hints: Array[Dictionary], font: Font, word_px: int, cap_font: Font, cap_px: int, pad: bool, sid: StringName) -> bool:
+	var cap_gap: float = float(model.cfg.get("cap_gap_px", 3))
+	var total: float = 0.0
+	for h: Dictionary in hints:
+		var w: float = cap_gap + ceilf(font.get_string_size(tr(str(h["text"])), HORIZONTAL_ALIGNMENT_LEFT, -1, word_px).x)
+		if pad:
+			w += float(cap_px) * 2.0
+		else:
+			for k: String in h["keys"]:
+				w += KeyCap.cap_size(k, cap_px, font).x + 1.0
+		total += w
+	total += float(model.gap_px()) * float(maxi(hints.size() - 1, 0))
+	var place: Dictionary = model.placement(sid)
+	return total <= _root.get_viewport_rect().size.x - float(place["side_px"]) * 2.0

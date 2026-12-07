@@ -22,8 +22,13 @@ func test_touch_target_examples_from_formula_2() -> void:
 	assert_int(UiFormat.touch_target(1.6)).is_equal(28)
 
 
-func test_auto_ui_scale_small_phone_is_125() -> void:
-	assert_int(UiFormat.auto_ui_scale_pct(0.8875)).is_equal(125)
+func test_auto_ui_scale_small_phone_steps_up_only_when_body_text_is_small() -> void:
+	# An 844 x 390 phone (0.8875 CSS px per viewport px): the pixel style's
+	# 11 px body needs 125%; the jersey style's 19 px body (cap 10 px)
+	# already reads at 100%.
+	var body: float = float(UiThemeBuilder.role_size(&"body"))
+	var want: int = 100 if body * 0.8875 >= 12.0 else 125
+	assert_int(UiFormat.auto_ui_scale_pct(0.8875)).is_equal(want)
 
 
 func test_auto_ui_scale_desktop_is_100() -> void:

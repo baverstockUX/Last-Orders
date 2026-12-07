@@ -99,7 +99,9 @@ func test_world_label_is_shadowed_and_role_sized() -> void:
 
 
 func test_text_width_grows_with_size() -> void:
-	assert_float(UiThemeBuilder.text_width("Wave 2 / 3", 18)).is_greater(UiThemeBuilder.text_width("Wave 2 / 3", 11))
+	# Pixel fonts snap to whole multiples of their native size, so compare
+	# sizes two multiples apart in any style.
+	assert_float(UiThemeBuilder.text_width("Wave 2 / 3", 40)).is_greater(UiThemeBuilder.text_width("Wave 2 / 3", 11))
 	assert_float(UiThemeBuilder.text_width("", 13)).is_zero()
 
 

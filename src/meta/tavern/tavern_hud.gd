@@ -10,6 +10,11 @@ extends CanvasLayer
 ## parchment note in ink, the bark line on the dark tag.
 
 
+## Width of Tobin's caption text (viewport px) when the top row has room.
+const CAPTION_W: float = 328.0
+## Gap kept between the caption note and the checklist or purse.
+const CAPTION_CLEAR: float = 4.0
+
 var _embers: Label
 var _purse: PanelContainer
 var _list: PanelContainer
@@ -87,7 +92,7 @@ func _ready() -> void:
 	_caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_caption.theme_type_variation = micro
 	_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_caption.custom_minimum_size = Vector2(328, 0)
+	_caption.custom_minimum_size = Vector2(CAPTION_W, 0)
 	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_caption_panel.add_child(_caption)
 	# Bark line, bottom centre, on the kit tag.
@@ -137,8 +142,14 @@ func set_checks(done: Array[bool]) -> void:
 ## Shows Tobin's caption for [param seconds].
 func show_caption(text: String, seconds: float) -> void:
 	_caption.text = text
+	# Centred, but never over the checklist (left) or the purse (right): a
+	# bigger font style widens the checklist, so the note narrows to the gap.
+	var left: float = _list.position.x + maxf(_list.size.x, _list.get_combined_minimum_size().x) + CAPTION_CLEAR if _list != null else 0.0
+	var right: float = _purse.position.x - CAPTION_CLEAR if _purse != null else 640.0
+	var frame: float = _caption_panel.get_combined_minimum_size().x - _caption.get_combined_minimum_size().x
+	_caption.custom_minimum_size.x = minf(CAPTION_W, right - left - frame)
 	_caption_panel.reset_size()
-	_caption_panel.position.x = roundf((640.0 - _caption_panel.size.x) / 2.0)
+	_caption_panel.position.x = maxf(left, roundf((640.0 - _caption_panel.size.x) / 2.0))
 	if _caption_tween != null:
 		_caption_tween.kill()
 	_caption_tween = create_tween()
