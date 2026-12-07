@@ -16,6 +16,10 @@ extends Control
 ## The buttons are ordinary [Button]s (children of this node, in order), so
 ## keyboard, gamepad, mouse and touch, the Text size setting and the screen
 ## reader all work as anywhere else; this node only places and paints them.
+## No board is ever wider than [member board_w] (it keeps the column clear
+## of the cellar arch at any Text size): lettering too long for it wraps on
+## to a second line and that board grows taller, and the Continue card puts
+## the class, where it stopped and its health on as many lines as they need.
 ## Boards drop in one after another when the menu opens (a 1 px overshoot,
 ## stepped; all at once under reduced motion).
 ## [codeblock]
@@ -25,13 +29,18 @@ extends Control
 ## menu.open()
 ## [/codeblock]
 
+## Parchment left clear either side of the Continue card's lettering (px).
+const CARD_PAD: float = 3.0
+## Oak left clear either side of a board's lettering when it must wrap (px).
+const WRAP_PAD: float = 2.0
+
 ## The widest a board may be, its height, the chain between boards, and the
 ## list's margins from the right and bottom of the screen (px;
 ## balance.ui.title.menu).
-var board_w: int = 132
+var board_w: int = 124
 var board_h: int = 17
 var gap_px: int = 4
-var right_px: int = 16
+var right_px: int = 15
 var bottom_px: int = 18
 ## The narrowest a board may be, and the clear oak either side of the
 ## longest lettering.
@@ -83,6 +92,9 @@ func configure(cfg: Dictionary, p_reduced: bool) -> void:
 	stagger_s = maxf(0.0, float(cfg.get("stagger_s", stagger_s)))
 	drop_s = maxf(0.02, float(cfg.get("drop_s", drop_s)))
 	reduced = p_reduced
+	# Lettering that has to wrap keeps WRAP_PAD px of oak either side.
+	_empty.content_margin_left = WRAP_PAD
+	_empty.content_margin_right = WRAP_PAD
 
 
 func _ready() -> void:
@@ -117,7 +129,10 @@ func dress(b: Button) -> void:
 	b.add_theme_color_override(&"font_focus_color", lit)
 	b.add_theme_color_override(&"font_pressed_color", lit)
 	b.add_theme_color_override(&"font_hover_pressed_color", lit)
-	b.clip_text = true
+	# Never clipped: lettering wider than the board wraps (arrange() makes
+	# the board as tall as its lines).
+	b.clip_text = false
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	b.focus_mode = Control.FOCUS_ALL
 	for sig: Signal in [b.focus_entered, b.focus_exited, b.mouse_entered, b.mouse_exited, b.button_down, b.button_up, b.visibility_changed]:
 		if not sig.is_connected(arrange):
@@ -176,13 +191,30 @@ func list_rect() -> Rect2:
 	return r
 
 
-## Height of one board now: the configured height, the touch minimum, or
-## the lettering's own height at a large Text size, whichever is greatest.
+## Height of a board with one line of lettering now: the configured
+## height, the touch minimum, or the lettering's own height at a large Text
+## size, whichever is greatest.
 func row_height() -> int:
 	var h: int = maxi(board_h, min_row_h)
 	for b: Button in buttons():
-		h = maxi(h, int(ceilf(b.get_minimum_size().y)) + 4)
+		h = maxi(h, int(ceilf(b.get_theme_font(&"font").get_height(b.get_theme_font_size(&"font_size")))) + 4)
 	return h
+
+
+## Height of [param b]'s board when boards are [param w] px wide: a row,
+## or as many lines as its lettering wraps to inside the board's padding.
+func board_height(b: Button, w: int) -> int:
+	var font: Font = b.get_theme_font(&"font")
+	var fs: int = b.get_theme_font_size(&"font_size")
+	return maxi(row_height(), lines_height(b.text, font, fs, float(w) - WRAP_PAD * 2.0) + 4)
+
+
+## Height in px of [param text] wrapped to [param width] in [param font] at
+## [param font_size] (whole lines).
+static func lines_height(text: String, font: Font, font_size: int, width: float) -> int:
+	if font == null or text.is_empty():
+		return 0
+	return int(ceilf(font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, maxf(width, 1.0), font_size).y))
 
 
 ## Width of every board now: the longest lettering plus [member pad_px]
@@ -204,10 +236,13 @@ func arrange() -> void:
 	if not is_inside_tree():
 		return
 	var list: Array[Button] = buttons()
-	var h: int = row_height()
 	_w = board_width()
+	var heights: PackedInt32Array = []
+	var total: int = maxi(list.size() - 1, 0) * gap_px
+	for b: Button in list:
+		heights.append(board_height(b, _w))
+		total += heights[heights.size() - 1]
 	var card_h: int = card_height()
-	var total: int = list.size() * h + maxi(list.size() - 1, 0) * gap_px
 	var has_card: bool = _card_box != null and _card_box.visible and not list.is_empty() and list[0].name == &"Continue"
 	if has_card:
 		total += card_h + 2
@@ -223,6 +258,7 @@ func arrange() -> void:
 	_rects.clear()
 	for i: int in list.size():
 		var b: Button = list[i]
+		var h: int = heights[i]
 		var shift: float = float(-focus_shift) if b.has_focus() else 0.0
 		var drop: float = _drop(i)
 		b.custom_minimum_size = Vector2(_w, h)
@@ -232,8 +268,8 @@ func arrange() -> void:
 		_rects[b] = Rect2(Vector2(x + shift, y + maxf(drop, -99.0)), Vector2(_w, h))
 		y += float(h)
 		if i == 0 and has_card:
-			_card_box.position = Vector2(x + 3.0 + shift, y + 2.0 + maxf(drop, -99.0))
-			_card_box.size = Vector2(_w - 6, card_h)
+			_card_box.position = Vector2(x + 1.0 + shift, y + 2.0 + maxf(drop, -99.0))
+			_card_box.size = Vector2(_w - 2, card_h)
 			_card_box.modulate.a = b.modulate.a
 			_place_card()
 			y += float(card_h + 2)
@@ -241,11 +277,29 @@ func arrange() -> void:
 	queue_redraw()
 
 
-## Height of the Continue card.
+## Height of the Continue card at the boards' width now: the class on as
+## many lines as it needs, then where the run stopped and its health (on
+## one line when they fit side by side, else one each), over the health bar.
 func card_height() -> int:
 	if _who == null:
 		return 24
-	return int(ceilf(_who.get_minimum_size().y)) * 2 + 10
+	var rows: Vector3i = _card_rows(float(_w - 2))
+	return rows.x + rows.y * (2 if rows.z == 1 else 1) + 10
+
+
+# The card's lines at card width [param w]: x the height of the class's
+# lines, y the height of one line, z 1 when where and health each take a
+# line of their own.
+func _card_rows(w: float) -> Vector3i:
+	var font: Font = _who.get_theme_font(&"font")
+	var fs: int = _who.get_theme_font_size(&"font_size")
+	var lh: int = int(ceilf(font.get_height(fs)))
+	var room: float = w - CARD_PAD * 2.0
+	var who_h: int = maxi(lh, lines_height(_who.text, font, fs, room))
+	var where_w: float = font.get_string_size(_where.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var hp_w: float = font.get_string_size(_hp.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x if not _hp.text.is_empty() else 0.0
+	var split: bool = hp_w > 0.0 and where_w + 2.0 + hp_w > room
+	return Vector3i(who_h, lh, 1 if split else 0)
 
 
 func _process(delta: float) -> void:
@@ -282,23 +336,39 @@ func _card_label(align: HorizontalAlignment) -> Label:
 	l.theme_type_variation = &"LabelInkMicro"
 	l.horizontal_alignment = align
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	l.clip_text = align == HORIZONTAL_ALIGNMENT_LEFT
+	# Never clipped: the class wraps, the card grows (card_height()).
+	l.clip_text = false
 	_card_box.add_child(l)
 	return l
 
 
 func _place_card() -> void:
-	# Who on the first line; where they stopped and their health on the
-	# second; the health bar along the foot.
+	# Who on the first line or lines; where they stopped and their health
+	# on the next (side by side when they fit, else a line each); the
+	# health bar along the foot. CARD_PAD px of parchment either side: the
+	# boards are kept narrow enough to clear the cellar arch on the threat
+	# painting, so the lettering wraps rather than clips.
 	var w: float = _card_box.size.x
-	var lh: float = ceilf(_who.get_minimum_size().y)
-	var hp_w: float = ceilf(_hp.get_minimum_size().x) if not _hp.text.is_empty() else 0.0
-	_who.position = Vector2(5, 1)
-	_who.size = Vector2(w - 10.0, lh)
-	_where.position = Vector2(5, 1 + lh)
-	_where.size = Vector2(w - 12.0 - hp_w, lh)
-	_hp.position = Vector2(w - 5.0 - hp_w, 1 + lh)
-	_hp.size = Vector2(hp_w, lh)
+	var rows: Vector3i = _card_rows(w)
+	var lh: float = float(rows.y)
+	var room: float = w - CARD_PAD * 2.0
+	_who.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_who.position = Vector2(CARD_PAD, 1)
+	_who.size = Vector2(room, rows.x)
+	var y: float = 1.0 + float(rows.x)
+	if rows.z == 1:
+		_where.position = Vector2(CARD_PAD, y)
+		_where.size = Vector2(room, lh)
+		_hp.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		_hp.position = Vector2(CARD_PAD, y + lh)
+		_hp.size = Vector2(room, lh)
+	else:
+		var hp_w: float = ceilf(_hp.get_minimum_size().x) if not _hp.text.is_empty() else 0.0
+		_where.position = Vector2(CARD_PAD, y)
+		_where.size = Vector2(room - 2.0 - hp_w, lh)
+		_hp.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		_hp.position = Vector2(w - CARD_PAD - hp_w, y)
+		_hp.size = Vector2(hp_w, lh)
 
 
 func _draw() -> void:

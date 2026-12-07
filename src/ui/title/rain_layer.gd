@@ -36,6 +36,9 @@ const SPEEDS: Array[float] = [0.8, 1.25, 1.9]
 ## or transparency.
 const COLD: Array[Color] = [Color("#2F5470"), Color("#4C7F94"), Color("#7FB3B8")]
 const WARM: Array[Color] = [Color("#A84A18"), Color("#E07B23"), Color("#FFB54D")]
+## In front of the cellar's light on the "threat" painting: Cellar Mould 3,
+## 4 and 5.
+const MOULD: Array[Color] = [Color("#5C5A2A"), Color("#8A8638"), Color("#B8B254")]
 const LIT: Array[Color] = [Color("#4C7F94"), Color("#7FB3B8"), Color("#C2E3DC")]
 const ICE := Color("#C2E3DC")
 const FROST := Color("#7FB3B8")
@@ -132,6 +135,14 @@ func wind() -> float:
 ## How far lightning lifts the sky now (0 none, 1 half a step, 2 a step).
 func lift_level() -> int:
 	return _lift
+
+
+## Rain falling in front of [param rects] (art px) takes the cellar's light
+## (the "threat" painting); lit windows inside them keep their warmth. An
+## empty list clears it.
+func set_mould_rects(rects: Array[Rect2]) -> void:
+	_mask = RainModel.warm_mask()
+	RainModel.mark(_mask, rects, RainModel.TINT_MOULD)
 
 
 ## Starts a lightning strike now (if flashes are allowed).
@@ -283,7 +294,8 @@ func _splash(at: Vector2, layer: int) -> void:
 	var kind: int = Splash.HEAVY if layer == RainModel.Layer.NEAR else Splash.SMALL
 	if at.y > 305.0 and _rng.randf() < 0.45:
 		kind = Splash.RIPPLE
-	_splashes.append({"p": at, "age": 0.0, "kind": kind, "warm": RainModel.is_warm(_mask, at)})
+	_splashes.append({"p": at, "age": 0.0, "kind": kind, "warm": RainModel.is_warm(_mask, at),
+		"mould": RainModel.tint_at(_mask, at) == RainModel.TINT_MOULD})
 
 
 func _step_drips(delta: float) -> void:
@@ -332,7 +344,7 @@ func _draw_rain() -> void:
 		if head.y < -len or head.x < -len or head.x > RainModel.SCREEN.x + len:
 			continue
 		var tail := head + Vector2(roundf(len * _wind), -len)
-		var c: Color = LIT[layer] if _lift > 0 else (WARM[layer] if RainModel.is_warm(_mask, head) else COLD[layer])
+		var c: Color = LIT[layer] if _lift > 0 else _streak_colour(layer, RainModel.tint_at(_mask, head))
 		pts.append(tail)
 		pts.append(head)
 		cols.append(c)
@@ -360,6 +372,17 @@ func _draw_rain() -> void:
 		_draw_splash(s)
 
 
+# A streak's colour for its depth [param layer] and the [param tint] of
+# the light behind it.
+static func _streak_colour(layer: int, tint: int) -> Color:
+	match tint:
+		RainModel.TINT_WARM:
+			return WARM[layer]
+		RainModel.TINT_MOULD:
+			return MOULD[layer]
+	return COLD[layer]
+
+
 func _draw_splash(s: Dictionary) -> void:
 	var p: Vector2 = s["p"]
 	var kind: int = s["kind"]
@@ -371,6 +394,11 @@ func _draw_splash(s: Dictionary) -> void:
 	var hi: Color = GOLD if warm else ICE
 	var mid: Color = FLAME if warm else FROST
 	var lo: Color = FLAME if warm else DAMP
+	if bool(s.get("mould", false)):
+		# Rain landing in the cellar's light takes its colour.
+		hi = MOULD[2]
+		mid = MOULD[1]
+		lo = MOULD[0]
 	match kind:
 		Splash.SMALL:
 			match f:

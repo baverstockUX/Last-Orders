@@ -2,22 +2,27 @@ extends Control
 ## Composition root of the title screen (hud-and-menus.md rule 11). Reads
 ## Profile, RunState and GameData only.
 ##
-## The tavern at night (assets/art/backgrounds/title/far.png) with pixel-art
-## rain in three depths, splashes, eave drips, mist and rare distant
-## lightning ([RainLayer]), chimney smoke ([SmokeLayer]), windows and lamps
-## flickering like firelight with someone now and then walking past
-## downstairs ([TitleLightsLayer]), and under it all the cellar: a sickly
-## light behind the bars of three cellar windows and through the bulkhead
-## doors, pooled under each and mirrored in the wet road beside the warm
-## reflections; a shape crossing behind the bars, a feeler out of the
-## broken window, eyes in the dark, rats, tendrils, the doors straining and
-## jolting, and on a lightning flash something looking out while the wall
-## is lit from its foot and three hooked claws reach up it
-## ([TitleUnderglowLayer], [TitleCellarLayer], [TitleThreat]). The first of
-## it shows while the painting still plays alone. When the doors thump the
-## lantern and the inn sign swing, the windows gutter in a wave from the
-## cellar end, the chimney coughs, the logo's glow gutters (its letters
-## stay gold), and whoever is at a window stops to listen.
+## The tavern at night with pixel-art rain in three depths, splashes, eave
+## drips, mist and rare distant lightning ([RainLayer]), chimney smoke
+## ([SmokeLayer]), windows and lamps flickering like firelight with someone
+## now and then walking past downstairs ([TitleLightsLayer]), and under it
+## all the cellar. Which painting shows is balance.ui.title.background:
+## [br]- "threat" (assets/art/title/threat.png): cosy above, wrong below.
+##   The cellar's arch beside the outbuilding is burst open, its doors
+##   thrown aside, roots out over the verge and the road, a sickly light
+##   pouring up on to the wall and the puddles, and something large in the
+##   dark with its hands on the road. [TitleBreachLayer] animates the
+##   painting's own pixels: the light breathes and swells, eyes blink and
+##   open, the roots lift, and on the big beat's lightning the thing is
+##   lit hard, risen in the arch, for the length of the flash.
+## [br]- "calm" (assets/art/backgrounds/title/far.png): the earlier
+##   picture with the cellar drawn over it ([TitleUnderglowLayer],
+##   [TitleCellarLayer]).
+## [br][TitleThreat] sets the rhythm for both. The first of it shows while
+## the painting still plays alone. On a thud the lantern and the inn sign
+## swing, the windows gutter in a wave from the cellar end, the chimney
+## coughs, the logo's glow gutters (its letters stay gold), and whoever is
+## at a window stops to listen.
 ##
 ## The opening ([TitleSequence]): the painting alone, then lightning strikes
 ## the Last Orders logo in (a stepped fade under Reduce flashing), the
@@ -40,8 +45,9 @@ extends Control
 ## holds the opening there (reveal-live plays it for --title-shot frames), [code]--title-credits[/code] opens Credits,
 ## [code]--title-fake-run[/code] shows the Continue card and
 ## [code]--reduce-motion[/code] / [code]--reduce-flashing[/code] turn those
-## settings on and [code]--text=125|150[/code] sets the Text size for the
-## shot (evidence runs use a throwaway profile).
+## settings on, [code]--text=125|150[/code] sets the Text size for the
+## shot (evidence runs use a throwaway profile) and
+## [code]--title-background=<threat|calm>[/code] picks the painting.
 
 const ART_PATH: String = "res://assets/art/backgrounds/title/far.png"
 const SETTINGS_SCENE: String = "res://src/ui/menus/settings_screen.tscn"
@@ -81,6 +87,7 @@ var _idle: TitleIdle
 var _pad_hint: Label
 var _focus_before_idle: Control
 var _debug_state: String = ""
+var _debug_background: String = ""
 var _fake_run: bool = false
 ## True once the opening has played in this session: the next visit to the
 ## title (back from a night) opens on the menu.
@@ -103,16 +110,24 @@ func _ready() -> void:
 	_rain.sky_art = _art
 	_rain.lightning_struck.connect(_on_lightning)
 	Bus.settings_changed.connect(_on_settings_changed)
-	if ResourceLoader.exists(ART_PATH):
-		_art.texture = load(ART_PATH)
+	var background: Dictionary = TitleScreenBackground.pick(cfg, _debug_background)
+	var painted: bool = bool(background.get("painted", false))
+	_art.texture = _texture(str(background.get("art", ART_PATH)))
+	if _art.texture == null:
+		# A painting that is missing falls back to the calm one, whole.
+		painted = false
+		_art.texture = _texture(ART_PATH)
 	var smoke_cfg: Variant = cfg.get("smoke", {})
 	_smoke.rain = _rain
 	_smoke.configure(smoke_cfg if smoke_cfg is Dictionary else {}, reduced_motion(settings), rng, _art.texture)
 	var lights_cfg: Variant = cfg.get("lights", {})
 	_lights.configure(lights_cfg if lights_cfg is Dictionary else {}, reduced_motion(settings), not flashes_allowed(settings), rng, _art.texture)
+	if painted:
+		_use_breach(background)
 	_cellar.configure(_sub(cfg, "threat"), reduced_motion(settings), flashes_allowed(settings), rng, _art.texture)
 	_cellar.beat_event.connect(_on_threat_event)
 	_underglow.rain = _rain
+	_underglow.painted = painted
 	_underglow.configure(_cellar.threat, _art.texture, _sub(_sub(cfg, "threat"), "under"), _sub(_sub(cfg, "threat"), "tendrils"))
 	_build_logo_glow(cfg, reduced_motion(settings))
 	_menu_panel.configure(_sub(cfg, "menu"), reduced_motion(settings))
@@ -130,10 +145,10 @@ func _ready() -> void:
 	_continue.visible = shown.has(TitleMenuModel.CONTINUE)
 	_quit.visible = shown.has(TitleMenuModel.QUIT)
 	_menu_panel.set_card(_continue_card() if has_run else {})
-	_dress_version(_sub(cfg, "version"))
-	_dress_prompt(_sub(cfg, "prompt"))
 	_version.text = TitleMenuModel.version_text(str(ProjectSettings.get_setting("application/config/version", "")),
 		str(_sub(cfg, "version").get("text", "")), str(_sub(cfg, "version").get("prefix", "v")))
+	_dress_version(_sub(cfg, "version"))
+	_dress_prompt(_sub(cfg, "prompt"))
 	var errors: int = GameData.error_count()
 	_data_errors.visible = OS.is_debug_build() and errors > 0
 	_data_errors.text = tr("Data errors: %d (F9)") % errors
@@ -148,6 +163,27 @@ func _ready() -> void:
 	AudioDirector.play_music(&"music_title")
 	_debug_open_how_to_play()
 	_debug_apply_state()
+
+
+# The threat painting: [TitleBreachLayer] takes the cellar layer's place
+# (same threat, events and debug arguments) and the rain in front of the
+# arch takes the cellar's light.
+func _use_breach(background: Dictionary) -> void:
+	var breach := TitleBreachLayer.new()
+	breach.name = "Breach"
+	add_child(breach)
+	move_child(breach, _cellar.get_index())
+	_cellar.queue_free()
+	_cellar = breach
+	breach.set_patches(_texture(str(background.get("light", ""))), _texture(str(background.get("creature", ""))),
+		_texture(str(background.get("roots", ""))))
+	_rain.set_mould_rects(TitleScreenBackground.rects(background.get("rain_rects", [])))
+
+
+static func _texture(path: String) -> Texture2D:
+	if path.is_empty() or not ResourceLoader.exists(path):
+		return null
+	return load(path) as Texture2D
 
 
 ## Browsers only report a gamepad after one of its buttons is pressed on
@@ -364,31 +400,48 @@ func _on_threat_event(event: StringName) -> void:
 			_rain.strike_now()
 
 
-# The version: Jersey 10 at its native size in Ash, inset_px up from the
-# bottom of the screen and right_px in from its right edge: under the last
-# sign and left of the sign post's stone footing, clear of both
+# The version: Jersey 10 at its native size in the kit's colour named by
+# "colour" (Pewter) on a soft Ink plate (the pad hint's plate: Ink at
+# plate_alpha, plate_pad_px either side), so it reads over the wet road
+# and the cellar's light; inset_px up from the bottom of the screen and
+# right_px in from its right edge, left of the sign post's stone footing
 # (balance.ui.title.version).
 func _dress_version(cfg: Dictionary) -> void:
 	var inset: float = float(cfg.get("inset_px", 4))
+	var pad: float = maxf(0.0, float(cfg.get("plate_pad_px", 3)))
 	_version.add_theme_font_override(&"font", UiFonts.family_font(UiFonts.JERSEY))
 	_version.add_theme_font_size_override(&"font_size", UiFonts.NATIVE[UiFonts.JERSEY])
-	_version.add_theme_color_override(&"font_color", UiPalette.ASH)
-	_version.offset_right = -float(cfg.get("right_px", inset))
+	_version.add_theme_color_override(&"font_color", Color(str(cfg.get("colour", "#988C94"))))
+	var plate := StyleBoxFlat.new()
+	plate.bg_color = Color(UiPalette.INK, clampf(float(cfg.get("plate_alpha", 0.7)), 0.0, 1.0))
+	plate.set_corner_radius_all(2)
+	plate.content_margin_left = pad
+	plate.content_margin_right = pad
+	_version.add_theme_stylebox_override(&"normal", plate)
+	_version.offset_right = -float(cfg.get("right_px", inset)) + pad
 	# The line box ends a descender below the baseline: the digits sit inset_px up.
 	_version.offset_bottom = -inset + float(cfg.get("descender_px", 2))
 	_version.offset_top = _version.offset_bottom - 14.0
+	# The plate is only as wide as the lettering.
+	_version.offset_left = _version.offset_right - ceilf(_version.get_minimum_size().x)
+	_version.visible = not _version.text.is_empty()
 
 
 # "Press any button" on a small oak tag (the menu's plank, chamfered), so
 # it does not float over the puddle: tag_pad_px of oak either side of the
-# lettering, which pulses to dim_colour (balance.ui.title.prompt).
+# lettering, which pulses to dim_colour; offset_x_px and offset_y_px move
+# it from the middle of the screen's foot (on the threat painting: left,
+# off the roots and the thing's hand) (balance.ui.title.prompt).
 func _dress_prompt(cfg: Dictionary) -> void:
 	var pad := Vector2(float(cfg.get("tag_pad_x_px", 8)), float(cfg.get("tag_pad_y_px", 3)))
 	_prompt_dim = Color(str(cfg.get("dim_colour", "#D9A066")))
 	_prompt.anchor_left = 0.5
 	_prompt.anchor_right = 0.5
-	_prompt.offset_left = 0.0
-	_prompt.offset_right = 0.0
+	var by := Vector2(float(cfg.get("offset_x_px", 0)), float(cfg.get("offset_y_px", 0)))
+	_prompt.offset_left = by.x
+	_prompt.offset_right = by.x
+	_prompt.offset_top += by.y
+	_prompt.offset_bottom += by.y
 	_prompt.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	var tag := Control.new()
 	tag.name = "Tag"
@@ -433,6 +486,8 @@ func _read_debug_args() -> void:
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("--title-state="):
 			_debug_state = a.trim_prefix("--title-state=")
+		elif a.begins_with("--title-background="):
+			_debug_background = a.trim_prefix("--title-background=")
 		elif a == "--title-fake-run":
 			_fake_run = true
 		elif a == "--reduce-motion" and Profile.data != null:

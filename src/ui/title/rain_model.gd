@@ -42,6 +42,11 @@ const SPLASH_FRAME_S: float = 0.05
 const SPLASH_FRAMES: int = 3
 ## The mask's cell size in px (the warm mask is 160 x 90 cells).
 const MASK_CELL: int = 4
+## What a mask cell holds: nothing, a lit window's warmth, or the cellar's
+## light on the "threat" painting.
+const TINT_NONE: int = 0
+const TINT_WARM: int = 1
+const TINT_MOULD: int = 2
 const SCREEN: Vector2 = Vector2(640, 360)
 
 
@@ -148,12 +153,31 @@ static func warm_mask() -> PackedByteArray:
 ## True when screen point [param p] lies on the [param mask] from
 ## [method warm_mask].
 static func is_warm(mask: PackedByteArray, p: Vector2) -> bool:
+	return tint_at(mask, p) == TINT_WARM
+
+
+## Marks the cells of [param mask] under [param rects] (art px) with
+## [param tint], leaving cells already tinted (a lit window keeps its
+## warmth inside the cellar's light).
+static func mark(mask: PackedByteArray, rects: Array[Rect2], tint: int) -> void:
+	var w: int = int(SCREEN.x) / MASK_CELL
+	var h: int = int(SCREEN.y) / MASK_CELL
+	for r: Rect2 in rects:
+		for cy: int in range(maxi(int(r.position.y) / MASK_CELL, 0), mini(h, int(ceilf(r.end.y / MASK_CELL)))):
+			for cx: int in range(maxi(int(r.position.x) / MASK_CELL, 0), mini(w, int(ceilf(r.end.x / MASK_CELL)))):
+				if mask[cy * w + cx] == TINT_NONE:
+					mask[cy * w + cx] = tint
+
+
+## The tint of [param mask] at screen point [param p]: [constant TINT_NONE],
+## [constant TINT_WARM] or [constant TINT_MOULD].
+static func tint_at(mask: PackedByteArray, p: Vector2) -> int:
 	var cx: int = int(p.x) / MASK_CELL
 	var cy: int = int(p.y) / MASK_CELL
 	var w: int = int(SCREEN.x) / MASK_CELL
 	if p.x < 0.0 or p.y < 0.0 or cx >= w or cy >= int(SCREEN.y) / MASK_CELL:
-		return false
-	return mask[cy * w + cx] == 1
+		return TINT_NONE
+	return mask[cy * w + cx]
 
 
 ## Drip points along [constant EAVES], about [param spacing] px apart with
