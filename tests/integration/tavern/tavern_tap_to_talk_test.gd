@@ -195,6 +195,9 @@ func test_the_hub_pad_keeps_only_walk_jump_and_pause() -> void:
 
 func test_in_dialogue_a_tap_anywhere_advances_and_the_pad_is_hidden() -> void:
 	await _place(_view._station_x("mara") - 20.0)
+	# Slow typing so a short greeting (it depends on the profile) cannot
+	# finish within the frames the touch takes on a slow runner.
+	_view._view.chars_per_second = 2.0
 	await _touch_world(_mara_chest())
 	var tc: TouchControls = _view._touch.get_node("TouchControls") as TouchControls
 	assert_bool(tc.is_suppressed()).is_true()
