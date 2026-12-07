@@ -160,8 +160,8 @@ def flail_handle(L, hand, ang):
     band = thin(v, k, 2)
     top = v < 0
     oak = (u >= -3.5) & (u <= HAFT - 1.7) & band
-    L.put(oak, "c_W3", fixed=True)
-    L.put(oak & top, "c_W4", fixed=True)
+    L.put(oak, "c_W2", fixed=True)
+    L.put(oak & top, "c_W3", fixed=True)
     ring = (np.abs(u - 3.0) <= 0.6) & band
     L.put(ring, "c_W5", fixed=True)
     L.put(ring & top, "c_W6", fixed=True)
@@ -254,6 +254,130 @@ def flail(L, hand, ang, ball, sag=1.0, ball_front=False, flash=False, bow=0.0):
         L.put(spikes, "c_N7", fixed=True, front=ball_front)
         L.put(spikes & (dy > 0.5), "c_N6", fixed=True, front=ball_front)
 
+
+
+# ------------------------------------------------------------------ warhammer
+WH_HAFT = 13.0
+SPEAR_SHAFT = 22.0
+
+
+def warhammer(L, hand, ang, edge_side=1, haft=WH_HAFT, flash=False):
+    """Icon match: a long oak haft (2 px, lit top row) with an iron butt cap,
+    and at its end a blocky steel head set across the haft: a flat square
+    striking face on the leading side and a short tapered beak behind, a
+    Straw rim along its top, a brass collar under the head."""
+    u, v, k = frame_uv(hand, ang)
+    v = v * edge_side
+    band = thin(v, k, 2)
+    L.put((u >= -4.0) & (u <= haft) & band, "c_W2", fixed=True)
+    L.put((u >= -4.0) & (u <= haft) & band & (v < 0), "c_W3", fixed=True)
+    L.put((u >= -6.0) & (u < -4.0) & band, "iron")
+    L.put((np.abs(u - (haft - 3.0)) <= 0.6) & thin(v, k, 3), "brass")
+    # the head: centred on the haft end, 6 px along the haft, 13 across
+    hu = (u >= haft - 1.5) & (u <= haft + 4.5)
+    face = hu & (v >= -7.0) & (v <= 0.5)          # the striking block
+    beak = (u >= haft - 0.5) & (u <= haft + 3.5) & (v > 0.5) & (v <= 4.5 - np.abs(u - haft - 1.5) * 0.6)
+    L.put(face, "plate")
+    L.put(beak, "steel")
+    L.put(face & (v <= -6.0), "c_N8", fixed=True)  # the striking face, lit
+    if flash:
+        # 5.5: Candle on the striking face and top edge; the body stays
+        # pewter so it does not melt into the smear
+        L.put(face & (v <= -6.0), "c_N8", fixed=True)
+        L.put(face & (u >= haft + 3.5) & (v <= -3.0), "c_N8", fixed=True)
+    L.put(hu & (np.abs(v + 0.0) <= 0.5) & (u >= haft - 0.5) & (u <= haft + 3.5), "iron", fixed=True)
+
+
+# ------------------------------------------------------------------ spear
+def spear(L, hand, ang, shaft=SPEAR_SHAFT, back=12.0, glint=False, flash=False):
+    """Icon match: a long ash shaft (2 px oak, lit top row) running back past
+    the fist, a brass collar, and a 7 px leaf head: 3 px wide at its widest,
+    a Bone top edge with the Straw rim and a Pewter lower edge, a Candle tip."""
+    u, v, k = frame_uv(hand, ang)
+    band = thin(v, k, 2)
+    L.put((u >= -back) & (u <= shaft) & band, "c_W3", fixed=True)
+    L.put((u >= -back) & (u <= shaft) & band & (v < 0), "c_W4", fixed=True)
+    L.put((u >= -back - 1.0) & (u < -back) & band, "c_N4", fixed=True)
+    L.put((u >= shaft - 1.0) & (u <= shaft + 1.0) & thin(v, k, 3), "brass")
+    # leaf: half-width rises to 1.8 at a third of the head, then tapers to the tip
+    t = (u - (shaft + 1.0)) / 10.0
+    half = np.where(t < 0.35, 1.2 + 3.7 * t, 2.5 * (1.0 - t) / 0.65)
+    leaf = (t >= 0) & (t <= 1.0) & (np.abs(v) <= half)
+    L.put(leaf, "blade")
+    L.put(leaf & (v < -0.2), "c_N7", fixed=True)
+    L.put(leaf & (v < -0.2) & (v <= -half + 0.9) & (t < 0.7), "c_W6", fixed=True)
+    L.put(leaf & (v > 0.2), "c_N6", fixed=True)
+    L.put(leaf & (t >= 0.8), "c_N8", fixed=True)
+    if flash:
+        # Candle on the top edge and the point only, so the leaf keeps its form
+        L.put(leaf & (v < -0.2), "c_N8", fixed=True)
+
+
+def spear_streak(hand, ang, shaft=SPEAR_SHAFT, length=20.0, lines=1):
+    """Thrust smear for the spear (5.4: one smear frame): solid 1 px
+    Candle speed lines one pixel clear of the shaft, above and below it,
+    tapering back from the head to Straw tails (a third line on the heavy).
+    The shaft itself stays clean wood."""
+    u, v, k = frame_uv(hand, ang)
+    end = shaft - 1.0
+    top = (u > end - length) & (u < end) & (np.abs(v + 3.0 * k) <= 0.5 * k)
+    low = (u > end - length * 0.6) & (u < end - 1.0) & (np.abs(v - 3.0 * k) <= 0.5 * k)
+    band = top | low
+    if lines >= 3:
+        band |= (u > end - length * 0.75) & (u < end - 3.0) & (np.abs(v + 5.0 * k) <= 0.5 * k)
+    out = np.zeros((H, W, 4), np.uint8)
+    out[band] = (*RGB["N8"], 255)
+    out[band & (u < end - length * 0.45)] = (*RGB["W6"], 255)
+    return out, band, band
+
+
+def slash_line(p0, p1, width=3.0):
+    """A straight cut smear from p0 to p1: full width at p1, tapering to
+    1 px at p0, Candle with a Straw tail."""
+    dx, dy = p1[0] - p0[0], p1[1] - p0[1]
+    L_ = max(math.hypot(dx, dy), 1e-6)
+    ux, uy = dx / L_, dy / L_
+    t = ((PX - p0[0]) * ux + (PY - p0[1]) * uy) / L_
+    d = np.abs((PX - p0[0]) * -uy + (PY - p0[1]) * ux)
+    band = (t >= 0) & (t <= 1) & (d <= 0.5 + 0.5 * (width - 1.0) * t)
+    out = np.zeros((H, W, 4), np.uint8)
+    out[band] = (*RGB["N8"], 255)
+    out[band & (t < 0.35)] = (*RGB["W6"], 255)
+    return out, band, band
+
+
+def far_dagger(L, fist, ang=160.0, flash=False):
+    """The second dagger, in the far hand held at the chest in a reverse grip
+    (point down and back): a 3 px fist in skin tones over the body, the grip
+    hidden in it, a 2 px blade below."""
+    fx, fy = fist
+    a = math.radians(ang)
+    # the fist sits a little behind the guard so the guard shows
+    fx, fy = fx - math.cos(a) * 1.5, fy - math.sin(a) * 1.5
+    m = ((PX - fx) ** 2 + (PY - fy) ** 2) <= 2.3
+    dagger(L, fist, ang, blade=9.0, front=True)
+    L.put(m, "c_W3", fixed=True, front=True)
+    L.put(m & (PY < fy), "c_W4", fixed=True, front=True)
+    if flash:
+        u, v, k = frame_uv(fist, ang)
+        L.put((L.mat == "c_N6") & (u > 1.6), "c_N8", fixed=True, front=True)
+
+
+def dagger(L, hand, ang, blade=9.5, reverse=False, front=False):
+    """Icon match: a short 2 px blade (Bone top with Straw rim, Pewter under)
+    tapering to a 1 px point, a 5 px brass crossguard, a tan leather grip and
+    a brass pommel. reverse: held point-down below the fist."""
+    a = ang + 180.0 if reverse else ang
+    u, v, k = frame_uv(hand, a)
+    L.put((u >= -3.5) & (u <= 0.5) & thin(v, k, 2), "c_W4", fixed=True, front=front)
+    L.put((u >= -3.5) & (u <= 0.5) & thin(v, k, 2) & (v < 0), "c_W5", fixed=True, front=front)
+    L.put(((u + 4.5) ** 2 + v ** 2) <= 1.2, "brass", front=front)
+    L.put((u >= 0.6) & (u <= 1.6) & (np.abs(v) <= 2.6), "brass", front=front)
+    bl = (u > 1.6) & (u <= blade) & (np.abs(v) <= np.where(u > blade - 3.0, 1.2 * (blade - u) / 3.0 + 0.2, 1.2))
+    L.put(bl, "c_N6", fixed=True, front=front)
+    L.put(bl & (v < 0), "c_N7", fixed=True, front=front)
+    L.put(bl & (v < 0) & (u < blade - 2.5) & (u > 3.0) & (v <= -0.5), "c_W6", fixed=True, front=front)
+    L.put(bl & (u > blade - 1.5), "c_N8", fixed=True, front=front)
 
 def render(L: Layer, flash=False):
     """Material map -> RGBA weapon image (with 1 px Ink outline) and mask."""
