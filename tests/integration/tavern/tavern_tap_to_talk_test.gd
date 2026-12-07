@@ -195,19 +195,22 @@ func test_the_hub_pad_keeps_only_walk_jump_and_pause() -> void:
 
 func test_in_dialogue_a_tap_anywhere_advances_and_the_pad_is_hidden() -> void:
 	await _place(_view._station_x("mara") - 20.0)
-	# Slow typing so a short greeting (it depends on the profile) cannot
-	# finish within the frames the touch takes on a slow runner.
-	_view._view.chars_per_second = 2.0
 	await _touch_world(_mara_chest())
 	var tc: TouchControls = _view._touch.get_node("TouchControls") as TouchControls
 	assert_bool(tc.is_suppressed()).is_true()
 	var dv: DialogueView = _view._view
-	assert_bool(dv.is_typing()).override_failure_message("not typing: open=%s choosing=%s mode=%s near=%s" % [dv.is_open(), dv.is_choosing(), _view._mode, _view._near]).is_true()
-	# Top left, far from the box: the whole screen is the advance button.
+	assert_bool(dv.is_open()).override_failure_message("touching Mara did not open her dialogue").is_true()
+	# Mara's opening depends on the profile (on a slow runner a short line
+	# can finish typing, or she can open on her choices), so put a long line
+	# on screen and typing slowly before the tap under test.
+	dv.chars_per_second = 2.0
+	dv.show_line({"speaker": "mara", "name": "Mara", "text": "A long line that cannot finish typing before the tap lands."})
 	await _frames(2)
+	assert_bool(dv.is_typing()).is_true()
+	# Top left, far from the box: the whole screen is the advance button.
 	await _touch_screen(Vector2(60, 60))
-	assert_bool(_view._view.is_typing()).is_false()
-	assert_bool(_view._view.is_open()).is_true()
+	assert_bool(dv.is_typing()).is_false()
+	assert_bool(dv.is_open()).is_true()
 
 
 func _box() -> DialogueView:
