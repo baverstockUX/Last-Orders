@@ -1,7 +1,6 @@
 extends SceneTree
 # Debug capture for production/qa/evidence/ui/d20-roll: Ysolde's die mid-roll.
 # xvfb-run godot --path . -s tools/ui/fortune_die_roll_shots.gd -- <out dir>
-# event check die mid-tumble, into the folder given after --.
 var out_dir: String
 
 func _init() -> void:
