@@ -54,3 +54,33 @@ func test_add_strip_writes_per_frame_durations_into_sprite_frames() -> void:
 	assert_float(_seconds(sf, "windup", 3)).is_equal_approx(0.30, 0.0001)
 	var region: Rect2 = (sf.get_frame_texture("windup", 2) as AtlasTexture).region
 	assert_that(region).is_equal(Rect2(32, 0, 16, 8))
+
+
+func test_weapon_variant_reads_the_sidecar_entry_for_that_weapon() -> void:
+	var s: Dictionary = {"weapon_anims": {"rapier": {"attack_1": {"file": "x.png", "frames": 4}}}}
+	assert_bool(SpriteLibrary.weapon_variant(s, "rapier").has("attack_1")).is_true()
+	assert_bool(SpriteLibrary.weapon_variant(s, "spear").is_empty()).is_true()
+	assert_bool(SpriteLibrary.weapon_variant(s, "").is_empty()).is_true()
+	assert_bool(SpriteLibrary.weapon_variant({}, "rapier").is_empty()).is_true()
+
+
+func test_newcomer_rapier_anims_swap_only_the_attack_strips() -> void:
+	var base: Dictionary = SpriteLibrary.anims_for("newcomer")
+	var held: Dictionary = SpriteLibrary.anims_for("newcomer", "rapier")
+	assert_bool(SpriteLibrary.has_weapon_variant("newcomer", "rapier")).is_true()
+	assert_str(str(held["attack_1"]["file"])).contains("rapier")
+	assert_str(str(held["idle"]["file"])).is_equal(str(base["idle"]["file"]))
+	assert_bool(SpriteLibrary.has_weapon_variant("newcomer", "no_such_weapon")).is_false()
+
+
+func test_frames_for_a_weapon_keeps_every_base_animation() -> void:
+	var base: SpriteFrames = SpriteLibrary.frames("newcomer")
+	var held: SpriteFrames = SpriteLibrary.frames_for("newcomer", "cleaver")
+	assert_object(held).is_not_null()
+	assert_object(held).is_not_same(base)
+	for anim: StringName in base.get_animation_names():
+		assert_bool(held.has_animation(anim)).is_true()
+		assert_int(held.get_frame_count(anim)).is_equal(base.get_frame_count(anim))
+	assert_object(held.get_frame_texture(&"idle", 0)).is_same(base.get_frame_texture(&"idle", 0))
+	assert_object(held.get_frame_texture(&"attack_1", 0)).is_not_same(base.get_frame_texture(&"attack_1", 0))
+	assert_object(SpriteLibrary.frames_for("newcomer", "no_such_weapon")).is_same(base)

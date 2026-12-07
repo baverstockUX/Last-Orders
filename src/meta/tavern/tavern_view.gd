@@ -1487,7 +1487,9 @@ func _save(reason: StringName) -> void:
 ## [code]--tavern-demo=<dialogue|forge|fortune|tales|background|pip|blessing>[/code] open that;
 ## [code]--tavern-runs=<n>[/code] [code]--tavern-hands=<n>[/code] [code]--tavern-embers=<n>[/code]
 ## seed the in-memory profile; [code]--tavern-hal[/code] has Hal found (he
-## stands beside Brenna); [code]--tavern-x=<px>[/code] spawn x.
+## stands beside Brenna); [code]--tavern-x=<px>[/code] spawn x;
+## [code]--tavern-rack=<weapon id>[/code] owns the Weapon Rack with every weapon forged and
+## that one hung (with [code]--tavern-demo=forge[/code] the rack row is focused).
 ## Classes (veterans-and-classes.md): [code]--tavern-legacy=unlocked|open[/code]
 ## seeds the legacy block (open shows the class row in the background panel);
 ## [code]--tavern-demo=class_reveal|veteran_reveal|new_story[/code] shows that card or question.
@@ -1567,6 +1569,15 @@ func _demo_profile() -> ProfileData:
 		f.set_value("hands_won", hands)
 		f.set_value("act_reached_max", 3)
 		f.set_value("final_hand_won", hands >= GameData.db.balance_int("meta", "story.max_hands", 3))
+	# --tavern-rack=<weapon id>: the Weapon Rack owned, every forgeable weapon
+	# forged, and that weapon hung on the rack (the forge demo focuses its row).
+	if _demo.has("rack"):
+		for w: Dictionary in GameData.db.pool(&"weapons"):
+			if not bool(w.get("starting", false)) and GameData.db.has_entry(&"forge", str(w["id"])):
+				p.set_forge_level(str(w["id"]), 1)
+				p.unlock(&"weapons", str(w["id"]))
+		p.set_forge_level(WeaponRack.RACK_ID, 1)
+		WeaponRack.new(GameData.db, p).choose(str(_demo["rack"]))
 	FeatsDebug.seed(p, GameData.db)
 	return p
 
@@ -1592,6 +1603,10 @@ func _run_demo() -> void:
 			var panel: TavernPanel = _open_panel(what)
 			if panel is FortunePanel:
 				get_tree().create_timer(0.4).timeout.connect((panel as FortunePanel).throw_now)
+			if panel is ForgePanel and _demo.has("rack"):
+				get_tree().create_timer(0.3).timeout.connect(func() -> void:
+					panel.call("_select", WeaponRack.RACK_ID)
+					panel.call("_focus_item", WeaponRack.RACK_ID))
 			if panel is TalePanel and _demo.has("turn-at"):
 				var tale_panel := panel as TalePanel
 				var turns: int = int(_demo.get("turns", "1"))

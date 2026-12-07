@@ -49,6 +49,11 @@ func _init(db: GameDb, profile: ProfileData, flags: FlagStore, effects: EffectRe
 	_effects = effects
 
 
+## The game data this forge reads (for the Weapon Rack row).
+func game_db() -> GameDb:
+	return _db
+
+
 ## Items sold by [param vendor] ("" for all), in file order.
 func items(vendor: String = "") -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
