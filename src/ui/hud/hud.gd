@@ -78,6 +78,7 @@ var _mana_bar: StatBar
 var _mana_label: Label
 var _ring: XpRing
 var _lv_label: Label
+var _relayout_queued: bool = false
 var _xp_label: Label
 var _right: Control
 var _coin: PixelIcon
@@ -134,6 +135,12 @@ var _hit_flash: float = 0.0
 
 # Drops the HUD's cached pixel textures as the room closes: they rebuild in
 # a few ms, and nothing static outlives the renderer when the game quits.
+func _notification(what: int) -> void:
+	# The relic overflow label lives outside the tree while every relic fits.
+	if what == NOTIFICATION_PREDELETE and is_instance_valid(_relic_more) and _relic_more.get_parent() == null:
+		_relic_more.free()
+
+
 func _exit_tree() -> void:
 	HudArt.clear_cache()
 	LuckToken.clear_cache()
@@ -402,6 +409,11 @@ func _build() -> void:
 	_lv_label.add_theme_color_override(&"font_color", UiPalette.STRAW)
 	_xp_label = _label(Vector2.ZERO, "")
 	_xp_label.add_theme_color_override(&"font_color", UiPalette.BONE)
+	# Text size changes reach a label's theme a frame after settings_changed:
+	# the level row is laid out again once the new font size has landed, so
+	# "Lv 1" never runs into "0/20" (the XP figure is placed after its width).
+	_lv_label.theme_changed.connect(_on_text_metrics_changed)
+	_lv_label.resized.connect(_on_text_metrics_changed)
 
 	_right = Control.new()
 	_right.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -532,7 +544,7 @@ func _layout() -> void:
 	_put(_spell, Vector2(label_x + _digits_w(_mana_label, int(_mana_bar.chip.max_value)) + 3.0, HudLayout.centred_y(rows[1], _spell.size.y)))
 	_put(_ring, Vector2(4, rows[2] - XpRing.SIZE / 2.0))
 	_put(_lv_label, Vector2(4 + XpRing.SIZE + 4, HudLayout.centred_y(rows[2], line_h)))
-	_put(_xp_label, Vector2(_lv_label.position.x + _text_w(_lv_label) + 4, _lv_label.position.y))
+	_put(_xp_label, Vector2(level_row_xp_x(), _lv_label.position.y))
 	var left_bottom: float = rows[2] + XpRing.SIZE / 2.0
 	# Status row: the hero's timed states, under the level badge.
 	if _status_box.visible:
@@ -608,6 +620,25 @@ func _layout() -> void:
 	_put(_banner, Vector2(roundf((w - _banner.size.x) / 2.0), HudLayout.banner_top(band_mid, _banner.size.y, clear_y)))
 	_banner.position.y += _banner_lift
 	_banner_min_top = (clear_y if boss_on else cluster_bottom) + 4.0
+
+
+# The level label's font or size changed: lay the HUD out again (once per frame).
+func _on_text_metrics_changed() -> void:
+	if _relayout_queued:
+		return
+	_relayout_queued = true
+	_relayout_deferred.call_deferred()
+
+
+func _relayout_deferred() -> void:
+	_relayout_queued = false
+	_layout()
+
+
+## The x where the XP figure starts after the level label, from its width
+## in the label's current font (the level row's one layout rule).
+func level_row_xp_x() -> float:
+	return _lv_label.position.x + _text_w(_lv_label) + 4.0
 
 
 # Places [param node] at its layout home (whole px); juice offsets it from there.

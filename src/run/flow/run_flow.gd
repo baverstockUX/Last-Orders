@@ -303,8 +303,20 @@ func _node_state(run: RunData, node: MapNode) -> Dictionary:
 	if run.tale_id != "":
 		state["room_tags"] = (db.tale(run.tale_id).get("room_tags", []) as Array).duplicate()
 	state["is_boss"] = node.type == MapNode.BOSS or node.type == MapNode.FINAL
+	# First night: the first Fight is Mara's teaching room (hud-and-menus.md
+	# rule 16a). Decided here, at node entry, without a random draw, so the
+	# map and every stream stay what the seed gave. The scripted first fight
+	# and Bad Company move on to the next Fight.
+	var teaching: bool = _teaching_due(run, node)
+	if teaching:
+		TeachingModel.apply_to_state(state, TeachingModel.block(db.balance("onboarding")))
+		run.run_flags[TeachingModel.FLAG_PLAYED] = true
+	elif node.type == MapNode.FIGHT and run.act == 1 and bool(run.run_flags.get(TeachingModel.FLAG_PLAYED, false)) \
+			and not run.run_flags.has(TeachingModel.FLAG_FIRST_FIGHT):
+		run.run_flags[TeachingModel.FLAG_FIRST_FIGHT] = true
+		state["first_room"] = true
 	# Fortune Bad Company: extra Cellar Grunts in the first Fight.
-	if node.type == MapNode.FIGHT and RunModifiers.is_active(run, "extra_grunt"):
+	if not teaching and node.type == MapNode.FIGHT and RunModifiers.is_active(run, "extra_grunt"):
 		state["extra_grunt"] = RunModifiers.value(run, "extra_grunt")
 		RunModifiers.clear(run, "extra_grunt")
 	# Relic rewards are rolled now from the run's loot stream (saved with the
@@ -317,6 +329,26 @@ func _node_state(run: RunData, node: MapNode) -> Dictionary:
 		if relic_id == "":
 			state["relic_gold"] = offer.exhausted_gold(run.act)
 	return state
+
+
+## True when [param node] is the node the first-night teaching room replaces
+## ([TeachingModel]): the first node entered, a Fight in Act 1, for a player
+## with tips on in their first nights who has never finished the lesson.
+func _teaching_due(run: RunData, node: MapNode) -> bool:
+	var e: RunFlowEnv = _e()
+	var db: GameDb = e.db()
+	if not db.balance_sections().has("onboarding"):
+		return false
+	if not TeachingModel.node_matches(run.act, String(node.type), run.visited.size()):
+		return false
+	var cfg: Dictionary = db.balance("onboarding")
+	var block: Dictionary = TeachingModel.block(cfg)
+	if not db.has_entry(&"rooms", str(block.get("room_id", ""))):
+		return false
+	var profile: ProfileData = e.profile()
+	var tips_on: bool = bool(profile.effective_settings().get("tips", true))
+	var active: bool = OnboardingModel.new(cfg, profile.onboarding).active(tips_on, int(profile.get_flag("runs_started", 0)))
+	return TeachingModel.due(block, profile.onboarding, active, VeteranGate.run_is_veteran(run))
 
 
 ## Elite nodes of the current act in [member RunData.visited] (the one being

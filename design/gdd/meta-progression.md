@@ -95,7 +95,7 @@ Blessing total: 300. Value: the relic outcome (14 or more) rises from 35% to 40%
 
 Expected price 0.30 x 8 + 0.25 x 7 + 0.20 x 6 + 0.25 x 5 = 6.6 Embers. Renewable sink of about 6 Embers per run when bought. The Cask of Healing Ale is a Tale reward and never in Pip's stock.
 
-- **Tavern renovations** (cosmetic; visuals and new patron lines owned by `tavern-hub.md`): Re-hung Sign 50, Fresh Rushes 75, Tobin's Little Stage 100, New Dice Table Cloth 125, Brenna's Second Anvil 150, Lanterns for the Snug 175, Stained-glass Window 225, The Founder's Portrait Restored 300. Total 1,200. Each unlocks at least one new line (Pillar 3).
+- **Tavern renovations** (RETIRED 2026-12-07: hidden by balance key `meta.forge_renovations_retired`; the visible improvements on Mara's list in `tavern-upgrades.md` replace this sink. Original rule kept for old saves: cosmetic; visuals and new patron lines owned by `tavern-hub.md`): Re-hung Sign 50, Fresh Rushes 75, Tobin's Little Stage 100, New Dice Table Cloth 125, Brenna's Second Anvil 150, Lanterns for the Snug 175, Stained-glass Window 225, The Founder's Portrait Restored 300. Total 1,200. Each unlocks at least one new line (Pillar 3).
 
 ### States and Transitions
 

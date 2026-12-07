@@ -176,6 +176,12 @@ var _walk_frame := PlayerInputFrame.new()
 var _highlights: Dictionary = {}
 ## The regulars' name tags (owner playtest 2026-12-06): balance.ui.tavern.names.
 var _names: NameTags
+## The regulars' speech bubbles and what they need from the room (7.2).
+var _bubbles: TavernBubbles
+## "Fix up the place" (7.3, design/gdd/tavern-upgrades.md): the dressing,
+## the purchase and trophy moments, and the trophy marks waiting for theirs.
+var _upgrades: UpgradesStage
+var _upgrades_waiting: Array[String] = []
 var _marker: TapHighlight
 var _hover: String = ""
 var _focus: String = ""
@@ -329,6 +335,7 @@ func _build_room() -> void:
 	_props_front.front = true
 	_props_front.z_index = 2
 	add_child(_props_front)
+	_build_upgrades()
 	var front: Texture2D = _tex(MID_PATH)
 	if front != null:
 		var par := Parallax2D.new()
@@ -402,8 +409,14 @@ func _on_settings_changed(key: StringName) -> void:
 		# Text size or font style: the name tags re-measure.
 		if _names != null:
 			_names.restyle()
+		if _bubbles != null:
+			_bubbles.view.restyle()
 		return
 	_motion_reduced = _reduced_motion()
+	if _upgrades != null:
+		_upgrades.reduced = _motion_reduced
+	if _bubbles != null:
+		_bubbles.view.reduced = _motion_reduced
 	for f: HearthFire in _fires:
 		f.set_reduced_motion(_motion_reduced)
 
@@ -579,6 +592,10 @@ func _build_people() -> void:
 			AudioDirector.cues.stream(&"music_tavern"), float(AudioDirector.cues.entry(&"music_tavern").get("volume_db", 0.0)))
 	_build_fire_sound()
 	_build_names()
+	_bubbles = TavernBubbles.build(db, _cosmetic, _names, _patrons)
+	_bubbles.view.reduced = _reduced_motion()
+	_bubbles.view.blip.connect(_on_blip)
+	add_child(_bubbles.view)
 	_camera = Camera2D.new()
 	_camera.limit_left = 0
 	_camera.limit_right = int(_room_w)
@@ -660,7 +677,7 @@ func _build_ui() -> void:
 	_view.line_completed.connect(_on_line_completed)
 	_view.cancelled.connect(_end_talk)
 	_view.choice_made.connect(_on_choice)
-	_view.blip.connect(func(speaker: String) -> void: AudioDirector.play_sfx(StringName("blip_" + speaker)))
+	_view.blip.connect(_on_blip)
 	_overlay = CanvasLayer.new()
 	_overlay.layer = 21
 	add_child(_overlay)
@@ -692,6 +709,17 @@ func _process(delta: float) -> void:
 	_follow_camera()
 	_names.layout()
 	_update_prompts()
+	_upgrades.frame(Rect2(_camera.get_screen_center_position() - Vector2(320, 180), Vector2(640, 360)))
+	_bubbles.frame(delta, Rect2(_camera.get_screen_center_position() - Vector2(320, 180), Vector2(640, 360)),
+		_player.position.x, _mode == Mode.WALK, _view.is_typing(), _prompts.values(), _hud.blocking_rects())
+
+
+## A speaker's voice blip (dialogue box and speech bubbles): their own cue,
+## none when the Dialogue blips setting is off ([DialogueBlips]).
+func _on_blip(speaker: String) -> void:
+	var cue: StringName = DialogueBlips.cue_for(speaker, flags.get_int("hands_won"), profile.effective_settings())
+	if cue != &"":
+		AudioDirector.play_sfx(cue)
 
 
 ## Drives a tap-to-walk: the hero's scripted stick for this tick, then the
@@ -752,6 +780,8 @@ func _follow_camera() -> void:
 		facing = int(_player.call(&"facing"))
 	var look: float = _num("camera_lookahead_px", 64.0) * float(facing)
 	_camera.position = Vector2(clampf(_player.position.x + look, 320.0, _room_w - 320.0), 180.0)
+	if _upgrades != null and _upgrades.camera_x >= 0.0:
+		_camera.position.x = _upgrades.camera_x
 
 
 func _update_prompts() -> void:
@@ -1002,6 +1032,7 @@ func _talk(id: String) -> void:
 		p.hold(true)
 		p.face_x(_player.position.x)
 	_hud.set_quiet(true)
+	_bubbles.view.set_talking(id)
 	_present(runner.start(id))
 
 
@@ -1055,6 +1086,9 @@ func _after_talk() -> void:
 		# A finished story's class, until the class choice opens
 		# (veterans-and-classes.md rule 8).
 		services.append([FeatsPanel.feats_service_label(FeatBook.from_db(db, profile)), "feats"])
+	if _talking == "mara" or _talking == "hal":
+		services.append([_upgrades.list.text("service" if _talking == "mara" else "service_hal", "Let's fix up the place"), "upgrades"])
+	if _talking == "mara":
 		var legacy := Legacy.new(db, profile, flags)
 		if legacy.new_story_offered():
 			services.append([legacy.text("new_story.offer", legacy.offered_class(), "Begin a new story"), "new_story"])
@@ -1077,6 +1111,7 @@ func _close_talk() -> void:
 	if p != null:
 		p.hold(false)
 	_talking = ""
+	_bubbles.view.set_talking("")
 	_hud.set_quiet(false)
 
 
@@ -1139,6 +1174,8 @@ func _open_panel(kind: String) -> TavernPanel:
 			var pp := PipPanel.new(director, db, profile, unlocks)
 			pp.bought.connect(func(_item: String) -> void: _refresh())
 			panel = pp
+		"upgrades":
+			panel = _upgrades_panel()
 		"feats":
 			var mt := FeatsPanel.new(FeatBook.from_db(db, profile), profile)
 			mt.reduced_motion = _reduced_motion()
@@ -1175,6 +1212,7 @@ func _show_legacy_cards() -> void:
 	if card != null:
 		_save(&"legacy_card")
 		await _show_card(card)
+	await _show_trophies()
 
 
 func _show_card(card: RevealCard) -> void:
@@ -1269,6 +1307,8 @@ func _start_run() -> void:
 func _set_mode(m: Mode) -> void:
 	_mode = m
 	AudioDirector.duck(&"dialogue", m == Mode.TALK)
+	# A service panel muffles the room: music and ambience duck by volume.
+	AudioDirector.duck(&"panel", m == Mode.PANEL)
 	var locked: bool = m != Mode.WALK
 	if locked:
 		_end_walk()
@@ -1320,6 +1360,8 @@ func _refresh() -> void:
 	var done: Array[bool] = [not flags.get_string("background").is_empty(), not director.chosen_tale().is_empty(), fortune.has_result()]
 	_hud.set_checks(done)
 	_hud.set_embers(profile.embers)
+	if _bubbles != null:
+		_bubbles.refresh(db, profile, flags)
 	var tab := FeatBook.from_db(db, profile)
 	FeatsMark.sync(_patrons.get("mara"), tab.claimable().size(), tab, _reduced_motion())
 
@@ -1493,6 +1535,10 @@ func _save(reason: StringName) -> void:
 ## Classes (veterans-and-classes.md): [code]--tavern-legacy=unlocked|open[/code]
 ## seeds the legacy block (open shows the class row in the background panel);
 ## [code]--tavern-demo=class_reveal|veteran_reveal|new_story[/code] shows that card or question.
+## Speech bubbles: [code]--tavern-bubbles=all|<id>,<id>[/code] has those regulars say a line at once
+## ([code]--tavern-bubble-line=<n>[/code] picks which); [code]--tavern-text=125|150[/code] sets the Text size;
+## [code]--tavern-reduce-motion[/code] switches Reduce motion on; [code]--tavern-killer=<enemy id>[/code]
+## (with runs) names last night's killer.
 ## With [code]tales[/code]: [code]--tavern-turn-at=<s>[/code] turns a page then ([code]--tavern-turns=-1[/code] turns back);
 ## [code]--tavern-tell-at=<s>[/code] tells the open tale then.
 func _read_demo_args() -> void:
@@ -1503,6 +1549,11 @@ func _read_demo_args() -> void:
 			continue
 		var kv: PackedStringArray = a.trim_prefix("--tavern-").split("=", true, 1)
 		_demo[kv[0]] = kv[1] if kv.size() > 1 else "1"
+	# Evidence at another Text size or with Reduce motion (in memory only).
+	if _demo.has("text"):
+		Profile.data.set_setting("text_scale_pct", int(_demo["text"]))
+	if _demo.has("reduce-motion"):
+		Profile.data.set_setting("reduce_motion", true)
 
 
 ## True for screenshot demos (in-memory profile, no saves, no run start).
@@ -1542,6 +1593,7 @@ func _demo_profile() -> ProfileData:
 	var p := ProfileData.new()
 	p.ember_cap = Profile.data.ember_cap
 	p.embers = int(_demo.get("embers", "185"))
+	p.settings = Profile.data.settings.duplicate()
 	var f := FlagStore.new(p, GameData.db)
 	var runs: int = int(_demo.get("runs", "0"))
 	if runs > 0:
@@ -1554,6 +1606,9 @@ func _demo_profile() -> ProfileData:
 		f.set_value("last_run.weapon", "shortsword")
 		f.set_value("background", "brawler")
 		f.set_value("last_run.tale", "missing_brewer")
+		# --tavern-killer=<enemy id>: who ended last night (the bubbles' reactions).
+		if _demo.has("killer"):
+			f.set_value("last_run.killer", str(_demo["killer"]))
 	if _demo.has("hal"):
 		f.set_value("brenna_brother_found", true)
 	# --tavern-legacy=unlocked: the Hedge Witch won but no new story yet;
@@ -1579,6 +1634,7 @@ func _demo_profile() -> ProfileData:
 		p.set_forge_level(WeaponRack.RACK_ID, 1)
 		WeaponRack.new(GameData.db, p).choose(str(_demo["rack"]))
 	FeatsDebug.seed(p, GameData.db)
+	UpgradesDebug.seed(p, GameData.db, str(_demo.get("demo", "")) != "trophies")
 	return p
 
 
@@ -1598,6 +1654,8 @@ func _run_demo() -> void:
 		"feats", "feats_menu":
 			_player.position.x = _station_x("mara") - 34.0
 			FeatsDebug.stage_tab(self, what)
+		"upgrades", "upgrades_room", "upgrades_buy", "trophies":
+			_stage_upgrades(what)
 		"forge", "fortune", "tales", "background", "pip", "blessing", "ledger":
 			_player.position.x = _station_x({"ledger": "ledger", "forge": "brenna", "fortune": "ysolde", "tales": "tale_board", "background": "mara", "pip": "pip", "blessing": "ysolde"}[what]) - 30.0
 			var panel: TavernPanel = _open_panel(what)
@@ -1614,6 +1672,9 @@ func _run_demo() -> void:
 					tale_panel.turn(signi(turns)))
 			if panel is TalePanel and _demo.has("tell-at"):
 				get_tree().create_timer(float(_demo["tell-at"])).timeout.connect((panel as TalePanel).tell)
+	if _demo.has("bubbles"):
+		get_tree().create_timer(0.3).timeout.connect(func() -> void:
+			_bubbles.stage(str(_demo["bubbles"]), int(_demo.get("bubble-line", "0"))))
 	if _demo.has("lightning"):
 		get_tree().create_timer(float(_demo.get("shot-at", "2.5")) - 0.15).timeout.connect(_ambience.flash_now)
 	await get_tree().create_timer(float(_demo.get("shot-at", "2.5"))).timeout
@@ -1630,3 +1691,81 @@ func _run_demo() -> void:
 	img.save_png(path)
 	print("tavern shot saved: ", path)
 	get_tree().quit()
+
+
+# --- Fix up the place (7.3, design/gdd/tavern-upgrades.md) ----------------------
+
+## The upgrades dressing over the painted room, with any trophy whose
+## ceremony has not played yet held back for it.
+func _build_upgrades() -> void:
+	_upgrades = UpgradesStage.build(TavernUpgrades.from_db(db, profile, flags), TavernTrophies.from_db(db, profile), _cosmetic, _room_w)
+	_upgrades.reduced = _reduced_motion()
+	_upgrades.bark.connect(func(text: String, seconds: float) -> void: _hud.bark(text, seconds))
+	_upgrades.caption.connect(func(text: String, seconds: float) -> void: _hud.show_caption(text, seconds))
+	add_child(_upgrades)
+	_upgrades_waiting = _upgrades.hide_unseen()
+
+
+func _upgrades_panel() -> UpgradesPanel:
+	var up := UpgradesPanel.new(_upgrades.list, _upgrades.trophies, profile)
+	up.reduced_motion = _reduced_motion()
+	up.bought.connect(func(id: String) -> void: _play_upgrade.call_deferred(id))
+	return up
+
+
+## The moment a job is paid for: the room shows it going up, then the list
+## opens again. The purchase is already saved by the panel closing.
+func _play_upgrade(id: String) -> void:
+	_set_mode(Mode.PANEL)
+	_hud.set_quiet(false)
+	await _upgrades.play_buy(id, _hud.ember_anchor())
+	if not _is_demo() or str(_demo.get("demo", "")) == "upgrades":
+		_open_panel("upgrades")
+	else:
+		_set_mode(Mode.WALK)
+
+
+## On arrival: a trophy for each boss newly felled, one after another.
+func _show_trophies() -> void:
+	if _upgrades_waiting.is_empty():
+		return
+	while SceneRouter.is_transitioning():
+		await get_tree().process_frame
+	var marks: Array[String] = _upgrades_waiting
+	_upgrades_waiting = []
+	_set_mode(Mode.PANEL)
+	_hud.set_quiet(false)
+	await _upgrades.play_trophies(marks)
+	_save(&"trophies")
+	_set_mode(Mode.WALK)
+
+
+## Debug captures (UpgradesDebug lists the arguments).
+func _stage_upgrades(what: String) -> void:
+	match what:
+		"upgrades":
+			_player.position.x = _station_x("mara") - 34.0
+			var focus: String = UpgradesDebug.arg("upgrades-focus")
+			var panel := _open_panel("upgrades") as UpgradesPanel
+			if panel != null and not focus.is_empty():
+				get_tree().create_timer(0.3).timeout.connect(func() -> void:
+					if panel.row(focus) != null:
+						panel.row(focus).grab_focus())
+		"upgrades_room":
+			var at: String = UpgradesDebug.arg("upgrades-at")
+			var x: float = at.to_float() if at.is_valid_float() else _player.position.x
+			_player.position.x = clampf(x, 40.0, _room_w - 40.0)
+			_upgrades.camera_x = UpgradesStage.camera_for(Vector2(x, 0), _room_w)
+		"upgrades_buy":
+			var id: String = UpgradesDebug.arg("upgrades-buy")
+			_player.position.x = clampf(_upgrades.list.focus(id).x - 60.0, 40.0, _room_w - 40.0)
+			get_tree().create_timer(0.4).timeout.connect(func() -> void:
+				if _upgrades.list.buy(id, profile):
+					_play_upgrade(id))
+		"trophies":
+			_player.position.x = 300.0
+			_show_trophies()
+	var stretch: String = UpgradesDebug.arg("upgrades-stretch")
+	if stretch.is_valid_float():
+		var when: float = maxf(float(_demo.get("shot-at", "2.5")) - stretch.to_float(), 0.05)
+		get_tree().create_timer(when).timeout.connect(func() -> void: (_upgrades.layers["mid"] as UpgradesDressing).stretch_cat())

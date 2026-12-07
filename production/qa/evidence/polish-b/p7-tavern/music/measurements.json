@@ -1,0 +1,601 @@
+{
+ "ship_rules": {
+  "coverage_min": 0.6,
+  "hit_vs_grid_p95_ms": 3.0,
+  "grid_vs_track_median_ms": 4.0,
+  "grid_vs_track_iqr_ms": 16.0,
+  "window_lag_max_ms": 8.0,
+  "window_lag_share": 0.95
+ },
+ "tracks": [
+  {
+   "name": "cellar",
+   "cue": "music_act1",
+   "file": "assets/audio/music/cellar_fight.ogg",
+   "ship": true,
+   "why_not": [],
+   "track_samples": 7437456,
+   "layer_samples": 7437456,
+   "loop_offset_s": 3.645,
+   "lufs_layer": -25.9,
+   "peak": 0.344,
+   "bytes": 392829,
+   "pulse_bpm": 95.3,
+   "eighth_s": {
+    "median": 0.3146,
+    "min": 0.3101,
+    "max": 0.3249
+   },
+   "bar_s": 2.517,
+   "tracker_runs_agree": 0.9,
+   "coverage": 0.904,
+   "segments": [
+    {
+     "from_s": 4.31,
+     "to_s": 17.7,
+     "beats_trusted": false,
+     "low_band_on_beat": 3.49,
+     "low_band_off_beat": 3.92
+    },
+    {
+     "from_s": 20.55,
+     "to_s": 123.15,
+     "beats_trusted": true,
+     "low_band_on_beat": 4.39,
+     "low_band_off_beat": 3.91
+    },
+    {
+     "from_s": 130.67,
+     "to_s": 154.82,
+     "beats_trusted": true,
+     "low_band_on_beat": 4.81,
+     "low_band_off_beat": 4.07
+    }
+   ],
+   "gain_db": -9.5,
+   "events": 560,
+   "hit_vs_grid_ms": {
+    "median": 0.24,
+    "p95_abs": 0.62,
+    "max_abs": 0.75
+   },
+   "grid_vs_track_ms": {
+    "n": 560,
+    "median": 0.04,
+    "iqr": 2.98,
+    "p95_abs": 39.46
+   },
+   "window_lag_ms": {
+    "n": 29,
+    "median": -0.66,
+    "max_abs": 1.53,
+    "share_inside": 1.0,
+    "by_window": [
+     [
+      0.0,
+      -0.66
+     ],
+     [
+      5.0,
+      0.26
+     ],
+     [
+      10.0,
+      -0.12
+     ],
+     [
+      15.0,
+      0.04
+     ],
+     [
+      20.0,
+      -0.84
+     ],
+     [
+      25.0,
+      -1.14
+     ],
+     [
+      30.0,
+      -0.84
+     ],
+     [
+      35.0,
+      1.11
+     ],
+     [
+      40.0,
+      0.05
+     ],
+     [
+      45.0,
+      -0.68
+     ],
+     [
+      50.0,
+      -0.77
+     ],
+     [
+      55.0,
+      -0.86
+     ],
+     [
+      60.0,
+      -1.51
+     ],
+     [
+      65.0,
+      -0.78
+     ],
+     [
+      70.0,
+      -0.5
+     ],
+     [
+      75.0,
+      -0.76
+     ],
+     [
+      80.0,
+      -0.47
+     ],
+     [
+      85.0,
+      -0.84
+     ],
+     [
+      90.0,
+      -1.13
+     ],
+     [
+      95.0,
+      -0.62
+     ],
+     [
+      100.0,
+      -0.51
+     ],
+     [
+      105.0,
+      -0.47
+     ],
+     [
+      110.0,
+      -0.26
+     ],
+     [
+      115.0,
+      -0.52
+     ],
+     [
+      120.0,
+      -1.05
+     ],
+     [
+      125.0,
+      -0.13
+     ],
+     [
+      130.0,
+      -0.28
+     ],
+     [
+      135.0,
+      -0.89
+     ],
+     [
+      140.0,
+      -1.53
+     ]
+    ]
+   },
+   "twin_max_abs_diff": 0.0
+  },
+  {
+   "name": "drowned_cellar",
+   "cue": "music_act2",
+   "file": "",
+   "ship": false,
+   "why_not": [
+    "layer hits are off the grid"
+   ],
+   "track_samples": 8269439,
+   "layer_samples": 8269439,
+   "loop_offset_s": 2.894979,
+   "lufs_layer": -25.6,
+   "peak": 0.263,
+   "bytes": 770612,
+   "pulse_bpm": 128.0,
+   "eighth_s": {
+    "median": 0.2297,
+    "min": 0.2223,
+    "max": 0.2379
+   },
+   "bar_s": 1.838,
+   "tracker_runs_agree": 0.829,
+   "coverage": 0.821,
+   "segments": [
+    {
+     "from_s": 1.56,
+     "to_s": 8.59,
+     "beats_trusted": true,
+     "low_band_on_beat": 4.62,
+     "low_band_off_beat": 4.24
+    },
+    {
+     "from_s": 16.78,
+     "to_s": 40.31,
+     "beats_trusted": true,
+     "low_band_on_beat": 4.79,
+     "low_band_off_beat": 3.93
+    },
+    {
+     "from_s": 45.92,
+     "to_s": 80.74,
+     "beats_trusted": false,
+     "low_band_on_beat": 4.33,
+     "low_band_off_beat": 4.1
+    },
+    {
+     "from_s": 82.11,
+     "to_s": 95.43,
+     "beats_trusted": true,
+     "low_band_on_beat": 4.37,
+     "low_band_off_beat": 3.5
+    },
+    {
+     "from_s": 102.31,
+     "to_s": 130.2,
+     "beats_trusted": false,
+     "low_band_on_beat": 3.83,
+     "low_band_off_beat": 4.32
+    },
+    {
+     "from_s": 131.8,
+     "to_s": 162.34,
+     "beats_trusted": true,
+     "low_band_on_beat": 4.44,
+     "low_band_off_beat": 3.99
+    },
+    {
+     "from_s": 167.77,
+     "to_s": 172.12,
+     "beats_trusted": false,
+     "low_band_on_beat": 4.31,
+     "low_band_off_beat": 4.35
+    }
+   ],
+   "gain_db": -11.7,
+   "events": 352,
+   "hit_vs_grid_ms": {
+    "median": 1.89,
+    "p95_abs": 4.39,
+    "max_abs": 14.24
+   },
+   "grid_vs_track_ms": {
+    "n": 352,
+    "median": -0.54,
+    "iqr": 5.56,
+    "p95_abs": 28.69
+   },
+   "window_lag_ms": {
+    "n": 33,
+    "median": -2.41,
+    "max_abs": 6.36,
+    "share_inside": 1.0,
+    "by_window": [
+     [
+      0.0,
+      -0.64
+     ],
+     [
+      5.0,
+      -0.13
+     ],
+     [
+      10.0,
+      -1.27
+     ],
+     [
+      15.0,
+      -2.63
+     ],
+     [
+      20.0,
+      -3.03
+     ],
+     [
+      25.0,
+      -2.12
+     ],
+     [
+      30.0,
+      -2.81
+     ],
+     [
+      35.0,
+      -3.02
+     ],
+     [
+      40.0,
+      -0.06
+     ],
+     [
+      45.0,
+      -0.96
+     ],
+     [
+      50.0,
+      -2.41
+     ],
+     [
+      55.0,
+      -2.43
+     ],
+     [
+      60.0,
+      -2.21
+     ],
+     [
+      65.0,
+      -2.71
+     ],
+     [
+      70.0,
+      -2.56
+     ],
+     [
+      75.0,
+      -2.32
+     ],
+     [
+      80.0,
+      -6.36
+     ],
+     [
+      85.0,
+      -6.31
+     ],
+     [
+      90.0,
+      -2.26
+     ],
+     [
+      95.0,
+      -2.46
+     ],
+     [
+      100.0,
+      -1.22
+     ],
+     [
+      105.0,
+      -2.02
+     ],
+     [
+      110.0,
+      -2.72
+     ],
+     [
+      115.0,
+      -2.7
+     ],
+     [
+      120.0,
+      -3.85
+     ],
+     [
+      125.0,
+      0.77
+     ],
+     [
+      130.0,
+      1.33
+     ],
+     [
+      135.0,
+      0.13
+     ],
+     [
+      140.0,
+      -2.04
+     ],
+     [
+      145.0,
+      -2.46
+     ],
+     [
+      150.0,
+      -2.88
+     ],
+     [
+      155.0,
+      -2.43
+     ],
+     [
+      160.0,
+      -1.79
+     ]
+    ]
+   },
+   "twin_max_abs_diff": 0.02293
+  },
+  {
+   "name": "battling_the_shadow",
+   "cue": "music_act3",
+   "file": "assets/audio/music/battling_the_shadow_fight.ogg",
+   "ship": true,
+   "why_not": [],
+   "track_samples": 6069984,
+   "layer_samples": 6069984,
+   "loop_offset_s": 2.27,
+   "lufs_layer": -26.0,
+   "peak": 0.337,
+   "bytes": 953617,
+   "pulse_bpm": 188.5,
+   "eighth_s": {
+    "median": 0.1549,
+    "min": 0.1504,
+    "max": 0.1656
+   },
+   "bar_s": 1.239,
+   "tracker_runs_agree": 0.91,
+   "coverage": 0.953,
+   "segments": [
+    {
+     "from_s": 0.15,
+     "to_s": 7.0,
+     "beats_trusted": false,
+     "low_band_on_beat": 4.23,
+     "low_band_off_beat": 4.38
+    },
+    {
+     "from_s": 8.44,
+     "to_s": 40.32,
+     "beats_trusted": true,
+     "low_band_on_beat": 3.71,
+     "low_band_off_beat": 3.37
+    },
+    {
+     "from_s": 41.26,
+     "to_s": 60.13,
+     "beats_trusted": true,
+     "low_band_on_beat": 4.09,
+     "low_band_off_beat": 3.2
+    },
+    {
+     "from_s": 61.05,
+     "to_s": 105.97,
+     "beats_trusted": true,
+     "low_band_on_beat": 4.9,
+     "low_band_off_beat": 3.99
+    },
+    {
+     "from_s": 108.44,
+     "to_s": 126.4,
+     "beats_trusted": true,
+     "low_band_on_beat": 4.25,
+     "low_band_off_beat": 3.57
+    }
+   ],
+   "gain_db": -8.8,
+   "events": 1139,
+   "hit_vs_grid_ms": {
+    "median": 0.13,
+    "p95_abs": 0.69,
+    "max_abs": 1.07
+   },
+   "grid_vs_track_ms": {
+    "n": 1134,
+    "median": 0.17,
+    "iqr": 5.08,
+    "p95_abs": 25.59
+   },
+   "window_lag_ms": {
+    "n": 24,
+    "median": -0.95,
+    "max_abs": 2.17,
+    "share_inside": 1.0,
+    "by_window": [
+     [
+      0.0,
+      -2.01
+     ],
+     [
+      5.0,
+      -0.93
+     ],
+     [
+      10.0,
+      -2.03
+     ],
+     [
+      15.0,
+      -2.05
+     ],
+     [
+      20.0,
+      -1.59
+     ],
+     [
+      25.0,
+      -1.2
+     ],
+     [
+      30.0,
+      -0.56
+     ],
+     [
+      35.0,
+      -1.37
+     ],
+     [
+      40.0,
+      -2.17
+     ],
+     [
+      45.0,
+      -1.19
+     ],
+     [
+      50.0,
+      -1.01
+     ],
+     [
+      55.0,
+      -0.98
+     ],
+     [
+      60.0,
+      -0.79
+     ],
+     [
+      65.0,
+      -0.68
+     ],
+     [
+      70.0,
+      -0.83
+     ],
+     [
+      75.0,
+      -0.8
+     ],
+     [
+      80.0,
+      -1.07
+     ],
+     [
+      85.0,
+      -1.38
+     ],
+     [
+      90.0,
+      -0.89
+     ],
+     [
+      95.0,
+      -0.72
+     ],
+     [
+      100.0,
+      -0.5
+     ],
+     [
+      105.0,
+      0.19
+     ],
+     [
+      110.0,
+      -0.18
+     ],
+     [
+      115.0,
+      -0.93
+     ]
+    ]
+   },
+   "twin_max_abs_diff": 0.04455
+  }
+ ]
+}
