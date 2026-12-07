@@ -331,7 +331,7 @@ def spear_streak(hand, ang, shaft=SPEAR_SHAFT, length=20.0, lines=1):
     return out, band, band
 
 
-def slash_line(p0, p1, width=3.0):
+def slash_line(p0, p1, width=3.0, ink=True):
     """A straight cut smear from p0 to p1: full width at p1, tapering to
     1 px at p0, Candle with a Straw tail."""
     dx, dy = p1[0] - p0[0], p1[1] - p0[1]
@@ -339,11 +339,19 @@ def slash_line(p0, p1, width=3.0):
     ux, uy = dx / L_, dy / L_
     t = ((PX - p0[0]) * ux + (PY - p0[1]) * uy) / L_
     d = np.abs((PX - p0[0]) * -uy + (PY - p0[1]) * ux)
-    band = (t >= 0) & (t <= 1) & (d <= 0.5 + 0.5 * (width - 1.0) * t)
+    half = 0.5 + 0.5 * (width - 1.0) * np.minimum(t, (1.0 - t) * 2.5)
+    band = (t >= 0) & (t <= 1) & (d <= half)
     out = np.zeros((H, W, 4), np.uint8)
+    edge = np.zeros_like(band)
+    if ink:
+        # a 1 px Ink underside so the cut holds against skin and scarf
+        sd = (PX - p0[0]) * -uy + (PY - p0[1]) * ux
+        side = 1.0 if ux >= 0 else -1.0
+        edge = (t >= 0.05) & (t <= 0.97) & (sd * side > half) & (sd * side <= half + 1.0)
+        out[edge] = (*RGB["N1"], 255)
     out[band] = (*RGB["N8"], 255)
-    out[band & (t < 0.35)] = (*RGB["W6"], 255)
-    return out, band, band
+    out[band & (t < 0.3)] = (*RGB["W6"], 255)
+    return out, band | edge, band | edge
 
 
 def far_dagger(L, fist, ang=160.0, flash=False):
@@ -442,7 +450,7 @@ def thrust_streak(hand, ang, length=24.0):
     return out, band, row1
 
 
-def arc_smear(pivot, a_from, a_to, r_in, r_out, front=False, tail="N7"):
+def arc_smear(pivot, a_from, a_to, r_in, r_out, front=False, tail="N7", point=False):
     """Swing smear: a crescent about `pivot` from angle a_from to a_to
     (degrees, screen), full width r_in..r_out at the a_to end (where the
     weapon is) tapering to 1 px at a_from. Outer edge Candle N8, body Bone
@@ -453,6 +461,13 @@ def arc_smear(pivot, a_from, a_to, r_in, r_out, front=False, tail="N7"):
     d = np.hypot(PX - pivot[0], PY - pivot[1])
     inner = r_out - 2.0 - (r_out - r_in - 2.0) * np.clip(t, 0, 1) ** 1.5
     band = (t >= 0.08) & (t <= 1) & (d <= r_out) & (d >= inner)
+    if point:
+        # taper both ends to 1 px points, so neither end is a flat cut, and
+        # keep the arc above the feet row
+        band = (t >= 0.03) & (t <= 1) & (d <= r_out) & (d >= r_out - 1.0 - (r_out - r_in - 1.0) * np.clip(t, 0, 1) ** 1.5)
+        lead = np.clip((1.0 - t) / 0.18, 0, 1)
+        band &= d >= r_out - 1.0 - (r_out - inner - 1.0) * lead
+        band &= PY < 76.0
     out = np.zeros((H, W, 4), np.uint8)
     out[band] = (*RGB["N8"], 255)
     out[band & (d < inner + 1.0) & (t > 0.25)] = (*RGB["W6"], 255)

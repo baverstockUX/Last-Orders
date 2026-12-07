@@ -61,6 +61,15 @@ for wid, anims in ALL.items():
             scene.alpha_composite(im.crop((i * 128 + 34, 0, i * 128 + 104, 80)), (x, 60))
             x += 44
     scene.resize((1280, 320), Image.NEAREST).save(os.path.join(EV, f"{wid}_act1_2x.png"))
+    # the frames held through each hit, over the brick, so the heavy is judged in scene
+    held = bg.crop((0, 200, 640, 360)).copy()
+    x = 10
+    for an, i in (("attack_1", 1), ("attack_2", 1), ("attack_3", 1), ("heavy", 2)):
+        if an in anims:
+            im = Image.open(os.path.join(SRC, anims[an]["file"])).convert("RGBA")
+            held.alpha_composite(im.crop((i * 128, 0, i * 128 + 128, 80)), (x, 60))
+            x += 140
+    held.resize((1280, 320), Image.NEAREST).save(os.path.join(EV, f"{wid}_act1_held_2x.png"))
 # 8x crops of the frame held through each hit (attack 1, heavy 2)
 for wid, anims in ALL.items():
     tiles = []

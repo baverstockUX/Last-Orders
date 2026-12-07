@@ -476,9 +476,7 @@
           110
         ]
       }
-    }
-  },
-  "weapon_anims_pending": {
+    },
     "twin_daggers": {
       "attack_1": {
         "file": "char_newcomer_twin-daggers-attack1_strip04.png",
