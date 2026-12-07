@@ -1,0 +1,11 @@
+# Training dummy: self-review rounds
+
+Round 1: first rig. The keg read as a flat crate with grey slabs, the face was a dark smudge, straw and burlap shared a ramp so nothing read as straw, the target ring was lost on the sack.
+Round 2: taller bulged keg with staves and thin hoops, pivot moved to the keg top; straw moved to W4 to W6 and the sack to a darker ramp; whitewashed target disc with a red ring and spot; two-pixel eyes instead of crosses; glint on the pot.
+Round 3: the pot's cast shadow no longer buries the face (head on a lighter ramp, pot lifted a row and narrowed); sack lightened one step so the figure is not a dark mass; hoops one step lighter so they read on oak; keg bulge widened to sit under the straw skirt.
+Round 4 (in game): checked on the Act 1 wall at 1x under room lighting; see teach_*.png.
+Round 5 (resumed lane): the keg's four full-height stave lines plus two hoops read as lettering at 1x; now two short staves between the hoops only. The two-pixel eyes read as a person's face; now 3 px stitched X eyes so it reads as a sewn straw man. Idle was a dead single frame; now a 4-frame slow draught (rag tails and hand tufts stir, body still, so no sliding). In-game: teach_dummy_hit_heavy.png / teach_dummy_hit_light.png (--teach-hit) show the rock, the number and the straw. Chalk layout: skip mark lifted a row and Dash moved half a cell left so nothing touches at 150% text (teach_start_text150.png).
+
+## Revision round (after critic r1)
+Dummy: bullseye (Ember, Bone, Ember rings, 2 x 2 Candle centre); Hearthlight H5 rim on the pot helmet and the crossbar/shoulders only (Hearthlight is the dummy's one accent ramp, test updated); a dark W1 rope-belt row with lit twists splits the torso; straw skirt and hand tufts are four/two fat clumps (2 px+ tips); the keg's stave streaks removed.
+Chalk: prompts are Bone (N7) chalk with a fixed per-pixel grain shader (broken strokes), no underlines, keys as their name inside a chalk frame, the d-pad as a 19 px chalk cross with the pressed arm filled; the lesson's lift now undoes the room tint per channel (chalk.neutral) so chalk reads white, not lavender. The in-world "Hold to skip" shows on touch only. HUD "Lv D/20" at 150% fixed (level row re-lays out when the label's theme/size changes; tests/unit/ui/hud_level_row_test.gd).

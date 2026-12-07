@@ -172,8 +172,12 @@ func run_effects() -> Array:
 
 
 ## True once half the Embers of the forge category have been spent
-## (renovations then appear).
+## (renovations then appear). Always false while the balance key
+## meta.forge_renovations_retired is set: Mara's tavern improvements
+## (tavern-upgrades.md) replace them.
 func renovations_open() -> bool:
+	if _db.balance_bool("meta", "forge_renovations_retired", false):
+		return false
 	var total: int = 0
 	var spent: int = 0
 	for e: Dictionary in _db.pool(&"forge"):

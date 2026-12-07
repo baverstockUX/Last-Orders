@@ -1,0 +1,222 @@
+{
+ "_comment": "Written by tools/audio/blips.py. Synthesised, measured, not listened to by a human.",
+ "target_rms_dbfs": -27.0,
+ "files": {
+  "blip_mara.ogg": {
+   "speaker": "mara",
+   "vowel": "a",
+   "f0_hz": 220,
+   "wave": "tri",
+   "length_s": 0.07,
+   "peak_dbfs": -17.2,
+   "rms_dbfs": -27.6
+  },
+  "blip_mara_2.ogg": {
+   "speaker": "mara",
+   "vowel": "o",
+   "f0_hz": 220,
+   "wave": "tri",
+   "length_s": 0.07,
+   "peak_dbfs": -17.2,
+   "rms_dbfs": -27.6
+  },
+  "blip_mara_3.ogg": {
+   "speaker": "mara",
+   "vowel": "e",
+   "f0_hz": 220,
+   "wave": "tri",
+   "length_s": 0.07,
+   "peak_dbfs": -16.9,
+   "rms_dbfs": -27.6
+  },
+  "blip_tobin.ogg": {
+   "speaker": "tobin",
+   "vowel": "o",
+   "f0_hz": 150,
+   "wave": "saw",
+   "length_s": 0.08,
+   "peak_dbfs": -13.5,
+   "rms_dbfs": -28.3
+  },
+  "blip_tobin_2.ogg": {
+   "speaker": "tobin",
+   "vowel": "u",
+   "f0_hz": 150,
+   "wave": "saw",
+   "length_s": 0.08,
+   "peak_dbfs": -13.7,
+   "rms_dbfs": -28.2
+  },
+  "blip_tobin_3.ogg": {
+   "speaker": "tobin",
+   "vowel": "a",
+   "f0_hz": 150,
+   "wave": "saw",
+   "length_s": 0.08,
+   "peak_dbfs": -11.9,
+   "rms_dbfs": -28.8
+  },
+  "blip_tobin_voiced.ogg": {
+   "speaker": "tobin_voiced",
+   "vowel": "o",
+   "f0_hz": 147,
+   "wave": "tri",
+   "length_s": 0.08,
+   "peak_dbfs": -15.7,
+   "rms_dbfs": -27.6
+  },
+  "blip_tobin_voiced_2.ogg": {
+   "speaker": "tobin_voiced",
+   "vowel": "u",
+   "f0_hz": 147,
+   "wave": "tri",
+   "length_s": 0.08,
+   "peak_dbfs": -16.8,
+   "rms_dbfs": -27.6
+  },
+  "blip_tobin_voiced_3.ogg": {
+   "speaker": "tobin_voiced",
+   "vowel": "a",
+   "f0_hz": 147,
+   "wave": "tri",
+   "length_s": 0.08,
+   "peak_dbfs": -17.6,
+   "rms_dbfs": -27.6
+  },
+  "blip_hal.ogg": {
+   "speaker": "hal",
+   "vowel": "o",
+   "f0_hz": 110,
+   "wave": "square",
+   "length_s": 0.085,
+   "peak_dbfs": -15.6,
+   "rms_dbfs": -27.6
+  },
+  "blip_hal_2.ogg": {
+   "speaker": "hal",
+   "vowel": "u",
+   "f0_hz": 110,
+   "wave": "square",
+   "length_s": 0.085,
+   "peak_dbfs": -16.3,
+   "rms_dbfs": -27.6
+  },
+  "blip_hal_3.ogg": {
+   "speaker": "hal",
+   "vowel": "a",
+   "f0_hz": 110,
+   "wave": "square",
+   "length_s": 0.085,
+   "peak_dbfs": -14.9,
+   "rms_dbfs": -27.7
+  },
+  "blip_brenna.ogg": {
+   "speaker": "brenna",
+   "vowel": "a",
+   "f0_hz": 185,
+   "wave": "saw",
+   "length_s": 0.055,
+   "peak_dbfs": -13.5,
+   "rms_dbfs": -29.7
+  },
+  "blip_brenna_2.ogg": {
+   "speaker": "brenna",
+   "vowel": "e",
+   "f0_hz": 185,
+   "wave": "saw",
+   "length_s": 0.055,
+   "peak_dbfs": -15.4,
+   "rms_dbfs": -29.3
+  },
+  "blip_brenna_3.ogg": {
+   "speaker": "brenna",
+   "vowel": "o",
+   "f0_hz": 185,
+   "wave": "saw",
+   "length_s": 0.055,
+   "peak_dbfs": -14.5,
+   "rms_dbfs": -29.1
+  },
+  "blip_pip.ogg": {
+   "speaker": "pip",
+   "vowel": "i",
+   "f0_hz": 392,
+   "wave": "sine2",
+   "length_s": 0.05,
+   "peak_dbfs": -17.5,
+   "rms_dbfs": -27.7
+  },
+  "blip_pip_2.ogg": {
+   "speaker": "pip",
+   "vowel": "e",
+   "f0_hz": 392,
+   "wave": "sine2",
+   "length_s": 0.05,
+   "peak_dbfs": -17.2,
+   "rms_dbfs": -27.8
+  },
+  "blip_pip_3.ogg": {
+   "speaker": "pip",
+   "vowel": "a",
+   "f0_hz": 392,
+   "wave": "sine2",
+   "length_s": 0.05,
+   "peak_dbfs": -16.7,
+   "rms_dbfs": -29.1
+  },
+  "blip_ysolde.ogg": {
+   "speaker": "ysolde",
+   "vowel": "u",
+   "f0_hz": 262,
+   "wave": "hollow",
+   "length_s": 0.085,
+   "peak_dbfs": -18.1,
+   "rms_dbfs": -27.5
+  },
+  "blip_ysolde_2.ogg": {
+   "speaker": "ysolde",
+   "vowel": "o",
+   "f0_hz": 262,
+   "wave": "hollow",
+   "length_s": 0.085,
+   "peak_dbfs": -17.7,
+   "rms_dbfs": -27.5
+  },
+  "blip_ysolde_3.ogg": {
+   "speaker": "ysolde",
+   "vowel": "e",
+   "f0_hz": 262,
+   "wave": "hollow",
+   "length_s": 0.085,
+   "peak_dbfs": -18.2,
+   "rms_dbfs": -27.5
+  },
+  "blip_narrator.ogg": {
+   "speaker": "narrator",
+   "vowel": "o",
+   "f0_hz": 300,
+   "wave": "sine2",
+   "length_s": 0.045,
+   "peak_dbfs": -16.9,
+   "rms_dbfs": -27.9
+  },
+  "blip_narrator_2.ogg": {
+   "speaker": "narrator",
+   "vowel": "a",
+   "f0_hz": 300,
+   "wave": "sine2",
+   "length_s": 0.045,
+   "peak_dbfs": -16.2,
+   "rms_dbfs": -28.0
+  },
+  "blip_narrator_3.ogg": {
+   "speaker": "narrator",
+   "vowel": "e",
+   "f0_hz": 300,
+   "wave": "sine2",
+   "length_s": 0.045,
+   "peak_dbfs": -17.2,
+   "rms_dbfs": -27.9
+  }
+ }
+}

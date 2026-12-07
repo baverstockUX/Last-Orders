@@ -139,6 +139,11 @@ func set_fresh(fresh: bool) -> void:
 		_candle.visible = fresh
 
 
+## True while the "something new to say" candle shows.
+func is_fresh() -> bool:
+	return _fresh
+
+
 ## Stands the "something new to say" candle at [param local] (node-local
 ## pixels, its base): the tavern puts it over the patron's name tag.
 func set_marker_position(local: Vector2) -> void:

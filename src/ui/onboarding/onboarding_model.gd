@@ -82,6 +82,8 @@ func mark_seen(key: String) -> void:
 func replay() -> void:
 	record["seen"] = {}
 	record["replay"] = true
+	# The teaching room is owed again too ([TeachingModel]).
+	record.erase("teaching")
 
 
 ## True when the spell reminder should sit in fights: on in data, a spell

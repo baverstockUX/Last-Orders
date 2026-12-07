@@ -1,0 +1,233 @@
+{
+  "schema_version": 1,
+  "tavern_upgrades": {
+    "_comment": "Fix up the place (design/gdd/tavern-upgrades.md). Cosmetic only: nothing here touches a run. An upgrade: id, name, tier, embers (the price), desc (shown while it can be bought), done (shown once bought), bark (Mara's aside as it goes up), focus [x, y] (room px the camera and the Embers go to), optional requires {flag, op, value} with locked_hint, and the pieces drawn before and after it is bought. A piece: sprite (a key of sprites), at [x, y] (top left, room px), layer back (default, behind the old props), mid (over them, behind everyone) or front, and optional kind: flame (a live candle flame on wick [x, y] with a light), cat (frames, the sleep and stretch strips), drip (a drop falling from at to drop_to, into the bucket). The room is two 640 px wall tiles wide. Prices total 1,200 Embers, the renovation sink of meta-progression.md. Trophies are earned, never bought: one per boss the Ledger records as felled, its Veteran dress once any of that boss's Veteran forms (balance.veteran.boss_forms) is felled.",
+    "tiers": [
+      {"id": 1, "name": "Patching up", "open_after": 0},
+      {"id": 2, "name": "Making it a home", "open_after": 2},
+      {"id": 3, "name": "Showing off", "open_after": 5}
+    ],
+    "upgrades": [
+      {
+        "id": "front_window", "name": "Mend the Front Window", "tier": 1, "embers": 30,
+        "desc": "New glass for the pane the storm took, and the plank comes down. Mara has a pot of thyme waiting for the sill.",
+        "done": "New glass, no plank, thyme on the sill.",
+        "bark": "Mara: \"I can see the road again. Not sure that is an improvement.\"",
+        "focus": [63, 102],
+        "before": [{"sprite": "window_cracked", "at": [38, 79]}],
+        "after": [{"sprite": "window_mended", "at": [38, 79]}]
+      },
+      {
+        "id": "sconces", "name": "Relight the Sconces", "tier": 1, "embers": 40,
+        "desc": "Four dead sconces, four fresh candles. The corners stop looking like the cellar.",
+        "done": "Four candles burning on the posts.",
+        "bark": "Mara: \"Light. People will see what they are drinking.\"",
+        "focus": [438, 100],
+        "before": [
+          {"sprite": "sconce_dead", "at": [304, 90]}, {"sprite": "sconce_dead", "at": [431, 90]},
+          {"sprite": "sconce_dead", "at": [944, 90]}, {"sprite": "sconce_dead", "at": [1071, 90]}
+        ],
+        "after": [
+          {"sprite": "sconce_lit", "at": [304, 90], "kind": "flame", "wick": [7, 4]},
+          {"sprite": "sconce_lit", "at": [431, 90], "kind": "flame", "wick": [7, 4]},
+          {"sprite": "sconce_lit", "at": [944, 90], "kind": "flame", "wick": [7, 4]},
+          {"sprite": "sconce_lit", "at": [1071, 90], "kind": "flame", "wick": [7, 4]}
+        ]
+      },
+      {
+        "id": "bar_stools", "name": "New Bar Stools", "tier": 1, "embers": 50,
+        "desc": "Turned oak and proper cushions with brass studs. The old ones bit.",
+        "done": "Cushioned stools all along the bar.",
+        "bark": "Mara: \"Sit on one and I will know you have nowhere to be.\"",
+        "focus": [205, 244],
+        "before": [],
+        "after": [
+          {"sprite": "bar_stool", "at": [123, 225]}, {"sprite": "bar_stool", "at": [168, 225]},
+          {"sprite": "bar_stool", "at": [214, 225]}, {"sprite": "bar_stool", "at": [258, 225]},
+          {"sprite": "bar_stool", "at": [763, 225]}, {"sprite": "bar_stool", "at": [808, 225]}, {"sprite": "bar_stool", "at": [854, 225]}, {"sprite": "bar_stool", "at": [898, 225]}
+        ]
+      },
+      {
+        "id": "hearth_rug", "name": "A Rug by the Hearth", "tier": 1, "embers": 60,
+        "desc": "Red wool from the weaver on Tanner's Row. Tobin says his feet have earned it.",
+        "done": "A red wool rug in front of the fire.",
+        "bark": "Tobin: \"My feet thank you. The rest of me reserves judgement.\"",
+        "focus": [416, 292],
+        "before": [],
+        "after": [{"sprite": "hearth_rug", "at": [356, 281]}]
+      },
+      {
+        "id": "roof_beam", "name": "Splice the Roof Beam", "tier": 2, "embers": 75,
+        "desc": "The split beam over the kegs, strapped and bolted. The drip stops and Pip gets his bucket back.",
+        "done": "A new oak splice, strapped and dry.",
+        "bark": "Mara: \"Listen. No drip. I had stopped hearing it.\"",
+        "focus": [1062, 150],
+        "before": [
+          {"sprite": "beam_broken", "at": [1030, 40], "kind": "drip", "drop_from": [33, 18], "drop_to": 291},
+          {"sprite": "bucket", "at": [1052, 287], "layer": "mid"}
+        ],
+        "after": [{"sprite": "beam_mended", "at": [1030, 40]}]
+      },
+      {
+        "id": "bar_top", "name": "Polish the Bar Top", "tier": 2, "embers": 90,
+        "desc": "Wax, elbow grease, a brass rail and a cask of the good ale on the counter.",
+        "done": "Waxed oak, a brass rail and a cask of the good ale.",
+        "bark": "Mara: \"Put a wet tankard on that and you are barred.\"",
+        "focus": [205, 210],
+        "before": [],
+        "after": [{"sprite": "bar_polish", "at": [102, 209]}, {"sprite": "bar_cask", "at": [193, 188]}, {"sprite": "bar_polish", "at": [742, 209]}]
+      },
+      {
+        "id": "notice_board", "name": "The Regulars' Board", "tier": 2, "embers": 105,
+        "desc": "Fresh cork by the cellar door for bills, debts, and a drawing of a cat nobody owns yet.",
+        "done": "A full board by the cellar door.",
+        "bark": "Pip: \"I drew the cat. It is a good cat.\"",
+        "focus": [1223, 150],
+        "before": [],
+        "after": [{"sprite": "notice_board", "at": [1189, 127]}]
+      },
+      {
+        "id": "larder", "name": "Herbs and Hams", "tier": 2, "embers": 120,
+        "desc": "A rail of thyme, onions, sausages and smoked ham by the founder's portrait. The room starts to smell like supper.",
+        "done": "Thyme, onions, sausages and ham on the rail.",
+        "bark": "Mara: \"Touch the ham and I will know.\"",
+        "focus": [916, 66],
+        "before": [],
+        "after": [{"sprite": "larder", "at": [893, 44]}]
+      },
+      {
+        "id": "tobin_stool", "name": "A Stool and a Jar for Tobin", "tier": 3, "embers": 150,
+        "desc": "A proper stool at Tobin's elbow and a glass jar for the coppers. He keeps the stool he has. He says it is lucky.",
+        "done": "Tobin's jar is filling.",
+        "bark": "Tobin: \"A jar. Now it is a profession.\"",
+        "focus": [365, 286],
+        "before": [],
+        "after": [{"sprite": "tip_stool", "at": [354, 270], "kind": "glint", "glint": [8, 6]}]
+      },
+      {
+        "id": "hearth_cat", "name": "A Cat for the Hearth", "tier": 3, "embers": 200,
+        "desc": "She was at the back door anyway. The Embers are for the fish. She sleeps by the fire and stretches when she pleases.",
+        "done": "She has decided to stay.",
+        "bark": "Mara: \"She is not mine. She just lives here and eats my fish.\"",
+        "focus": [410, 248],
+        "before": [],
+        "after": [{"sprite": "cat_sleep", "at": [392, 237], "kind": "cat", "layer": "mid"}]
+      },
+      {
+        "id": "bunting", "name": "Bunting", "tier": 3, "embers": 280,
+        "desc": "Every flag in the trunk, strung post to post across the window bays, with the chimney breasts left clear for the trophies.",
+        "done": "Flags across the window bays.",
+        "bark": "Mara: \"It stays up until the next one. Then it stays up.\"",
+        "focus": [640, 46],
+        "requires": {"flag": "hands_won", "op": ">=", "value": 1},
+        "locked_hint": "Mara will not hang it until there is something to celebrate. Win a Hand.",
+        "before": [],
+        "after": [
+          {"sprite": "bunting_short", "at": [438, 31], "layer": "mid"}, {"sprite": "bunting", "at": [522, 31], "layer": "mid"}, {"sprite": "bunting", "at": [1161, 31], "layer": "mid"}
+        ]
+      }
+    ],
+    "sprites": {
+      "_comment": "Files in assets/art/props/tavern/, built by assets/art/_wip/polish_b/tavern/props.py.",
+      "window_cracked": "prop_upg-window-cracked_51x48.png",
+      "window_mended": "prop_upg-window-mended_51x48.png",
+      "sconce_dead": "prop_upg-sconce-dead_15x26.png",
+      "sconce_lit": "prop_upg-sconce-lit_15x26.png",
+      "bar_stool": "prop_upg-bar-stool_28x37.png",
+      "hearth_rug": "prop_upg-hearth-rug_120x22.png",
+      "beam_broken": "prop_upg-beam-broken_66x34.png",
+      "beam_mended": "prop_upg-beam-mended_66x34.png",
+      "bucket": "prop_upg-bucket_20x17.png",
+      "bar_polish": "prop_upg-bar-polish_206x7.png",
+      "bar_cask": "prop_upg-bar-cask_24x23.png",
+      "notice_board": "prop_upg-notice-board_68x48.png",
+      "larder": "prop_upg-larder_48x42.png",
+      "tip_stool": "prop_upg-tip-stool_22x34.png",
+      "cat_sleep": "prop_upg-cat_sleep_strip04.png",
+      "cat_stretch": "prop_upg-cat_stretch_strip10.png",
+      "bunting": "prop_upg-bunting_96x30.png",
+      "bunting_short": "prop_upg-bunting_76x30.png"
+    },
+    "trophies": {
+      "_comment": "One mount per boss over the first hearth: at [x, y] is its top left (room px). file and veteran_file are in assets/art/props/tavern/. line is Mara's aside when it goes up.",
+      "order": ["cellar_warden", "rat_king", "drowned_choirmaster", "lantern_keeper", "croupiers_champion", "croupier"],
+      "mounts": {
+        "cellar_warden": {"name": "The Warden's Keys", "at": [325, 30], "file": "prop_trophy-cellar_warden_24x30.png", "veteran_file": "prop_trophy-cellar_warden-veteran_24x36.png", "line": "Mara: \"Every door he ever locked. They hang where I can count them.\""},
+        "rat_king": {"name": "The Pie Tin Crown", "at": [399, 30], "file": "prop_trophy-rat_king_24x30.png", "veteran_file": "prop_trophy-rat_king-veteran_24x36.png", "line": "Mara: \"That is my pie tin. I want it noted that it is my pie tin.\""},
+        "drowned_choirmaster": {"name": "The Choirmaster's Bell", "at": [325, 64], "file": "prop_trophy-drowned_choirmaster_24x30.png", "veteran_file": "prop_trophy-drowned_choirmaster-veteran_24x36.png", "line": "Tobin: \"Do not ring it. I mean that kindly.\""},
+        "lantern_keeper": {"name": "The Keeper's Lantern", "at": [399, 64], "file": "prop_trophy-lantern_keeper_24x30.png", "veteran_file": "prop_trophy-lantern_keeper-veteran_24x36.png", "line": "Mara: \"Out, and staying out. Hang it where the fire can watch it.\""},
+        "croupiers_champion": {"name": "The Champion's Helm", "at": [325, 98], "file": "prop_trophy-croupiers_champion_24x30.png", "veteran_file": "prop_trophy-croupiers_champion-veteran_24x36.png", "line": "Mara: \"The house's favourite. The house can come and ask for it back.\""},
+        "croupier": {"name": "The Dealer's Last Hand", "at": [399, 98], "file": "prop_trophy-croupier_24x30.png", "veteran_file": "prop_trophy-croupier-veteran_24x36.png", "line": "Mara: \"The hand that lost. Frame it. I never thought I would see one.\""}
+      },
+      "veteran_line": "Mara: \"Beaten at its worst. That one gets the gilt.\""
+    },
+    "text": {
+      "panel_title": "Fix Up the Place",
+      "service": "Let's fix up the place",
+      "service_hal": "What needs mending?",
+      "footer": "Confirm: pay for it    Cancel: leave",
+      "tally": "{done} of {total} done",
+      "state_buy": "Press to pay for it",
+      "state_short": "{n} Embers short",
+      "state_done": "Done",
+      "state_tier_locked": "Mara has a list. {n} more jobs first.",
+      "stamp": "DONE",
+      "locked_name": "Not yet",
+      "note_start": "Mara keeps the list. Hal does the joinery, when he is about. None of it helps below. All of it helps up here.",
+      "note_progress": "It is starting to look like somewhere people come back to.",
+      "note_done": "Nothing left on the list. Look at the place.",
+      "trophy_caption": "{name} goes up over the hearth.",
+      "trophy_caption_veteran": "{name}, gilded.",
+      "trophies_head": "Over the hearth",
+      "trophies_tally": "{have} of {total} trophies",
+      "trophies_hint": "Trophies are earned below, never bought."
+    },
+    "ui": {
+      "_comment": "Panel and staged-moment timings (seconds, viewport px). sfx_* are audio cue ids. trophy_ceremony_max: trophies shown one by one on a visit; any more (an old save with many bosses down) are simply already up.",
+      "row_stagger_s": 0.03,
+      "motes_per_embers": 15,
+      "motes_min": 4,
+      "motes_max": 12,
+      "mote_gap_s": 0.05,
+      "mote_fly_s": 0.42,
+      "mote_arc_px": 28,
+      "count_s": 0.3,
+      "panel_fade_s": 0.15,
+      "camera_glide_s": 0.35,
+      "camera_margin_px": 120,
+      "hold_s": 0.9,
+      "pop_s": 0.22,
+      "pop_drop_px": 6,
+      "puff_s": 0.45,
+      "puff_count": 9,
+      "puff_radius_px": 16,
+      "hammer_taps": 3,
+      "hammer_gap_s": 0.13,
+      "bark_s": 3.0,
+      "trophy_delay_s": 1.2,
+      "trophy_hold_s": 1.6,
+      "trophy_drop_px": 14,
+      "trophy_caption_s": 3.5,
+      "trophy_gap_s": 0.5,
+      "trophy_ceremony_max": 3,
+      "veteran_glint_s": 4.0,
+      "sfx_tap": "upgrade_hammer_tap",
+      "sfx_puff": "upgrade_puff",
+      "sfx_mote": "xp_mote",
+      "sfx_paid": "coins",
+      "sfx_denied": "ui_denied",
+      "sfx_trophy": "upgrade_trophy"
+    },
+    "scene": {
+      "_comment": "Live parts of the dressing. sconce_light: the PointLight2D each lit sconce adds (the only warmth an upgrade gives, and it is looks only). cat: frame time, and the seconds between stretches (drawn on the cosmetic stream). drip: seconds between drops, fall speed px/s. drip.light: the storm showing through the hole in the roof until it is mended. trophy_light: the hearth glow lighting the chimney breast once a trophy hangs (looks only). prop_tint: the multiply every prop and trophy is drawn with, so the new pieces sit in the painted wall's value range. prop_shadow: the soft contact shadow (offset px, alpha) the listed sprites (and the trophies, as trophy) cast down-right onto the wall.",
+      "sconce_light": {"scale": 0.55, "energy": 0.6, "offset": [0, -4]},
+      "flame_frame_s": 0.09,
+      "cat": {"sleep_frame_s": 0.6, "stretch_frame_s": 0.16, "stretch_every_s": [14, 26]},
+      "drip": {"every_s": 1.7, "fall_px_s": 420, "splash_s": 0.25, "sfx": "upgrade_drip", "light": {"scale": 0.6, "energy": 0.5, "offset": [32, 14]}},
+      "glint_every_s": 3.2,
+      "trophy_light": {"at": [362, 66], "scale": 1.3, "energy": 0.55},
+      "prop_tint": [0.84, 0.78, 0.74],
+      "prop_shadow": {"offset": [1, 1], "alpha": 0.45, "sprites": ["trophy", "sconce_dead", "sconce_lit", "larder", "notice_board", "bunting", "bunting_short", "beam_broken", "beam_mended", "bar_cask", "tip_stool", "bar_stool", "bucket"]}
+    }
+  }
+}

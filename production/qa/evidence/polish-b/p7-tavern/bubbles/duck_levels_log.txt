@@ -1,0 +1,55 @@
+# DuckStack over pause, stinger under pause, resume, panel, dialogue under panel
+# shipped balance.audio.duck and balance.audio.ambience.duck; levels in dB added to each player's own level
+# (after its volume_db and the scene trim), so the duck composes with both.
+t_s	event	reasons	music_db	music_target	ambience_db	ambience_target
+0.00	-	none	0.00	0.00	0.00	0.00
+0.25	-	none	0.00	0.00	0.00	0.00
+0.50	hold pause	pause	0.00	-14.00	0.00	-12.00
+0.75	-	pause	-7.15	-14.00	-6.13	-12.00
+1.00	-	pause	-10.64	-14.00	-9.12	-12.00
+1.25	-	pause	-12.36	-14.00	-10.59	-12.00
+1.50	-	pause	-13.20	-14.00	-11.31	-12.00
+1.75	-	pause	-13.61	-14.00	-11.66	-12.00
+2.00	hold_for stinger	pause,stinger	-13.81	-17.00	-11.83	-14.00
+2.25	-	pause,stinger	-16.60	-17.00	-13.73	-14.00
+2.50	-	pause,stinger	-16.95	-17.00	-13.97	-14.00
+2.75	-	pause,stinger	-17.00	-17.00	-14.00	-14.00
+3.00	release pause	stinger	-17.00	-15.00	-14.00	-6.00
+3.25	-	stinger	-16.21	-15.00	-10.85	-6.00
+3.50	-	stinger	-15.74	-15.00	-8.94	-6.00
+3.75	-	stinger	-15.45	-15.00	-7.79	-6.00
+4.00	-	stinger	-15.27	-15.00	-7.08	-6.00
+4.25	-	stinger	-15.16	-15.00	-6.66	-6.00
+4.50	-	stinger	-15.10	-15.00	-6.40	-6.00
+4.75	-	stinger	-15.06	-15.00	-6.24	-6.00
+5.00	-	stinger	-15.04	-15.00	-6.15	-6.00
+5.25	-	none	-14.21	0.00	-5.77	0.00
+5.50	-	none	-10.77	0.00	-4.37	0.00
+5.75	-	none	-8.15	0.00	-3.31	0.00
+6.00	-	none	-6.18	0.00	-2.51	0.00
+6.25	-	none	-4.68	0.00	-1.90	0.00
+6.50	-	none	-3.54	0.00	-1.44	0.00
+6.75	-	none	-2.68	0.00	-1.09	0.00
+7.00	hold panel	panel	-2.03	-9.00	-0.83	-7.00
+7.25	-	panel	-5.27	-9.00	-3.69	-7.00
+7.50	-	panel	-7.00	-9.00	-5.23	-7.00
+7.75	-	panel	-7.93	-9.00	-6.05	-7.00
+8.00	-	panel	-8.43	-9.00	-6.49	-7.00
+8.25	-	panel	-8.69	-9.00	-6.73	-7.00
+8.50	hold dialogue	dialogue,panel	-8.84	-11.00	-6.85	-9.00
+8.75	-	dialogue,panel	-10.20	-11.00	-8.21	-9.00
+9.00	-	dialogue,panel	-10.71	-11.00	-8.71	-9.00
+9.25	-	dialogue,panel	-10.89	-11.00	-8.89	-9.00
+9.50	release panel	dialogue	-10.96	-5.00	-8.96	-3.00
+9.75	-	dialogue	-8.93	-5.00	-6.93	-3.00
+10.00	-	dialogue	-7.59	-5.00	-5.59	-3.00
+10.25	-	dialogue	-6.71	-5.00	-4.71	-3.00
+10.50	release dialogue	none	-6.13	0.00	-4.13	0.00
+10.75	-	none	-4.29	0.00	-2.89	0.00
+11.00	-	none	-3.00	0.00	-2.02	0.00
+11.25	-	none	-2.10	0.00	-1.41	0.00
+11.50	-	none	-1.47	0.00	-0.99	0.00
+11.75	-	none	-1.03	0.00	-0.69	0.00
+12.00	-	none	-0.72	0.00	-0.48	0.00
+12.25	-	none	-0.50	0.00	-0.34	0.00
+12.50	-	none	-0.35	0.00	-0.24	0.00
