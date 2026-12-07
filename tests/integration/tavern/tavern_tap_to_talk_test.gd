@@ -141,15 +141,16 @@ func test_every_station_can_be_hit_at_its_own_feet() -> void:
 
 
 func test_touching_bare_floor_walks_there_without_using_anything() -> void:
-	await _place(120.0)
-	await _touch_world(Vector2(176.0, _view._floor_y - 10.0))
+	# Bare floor between the Tale board and Pip (the Ledger now sits at 178 on the bar).
+	await _place(650.0)
+	await _touch_world(Vector2(706.0, _view._floor_y - 10.0))
 	assert_bool(_view.is_tap_walking()).is_true()
 	assert_str(_view.tap_walk_target()).is_empty()
 	for i: int in 120:
 		if not _view.is_tap_walking():
 			break
 		await get_tree().physics_frame
-	assert_float(absf(_view._player.position.x - 176.0)).is_less_equal(12.0)
+	assert_float(absf(_view._player.position.x - 706.0)).is_less_equal(12.0)
 	assert_int(_view._mode).is_equal(TavernView.Mode.WALK)
 
 

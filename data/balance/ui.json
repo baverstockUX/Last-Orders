@@ -352,11 +352,13 @@
           {"keys": ["Enter"], "text": "Tell this tale"},
           {"keys": ["Escape"], "text": "Close"}
         ],
-      "book_told": [{"keys": ["Left", "Right"], "text": "Turn page"}, {"keys": ["Escape"], "text": "Close"}],
+      "ledger": [{"keys": ["Up", "Down", "Left", "Right"], "text": "Browse"}, {"actions": ["ui_tab_prev", "ui_tab_next"], "text": "Section"}, {"keys": ["Escape"], "text": "Close"}], "ledger_pages": [{"keys": ["Left", "Right"], "text": "Turn page"}, {"actions": ["ui_tab_prev", "ui_tab_next"], "text": "Section"}, {"keys": ["Escape"], "text": "Close"}], "book_told": [{"keys": ["Left", "Right"], "text": "Turn page"}, {"keys": ["Escape"], "text": "Close"}],
+        "feats": [{"keys": ["Up", "Down"], "text": "Choose"}, {"keys": ["Enter"], "text": "Claim"}, {"keys": ["Escape"], "text": "Close"}],
         "menu_select": [
           {"keys": ["Up", "Down"], "text": "Choose"},
           {"keys": ["Enter"], "text": "Select"}
         ],
+        "results_skip": [{"keys": ["Enter"], "text": "Skip"}],
         "confirm": [
           {"keys": ["Enter"], "text": "Continue"}
         ],
@@ -546,6 +548,208 @@
         "candle_gap_px": 2,
         "prompt_gap_px": 2,
         "separate_px": 4
+      }
+    },
+    "results": {
+      "_comment": "Run results page (src/run/results/). reveal: the staged reveal (ResultsReveal), seconds: open_s before anything writes, killer_s for the portrait card to come out of the dark, row_stagger_s between ledger rows, row_count_s for one row's count-up, embers_gap_s then embers_count_s for the payout, seal_s for the wax stamp, verdict_gap_s then Mara's line at verdict_cps characters a second, best_pop_s for a New best mark. Confirm during the reveal skips to the end; the next confirm continues. Reduce motion lands everything at once. sounds: cue ids (a cue with no entry falls back to its parent by dropping trailing _words, so ui_tick_results plays ui_tick). bests: which ledger rows can earn a New best mark (ResultsBests; kept in profile.bests), and min_nights recorded before any mark shows (the first night beats nothing). verdict: order lists situation tags from most to least particular; the first tag that fits the night and has lines wins, and the run seed picks the line (ResultsVerdict). Tags: victory_best, victory_tale, victory, abandon, death_first_room (first_room_nodes rooms or fewer), killer:<enemy id> (written killer in order), death_boss, death_elite, death_hazard, death_unknown, death_best, death_no_kills, death_act3, death_act2, death. killer_lines_pct: share of deaths to a plain enemy with its own lines that use them (the rest fall through to the general tags). layout: rects are [x, y, w, h] on the 640x360 base; stage_min_h is the least height of the figure's stage on the killer card (it takes what the words leave), figure_scales the scales a figure may be drawn at (the largest that fits the stage wins), procedural_margin how far a procedural figure draws past its body box, crown_gap_px the gap between the hero's head and the crown. compact_drop: the rows the page gives up, in order, when big text leaves no room (after the Embers breakdown, the sub heading and the seed line; a row with a New best mark is never dropped). Placeholders: {killer} name, {killer_a} with article, {act} act name, {kills}, {gold}, {embers}.",
+      "layout": {
+        "page": [12, 22, 330, 292],
+        "killer_card": [352, 12, 276, 190],
+        "mara_card": [352, 208, 276, 106],
+        "button": [235, 322, 170, 26],
+        "figure_scales": [2, 1, 0.5],
+        "procedural_margin": 1.6,
+        "stage_min_h": 60,
+        "crown_gap_px": 1,
+        "mara_portrait": "res://assets/art/portraits/mara.png",
+        "compact_drop": ["relics", "rooms", "level", "bosses"]
+      },
+      "reveal": {
+        "open_s": 0.3,
+        "killer_s": 0.45,
+        "killer_gap_s": 0.35,
+        "row_stagger_s": 0.22,
+        "row_count_s": 0.28,
+        "embers_gap_s": 0.2,
+        "embers_count_s": 1.0,
+        "seal_s": 0.25,
+        "verdict_gap_s": 0.15,
+        "verdict_cps": 45,
+        "best_pop_s": 0.3
+      },
+      "sounds": {
+        "row": "ui_tick_results",
+        "best": "check_success_best",
+        "killer": "door_slam_results",
+        "victory": "ui_success_results",
+        "embers": "coins_results",
+        "seal": "event_stamp_pass_results",
+        "seal_death": "event_stamp_fail_results",
+        "verdict": "ui_open_verdict",
+        "skip": "ui_confirm_skip"
+      },
+      "bests": {
+        "min_nights": 1,
+        "keys": ["depth", "rooms", "level", "kills", "gold", "embers"]
+      },
+      "words": {
+        "heading": {
+          "death": "The night ends",
+          "victory": "The hand is won",
+          "abandon": "You leave the table"
+        },
+        "sub": {
+          "death": "You fell in {act}",
+          "victory": "The House pays out, for once",
+          "abandon": "You walked out of {act}"
+        },
+        "depth": "Act {act}, row {row}",
+        "depth_stairs": "Act {act}, the stairs",
+        "rows": {
+          "depth": "Depth",
+          "rooms": "Rooms walked",
+          "level": "Level reached",
+          "kills": "Foes felled",
+          "bosses": "Bosses beaten",
+          "gold": "Gold in hand",
+          "relics": "Relics carried",
+          "nat20s": "Natural 20s",
+          "nat1s": "Natural 1s",
+          "feats": "Feats for Mara's tab",
+          "time": "Time below",
+          "tale": "Tonight's Tale"
+        },
+        "tale_told": "{tale}, told",
+        "embers": "Embers earned",
+        "embers_parts": "Rooms {rooms}   Gold {gold}   Mara's tip {tip}",
+        "embers_bonus": "   Bonus {bonus}",
+        "seed": "Seed {seed}",
+        "new_best": "New best",
+        "new_best_a11y": "{label}: {value}, a new best",
+        "button": "Back to the tavern",
+        "felled_by": "Felled by",
+        "unknown_killer": "Something in the dark",
+        "hazards": {
+          "spikes": "The spikes",
+          "mould": "The mould",
+          "fire": "The fire",
+          "barrel": "A bursting barrel"
+        },
+        "tier": {
+          "boss": "Boss",
+          "elite": "Elite"
+        },
+        "victory_caption": "Walked out a winner",
+        "victory_name": "The House is beaten",
+        "abandon_caption": "Left the table",
+        "abandon_name": "Still breathing",
+        "mara": "Mara"
+      },
+      "verdict": {
+        "first_room_nodes": 1,
+        "killer_lines_pct": 70,
+        "order": ["victory_best", "victory_tale", "victory", "abandon", "death_first_room", "death_no_kills", "killer", "death_boss", "death_elite", "death_hazard", "death_best", "death_unknown", "death_act3", "death_act2", "death"],
+        "lines": {
+          "victory_best": [
+            "Won, and tidier than last time. Now you're just showing off.",
+            "Your best night and a winning one. I'd frame the ledger if I had a nail to spare."
+          ],
+          "victory_tale": [
+            "The hand won and the Tale told. Some nights this place earns its sign.",
+            "A win, and a story to go with it. Tobin will be insufferable by morning."
+          ],
+          "victory": [
+            "You beat the House. I'll have to find something else to worry about.",
+            "Well. I owe Pip a silver penny. I said it couldn't be done.",
+            "The House folded. Sixty years I've waited to pour for that.",
+            "Drinks are on me tonight. Don't let it go to your head."
+          ],
+          "abandon": [
+            "Walked out with your skin. There are worse wagers.",
+            "No shame in leaving the table. The table disagrees, mind.",
+            "Home early. I won't ask, and you needn't say.",
+            "The stairs go both ways. Not everyone remembers that."
+          ],
+          "death_first_room": [
+            "One room. I've had customers last longer against the stairs.",
+            "Back already? I hadn't finished wiping your glass.",
+            "That was quick. The stew's still warm, which is more than I can say for you."
+          ],
+          "death_no_kills": [
+            "Not one of them down. Tomorrow, try hitting back.",
+            "You went all that way and never laid a hand on anything. Manners like that will get you killed. Did, in fact."
+          ],
+          "killer:rat_swarm": [
+            "Rats again. I put poison down every spring and still they send you back to me."
+          ],
+          "killer:cellar_grunt": [
+            "A Cellar Grunt. They hit like a dropped keg and think about as much."
+          ],
+          "killer:cellar_archer": [
+            "Archers. Keep moving and they miss. Stand still and, well. Here you are."
+          ],
+          "killer:mould_caster": [
+            "Don't breathe near the Mould Casters. I'd have thought that went without saying."
+          ],
+          "killer:keg_hound": [
+            "Bowled over by a Keg Hound. I've seen it happen to bigger folk, if that helps."
+          ],
+          "killer:tallow_moth": [
+            "A moth. I'll tell the others it was something with more teeth."
+          ],
+          "killer:eel_lurker": [
+            "The eels wait under the water. Patience is the only thing they're good at."
+          ],
+          "killer:dice_imp": [
+            "Never gamble with an imp. They cheat, and worse, they gloat."
+          ],
+          "killer:card_knight": [
+            "Folded by a Card Knight. Somewhere down there the House is laughing."
+          ],
+          "killer:loan_shark": [
+            "The Loan Shark always collects. I did warn you about the interest."
+          ],
+          "death_boss": [
+            "{killer} has buried better than you. Not many, mind.",
+            "Nobody walks past that one on the first try. Or the fifth. Sit down.",
+            "You looked the big one in the eye. That counts for something down there.",
+            "{killer} always collects. Next time, make it cost them."
+          ],
+          "death_elite": [
+            "{killer_a} is no shame to lose to. Losing to one twice would be.",
+            "They wear the gold trim for a reason. Now you know the reason.",
+            "{killer_a} had your measure tonight. Take theirs tomorrow."
+          ],
+          "death_hazard": [
+            "The cellar itself got you. It hasn't even got hands.",
+            "Watch the floor. It's been down there longer than either of us.",
+            "Nothing swung at you and still you came up feet first. I'd keep that one out of the songs."
+          ],
+          "death_best": [
+            "Further than you've ever been. The cellar noticed, and so did I.",
+            "A new mark in the ledger. Feet first is still feet first, but I'll underline that one.",
+            "Best night yet. Imagine what you'll do when you stop falling over."
+          ],
+          "death_unknown": [
+            "I didn't see what got you. Probably best I didn't.",
+            "Something in the dark, was it? There's a lot of that about."
+          ],
+          "death_act3": [
+            "All the way to the tables. You could smell the cards from there, couldn't you?",
+            "So close I had the good bottle out. It'll keep."
+          ],
+          "death_act2": [
+            "The cistern takes a lot of good boots. Yours will dry by the fire.",
+            "Wet through and beaten. I'll put the kettle on."
+          ],
+          "death": [
+            "The cellar wins tonight. It usually does. Same again tomorrow?",
+            "You'll feel that in the morning. Good. It means there is a morning.",
+            "Dust yourself off. The dark isn't going anywhere, and neither am I.",
+            "Every regular I've got started with a night like that one.",
+            "Sit by the fire a while. The cellar keeps its own hours."
+          ]
+        }
       }
     },
     "stat_marks": {

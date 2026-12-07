@@ -379,6 +379,7 @@ func complete_node(result: Dictionary = {}) -> void:
 		_grant_xp(run, int(result["xp"]))
 	_spend_modifiers(run, kind, result)
 	run.embers_pending = EmberTally.accrued(run, db)
+	FeatService.on_node_completed(e, kind, result)
 	if kind == "event" and result.get("start_fight") is Dictionary and not (result["start_fight"] as Dictionary).is_empty():
 		_begin_event_fight(run, result["start_fight"])
 		return
@@ -562,6 +563,7 @@ func on_boss_killed(enemy_id: String) -> void:
 	if not beaten.has(enemy_id):
 		beaten.append(enemy_id)
 	run.run_stats[STAT_BOSSES] = beaten
+	FeatService.on_boss_killed(_e(), enemy_id)
 	if _tracker(run).on_boss_killed(enemy_id):
 		_grant_tale_reward(run)
 	run_changed.emit()
@@ -702,8 +704,12 @@ func _end_run(outcome: StringName) -> void:
 		"bosses": EmberTally.rooms_cleared(run, 1, "boss") + EmberTally.rooms_cleared(run, 2, "boss") + EmberTally.rooms_cleared(run, 3, "boss"),
 		"bosses_beaten": (run.run_stats.get(STAT_BOSSES, []) as Array).duplicate(),
 		"killed_by": str(run.run_stats.get(STAT_KILLED_BY, "")),
+		"class_id": run.class_id,
+		"nat20s": int(run.run_stats.get("nat20s", 0)), "nat1s": int(run.run_stats.get("nat1s", 0)),
 	}
+	FeatService.on_run_ended(e, outcome, result)
 	e.end(result)
+	LedgerLog.record_run_end(profile, db, run, result)
 	profile.add_embers(embers)
 	profile.last_concluded_run_id = run.run_id
 	if won:
@@ -771,6 +777,7 @@ func notify(event: StringName, ctx: Dictionary = {}) -> Dictionary:
 		if not ctx.has("node_type") and not ctx.has("kind"):
 			ctx = ctx.duplicate()
 			ctx["node_type"] = str(run.node_state.get("kind", ""))
+	FeatService.on_hook(_e(), event, ctx)
 	var out: Dictionary = hooks.dispatch(event, ctx)
 	if out.has("luck") or out.has("gold") or out.has("triggered"):
 		run_changed.emit()
@@ -789,6 +796,7 @@ func add_relic(relic_id: String) -> bool:
 	var relics := RelicSet.new(run, _e().db())
 	if not relics.add(relic_id):
 		return false
+	LedgerLog.note_relic(_e().profile(), relic_id)
 	_sync_build(run)
 	run_changed.emit()
 	return true

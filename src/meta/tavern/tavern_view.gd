@@ -77,6 +77,7 @@ const CLOCK: Vector2 = Vector2(225, 52)
 ## over their head and their prompt ([constant TALK_VERB]) both read it.
 const STATIONS: Array[Dictionary] = [
 	{"id": "front_door", "x": 53.0, "verb": "Try the front door", "height": 132.0, "w": 40.0},
+	{"id": "ledger", "x": 178.0, "verb": "Read the Ledger", "height": 108.0, "w": 36.0},
 	{"id": "mara", "x": 250.0, "name": "Mara", "height": 84.0},
 	{"id": "tobin", "x": 336.0, "name": "Old Tobin", "height": 84.0},
 	{"id": "hal", "x": 462.0, "name": "Hal", "height": 84.0},
@@ -985,6 +986,8 @@ func _interact(id: String) -> void:
 			_front_door()
 		"tale_board":
 			_open_panel("tales")
+		"ledger":
+			_open_panel("ledger")
 		"cellar":
 			_cellar()
 		_:
@@ -1051,6 +1054,7 @@ func _after_talk() -> void:
 	if _talking == "mara":
 		# A finished story's class, until the class choice opens
 		# (veterans-and-classes.md rule 8).
+		services.append([FeatsPanel.feats_service_label(FeatBook.from_db(db, profile)), "feats"])
 		var legacy := Legacy.new(db, profile, flags)
 		if legacy.new_story_offered():
 			services.append([legacy.text("new_story.offer", legacy.offered_class(), "Begin a new story"), "new_story"])
@@ -1128,10 +1132,18 @@ func _open_panel(kind: String) -> TavernPanel:
 				_refresh()
 				_save(&"fortune"))
 			panel = fo
+		"ledger":
+			# The book on the bar (design/gdd/ledger.md); demos stage it with --ledger-* arguments.
+			panel = LedgerPanel.demo_panel(db, profile) if _is_demo() else LedgerPanel.for_profile(db, profile)
 		"pip":
 			var pp := PipPanel.new(director, db, profile, unlocks)
 			pp.bought.connect(func(_item: String) -> void: _refresh())
 			panel = pp
+		"feats":
+			var mt := FeatsPanel.new(FeatBook.from_db(db, profile), profile)
+			mt.reduced_motion = _reduced_motion()
+			mt.claimed.connect(func(_feat: String, _embers: int) -> void: _refresh())
+			panel = mt
 	if panel == null:
 		return null
 	_set_mode(Mode.PANEL)
@@ -1308,6 +1320,8 @@ func _refresh() -> void:
 	var done: Array[bool] = [not flags.get_string("background").is_empty(), not director.chosen_tale().is_empty(), fortune.has_result()]
 	_hud.set_checks(done)
 	_hud.set_embers(profile.embers)
+	var tab := FeatBook.from_db(db, profile)
+	FeatsMark.sync(_patrons.get("mara"), tab.claimable().size(), tab, _reduced_motion())
 
 
 func _ambient() -> Color:
@@ -1553,6 +1567,7 @@ func _demo_profile() -> ProfileData:
 		f.set_value("hands_won", hands)
 		f.set_value("act_reached_max", 3)
 		f.set_value("final_hand_won", hands >= GameData.db.balance_int("meta", "story.max_hands", 3))
+	FeatsDebug.seed(p, GameData.db)
 	return p
 
 
@@ -1569,8 +1584,11 @@ func _run_demo() -> void:
 		"new_story":
 			_player.position.x = _station_x("mara") - 34.0
 			_ask_new_story()
-		"forge", "fortune", "tales", "background", "pip", "blessing":
-			_player.position.x = _station_x({"forge": "brenna", "fortune": "ysolde", "tales": "tale_board", "background": "mara", "pip": "pip", "blessing": "ysolde"}[what]) - 30.0
+		"feats", "feats_menu":
+			_player.position.x = _station_x("mara") - 34.0
+			FeatsDebug.stage_tab(self, what)
+		"forge", "fortune", "tales", "background", "pip", "blessing", "ledger":
+			_player.position.x = _station_x({"ledger": "ledger", "forge": "brenna", "fortune": "ysolde", "tales": "tale_board", "background": "mara", "pip": "pip", "blessing": "ysolde"}[what]) - 30.0
 			var panel: TavernPanel = _open_panel(what)
 			if panel is FortunePanel:
 				get_tree().create_timer(0.4).timeout.connect((panel as FortunePanel).throw_now)

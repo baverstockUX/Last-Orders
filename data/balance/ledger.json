@@ -1,0 +1,213 @@
+{
+  "schema_version": 1,
+  "ledger": {
+    "_comment": "The tavern Ledger (design/gdd/ledger.md): the book on the bar. nights_kept caps the past nights list. book holds the page layout and motion: turn_s one page turn, reveal_step_s the stagger between rows or tiles appearing, reveal_fade_s each one's fade, tick_every how many reveals share one tick sound, grid columns and rows per page, tile sizes and gaps in px, rows per page for the list sections at Text size 100 (fewer fit as text grows: rows_text_150 from 125 percent up; right_extra more rows fit the right page, which has no heading), plate_px the height of the picture on a detail page by Text size, count_up_s how long a tally counts up. All player-facing words live under text; foes holds one line for every enemy id in data/enemies.json and every Veteran boss form id in balance/veteran.json. British English, no em dashes. sounds maps the book's moments to audio cue ids (data/audio.json).",
+    "nights_kept": 20,
+    "book": {
+      "turn_s": 0.34,
+      "reveal_step_s": 0.03,
+      "reveal_fade_s": 0.12,
+      "tick_every": 3,
+      "foes": {
+        "columns": 5,
+        "rows": 4,
+        "tile_px": [
+          44,
+          44
+        ],
+        "gap_px": 4,
+        "rows_text_150": 4
+      },
+      "relics": {
+        "columns": 7,
+        "rows": 5,
+        "tile_px": [
+          30,
+          30
+        ],
+        "gap_px": 4,
+        "rows_text_150": 5
+      },
+      "tales": {
+        "rows": 8,
+        "rows_text_150": 6
+      },
+      "nights": {
+        "rows": 3,
+        "right_extra": 1,
+        "rows_text_150": 2
+      },
+      "stats": {
+        "rows": 9,
+        "rows_text_150": 6
+      },
+      "plate_px": {
+        "100": 124,
+        "150": 84
+      },
+      "count_up_s": 0.45
+    },
+    "sounds": {
+      "open": "transition_page",
+      "turn": "transition_page",
+      "section": "transition_page",
+      "select": "ui_tick",
+      "reveal": "ui_tick"
+    },
+    "text": {
+      "title": "The Tavern Ledger",
+      "sections": {
+        "foes": {
+          "tab": "Foes",
+          "heading": "Foes Met",
+          "count": "%d of %d met"
+        },
+        "relics": {
+          "tab": "Relics",
+          "heading": "Relics Found",
+          "count": "%d of %d found"
+        },
+        "tales": {
+          "tab": "Tales",
+          "heading": "Tales Told",
+          "count": "%d of %d told"
+        },
+        "nights": {
+          "tab": "Nights",
+          "heading": "Past Nights",
+          "count": "Nights kept: %d"
+        },
+        "stats": {
+          "tab": "Tallies",
+          "heading": "The Tally",
+          "count": "Mara keeps count"
+        }
+      },
+      "page": "Page %d of %d",
+      "none": "None yet",
+      "foe": {
+        "unseen_name": "???",
+        "unseen_line": "A shape in the dark. Mara has left the line blank until you have met it.",
+        "met": "Met",
+        "felled": "Felled",
+        "ended_you": "Ended your night",
+        "times": "%d times",
+        "once": "once",
+        "never": "never",
+        "tiers": {
+          "normal": "Cellar folk",
+          "elite": "Elite",
+          "boss": "Boss",
+          "form": "Veteran form"
+        },
+        "act": "Act %d",
+        "form_of": "Veteran form of %s",
+        "kind_line": "%s, %s"
+      },
+      "relic": {
+        "unfound_name": "???",
+        "unfound_line": "An empty peg on the shelf. Something belongs here.",
+        "carried": "Carried on",
+        "nights": "%d nights",
+        "one_night": "1 night",
+        "no_nights": "found, never carried home",
+        "rarity": {
+          "common": "Common",
+          "uncommon": "Uncommon",
+          "rare": "Rare",
+          "boss": "Boss relic"
+        }
+      },
+      "tale": {
+        "untold_name": "???",
+        "untold_line": "Tobin has not told you this one yet.",
+        "told": "Told",
+        "completed": "Seen through",
+        "best": "Best night",
+        "times": "%d times",
+        "once": "once",
+        "never": "never",
+        "best_depth": "Act %d, row %d",
+        "best_won": "Won the hand"
+      },
+      "night": {
+        "ordinal": "Night %d",
+        "depth": "Act %d, row %d",
+        "who": "%s, %s",
+        "who_plain": "%s",
+        "no_tale": "No tale told",
+        "outcomes": {
+          "victory": "Won the hand",
+          "death": "Fell",
+          "abandon": "Walked out"
+        },
+        "killed_by": "Felled by %s",
+        "killed_unknown": "Felled in the dark",
+        "empty": "No nights in the book yet. Go down, come back, and Mara will write it up."
+      },
+      "stats": {
+        "nights": "Nights below",
+        "wins": "Hands won",
+        "deaths": "Times fallen",
+        "abandons": "Nights walked out on",
+        "deepest": "Deepest reached",
+        "deepest_value": "Act %d, row %d",
+        "best_level": "Highest level",
+        "felled": "Foes felled",
+        "bosses_felled": "Bosses felled",
+        "nat20": "Natural 20s rolled",
+        "nat1": "Natural 1s rolled",
+        "embers": "Embers earned",
+        "gold": "Gold picked up",
+        "tales_completed": "Tales seen through",
+        "foes_met": "Kinds of foe met",
+        "relics_found": "Relics found",
+        "favourite_weapon": "Favourite weapon",
+        "favourite_class": "Most played",
+        "nemesis": "Old enemy",
+        "most_felled": "Most felled",
+        "of": "%d of %d",
+        "empty_note": "A clean page. Every book starts with one."
+      },
+      "foes": {
+        "cellar_grunt": "Hits first, thinks never. Mind the club, not the man.",
+        "rat_swarm": "Never one rat. Count three, then count again.",
+        "cellar_archer": "Brave at forty paces. Close the forty paces.",
+        "mould_caster": "Leaves the floor worse than it found it. Do not stand in its work.",
+        "cinder_guest": "Came for the wedding, stayed for the fire. Still warm.",
+        "drowned_thrall": "Slow, soaked and very hard to argue with.",
+        "eel_lurker": "The water is never as empty as it looks.",
+        "choir_wisp": "Sings one note and holds it against you.",
+        "card_knight": "All front, no back. Find the back.",
+        "dice_imp": "Rolls itself at you and laughs at the result.",
+        "keg_hound": "Somebody's good dog once. It remembers how to run.",
+        "tallow_moth": "Loves a candle. Brings its own.",
+        "bilge_crab": "Armoured like a strongbox and about as friendly.",
+        "bell_ringer": "Rings for a service nobody alive attends. Step out of the peal.",
+        "chip_golem": "A night's winnings, stacked high and holding a grudge.",
+        "loan_shark": "Offers a hand, then keeps yours. Mind the hook.",
+        "barrel_brute": "Wears the stock. I have asked it to stop.",
+        "siren_matron": "Lovely voice. Do not lean in to hear it.",
+        "hollow_cantor": "Lost the hymn, kept the volume.",
+        "debt_collector": "Very polite. Everything it takes is itemised.",
+        "cellar_warden": "Kept my cellar for the house below. Throws my kegs. I am keeping count.",
+        "rat_king": "Holds court on a heap of what we threw away. The crown is a pie tin.",
+        "drowned_choirmaster": "Conducts from the deep end. The last verse is the one to worry about.",
+        "lantern_keeper": "Three chains and one light. Break the first and it notices you.",
+        "croupiers_champion": "The house's favourite, and the house is never wrong for long.",
+        "croupier": "Deals for the house. The house always, always wins. Prove me a liar.",
+        "iron_warden": "The Warden in his Sunday plate. More kegs, less patience.",
+        "ratcatcher_warden": "Keeps rats now instead of catching them. Mind the net.",
+        "plague_king": "The same king with a worse cough. Hold your breath.",
+        "gilded_king": "Three crowns where one was plenty. At least he pays well.",
+        "tidal_choirmaster": "Brought the tide in with him. Keep your feet.",
+        "bellwether": "Leads the bellringers. Where he goes, the ringing follows.",
+        "high_roller": "Plays faster when the stakes are yours.",
+        "loan_champion": "Borrowed a hook from the Shark and never gave it back."
+      },
+      "next_page": "Next page",
+      "prev_page": "Previous page",
+      "close_hint": "Cancel: close the book"
+    }
+  }
+}

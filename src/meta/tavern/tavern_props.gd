@@ -41,6 +41,10 @@ const FLAME_FRAME_S: float = 0.09
 ## Where the unlit wick sits on Ysolde's table sprite (sprite px from its top left).
 const TABLE_WICK: Vector2 = Vector2(12, 1)
 
+## Where the tavern Ledger lies on the bar top (design/gdd/ledger.md): the
+## middle of its bottom edge, against near.png.
+const LEDGER_AT: Vector2 = Vector2(178, 214)
+
 ## Front layer (drawn over the patrons).
 var front: bool = false
 ## Number of Tale notes pinned to the board, and which one is chosen (-1 none).
@@ -75,6 +79,7 @@ func _draw() -> void:
 		_ghost_table(Vector2(752, 304))
 	else:
 		_dresser(Rect2(656, 172, 74, 132))
+		_ledger(LEDGER_AT)
 		_kegs(Vector2(1131, 304))
 		_portrait(Vector2(865, 56))
 		if painted_board:
@@ -90,6 +95,36 @@ func _stand(tex: Texture2D, foot: Vector2) -> Vector2:
 	var at := Vector2(roundf(foot.x - tex.get_width() / 2.0), foot.y - tex.get_height())
 	draw_texture(tex, at)
 	return at
+
+
+## The tavern Ledger: a thick closed book lying on the bar, wine leather
+## with gilt corners, a clasp and a ribbon marker hanging over the edge.
+func _ledger(foot: Vector2) -> void:
+	var o := Vector2(foot.x - 13.0, foot.y - 12.0)
+	# Its shadow on the bar top.
+	draw_rect(Rect2(o.x + 1, o.y + 12, 26, 1), Color(P.N1, 0.5))
+	# Lower board, the block of pages, upper board.
+	draw_rect(Rect2(o.x, o.y + 9, 26, 3), P.N1)
+	draw_rect(Rect2(o.x + 1, o.y + 10, 24, 1), P.F2)
+	draw_rect(Rect2(o.x + 2, o.y + 4, 23, 5), P.N1)
+	draw_rect(Rect2(o.x + 3, o.y + 4, 21, 5), P.W6)
+	draw_rect(Rect2(o.x + 3, o.y + 5, 21, 1), P.W5)
+	draw_rect(Rect2(o.x + 3, o.y + 7, 21, 1), P.W5)
+	# The spine wraps the left end.
+	draw_rect(Rect2(o.x, o.y + 1, 4, 10), P.N1)
+	draw_rect(Rect2(o.x + 1, o.y + 2, 2, 8), P.F3)
+	draw_rect(Rect2(o.x + 1, o.y + 4, 2, 1), P.F5)
+	draw_rect(Rect2(o.x + 1, o.y + 7, 2, 1), P.F5)
+	draw_rect(Rect2(o.x, o.y, 26, 4), P.N1)
+	draw_rect(Rect2(o.x + 1, o.y + 1, 24, 2), P.F3)
+	draw_rect(Rect2(o.x + 3, o.y + 1, 18, 1), P.F4)
+	# Gilt corners and the clasp.
+	draw_rect(Rect2(o.x + 23, o.y + 1, 2, 2), P.F5)
+	draw_rect(Rect2(o.x + 19, o.y + 3, 3, 7), P.N1)
+	draw_rect(Rect2(o.x + 20, o.y + 3, 1, 6), P.F6)
+	# The ribbon marker hangs over the bar's edge.
+	draw_rect(Rect2(o.x + 9, o.y + 9, 3, 5), P.N1)
+	draw_rect(Rect2(o.x + 10, o.y + 9, 1, 4), P.F4)
 
 
 func _dresser(r: Rect2) -> void:
