@@ -5,6 +5,13 @@ extends Area2D
 ## rolled at launch and rides in [member info]. Freezes during hit-stop when
 ## given the owner's [member clock]. Layers from [PhysicsLayers].
 ##
+## Terrain is found the way [EnemyProjectile] finds it: a ray swept along each
+## tick's step (from [member sweep_from] on the first tick) against
+## world_solid only, so walls, floors, closed doors and tile terrain stop the
+## bolt however fast it flies and one-way planks let it pass. Overlap is used
+## for enemy hurtboxes only: a non-monitorable Area2D does not report static
+## bodies in Godot 4.7, which is why bolts used to fly through walls.
+##
 ## Usage:
 ## [codeblock]
 ## var bolt: SpellProjectile = SpellProjectile.create(info, dir * speed, radius, life)
@@ -13,16 +20,24 @@ extends Area2D
 
 ## Hit an enemy hurtbox; [param at] is the impact point.
 signal hit_landed(target: Hurtbox, info: HitInfo, at: Vector2)
-## Hit a wall or ran out of life.
+## Hit a wall (then [param at] is the point on its surface) or ran out of life.
 signal expired(at: Vector2)
 
 const SCENE_PATH: String = "res://src/gameplay/combat/projectile.tscn"
+## The drawn core as a share of [member radius]; also the leading edge the
+## terrain sweep stops at, so the flame meets the wall it lands on.
+const CORE_SCALE: float = 0.75
 
 var info: HitInfo = null
 var velocity: Vector2 = Vector2.ZERO
 var radius: float = 16.0
 var life_s: float = 1.5
 var clock: CombatClock = null
+## Where the first tick's terrain sweep starts (the caster's centre line at
+## chest height, so a bolt cast while pressed against a wall never starts
+## beyond it); NAN means the spawn point.
+var sweep_from: Vector2 = Vector2(NAN, NAN)
+var _prev: Vector2 = Vector2.ZERO
 var _age: float = 0.0
 var _done: bool = false
 var _trail: PackedVector2Array = []
@@ -44,7 +59,7 @@ static func create(hit: HitInfo, vel: Vector2, p_radius: float, p_life: float) -
 
 func _ready() -> void:
 	collision_layer = PhysicsLayers.PLAYER_HITBOX
-	collision_mask = PhysicsLayers.ENEMY_HURTBOX | PhysicsLayers.WORLD_SOLID
+	collision_mask = PhysicsLayers.ENEMY_HURTBOX
 	monitorable = false
 	var shape: CollisionShape2D = get_node_or_null(^"Shape") as CollisionShape2D
 	if shape == null:
@@ -55,8 +70,12 @@ func _ready() -> void:
 	circle.radius = radius
 	shape.shape = circle
 	area_entered.connect(_on_area_entered)
-	body_entered.connect(_on_body_entered)
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_prev = global_position if is_nan(sweep_from.x) else sweep_from
+	# A bolt cast into a wall at arm's length never becomes a live hitbox.
+	if _hit_terrain(_prev, global_position):
+		return
+	_prev = global_position
 
 
 func _physics_process(delta: float) -> void:
@@ -68,6 +87,9 @@ func _physics_process(delta: float) -> void:
 		delta *= clock.time_scale
 	_age += delta
 	global_position += velocity * delta
+	if _hit_terrain(_prev, global_position):
+		return
+	_prev = global_position
 	_trail.append(global_position)
 	if _trail.size() > 6:
 		_trail.remove_at(0)
@@ -87,9 +109,20 @@ func _on_area_entered(area: Area2D) -> void:
 		_finish(global_position, true)
 
 
-func _on_body_entered(_body: Node2D) -> void:
-	if not _done:
-		_finish(global_position, false)
+## Sweeps the step [param from] to [param to] against solid terrain; on a hit
+## the bolt stops with its leading edge at the surface and expires there.
+func _hit_terrain(from: Vector2, to: Vector2) -> bool:
+	if _done or not is_inside_tree():
+		return false
+	var lead: float = radius * CORE_SCALE
+	var hit: Dictionary = EnemyAim.sweep(get_world_2d().direct_space_state, from, to, lead)
+	if hit.is_empty():
+		return false
+	var at: Vector2 = hit["position"]
+	var dir: Vector2 = (to - from).normalized()
+	global_position = at - dir * minf(lead, (at - from).length())
+	_finish(at, false)
+	return true
 
 
 func _finish(at: Vector2, _landed: bool) -> void:
@@ -108,6 +141,6 @@ func _draw() -> void:
 		c.a = 0.25 + 0.5 * k
 		draw_circle(_trail[i] - global_position, radius * 0.25 + radius * 0.35 * k, c)
 	var pulse: float = 1.0 + 0.12 * sin(_age * 40.0)
-	draw_circle(Vector2.ZERO, radius * 0.75 * pulse, CombatPalette.FLAME)
+	draw_circle(Vector2.ZERO, radius * CORE_SCALE * pulse, CombatPalette.FLAME)
 	draw_circle(Vector2(dir * 2.0, 0), radius * 0.5, CombatPalette.GOLD)
 	draw_circle(Vector2(dir * 3.0, -1), radius * 0.28, CombatPalette.SPARK)

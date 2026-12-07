@@ -305,18 +305,24 @@ SPECS["weapon/spear"] = dict(
     px={"N8": [(17, 5), (18, 4)]},
 )
 
-# 64. Oak Staff: a gnarled oak staff, its forked head cradling an amber stone.
+# 64. Oak Staff: the Hedge Witch's lantern crook (veterans-and-classes.md rule 8; her sprite sheet), an oak
+# staff bent over at the head into a hook, a small iron lantern hanging from
+# its tip.
 m = Map()
-m.line(2, 20, 13, 9, "o", 3)
-m.poly([(12, 11), (13, 4), (15, 3), (15, 9)], "o")
-m.poly([(15, 12), (21, 10), (22, 7), (19, 9)], "o")
-m.ellipse(17.5, 6.5, 3.2, 3.2, "E")
-for x, y in [(5, 16), (6, 16), (9, 12), (10, 12)]:
-    m.put(x, y, "o")
+m.line(2, 20, 13, 9, "o", 2)
+for y, xs in ((2, (16, 17, 18)), (3, (15, 16, 17, 18, 19)), (4, (14, 15, 19, 20)), (5, (14, 15, 20)), (6, (13, 14, 20)), (7, (13, 14)), (8, (13, 14))):
+    for x in xs:
+        m.put(x, y, "o")
+m.rect(19, 9, 21, 9, "i")
+m.rect(18, 10, 22, 10, "i")
+m.rect(18, 11, 22, 13, "E")
+m.rect(18, 14, 22, 14, "i")
 SPECS["weapon/oak_staff"] = dict(
     map=m.rows(),
-    mats={"E": ["W3", "F4", "F5", "F6", "F6"]},
-    modes={"o": "bevel", "E": "round"},
-    px={"W1": [(4, 19), (7, 16), (10, 13)], "W4": [(5, 16), (9, 12)]},
-    post={"F6": [(16, 5)]},
+    mats={"E": ["W3", "F4", "F5", "F6", "F6"], "i": ["N2", "N3", "N4", "N5", "N6"]},
+    modes={"o": "bevel", "E": "flat", "i": "flat"},
+    px={"N4": [(20, 7), (20, 8), (22, 10)], "N5": [(19, 9), (20, 9), (18, 10), (19, 10)],
+        "F6": [(18, 11), (19, 11), (20, 11), (18, 12), (19, 12), (20, 12)], "F4": [(22, 12), (21, 13), (22, 13)],
+        "W3": [(19, 3), (19, 4), (20, 4), (20, 5), (20, 6)],
+        "W4": [(4, 18), (7, 15), (10, 12)]},
 )

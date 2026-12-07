@@ -43,7 +43,7 @@ Many small combat and platforming rooms across biomes, authored mostly by agents
 - `RoomBuilder` (RefCounted) parses the grid into a `RoomLayout` (cells and markers). It is unit-tested without a scene.
 - `RoomView` writes the layout to three `TileMapLayer`s: `Terrain` (solid collision), `Platforms` (one-way collision, own physics layer bit), `Decor` (no collision). Hazards and chests are instanced scenes, since they carry behaviour.
 - One `TileSet` per biome in `assets/tilesets/<biome>.tres`, all with the same atlas coordinates per role, so the builder is biome-agnostic.
-- Drop-through: down plus jump clears the player's platform mask bit for `balance.drop_through_time`.
+- Drop-through: pressing down (`move_down`, S) while standing on a one-way platform clears the player's platform mask bit for `balance.player.drop_through_time`; down plus jump does too, and solid floor never gives way (`src/gameplay/player/drop_through.gd`, `player-controller.md` R6).
 - Validation at boot: rectangular grid, exactly one `P`, at least one `D`, known characters only; a debug flood fill warns about unreachable exits.
 
 ### Implementation Guidelines

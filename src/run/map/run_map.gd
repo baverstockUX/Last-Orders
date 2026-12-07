@@ -160,6 +160,7 @@ func _build() -> void:
 		"lantern_lift": db.balance_float("ui", "map.lantern_lift", 0.5),
 		"lantern_glow_px": db.balance_float("ui", "map.lantern_glow_px", 44.0),
 		"hint_clear_px": db.balance_float("ui", "map.hint_clear_px", 20.0),
+		"hero_entity": PlayerClasses.sprite_entity(db, run.class_id),
 	}
 	_view.theme = UI_THEME
 	_view.touch_mode = SceneRouter.input_service != null and SceneRouter.input_service.scheme == InputService.SCHEME_TOUCH

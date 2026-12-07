@@ -52,10 +52,8 @@ var _burst: NaturalBurst
 const DIE_Y: int = 12
 ## Text colour of each stat's modifier tag (art bible 4.3: Might Flame,
 ## Finesse Frost, Wits Arcane light, Charm Honey), on the tag's Soot face.
-const STAT_TEXT: Dictionary[StringName, Color] = {
-	&"might": UiPalette.FLAME, &"finesse": UiPalette.FROST,
-	&"wits": UiPalette.ARCANE_LIGHT, &"charm": UiPalette.HONEY,
-}
+## The one table in [UiPalette].
+const STAT_TEXT: Dictionary[StringName, Color] = UiPalette.STAT_COLOURS
 ## Edge of a stat icon on a modifier tag, game px (StatIcons are 16 px).
 const TAG_ICON: int = 16
 

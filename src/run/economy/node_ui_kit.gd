@@ -54,8 +54,9 @@ const ACT_RAMPS: Array = [
 	[Color("#08181C"), Color("#0F3036"), Color("#175058"), Color("#23787A"), Color("#4FA9A0"), Color("#A6E0CC")],
 	[Color("#1A0B1E"), Color("#3A1238"), Color("#631C55"), Color("#8E2C6E"), Color("#C04F8A"), Color("#F08CB4")],
 ]
-## Stat colours (art bible 4.3): Might, Finesse, Wits, Charm.
-const STAT_COLOURS: Dictionary = {"might": FLAME, "finesse": FROST, "wits": ARCANE_LIGHT, "charm": HONEY}
+## Stat colours (art bible 4.3): Might, Finesse, Wits, Charm. The one table
+## in [UiPalette], so the node screens agree with every other screen.
+const STAT_COLOURS: Dictionary[StringName, Color] = UiPalette.STAT_COLOURS
 
 
 ## The accent ramp of [param act] (1 to 3).

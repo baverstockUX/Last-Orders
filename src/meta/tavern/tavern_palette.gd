@@ -49,4 +49,4 @@ const V5 := Color("#C04F8A")
 const V6 := Color("#F08CB4")
 
 ## Stat colours (art bible 4.3).
-const STAT_COLOURS: Dictionary = {"might": F4, "finesse": C5, "wits": A2, "charm": W5}
+const STAT_COLOURS: Dictionary = {"might": F4, "finesse": C5, "wits": A3, "charm": W5}

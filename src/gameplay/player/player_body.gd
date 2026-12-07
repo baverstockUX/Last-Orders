@@ -741,6 +741,7 @@ func _fire_spell() -> void:
 			var bolt: SpellProjectile = SpellProjectile.create(info, Vector2(motor.facing * float(e.get("speed", 600.0)), 0.0), float(e.get("radius", 16.0)), float(e.get("life_s", 1.5)))
 			bolt.clock = clock
 			bolt.global_position = chest + Vector2(motor.facing * 18, 0)
+			bolt.sweep_from = chest
 			bolt.hit_landed.connect(func(t: Hurtbox, i: HitInfo, at: Vector2) -> void: _land_feedback(t, i, at))
 			bolt.expired.connect(func(at: Vector2) -> void: fx.puff(at, CombatPalette.FLAME * Color(1, 1, 1, 0.7), 10.0))
 			var host: Node = get_parent() if get_parent() != null else self

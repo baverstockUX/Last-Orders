@@ -91,7 +91,8 @@ const _FLAMES: Array[Texture2D] = [
 ]
 const _MARKS: Texture2D = preload("res://assets/art/map/prop_map-marks_96x12.png")
 ## The hero's 1x map figure (hand-placed by assets/art/map/_src/hero.py
-## after the Newcomer's design): 32 x 36 cells, feet at the anchor.
+## after the Newcomer's design): 32 x 36 cells, feet at the anchor. Every
+## class figure shares the cell and the anchor ([constant HERO_FIGURES]).
 const HERO_CELL := Vector2i(32, 36)
 const HERO_ANCHOR := Vector2i(16, 35)
 ## Map figure animations: name -> [strip, frames, fps, loop] (art bible
@@ -108,6 +109,28 @@ const HERO_HANDS: Dictionary = {
 	&"idle": [Vector2i(6, -15), Vector2i(6, -15), Vector2i(6, -14), Vector2i(6, -14)],
 	&"run": [Vector2i(7, -16), Vector2i(7, -15), Vector2i(7, -16), Vector2i(7, -17), Vector2i(7, -16), Vector2i(7, -15), Vector2i(7, -16), Vector2i(7, -17)],
 	&"fall": [Vector2i(6, -14), Vector2i(6, -14)],
+}
+## The Hedge Witch's map figure (assets/art/map/_src/witch.py): the same
+## cell, anchor, animations and timings as the Newcomer's.
+const WITCH_ANIMS: Dictionary = {
+	&"idle": [preload("res://assets/art/map/char_hedge-witch-map_idle_strip04.png"), 4, 1000.0 / 150.0, true],
+	&"run": [preload("res://assets/art/map/char_hedge-witch-map_run_strip08.png"), 8, 12.5, true],
+	&"fall": [preload("res://assets/art/map/char_hedge-witch-map_fall_strip02.png"), 2, 12.5, true],
+}
+## Where her lantern hangs: the tip of the crook on each frame (facing
+## right, from the feet). Kept in step with witch.py (HANDS).
+const WITCH_HANDS: Dictionary = {
+	&"idle": [Vector2i(11, -30), Vector2i(11, -30), Vector2i(11, -30), Vector2i(11, -30)],
+	&"run": [Vector2i(12, -30), Vector2i(12, -29), Vector2i(12, -30), Vector2i(12, -31), Vector2i(12, -30), Vector2i(12, -29), Vector2i(12, -30), Vector2i(12, -31)],
+	&"fall": [Vector2i(11, -30), Vector2i(11, -30)],
+}
+## The map figure every class without its own wears.
+const HERO_DEFAULT: StringName = &"newcomer"
+## Map figures by the class's sprite entity ([method PlayerClasses.sprite_entity]):
+## "anims" as [constant HERO_ANIMS], "hands" as [constant HERO_HANDS].
+const HERO_FIGURES: Dictionary = {
+	&"newcomer": {"anims": HERO_ANIMS, "hands": HERO_HANDS},
+	&"hedge_witch": {"anims": WITCH_ANIMS, "hands": WITCH_HANDS},
 }
 const _ICONS: Texture2D = preload("res://assets/art/map/icon_map-chambers_160x16.png")
 const _REWARDS: Texture2D = preload("res://assets/art/map/icon_map-rewards_96x12.png")
@@ -242,13 +265,23 @@ static func hero_offset() -> Vector2:
 	return -Vector2(HERO_ANCHOR) - Vector2(0, 1)
 
 
-## The hero's map figure animations ("idle", "run", "fall") at 1x.
-static func hero_frames() -> SpriteFrames:
+## The map figure worn by the class whose sprite entity is [param entity]
+## ("hedge_witch"): its own when [constant HERO_FIGURES] has one, else
+## [constant HERO_DEFAULT].
+static func hero_figure(entity: String) -> StringName:
+	var id := StringName(entity)
+	return id if HERO_FIGURES.has(id) else HERO_DEFAULT
+
+
+## The hero's map figure animations ("idle", "run", "fall") at 1x, for the
+## class whose sprite entity is [param entity] (see [method hero_figure]).
+static func hero_frames(entity: String = "") -> SpriteFrames:
+	var anims: Dictionary = HERO_FIGURES[hero_figure(entity)]["anims"]
 	var sf := SpriteFrames.new()
 	if sf.has_animation(&"default"):
 		sf.remove_animation(&"default")
-	for anim: StringName in HERO_ANIMS:
-		var spec: Array = HERO_ANIMS[anim]
+	for anim: StringName in anims:
+		var spec: Array = anims[anim]
 		sf.add_animation(anim)
 		sf.set_animation_speed(anim, float(spec[2]))
 		sf.set_animation_loop(anim, bool(spec[3]))
@@ -260,12 +293,15 @@ static func hero_frames() -> SpriteFrames:
 	return sf
 
 
-## The hand anchor of [param anim] frame [param frame] (facing right); the
-## idle's first hand for an unknown animation or frame.
-static func hero_hand(anim: StringName, frame: int) -> Vector2i:
-	var hands: Array = HERO_HANDS.get(anim, HERO_HANDS[&"idle"])
+## The lantern anchor of [param anim] frame [param frame] (facing right)
+## on the figure of [param entity]: the Newcomer's leading hand, the tip of
+## the Witch's crook. The idle's first anchor for an unknown animation or
+## frame.
+static func hero_hand(anim: StringName, frame: int, entity: String = "") -> Vector2i:
+	var table: Dictionary = HERO_FIGURES[hero_figure(entity)]["hands"]
+	var hands: Array = table.get(anim, table[&"idle"])
 	if hands.is_empty():
-		return HERO_HANDS[&"idle"][0]
+		return table[&"idle"][0]
 	return hands[clampi(frame, 0, hands.size() - 1)]
 
 

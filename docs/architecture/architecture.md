@@ -418,7 +418,8 @@ Player (CharacterBody2D, player_body.gd)      layer: player_body  mask: world_so
 `player_body.gd` owns no rules. Each physics tick: build `InputFrame`, call
 `PlayerMotor.step(frame, floor_state, clock_delta) -> MotorOutput` (velocity,
 state, events), apply with `move_and_slide()`, then `AttackRunner.step()` toggles
-the hitbox for active frames. Drop through one-way platforms by clearing the
+the hitbox for active frames. Pressing down (`move_down`, S) on a one-way platform drops
+through it (down plus jump too; rules in `DropThrough`) by clearing the
 `world_oneway` mask bit for a short, data-driven time.
 
 ### 8.2 Enemy (`src/gameplay/enemies/enemy.tscn`)

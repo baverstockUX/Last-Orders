@@ -80,6 +80,27 @@ func _exit_tree() -> void:
 		_instance = null
 
 
+## The installed overlay, or null (the autoplay bot and tests look here).
+static func current() -> TipOverlay:
+	return _instance if _instance != null and is_instance_valid(_instance) else null
+
+
+## True while a tip card is up (and the game is paused under it).
+func is_showing() -> bool:
+	return _card != null
+
+
+## The showing card's "Got it" button, or null when no card is up. Pressing
+## it closes the card as a player's confirm does.
+func ok_button() -> Button:
+	return _ok if _card != null else null
+
+
+## The key of the showing tip ("" when no card is up).
+func showing_key() -> String:
+	return str(_card.get_meta(&"key", "")) if _card != null else ""
+
+
 ## Queues every due tip for [param trigger] (when tips are on).
 func fire(trigger: String, vars: Dictionary = {}, suffix: String = "") -> void:
 	if not _tips_on():
