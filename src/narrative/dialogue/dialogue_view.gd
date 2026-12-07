@@ -37,6 +37,9 @@ const BOX_RECT := Rect2(16, 246, 608, 106)
 const PORTRAIT_POS := Vector2(21, 251)
 const TEXT_X: float = 124.0
 const BAR_PX: float = 16.0
+## Longest frame the typewriter counts, in seconds: a loading hitch (a
+## first-time texture upload) must not reveal a whole line in one frame.
+const MAX_REVEAL_STEP_S: float = 0.1
 
 var chars_per_second: float = 40.0
 var blip_every: int = 3
@@ -280,7 +283,7 @@ func _process(delta: float) -> void:
 		_chevron.position.y = BOX_RECT.end.y - 20 + roundf(sin(_t * 6.0) * 1.5)
 	if not _typing:
 		return
-	_reveal += delta * chars_per_second
+	_reveal += minf(delta, MAX_REVEAL_STEP_S) * chars_per_second
 	var shown: int = mini(int(_reveal), _total)
 	_text.visible_characters = shown
 	if shown - _last_blip >= blip_every:
