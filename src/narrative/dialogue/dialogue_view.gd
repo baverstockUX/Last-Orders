@@ -40,6 +40,10 @@ const BAR_PX: float = 16.0
 ## Longest frame the typewriter counts, in seconds: a loading hitch (a
 ## first-time texture upload) must not reveal a whole line in one frame.
 const MAX_REVEAL_STEP_S: float = 0.1
+## Accept input in the same frame a line appears is ignored: the tap that
+## opened the conversation (a touch plus the mouse press the engine
+## emulates from it) must not also skip or advance the first line.
+const ACCEPT_GUARD_FRAMES: int = 1
 
 var chars_per_second: float = 40.0
 var blip_every: int = 3
@@ -61,6 +65,7 @@ var _speaker: String = ""
 var _reveal: float = 0.0
 var _total: int = 0
 var _typing: bool = false
+var _shown_frame: int = -1000
 var _open: bool = false
 var _choosing: bool = false
 var _t: float = 0.0
@@ -212,6 +217,7 @@ func show_line(line: Dictionary) -> void:
 	_last_blip = 0
 	_text.visible_characters = 0
 	_typing = true
+	_shown_frame = Engine.get_process_frames()
 	_chevron.visible = false
 
 
@@ -316,6 +322,8 @@ func _on_box_input(event: InputEvent) -> void:
 
 
 func _accept() -> void:
+	if Engine.get_process_frames() - _shown_frame < ACCEPT_GUARD_FRAMES:
+		return
 	if _typing:
 		complete_line()
 	else:

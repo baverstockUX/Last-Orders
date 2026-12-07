@@ -204,6 +204,7 @@ func test_in_dialogue_a_tap_anywhere_advances_and_the_pad_is_hidden() -> void:
 	var dv: DialogueView = _view._view
 	assert_bool(dv.is_typing()).override_failure_message("not typing: open=%s choosing=%s mode=%s near=%s" % [dv.is_open(), dv.is_choosing(), _view._mode, _view._near]).is_true()
 	# Top left, far from the box: the whole screen is the advance button.
+	await _frames(2)
 	await _touch_screen(Vector2(60, 60))
 	assert_bool(_view._view.is_typing()).is_false()
 	assert_bool(_view._view.is_open()).is_true()
