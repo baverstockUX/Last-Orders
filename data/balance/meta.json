@@ -48,6 +48,7 @@
       "tumble_s": 1.2,
       "bounces": 3,
       "face_flicker_hz": 14,
+      "spin_turns": 3,
       "tiers": [
         {
           "max_row": 1,

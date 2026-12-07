@@ -20,6 +20,8 @@ var rng: RandomNumberGenerator
 var tumble_s: float = 1.2
 var bounces: int = 3
 var face_flicker_hz: float = 14.0
+## Full turns Ysolde's die rolls through (meta.json fortune.spin_turns).
+var spin_turns: float = 3.0
 
 var _die: FortuneDie
 var _plate: Label
@@ -52,6 +54,7 @@ func _build() -> void:
 	_die.tumble_s = tumble_s
 	_die.bounces = bounces
 	_die.face_flicker_hz = face_flicker_hz
+	_die.spin_turns = spin_turns
 	_die.landed.connect(_on_landed)
 	_die.bounced.connect(func() -> void: knocked.emit())
 	cloth.add_child(_die)

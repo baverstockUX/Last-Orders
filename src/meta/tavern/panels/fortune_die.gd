@@ -7,9 +7,12 @@ extends Control
 ## the die gold ([code]&"crit"[/code]) with a burst of spark pixels; a natural
 ## 1 shows the cracked [code]&"fumble"[/code] die.
 ##
-## Everything sits on the game's pixel grid: the die is never rotated or
-## scaled, its offsets and its squash are whole pixels, and its shadow is
-## drawn in whole-pixel rows (art bible 8.1, one pixel size on screen).
+## It rolls while it travels: [member spin_turns] turns that slow as it
+## comes to rest, upright when it lands. Everything sits on the game's pixel
+## grid: the die is turned in game pixels by [member D20Glyph.spin] (never by
+## the renderer) and never scaled, its offsets and its squash are whole
+## pixels, and its shadow is drawn in whole-pixel rows (art bible 8.1, one
+## pixel size on screen).
 ##
 ## Presentation only: the number is decided by [FortuneSession] before
 ## [method throw] is called. The flicker of faces during the tumble uses a
@@ -54,6 +57,8 @@ const SPARK_TRAVEL: int = 18
 var tumble_s: float = 1.2
 ## Bounces before it settles.
 var bounces: int = 3
+## Full turns the die rolls through from the hand to rest.
+var spin_turns: float = 3.0
 ## Face changes per second while tumbling.
 var face_flicker_hz: float = 14.0
 
@@ -78,6 +83,7 @@ func _ready() -> void:
 	_glyph.look = &"velvet"
 	_glyph.face = _face
 	add_child(_glyph)
+	D20Glyph.warm_spin(DIE_PX, &"velvet")
 	resized.connect(_place)
 	_place()
 
@@ -94,6 +100,8 @@ func throw(face: int, rng: RandomNumberGenerator) -> void:
 	_last_bounce = 0
 	_face = _rng.randi_range(1, FACES)
 	_offset = offset_at(0.0, -_start_dx(), _drop_h(), bounces)
+	if _glyph != null:
+		_glyph.spin = D20Glyph.roll_spin(0.0, spin_turns)
 	_dress(&"velvet")
 
 
@@ -105,6 +113,8 @@ func show_face(face: int) -> void:
 	_offset = Vector2i.ZERO
 	_squash = 0.0
 	_spark = 0.0
+	if _glyph != null:
+		_glyph.spin = 0.0
 	_dress(look_for(_final))
 
 
@@ -173,6 +183,7 @@ func _process(delta: float) -> void:
 		_t += delta
 		var k: float = clampf(_t / maxf(tumble_s, 0.01), 0.0, 1.0)
 		_offset = offset_at(k, -_start_dx(), _drop_h(), bounces)
+		_glyph.spin = D20Glyph.roll_spin(k, spin_turns)
 		var idx: int = segment_at(k, bounces)
 		if idx > _last_bounce:
 			_last_bounce = idx

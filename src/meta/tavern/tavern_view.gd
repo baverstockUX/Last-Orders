@@ -1122,6 +1122,7 @@ func _open_panel(kind: String) -> TavernPanel:
 			fo.tumble_s = db.balance_float("meta", "fortune.tumble_s", 1.2)
 			fo.bounces = db.balance_int("meta", "fortune.bounces", 3)
 			fo.face_flicker_hz = db.balance_float("meta", "fortune.face_flicker_hz", 14.0)
+			fo.spin_turns = db.balance_float("meta", "fortune.spin_turns", 3.0)
 			fo.knocked.connect(func() -> void: AudioDirector.play_sfx(&"dice_knock"))
 			fo.settled.connect(func(_r: Dictionary) -> void:
 				_refresh()
