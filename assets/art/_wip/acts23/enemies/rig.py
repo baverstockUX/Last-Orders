@@ -41,8 +41,30 @@ def smear(c: pix.Canvas, centre, r_out, r_in, a0, a1, offset=(0, 0)):
 
 
 def glint(f: pix.Frame, x, y, key="F3", size=1):
-    """A small cross glint (tell); 'size' 1 = plus of 5 px."""
-    for dx, dy in [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)][: 5 if size else 1]:
+    """The tell glint (art bible 4.3), sized to the body: size 1 = a 5 px
+    plus (normal enemies), 2 = a 3 x 3 core with 1 px arms (normal, larger),
+    3 = a 5 x 5 plus with 2 px arms (elites), 4 = a 3 x 3 core with 2 px
+    arms (bosses). A Candle hot pixel at the centre, an Ink ring round it so
+    it reads on any background."""
+    pts = set()
+    if size == 1:
+        pts = {(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)}
+    elif size == 2:
+        pts = {(dx, dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)} | {(2, 0), (-2, 0), (0, 2), (0, -2)}
+    elif size == 3:
+        pts = {(dx, 0) for dx in range(-2, 3)} | {(0, dy) for dy in range(-2, 3)} | {(1, 1), (-1, -1), (1, -1), (-1, 1)}
+    else:
+        pts = {(dx, dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)}
+        pts |= {(dx, 0) for dx in (-3, -2, 2, 3)} | {(0, dy) for dy in (-3, -2, 2, 3)}
+    ring = set()
+    for (dx, dy) in pts:
+        for ox, oy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            q = (dx + ox, dy + oy)
+            if q not in pts:
+                ring.add(q)
+    for dx, dy in ring:
+        f.px(x + dx, y + dy, "N1", post=True)
+    for dx, dy in pts:
         f.px(x + dx, y + dy, key, post=True)
     f.px(x, y, "N8", post=True)
 

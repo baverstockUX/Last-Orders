@@ -1,0 +1,70 @@
+Statistics: 16 test cases | 0 errors | 0 failures | 0 flaky | 0 skipped | 0 orphans | PASSED 104ms
+Run Test Suite: res://tests/unit/audio/scene_music_test.gd
+  res://tests/unit/audio/scene_music_test.gd > test_elite_fight_plays_the_elite_cue_of_its_act STARTED
+  res://tests/unit/audio/scene_music_test.gd > test_elite_fight_plays_the_elite_cue_of_its_act PASSED 5ms
+  res://tests/unit/audio/scene_music_test.gd > test_ordinary_fight_plays_the_act_cue STARTED
+  res://tests/unit/audio/scene_music_test.gd > test_ordinary_fight_plays_the_act_cue PASSED 4ms
+  res://tests/unit/audio/scene_music_test.gd > test_kind_table_only_applies_to_its_scene STARTED
+  res://tests/unit/audio/scene_music_test.gd > test_kind_table_only_applies_to_its_scene PASSED 5ms
+  res://tests/unit/audio/scene_music_test.gd > test_unlisted_scene_keeps_the_music STARTED
+  res://tests/unit/audio/scene_music_test.gd > test_unlisted_scene_keeps_the_music PASSED 4ms
+  res://tests/unit/audio/scene_music_test.gd > test_empty_cue_means_silence STARTED
+  res://tests/unit/audio/scene_music_test.gd > test_empty_cue_means_silence PASSED 4ms
+  res://tests/unit/audio/scene_music_test.gd > test_act_is_never_below_one STARTED
+  res://tests/unit/audio/scene_music_test.gd > test_act_is_never_below_one PASSED 4ms
+  res://tests/unit/audio/scene_music_test.gd > test_missing_kind_table_falls_back STARTED
+  res://tests/unit/audio/scene_music_test.gd > test_missing_kind_table_falls_back PASSED 4ms
+  res://tests/unit/audio/scene_music_test.gd > test_elite_room_asking_for_act_music_keeps_the_elite_track STARTED
+  res://tests/unit/audio/scene_music_test.gd > test_elite_room_asking_for_act_music_keeps_the_elite_track PASSED 4ms
+  res://tests/unit/audio/scene_music_test.gd > test_ordinary_fight_request_is_left_alone STARTED
+  res://tests/unit/audio/scene_music_test.gd > test_ordinary_fight_request_is_left_alone PASSED 5ms
+  res://tests/unit/audio/scene_music_test.gd > test_request_for_another_cue_is_left_alone STARTED
+  res://tests/unit/audio/scene_music_test.gd > test_request_for_another_cue_is_left_alone PASSED 4ms
+  res://tests/unit/audio/scene_music_test.gd > test_scene_without_a_kind_table_is_left_alone STARTED
+  res://tests/unit/audio/scene_music_test.gd > test_scene_without_a_kind_table_is_left_alone PASSED 5ms
+Statistics: 11 test cases | 0 errors | 0 failures | 0 flaky | 0 skipped | 0 orphans | PASSED 71ms
+Statistics: 21 test cases | 0 errors | 0 failures | 0 flaky | 0 skipped | 0 orphans | PASSED 137ms
+Statistics: 4 test cases | 0 errors | 0 failures | 0 flaky | 0 skipped | 0 orphans | PASSED 52ms
+Statistics: 21 test cases | 0 errors | 0 failures | 0 flaky | 0 skipped | 0 orphans | PASSED 155ms
+Statistics: 6 test cases | 0 errors | 0 failures | 0 flaky | 0 skipped | 0 orphans | PASSED 44ms
+Statistics: 4 test cases | 0 errors | 0 failures | 0 flaky | 0 skipped | 0 orphans | PASSED 30ms
+Statistics: 9 test cases | 0 errors | 0 failures | 0 flaky | 0 skipped | 0 orphans | PASSED 61ms
+Statistics: 11 test cases | 0 errors | 0 failures | 0 flaky | 0 skipped | 0 orphans | PASSED 79ms
+Run Test Suite: res://tests/unit/audio/music_data_test.gd
+  res://tests/unit/audio/music_data_test.gd > test_title_plays_the_title_track STARTED
+  res://tests/unit/audio/music_data_test.gd > test_title_plays_the_title_track PASSED 5ms
+  res://tests/unit/audio/music_data_test.gd > test_tavern_leaves_the_music_to_tobin STARTED
+  res://tests/unit/audio/music_data_test.gd > test_tavern_leaves_the_music_to_tobin PASSED 4ms
+  res://tests/unit/audio/music_data_test.gd > test_act_two_dungeon_plays_the_drowned_cellar_everywhere STARTED
+  res://tests/unit/audio/music_data_test.gd > test_act_two_dungeon_plays_the_drowned_cellar_everywhere PASSED 4ms
+  res://tests/unit/audio/music_data_test.gd > test_act_one_dungeon_keeps_the_cellar STARTED
+  res://tests/unit/audio/music_data_test.gd > test_act_one_dungeon_keeps_the_cellar PASSED 5ms
+  res://tests/unit/audio/music_data_test.gd > test_act_three_dungeon_plays_battling_the_shadow_everywhere STARTED
+  res://tests/unit/audio/music_data_test.gd > test_act_three_dungeon_plays_battling_the_shadow_everywhere PASSED 4ms
+  res://tests/unit/audio/music_data_test.gd > test_elite_fights_per_act STARTED
+  res://tests/unit/audio/music_data_test.gd > test_elite_fights_per_act PASSED 4ms
+  res://tests/unit/audio/music_data_test.gd > test_bosses_per_act STARTED
+  res://tests/unit/audio/music_data_test.gd > test_bosses_per_act PASSED 5ms
+  res://tests/unit/audio/music_data_test.gd > test_combat_room_boss_request_in_act_three_plays_the_dark_lords_tavern STARTED
+  res://tests/unit/audio/music_data_test.gd > test_combat_room_boss_request_in_act_three_plays_the_dark_lords_tavern PASSED 4ms
+  res://tests/unit/audio/music_data_test.gd > test_act_three_music_is_its_own STARTED
+  res://tests/unit/audio/music_data_test.gd > test_act_three_music_is_its_own PASSED 4ms
+  res://tests/unit/audio/music_data_test.gd > test_act_three_cues_sit_at_the_level_of_their_counterparts STARTED
+  res://tests/unit/audio/music_data_test.gd > test_act_three_cues_sit_at_the_level_of_their_counterparts PASSED 5ms
+  res://tests/unit/audio/music_data_test.gd > test_elite_room_request_for_act_music_keeps_the_elite_track_in_shipped_data STARTED
+  res://tests/unit/audio/music_data_test.gd > test_elite_room_request_for_act_music_keeps_the_elite_track_in_shipped_data PASSED 5ms
+  res://tests/unit/audio/music_data_test.gd > test_tobin_has_two_songs_at_the_same_level STARTED
+  res://tests/unit/audio/music_data_test.gd > test_tobin_has_two_songs_at_the_same_level PASSED 4ms
+  res://tests/unit/audio/music_data_test.gd > test_each_song_can_change_into_the_other_through_a_transition STARTED
+  res://tests/unit/audio/music_data_test.gd > test_each_song_can_change_into_the_other_through_a_transition PASSED 5ms
+  res://tests/unit/audio/music_data_test.gd > test_looping_tracks_have_a_twin_before_loop_offset_and_at_the_end STARTED
+  res://tests/unit/audio/music_data_test.gd > test_looping_tracks_have_a_twin_before_loop_offset_and_at_the_end PASSED 81ms
+  res://tests/unit/audio/music_data_test.gd > test_exits_sit_inside_the_song_away_from_its_twins STARTED
+  res://tests/unit/audio/music_data_test.gd > test_exits_sit_inside_the_song_away_from_its_twins PASSED 24ms
+  res://tests/unit/audio/music_data_test.gd > test_every_music_file_is_in_the_music_folder STARTED
+  res://tests/unit/audio/music_data_test.gd > test_every_music_file_is_in_the_music_folder PASSED 5ms
+Statistics: 16 test cases | 0 errors | 0 failures | 0 flaky | 0 skipped | 0 orphans | PASSED 206ms
+Statistics: 4 test cases | 0 errors | 0 failures | 0 flaky | 0 skipped | 0 orphans | PASSED 40ms
+Statistics: 9 test cases | 0 errors | 0 failures | 0 flaky | 0 skipped | 0 orphans | PASSED 68ms
+Statistics: 5 test cases | 0 errors | 0 failures | 0 flaky | 0 skipped | 0 orphans | PASSED 38ms
+Overall Summary: 137 test cases | 0 errors | 0 failures | 0 flaky | 0 skipped | 0 orphans |

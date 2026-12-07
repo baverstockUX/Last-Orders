@@ -1,9 +1,15 @@
 class_name FortuneDie
 extends Control
-## Ysolde's d20, drawn: a velvet icosahedron silhouette with gold numerals
-## that tumbles across the cloth, bounces, squashes on each landing and
-## settles on the rolled face (tavern-hub.md, Fortune Roll presentation).
-## A natural 20 flashes gold with a ring of sparks; a natural 1 cracks.
+## Ysolde's d20 on her velvet cloth (tavern-hub.md, Fortune Roll
+## presentation; art bible 7 "The d20"): the kit's 64 px Velvet die
+## ([D20Glyph]) tumbles in from the left, hops, squashes on each landing and
+## settles centred on the felt showing the rolled face. A natural 20 turns
+## the die gold ([code]&"crit"[/code]) with a burst of spark pixels; a natural
+## 1 shows the cracked [code]&"fumble"[/code] die.
+##
+## Everything sits on the game's pixel grid: the die is never rotated or
+## scaled, its offsets and its squash are whole pixels, and its shadow is
+## drawn in whole-pixel rows (art bible 8.1, one pixel size on screen).
 ##
 ## Presentation only: the number is decided by [FortuneSession] before
 ## [method throw] is called. The flicker of faces during the tumble uses a
@@ -22,9 +28,27 @@ signal landed(face: int)
 ## The die struck the cloth (for a knock sound).
 signal bounced
 
-const P = preload("res://src/meta/tavern/tavern_palette.gd")
-const RADIUS: float = 34.0
 const FACES: int = 20
+## Edge of the die in game px (art bible 7: the 64 px d20).
+const DIE_PX: int = 64
+## Half of [constant DIE_PX].
+const HALF_PX: int = 32
+## Squash in game px at a landing; it eases back to none.
+const SQUASH_PX: int = 6
+## Space kept between the die's highest point and the top of the cloth.
+const TOP_GAP: int = 2
+## Space kept between the die's start and the left of the cloth.
+const SIDE_GAP: int = 4
+## Each hop is this share of the one before.
+const HOP_DECAY: float = 0.38
+## The shadow's colour: the velvet felt's darkest nap (art bible 4.2).
+const SHADOW := Color("#1A0B1E")
+## Half-width of the shadow at rest and at the top of the throw, game px.
+const SHADOW_HALF := Vector2i(22, 12)
+## Spark pixels of a natural 20: how many, their edge and how far they fly.
+const SPARKS: int = 8
+const SPARK_PX: int = 2
+const SPARK_TRAVEL: int = 18
 
 ## Seconds from throw to rest.
 var tumble_s: float = 1.2
@@ -33,26 +57,29 @@ var bounces: int = 3
 ## Face changes per second while tumbling.
 var face_flicker_hz: float = 14.0
 
+var _glyph: D20Glyph
 var _face: int = 20
 var _final: int = 20
 var _rolling: bool = false
 var _t: float = 0.0
 var _flicker_t: float = 0.0
 var _rng: RandomNumberGenerator
-var _pos: Vector2 = Vector2.ZERO
-var _spin: float = 0.0
-var _squash: float = 1.0
-var _flash: float = 0.0
-var _crack: bool = false
-var _glow: float = 0.0
+var _offset: Vector2i = Vector2i.ZERO
+var _squash: float = 0.0
+var _spark: float = 0.0
 var _last_bounce: int = 0
-var _idle_t: float = 0.0
 
 
 func _ready() -> void:
 	custom_minimum_size = Vector2(200, 170)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_pos = _rest()
+	_glyph = D20Glyph.new()
+	_glyph.die_size = DIE_PX
+	_glyph.look = &"velvet"
+	_glyph.face = _face
+	add_child(_glyph)
+	resized.connect(_place)
+	_place()
 
 
 ## Throws the die so that it lands on [param face] (1 to 20).
@@ -62,11 +89,12 @@ func throw(face: int, rng: RandomNumberGenerator) -> void:
 	_rolling = true
 	_t = 0.0
 	_flicker_t = 0.0
-	_flash = 0.0
-	_crack = false
-	_glow = 0.0
+	_spark = 0.0
+	_squash = 0.0
 	_last_bounce = 0
 	_face = _rng.randi_range(1, FACES)
+	_offset = offset_at(0.0, -_start_dx(), _drop_h(), bounces)
+	_dress(&"velvet")
 
 
 ## Shows [param face] at rest with no animation (a reloaded result).
@@ -74,12 +102,10 @@ func show_face(face: int) -> void:
 	_final = clampi(face, 1, FACES)
 	_face = _final
 	_rolling = false
-	_pos = _rest()
-	_spin = 0.0
-	_squash = 1.0
-	_crack = _final == 1
-	_glow = 1.0 if _final == FACES else 0.0
-	queue_redraw()
+	_offset = Vector2i.ZERO
+	_squash = 0.0
+	_spark = 0.0
+	_dress(look_for(_final))
 
 
 ## True while the die is in the air.
@@ -93,120 +119,127 @@ func finish_now() -> void:
 		_t = tumble_s
 
 
-func _rest() -> Vector2:
-	return Vector2(size.x * 0.5, size.y - RADIUS - 14.0) if size.x > 0.0 else Vector2(100, 122)
+## The die's look at rest for [param face]: gold on a natural 20, cracked
+## on a natural 1, Ysolde's velvet otherwise.
+static func look_for(face: int) -> StringName:
+	if face >= FACES:
+		return &"crit"
+	if face <= 1:
+		return &"fumble"
+	return &"velvet"
+
+
+## Which hop the throw is in at progress [param k] (0 to 1): 0 is the fall
+## from the hand, 1 to [param hops] the bounces after it.
+static func segment_at(k: float, hops: int) -> int:
+	return mini(int(clampf(k, 0.0, 1.0) * float(hops + 1)), hops)
+
+
+## The die's offset from its resting place at progress [param k] (0 to 1),
+## in whole game pixels: it starts [param start_dx] px across and
+## [param drop_h] px up, eases across, and falls then hops [param hops]
+## times, each hop [constant HOP_DECAY] of the one before. Negative y is up.
+static func offset_at(k: float, start_dx: int, drop_h: int, hops: int) -> Vector2i:
+	var kk: float = clampf(k, 0.0, 1.0)
+	var ex: float = 1.0 - pow(1.0 - kk, 3.0)
+	var x: int = roundi(lerpf(float(start_dx), 0.0, ex))
+	var seg: float = kk * float(hops + 1)
+	var idx: int = segment_at(kk, hops)
+	var local: float = clampf(seg - float(idx), 0.0, 1.0)
+	var y: float
+	if idx == 0:
+		y = -float(drop_h) * (1.0 - local * local)
+	else:
+		var height: float = float(drop_h) * pow(HOP_DECAY, float(idx))
+		y = -height * 4.0 * local * (1.0 - local)
+	if kk >= 1.0:
+		return Vector2i.ZERO
+	return Vector2i(x, roundi(y))
+
+
+## The squash in whole pixels for a squash amount [param amount] (0 to 1).
+static func squash_px_for(amount: float) -> int:
+	return clampi(roundi(clampf(amount, 0.0, 1.0) * float(SQUASH_PX)), 0, SQUASH_PX)
+
+
+## The die's resting top-left corner inside a cloth of [param area]: centred,
+## on whole pixels.
+static func rest_corner(area: Vector2) -> Vector2i:
+	return Vector2i(floori((area.x - float(DIE_PX)) / 2.0), floori((area.y - float(DIE_PX)) / 2.0))
 
 
 func _process(delta: float) -> void:
-	_idle_t += delta
 	if _rolling:
 		_t += delta
 		var k: float = clampf(_t / maxf(tumble_s, 0.01), 0.0, 1.0)
-		var rest: Vector2 = _rest()
-		var start := Vector2(rest.x - size.x * 0.42, rest.y - 90.0)
-		# Horizontal travel eases out; height is a run of shrinking arcs.
-		var ex: float = 1.0 - pow(1.0 - k, 3.0)
-		_pos.x = lerpf(start.x, rest.x, ex)
-		var seg: float = k * float(bounces + 1)
-		var idx: int = mini(int(seg), bounces)
-		var local: float = seg - float(idx)
-		var height: float = 90.0 * pow(0.38, float(idx))
-		if idx == 0:
-			_pos.y = lerpf(start.y, rest.y, local * local)
-		else:
-			_pos.y = rest.y - height * 4.0 * local * (1.0 - local)
+		_offset = offset_at(k, -_start_dx(), _drop_h(), bounces)
+		var idx: int = segment_at(k, bounces)
 		if idx > _last_bounce:
 			_last_bounce = idx
-			_squash = 0.72
+			_squash = 1.0
 			bounced.emit()
-		_spin = (1.0 - ex) * TAU * 3.0
 		_flicker_t += delta
 		var step: float = 1.0 / maxf(face_flicker_hz * (1.0 - k * 0.7), 1.0)
 		if _flicker_t >= step:
 			_flicker_t = 0.0
 			_face = _rng.randi_range(1, FACES)
+			_glyph.face = _face
 		if k >= 1.0:
 			_rolling = false
-			_pos = rest
-			_spin = 0.0
+			_offset = Vector2i.ZERO
 			_face = _final
-			_squash = 0.7
-			_crack = _final == 1
+			_squash = 1.0
 			if _final == FACES:
-				_flash = 1.0
+				_spark = 1.0
+			_dress(look_for(_final))
 			landed.emit(_final)
-	_squash = move_toward(_squash, 1.0, delta * 3.0)
-	if _flash > 0.0:
-		_flash = maxf(0.0, _flash - delta * 1.4)
-		_glow = minf(1.0, _glow + delta * 2.0)
+	if _squash > 0.0:
+		_squash = maxf(0.0, _squash - delta * 4.0)
+	if _spark > 0.0:
+		_spark = maxf(0.0, _spark - delta * 1.6)
+	_place()
+
+
+func _dress(look: StringName) -> void:
+	if _glyph == null:
+		return
+	_glyph.look = look
+	_glyph.face = _face
+	_place()
+
+
+func _start_dx() -> int:
+	return maxi(0, rest_corner(size).x - SIDE_GAP)
+
+
+func _drop_h() -> int:
+	return maxi(0, rest_corner(size).y - TOP_GAP)
+
+
+func _place() -> void:
+	if _glyph == null:
+		return
+	var sq: int = squash_px_for(_squash) if _offset.y == 0 else 0
+	_glyph.squash_px = sq
+	_glyph.position = Vector2(rest_corner(size) + _offset)
 	queue_redraw()
 
 
 func _draw() -> void:
-	var c: Vector2 = _pos
-	if not _rolling:
-		c.y += sin(_idle_t * 2.0) * 0.5
-	# Shadow on the cloth.
-	var rest: Vector2 = _rest()
-	var lift: float = clampf((rest.y - _pos.y) / 90.0, 0.0, 1.0)
-	_ellipse(Vector2(c.x, rest.y + RADIUS - 2.0), RADIUS * (0.9 - lift * 0.4), 5.0, Color(P.N1, 0.55 - lift * 0.3))
-	if _glow > 0.0:
-		for i: int in 3:
-			draw_circle(c, RADIUS + 10.0 + float(i) * 7.0, Color(P.H5, 0.10 * _glow))
-	var sx: float = 1.0 + (1.0 - _squash) * 0.6
-	var sy: float = _squash
-	var xf := Transform2D(_spin, Vector2(sx, sy), 0.0, c + Vector2(0, RADIUS * (1.0 - sy)))
-	draw_set_transform_matrix(xf)
-	var hexagon := PackedVector2Array()
-	for i: int in 6:
-		var a: float = TAU * float(i) / 6.0 - PI / 2.0
-		hexagon.append(Vector2(cos(a), sin(a)) * RADIUS)
-	var outline := PackedVector2Array()
-	for v: Vector2 in hexagon:
-		outline.append(v * 1.08)
-	draw_colored_polygon(outline, P.N1)
-	draw_colored_polygon(hexagon, P.V2)
-	# Facets: the central face and its three neighbours, lit from the hearth side.
-	var tri := PackedVector2Array([Vector2(0, -RADIUS * 0.62), Vector2(RADIUS * 0.56, RADIUS * 0.36), Vector2(-RADIUS * 0.56, RADIUS * 0.36)])
-	draw_colored_polygon(PackedVector2Array([hexagon[0], hexagon[1], tri[1], tri[0]]), P.V4)
-	draw_colored_polygon(PackedVector2Array([hexagon[0], tri[0], tri[2], hexagon[5]]), P.V3)
-	draw_colored_polygon(PackedVector2Array([hexagon[2], hexagon[3], tri[2], tri[1]]), P.V2)
-	draw_colored_polygon(PackedVector2Array([hexagon[3], hexagon[4], tri[2]]), P.V1)
-	draw_colored_polygon(PackedVector2Array([hexagon[1], hexagon[2], tri[1]]), P.V3)
-	draw_colored_polygon(tri, P.V4.lerp(P.V5, 0.35))
-	var edge := Color(P.V6, 0.55)
-	draw_polyline(PackedVector2Array([tri[0], tri[1], tri[2], tri[0]]), edge, 1.0)
-	for i: int in 6:
-		draw_line(hexagon[i], tri[[0, 1, 1, 2, 2, 0][i]], Color(P.V1, 0.8), 1.0)
-	draw_polyline(PackedVector2Array([hexagon[0], hexagon[1], hexagon[2], hexagon[3], hexagon[4], hexagon[5], hexagon[0]]), Color(P.V5, 0.7), 1.0)
-	# Gold numerals on the face.
-	var font: Font = get_theme_default_font()
-	var text: String = str(_face)
-	var fs: int = 18
-	var tw: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var num_col: Color = P.H5 if _face != 1 or _rolling else P.N6
-	if _face == FACES and not _rolling:
-		num_col = P.H6
-	var base := Vector2(-tw * 0.5, RADIUS * 0.18)
-	draw_string(font, base + Vector2(1, 1), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, P.N1)
-	draw_string(font, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, num_col)
-	if _crack:
-		var crack := PackedVector2Array([Vector2(-6, -RADIUS * 0.9), Vector2(-2, -12), Vector2(-9, -2), Vector2(-3, 8), Vector2(-7, RADIUS * 0.85)])
-		draw_polyline(crack, P.N1, 2.0)
-		draw_polyline(crack, Color(P.N6, 0.6), 1.0)
-	draw_set_transform_matrix(Transform2D.IDENTITY)
-	if _flash > 0.0:
-		var r: float = RADIUS + (1.0 - _flash) * 60.0
-		draw_arc(c, r, 0.0, TAU, 40, Color(P.F6, _flash), 2.0)
-		for i: int in 12:
-			var a: float = TAU * float(i) / 12.0
-			var d: float = r + 6.0
-			draw_line(c + Vector2(cos(a), sin(a)) * (d - 4.0), c + Vector2(cos(a), sin(a)) * (d + 4.0), Color(P.H6, _flash), 1.0)
-
-
-func _ellipse(centre: Vector2, rx: float, ry: float, colour: Color) -> void:
-	var pts := PackedVector2Array()
-	for i: int in 20:
-		var a: float = TAU * float(i) / 20.0
-		pts.append(centre + Vector2(cos(a) * rx, sin(a) * ry))
-	draw_colored_polygon(pts, colour)
+	var rest: Vector2i = rest_corner(size)
+	var centre_x: int = rest.x + HALF_PX + _offset.x
+	var floor_y: int = rest.y + DIE_PX - 1
+	# Shadow on the cloth: whole-pixel rows, narrower while the die is high.
+	var lift: float = clampf(float(-_offset.y) / maxf(float(_drop_h()), 1.0), 0.0, 1.0)
+	var half: int = roundi(lerpf(float(SHADOW_HALF.x), float(SHADOW_HALF.y), lift))
+	for row: int in 3:
+		var w: int = half - [4, 0, 4][row]
+		draw_rect(Rect2(centre_x - w, floor_y - 1 + row, w * 2, 1), SHADOW)
+	if _spark > 0.0:
+		var c := Vector2i(rest.x + HALF_PX, rest.y + HALF_PX)
+		var reach: int = HALF_PX + roundi((1.0 - _spark) * float(SPARK_TRAVEL))
+		for i: int in SPARKS:
+			var a: float = TAU * float(i) / float(SPARKS)
+			var p := Vector2i(roundi(cos(a) * float(reach)), roundi(sin(a) * float(reach)))
+			var colour: Color = UiPalette.SPARK if i % 2 == 0 else UiPalette.GOLD
+			draw_rect(Rect2(Vector2(c + p), Vector2(SPARK_PX, SPARK_PX)), colour)

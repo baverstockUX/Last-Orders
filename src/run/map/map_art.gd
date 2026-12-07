@@ -30,9 +30,9 @@ const VIGNETTE_KINDS: Array[StringName] = [&"fight", &"elite", &"event", &"merch
 const MARKS: Dictionary = {
 	&"lantern_lit": Vector2i(7, 9), &"lantern_dark": Vector2i(7, 9), &"candle_stub": Vector2i(5, 7),
 	&"chalk_tally": Vector2i(9, 8), &"chalk_question": Vector2i(8, 11), &"arrow": Vector2i(9, 6),
-	&"corner": Vector2i(5, 5),
+	&"corner": Vector2i(5, 5), &"quill": Vector2i(9, 10),
 }
-const MARK_ORDER: Array[StringName] = [&"lantern_lit", &"lantern_dark", &"candle_stub", &"chalk_tally", &"chalk_question", &"arrow", &"corner"]
+const MARK_ORDER: Array[StringName] = [&"lantern_lit", &"lantern_dark", &"candle_stub", &"chalk_tally", &"chalk_question", &"arrow", &"corner", &"quill"]
 const MARK_CELL: int = 12
 
 ## Cell sizes (game px).
@@ -89,17 +89,25 @@ const _FLAMES: Array[Texture2D] = [
 	preload("res://assets/art/map/vfx_map-brazier_strip06.png"),
 	preload("res://assets/art/map/vfx_map-candle_strip06.png"),
 ]
-const _MARKS: Texture2D = preload("res://assets/art/map/prop_map-marks_84x12.png")
-## The hero's 1x map figure (built from the Newcomer's sprite by
-## assets/art/map/_src/hero.py): 32 x 36 cells, feet at the anchor.
+const _MARKS: Texture2D = preload("res://assets/art/map/prop_map-marks_96x12.png")
+## The hero's 1x map figure (hand-placed by assets/art/map/_src/hero.py
+## after the Newcomer's design): 32 x 36 cells, feet at the anchor.
 const HERO_CELL := Vector2i(32, 36)
 const HERO_ANCHOR := Vector2i(16, 35)
-## Map figure animations: name -> [strip, frames, fps, loop]. Idle is one
-## held frame; run and fall keep the Newcomer's timing.
+## Map figure animations: name -> [strip, frames, fps, loop] (art bible
+## 5.5: idle 150 ms frames with breathing and scarf drift, run 80 ms).
 const HERO_ANIMS: Dictionary = {
-	&"idle": [preload("res://assets/art/map/char_newcomer-map_idle_strip01.png"), 1, 1.0, true],
+	&"idle": [preload("res://assets/art/map/char_newcomer-map_idle_strip04.png"), 4, 1000.0 / 150.0, true],
 	&"run": [preload("res://assets/art/map/char_newcomer-map_run_strip08.png"), 8, 12.5, true],
 	&"fall": [preload("res://assets/art/map/char_newcomer-map_fall_strip02.png"), 2, 12.5, true],
+}
+## The leading hand of each map figure frame (facing right), as an offset in
+## game px from the feet (the node's origin): the lantern's bail hangs from
+## it. Kept in step with assets/art/map/_src/hero.py (HANDS).
+const HERO_HANDS: Dictionary = {
+	&"idle": [Vector2i(6, -15), Vector2i(6, -15), Vector2i(6, -14), Vector2i(6, -14)],
+	&"run": [Vector2i(7, -16), Vector2i(7, -15), Vector2i(7, -16), Vector2i(7, -17), Vector2i(7, -16), Vector2i(7, -15), Vector2i(7, -16), Vector2i(7, -17)],
+	&"fall": [Vector2i(6, -14), Vector2i(6, -14)],
 }
 const _ICONS: Texture2D = preload("res://assets/art/map/icon_map-chambers_160x16.png")
 const _REWARDS: Texture2D = preload("res://assets/art/map/icon_map-rewards_96x12.png")
@@ -245,6 +253,34 @@ static func hero_frames() -> SpriteFrames:
 			t.region = Rect2(hero_region(i))
 			sf.add_frame(anim, t)
 	return sf
+
+
+## The hand anchor of [param anim] frame [param frame] (facing right); the
+## idle's first hand for an unknown animation or frame.
+static func hero_hand(anim: StringName, frame: int) -> Vector2i:
+	var hands: Array = HERO_HANDS.get(anim, HERO_HANDS[&"idle"])
+	if hands.is_empty():
+		return HERO_HANDS[&"idle"][0]
+	return hands[clampi(frame, 0, hands.size() - 1)]
+
+
+## The hero's lantern as [Rect2i, Color] pairs (facing right, offsets from
+## the feet like [method hero_hand]): a 1 px Ash bail under [param hand], an
+## Ash cap and base, Spark glass round a Candle flame, all in an Ink case,
+## 5 px wide, its centre [param swing] px off the hand.
+static func lantern_rects(hand: Vector2i, swing: int = 0) -> Array:
+	var x: int = hand.x + clampi(swing, -1, 1) - 2
+	var y: int = hand.y + 2
+	return [
+		[Rect2i(hand.x, hand.y + 1, 1, 1), RunPalette.N5],
+		[Rect2i(x, y, 5, 6), RunPalette.N1],
+		[Rect2i(x + 1, y + 6, 3, 1), RunPalette.N1],
+		[Rect2i(x + 1, y, 3, 1), RunPalette.N5],
+		[Rect2i(x + 1, y + 2, 3, 2), RunPalette.F6],
+		[Rect2i(x + 2, y + 2, 1, 1), RunPalette.N8],
+		[Rect2i(x + 1, y + 4, 3, 1), RunPalette.F5],
+		[Rect2i(x + 1, y + 5, 3, 1), RunPalette.N5],
+	]
 
 
 # --- Drawing ----------------------------------------------------------------------

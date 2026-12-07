@@ -2,7 +2,7 @@
 
 > **Status**: Designed
 > **Author**: Christian + Claude agents
-> **Last Updated**: 2026-12-06 (controller support: rules 9 to 12, Edge Cases, Tuning Knobs, criteria 13 to 17)
+> **Last Updated**: 2026-12-06 (controller support: rules 9 to 12, Edge Cases, Tuning Knobs, criteria 13 to 17; down alone drops through a platform: rules 1 and 4, criterion 18)
 > **Last Verified**: 2026-12-06
 > **Implements Pillar**: Every hit lands (inputs are never the reason a hit fails to land)
 
@@ -29,7 +29,7 @@ The player never thinks about the controls. A press made a few frames early stil
 | Action | Purpose | Contexts live |
 |-|-|-|
 | `move_left`, `move_right` | Run (analogue on stick) | Run, Tavern |
-| `move_down` | Hold with `jump` to drop through a one-way platform | Run, Tavern |
+| `move_down` | Press on a one-way platform to drop through it (`player-controller.md` R6; down plus `jump` drops too); in the air with `attack`, the spear's pogo | Run, Tavern |
 | `jump` | Jump, double jump; release early to cut height | Run, Tavern |
 | `attack` | Light attack, chains a 3-hit combo (weapon defines length) | Run |
 | `heavy` | Heavy attack | Run |
@@ -37,7 +37,7 @@ The player never thinks about the controls. A press made a few frames early stil
 | `cast` | Cast the equipped spell | Run |
 | `use_item` | Use the carried consumable | Run |
 | `interact` | Talk, open, take, enter; only fires while a prompt is shown | Run, Tavern |
-| `drop` | Optional single-press drop-through (unbound by default, accessibility) | Run, Tavern |
+| `drop` | Optional dedicated drop-through key (unbound by default; down already drops on its own) | Run, Tavern |
 | `map` | Open the run map (read-only) or the dialogue log in Dialogue | Run, Dialogue |
 | `pause` | Open the pause menu; closes it again | All except Boot |
 | `ui_up/down/left/right`, `ui_accept`, `ui_cancel`, `ui_tab_prev`, `ui_tab_next` | Menu navigation | Menu, Modal, Dialogue |
@@ -79,7 +79,7 @@ Bindings use physical key codes (prototype rule) so AZERTY and QWERTZ players ge
 
 Interact gets its own direction instead of sharing a face button, so pressing it in combat can never swing a weapon, and swinging can never open a chest.
 
-**4. Touch defaults.** Touch controls appear on the first screen touch or on any device reporting a touchscreen (prototype rule). Each finger is tracked by its touch index, so moving and attacking together works; a thumb sliding between `move_left`, `move_right` and `move_down` switches between them, other buttons do not follow a slide. Positions are offsets from a corner of the safe area, in 640x360 viewport pixels at layout scale c = 1 (see Formulas).
+**4. Touch defaults.** Touch controls appear on the first screen touch or on any device reporting a touchscreen (prototype rule). Each finger is tracked by its touch index, so moving and attacking together works; a thumb sliding between `move_left` and `move_right` switches between them (`touch.slide_actions`). `move_down` is not a slide target (changed 2026-12-06): down drops through a one-way platform, and its hit circle nearly touches the arrows' (about 2 px apart at c = 1), so a thumb drifting up off an arrow lets go of it instead of dropping. Dropping takes its own touch on down (or down plus JUMP). Other buttons do not follow a slide either. Positions are offsets from a corner of the safe area, in 640x360 viewport pixels at layout scale c = 1 (see Formulas).
 
 | Button | Anchor | Offset (x, y) | Design radius | Label |
 |-|-|-|-|-|
@@ -172,6 +172,7 @@ Example (smallest supported phone, 568x320 CSS): S = min(0.8875, 0.8889) = 0.887
 - **Interact pressed with two prompts in range** (patron and notice board): the nearest interactable to the player's centre wins; ties go to the one the player faces.
 - **Rebinding to a key used only in another context** (for example `map` and `interact`): allowed without a swap prompt; conflicts are checked per context.
 - **Touch and drag off a button onto empty screen**: the action releases, as in the prototype.
+- **Thumb running on an arrow drifts up onto the down button**: the arrow releases and down is not pressed (rule 4), so the hero never drops through a platform by accident; a fresh touch on down drops.
 - **Finger resting on a button when a modal opens**: all actions release; the finger must lift and touch again before the modal accepts it.
 - **Unknown gamepad**: Xbox glyphs (the layout most generic pads copy) and the default position bindings; "Button prompts" in Settings can pick another set.
 - **Pad pressed on a phone or in a desktop browser before anything else**: browsers do not count a gamepad press as a user gesture, so web audio still waits for the first tap, click or key. The title's "Press any button" line is about finding the pad, not sound.
@@ -203,6 +204,7 @@ Example (smallest supported phone, 568x320 CSS): S = min(0.8875, 0.8889) = 0.887
 | Touch size | `settings.input.touch_size` | 1.0 | 1.0 to 1.5 | k_size |
 | Touch opacity | `settings.input.touch_opacity` | 0.16 | 0.1 to 0.6 | Visibility versus covering the game |
 | Touch reach | `controls.json` `touch.reach_px` | 8 | 4 to 12 | Thumb miss rate |
+| Slide targets | `controls.json` `touch.slide_actions` (and the optional `touch.slide_into_actions`, default the same list; needs a schema entry before use) | left, right | any of the arrows | Which pad buttons a sliding thumb moves between; down is left out so a thumb never drops by accident. Listing down in `slide_actions` with `slide_into_actions` left and right would let a thumb slide off down onto an arrow but never onto down |
 | Default layout | `controls.json` `touch.buttons[]` | table above | min radius 20 | Thumb ergonomics |
 | Rumble on or off | `settings.controller_rumble` | on | on or off | All rumble |
 | Rumble on a hit taken, on a crit | `balance.ui.gamepad.rumble_hurt`, `rumble_crit` (weak, strong, seconds) | 0.25, 0.7, 0.2 and 0.45, 0, 0.08 | 0 to 1, 0 to 1, 0.05 to 0.4 | How hard and long the pad buzzes |
@@ -246,6 +248,7 @@ The Controls settings page, prompt widgets and touch overlay are specified in `h
 15. With an Xbox pad the tavern prompt shows the d-pad up glyph and the hint strip shows A, B and the Menu glyph; with a PlayStation pad it shows Cross, Circle and Options (screenshots).
 16. A pad connected mid-game switches every prompt and the hint strip to pad glyphs within one frame; disconnecting it in a fight opens the pause menu with "Controller disconnected" and the strip returns to keycaps.
 17. On the web title, "Controller? Press any button on it." shows until a pad is seen and hides after its first press.
+18. Standing on a one-way platform, S, Down, d-pad down, the left stick pushed 45 degrees or more down past the dead zone, and a fresh touch on the down button each drop the hero through it; a thumb sliding from an arrow onto the down button lets go of the arrow and does not drop (unit tests `tests/unit/player/drop_through_test.gd`, `tests/unit/input/touch_slide_test.gd`, room test `tests/integration/player/drop_through_room_test.gd`).
 
 ## Open Questions
 

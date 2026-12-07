@@ -37,4 +37,10 @@ func test_overlay_text_is_outlined_world_text_at_role_sizes() -> void:
 	var banner: Label = o._banner
 	assert_int(banner.get_theme_font_size(&"font_size")).is_equal(UiThemeBuilder.live_role_size(&"heading"))
 	assert_int(status.get_theme_font_size(&"font_size")).is_equal(UiThemeBuilder.live_role_size(&"body"))
-	assert_int(status.get_theme_constant(&"outline_size")).is_equal(UiThemeBuilder.WORLD_OUTLINE)
+	if UiFonts.is_pixel(&"body", UiFonts.live_style()):
+		# Pixel fonts take a 1 game px Ink drop shadow instead of an outline.
+		assert_int(status.get_theme_constant(&"outline_size")).is_equal(0)
+		assert_int(status.get_theme_constant(&"shadow_offset_x")).is_equal(1)
+		assert_int(status.get_theme_constant(&"shadow_offset_y")).is_equal(1)
+	else:
+		assert_int(status.get_theme_constant(&"outline_size")).is_equal(UiThemeBuilder.WORLD_OUTLINE)

@@ -110,6 +110,30 @@ static func rarity(rarity_id: String, safe: bool = false) -> Color:
 	return semantic(StringName("rarity_" + rarity_id), safe)
 
 
+# ------------------------------------------------------------ stat colours
+
+## One key colour per stat (art bible 4.3 "Stats", hud-and-menus.md rule 16):
+## Might Flame F4, Finesse Frost C5, Wits Arcane light A3 (A2 stays the
+## icon's shading), Charm Honey W5. A stat colour is only ever drawn on
+## [constant STAT_GROUND] or inside an Ink outline, never straight on
+## parchment, so every one reads on oak, parchment and Soot alike (each
+## clears WCAG AA body text on Soot). None is a reserved colour: Gold, Spark
+## and Candle stay crits and the d20, Ember red damage and failure, Lichen
+## success. The same colours in the colour-blind safe palette: the stat icon
+## and its name always go with the colour.
+const STAT_COLOURS: Dictionary[StringName, Color] = {
+	&"might": FLAME, &"finesse": FROST, &"wits": ARCANE_LIGHT, &"charm": HONEY,
+}
+## The plate every stat colour sits on (a stat chip's face).
+const STAT_GROUND := SOOT
+
+
+## The key colour of [param stat_id] (&"might", &"finesse", &"wits",
+## &"charm"); Bone for anything else (a neutral mark).
+static func stat(stat_id: StringName) -> Color:
+	return STAT_COLOURS.get(stat_id, BONE)
+
+
 # ------------------------------------------------------------ text contrast
 
 ## WCAG 2.1 AA minimum contrast for body text.

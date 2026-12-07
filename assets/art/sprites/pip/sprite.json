@@ -1,0 +1,76 @@
+{
+  "cell": [
+    96,
+    80
+  ],
+  "anchor": [
+    48,
+    79
+  ],
+  "anims": {
+    "idle": {
+      "file": "patron_pip_idle_strip08.png",
+      "frames": 8,
+      "fps": 6.25,
+      "loop": true,
+      "frame_ms": [
+        160,
+        160,
+        160,
+        160,
+        160,
+        160,
+        160,
+        160
+      ]
+    },
+    "talk": {
+      "file": "patron_pip_talk_strip04.png",
+      "frames": 4,
+      "fps": 8.33,
+      "loop": true,
+      "frame_ms": [
+        120,
+        120,
+        120,
+        120
+      ]
+    },
+    "walk": {
+      "file": "patron_pip_walk_strip06.png",
+      "frames": 6,
+      "fps": 9.09,
+      "loop": true,
+      "frame_ms": [
+        110,
+        110,
+        110,
+        110,
+        110,
+        110
+      ]
+    },
+    "gesture": {
+      "file": "patron_pip_gesture_strip08.png",
+      "frames": 8,
+      "fps": 6.25,
+      "loop": false,
+      "frame_ms": [
+        120,
+        120,
+        160,
+        320,
+        160,
+        120,
+        120,
+        160
+      ]
+    }
+  },
+  "body": [
+    39,
+    41,
+    30,
+    39
+  ]
+}

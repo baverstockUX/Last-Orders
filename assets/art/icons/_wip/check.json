@@ -3,7 +3,7 @@
   "off": 0,
   "ramps": [],
   "alpha_bad": 0,
-  "colours": 11,
+  "colours": 10,
   "used": [
    "F6",
    "N1",
@@ -12,7 +12,6 @@
    "N5",
    "N6",
    "N7",
-   "W1",
    "W2",
    "W3",
    "W4"
@@ -20,7 +19,7 @@
   "trio": false,
   "f3": 0,
   "edge": [],
-  "specks": 7,
+  "specks": 6,
   "bbox": [
    22,
    24
@@ -30,12 +29,11 @@
   "off": 0,
   "ramps": [],
   "alpha_bad": 0,
-  "colours": 11,
+  "colours": 10,
   "used": [
    "F5",
    "F6",
    "N1",
-   "N4",
    "N5",
    "N6",
    "N7",
@@ -47,7 +45,7 @@
   "trio": true,
   "f3": 0,
   "edge": [],
-  "specks": 3,
+  "specks": 1,
   "bbox": [
    24,
    24
@@ -57,24 +55,23 @@
   "off": 0,
   "ramps": [],
   "alpha_bad": 0,
-  "colours": 11,
+  "colours": 10,
   "used": [
-   "C6",
    "F1",
    "F2",
    "F4",
    "L3",
    "N1",
    "N5",
+   "N6",
    "N8",
    "W3",
-   "W4",
    "W5"
   ],
   "trio": false,
   "f3": 0,
   "edge": [],
-  "specks": 0,
+  "specks": 3,
   "bbox": [
    19,
    24
@@ -92,9 +89,9 @@
    "C6",
    "N1",
    "N5",
+   "N6",
    "N8",
    "W3",
-   "W4",
    "W5"
   ],
   "trio": false,
@@ -112,8 +109,8 @@
   "alpha_bad": 0,
   "colours": 8,
   "used": [
+   "F5",
    "N1",
-   "N3",
    "N4",
    "N5",
    "N6",
@@ -124,34 +121,35 @@
   "trio": false,
   "f3": 0,
   "edge": [],
-  "specks": 7,
+  "specks": 1,
   "bbox": [
-   20,
-   22
+   19,
+   23
   ]
  },
  "icon_consumable-firepot_24x24.png": {
   "off": 0,
   "ramps": [],
   "alpha_bad": 0,
-  "colours": 9,
+  "colours": 10,
   "used": [
    "F4",
    "F5",
    "F6",
    "N1",
+   "N6",
+   "N7",
    "W2",
    "W3",
    "W4",
-   "W5",
-   "W6"
+   "W5"
   ],
   "trio": false,
   "f3": 0,
   "edge": [],
-  "specks": 8,
+  "specks": 1,
   "bbox": [
-   23,
+   20,
    24
   ]
  },
@@ -159,12 +157,11 @@
   "off": 0,
   "ramps": [],
   "alpha_bad": 0,
-  "colours": 10,
+  "colours": 9,
   "used": [
    "L2",
    "L3",
    "N1",
-   "N4",
    "N5",
    "N6",
    "W1",
@@ -175,7 +172,7 @@
   "trio": false,
   "f3": 0,
   "edge": [],
-  "specks": 13,
+  "specks": 10,
   "bbox": [
    23,
    18
@@ -185,21 +182,20 @@
   "off": 0,
   "ramps": [],
   "alpha_bad": 0,
-  "colours": 5,
+  "colours": 4,
   "used": [
    "F4",
    "F5",
    "F6",
-   "N1",
-   "W3"
+   "N1"
   ],
   "trio": false,
   "f3": 0,
   "edge": [],
-  "specks": 6,
+  "specks": 3,
   "bbox": [
-   22,
-   18
+   21,
+   22
   ]
  },
  "icon_spell-frost-nova_24x24.png": {
@@ -238,7 +234,7 @@
   "trio": false,
   "f3": 0,
   "edge": [],
-  "specks": 4,
+  "specks": 0,
   "bbox": [
    20,
    22
@@ -259,10 +255,10 @@
   "trio": false,
   "f3": 0,
   "edge": [],
-  "specks": 10,
+  "specks": 4,
   "bbox": [
-   23,
-   22
+   24,
+   24
   ]
  },
  "icon_weapon-shortsword_24x24.png": {
@@ -296,37 +292,10 @@
   "colours": 8,
   "used": [
    "N1",
-   "N3",
-   "N4",
    "N5",
    "N6",
    "N7",
-   "W2",
-   "W4"
-  ],
-  "trio": false,
-  "f3": 0,
-  "edge": [],
-  "specks": 1,
-  "bbox": [
-   21,
-   23
-  ]
- },
- "icon_weapon-twin-daggers_24x24.png": {
-  "off": 0,
-  "ramps": [],
-  "alpha_bad": 0,
-  "colours": 11,
-  "used": [
-   "F5",
-   "F6",
-   "N1",
-   "N3",
-   "N4",
-   "N5",
-   "N6",
-   "N7",
+   "N8",
    "W2",
    "W3",
    "W4"
@@ -334,10 +303,35 @@
   "trio": false,
   "f3": 0,
   "edge": [],
-  "specks": 2,
+  "specks": 1,
   "bbox": [
-   22,
-   23
+   20,
+   19
+  ]
+ },
+ "icon_weapon-twin-daggers_24x24.png": {
+  "off": 0,
+  "ramps": [],
+  "alpha_bad": 0,
+  "colours": 9,
+  "used": [
+   "N1",
+   "N5",
+   "N6",
+   "N7",
+   "N8",
+   "W2",
+   "W3",
+   "W4",
+   "W5"
+  ],
+  "trio": false,
+  "f3": 0,
+  "edge": [],
+  "specks": 8,
+  "bbox": [
+   18,
+   16
   ]
  },
  "icon_weapon-spear_24x24.png": {
@@ -360,7 +354,7 @@
   "trio": false,
   "f3": 0,
   "edge": [],
-  "specks": 4,
+  "specks": 5,
   "bbox": [
    22,
    24
@@ -394,12 +388,11 @@
   "off": 0,
   "ramps": [],
   "alpha_bad": 0,
-  "colours": 11,
+  "colours": 10,
   "used": [
    "F2",
    "F3",
    "F4",
-   "F5",
    "N1",
    "N2",
    "N3",
@@ -411,7 +404,7 @@
   "trio": false,
   "f3": 53,
   "edge": [],
-  "specks": 8,
+  "specks": 6,
   "bbox": [
    24,
    19
@@ -421,46 +414,46 @@
   "off": 0,
   "ramps": [],
   "alpha_bad": 0,
-  "colours": 6,
+  "colours": 8,
   "used": [
    "C6",
    "N1",
-   "N4",
    "N5",
    "N6",
-   "N8"
+   "N7",
+   "N8",
+   "W3",
+   "W4"
   ],
   "trio": false,
   "f3": 0,
   "edge": [],
-  "specks": 6,
+  "specks": 0,
   "bbox": [
-   23,
-   23
+   22,
+   22
   ]
  },
  "icon_perk-light-feet_24x24.png": {
   "off": 0,
   "ramps": [],
   "alpha_bad": 0,
-  "colours": 9,
+  "colours": 7,
   "used": [
+   "C4",
+   "C5",
    "N1",
    "N5",
    "N6",
    "N7",
-   "N8",
-   "W2",
-   "W3",
-   "W4",
-   "W5"
+   "N8"
   ],
   "trio": false,
   "f3": 0,
   "edge": [],
-  "specks": 10,
+  "specks": 2,
   "bbox": [
-   24,
+   23,
    20
   ]
  },
@@ -489,9 +482,8 @@
   "off": 0,
   "ramps": [],
   "alpha_bad": 0,
-  "colours": 11,
+  "colours": 10,
   "used": [
-   "F2",
    "F4",
    "N1",
    "N6",
@@ -506,7 +498,7 @@
   "trio": false,
   "f3": 0,
   "edge": [],
-  "specks": 6,
+  "specks": 4,
   "bbox": [
    22,
    23
@@ -516,12 +508,13 @@
   "off": 0,
   "ramps": [],
   "alpha_bad": 0,
-  "colours": 7,
+  "colours": 8,
   "used": [
    "N1",
    "N6",
    "N7",
    "N8",
+   "W2",
    "W3",
    "W4",
    "W5"
@@ -539,7 +532,7 @@
   "off": 0,
   "ramps": [],
   "alpha_bad": 0,
-  "colours": 11,
+  "colours": 10,
   "used": [
    "F5",
    "F6",
@@ -547,7 +540,6 @@
    "N2",
    "N3",
    "N4",
-   "N5",
    "N6",
    "W3",
    "W4",
@@ -566,16 +558,13 @@
   "off": 0,
   "ramps": [],
   "alpha_bad": 0,
-  "colours": 12,
+  "colours": 9,
   "used": [
-   "C2",
-   "C3",
    "N1",
-   "N2",
    "N5",
+   "N6",
    "N7",
    "N8",
-   "W1",
    "W2",
    "W3",
    "W4",
@@ -584,10 +573,10 @@
   "trio": false,
   "f3": 0,
   "edge": [],
-  "specks": 11,
+  "specks": 4,
   "bbox": [
-   22,
-   18
+   20,
+   22
   ]
  },
  "icon_perk-lucky-charm_24x24.png": {
@@ -616,23 +605,24 @@
   "off": 0,
   "ramps": [],
   "alpha_bad": 0,
-  "colours": 8,
+  "colours": 9,
   "used": [
    "N1",
+   "N2",
    "N3",
    "N4",
    "N5",
    "N6",
-   "W4",
-   "W5",
-   "W6"
+   "N7",
+   "N8",
+   "W5"
   ],
   "trio": false,
   "f3": 0,
   "edge": [],
   "specks": 0,
   "bbox": [
-   21,
+   24,
    23
   ]
  },
@@ -640,12 +630,10 @@
   "off": 0,
   "ramps": [],
   "alpha_bad": 0,
-  "colours": 12,
+  "colours": 10,
   "used": [
-   "F5",
    "F6",
    "N1",
-   "N4",
    "N5",
    "N6",
    "N7",
@@ -658,7 +646,7 @@
   "trio": false,
   "f3": 0,
   "edge": [],
-  "specks": 8,
+  "specks": 7,
   "bbox": [
    23,
    23
@@ -668,16 +656,12 @@
   "off": 0,
   "ramps": [],
   "alpha_bad": 0,
-  "colours": 12,
+  "colours": 8,
   "used": [
    "N1",
-   "N3",
-   "N4",
    "N5",
    "N6",
    "N7",
-   "N8",
-   "W1",
    "W2",
    "W3",
    "W4",
@@ -686,7 +670,7 @@
   "trio": false,
   "f3": 0,
   "edge": [],
-  "specks": 12,
+  "specks": 1,
   "bbox": [
    22,
    22
@@ -707,10 +691,10 @@
   "trio": false,
   "f3": 0,
   "edge": [],
-  "specks": 1,
+  "specks": 0,
   "bbox": [
-   22,
-   23
+   23,
+   24
   ]
  },
  "icon_perk-silver-tongue_24x24.png": {
@@ -721,21 +705,21 @@
   "used": [
    "F1",
    "F2",
-   "F3",
    "F4",
    "N1",
-   "N5",
    "N6",
    "N7",
-   "N8"
+   "N8",
+   "W5",
+   "W6"
   ],
   "trio": false,
-  "f3": 45,
+  "f3": 0,
   "edge": [],
-  "specks": 7,
+  "specks": 9,
   "bbox": [
-   24,
-   17
+   22,
+   21
   ]
  },
  "icon_perk-eagle-eye_24x24.png": {
@@ -769,33 +753,32 @@
   "alpha_bad": 0,
   "colours": 10,
   "used": [
+   "C3",
+   "C4",
+   "F4",
+   "F5",
+   "F6",
    "N1",
-   "N3",
-   "N4",
-   "N5",
    "N6",
    "N7",
-   "N8",
    "W2",
-   "W3",
-   "W4"
+   "W3"
   ],
   "trio": false,
   "f3": 0,
   "edge": [],
-  "specks": 6,
+  "specks": 0,
   "bbox": [
-   22,
-   23
+   20,
+   22
   ]
  },
  "icon_relic-chipped-whetstone_24x24.png": {
   "off": 0,
   "ramps": [],
   "alpha_bad": 0,
-  "colours": 6,
+  "colours": 5,
   "used": [
-   "C1",
    "C2",
    "C3",
    "C4",
@@ -805,7 +788,7 @@
   "trio": false,
   "f3": 0,
   "edge": [],
-  "specks": 12,
+  "specks": 7,
   "bbox": [
    22,
    19
@@ -836,14 +819,12 @@
   "off": 0,
   "ramps": [],
   "alpha_bad": 0,
-  "colours": 12,
+  "colours": 10,
   "used": [
    "N1",
-   "N2",
    "N3",
    "N4",
    "N5",
-   "N6",
    "N7",
    "N8",
    "W1",
@@ -888,42 +869,45 @@
   "off": 0,
   "ramps": [],
   "alpha_bad": 0,
-  "colours": 6,
+  "colours": 7,
   "used": [
    "F4",
+   "F5",
    "N1",
+   "W1",
    "W2",
    "W3",
-   "W4",
-   "W5"
+   "W4"
   ],
   "trio": false,
   "f3": 0,
   "edge": [],
-  "specks": 7,
+  "specks": 0,
   "bbox": [
-   22,
-   21
+   18,
+   20
   ]
  },
  "icon_relic-bent-copper-penny_16x16.png": {
   "off": 0,
   "ramps": [],
   "alpha_bad": 0,
-  "colours": 5,
+  "colours": 7,
   "used": [
+   "F4",
+   "F5",
    "N1",
+   "W1",
    "W2",
    "W3",
-   "W4",
-   "W5"
+   "W4"
   ],
   "trio": false,
   "f3": 0,
   "edge": [],
-  "specks": 5,
+  "specks": 0,
   "bbox": [
-   14,
+   13,
    14
   ]
  },
@@ -931,14 +915,13 @@
   "off": 0,
   "ramps": [],
   "alpha_bad": 0,
-  "colours": 10,
+  "colours": 9,
   "used": [
    "N1",
-   "N4",
    "N5",
    "N6",
    "N7",
-   "W1",
+   "N8",
    "W2",
    "W3",
    "W4",
@@ -947,10 +930,10 @@
   "trio": false,
   "f3": 0,
   "edge": [],
-  "specks": 1,
+  "specks": 0,
   "bbox": [
    18,
-   23
+   22
   ]
  },
  "icon_relic-steady-grip_16x16.png": {
@@ -960,10 +943,10 @@
   "colours": 8,
   "used": [
    "N1",
-   "N4",
    "N5",
    "N6",
-   "W1",
+   "N7",
+   "N8",
    "W2",
    "W3",
    "W4"
@@ -971,10 +954,10 @@
   "trio": false,
   "f3": 0,
   "edge": [],
-  "specks": 2,
+  "specks": 5,
   "bbox": [
-   14,
-   15
+   12,
+   12
   ]
  },
  "icon_relic-cellar-lantern_24x24.png": {
@@ -985,20 +968,20 @@
   "alpha_bad": 0,
   "colours": 9,
   "used": [
-   "H3",
    "H4",
    "H5",
    "H6",
    "N1",
-   "N3",
    "N4",
    "N5",
+   "N6",
+   "N7",
    "N8"
   ],
   "trio": false,
   "f3": 0,
   "edge": [],
-  "specks": 10,
+  "specks": 6,
   "bbox": [
    13,
    21
@@ -1016,15 +999,15 @@
    "H5",
    "H6",
    "N1",
-   "N3",
    "N4",
    "N5",
+   "N6",
    "N7"
   ],
   "trio": false,
   "f3": 0,
   "edge": [],
-  "specks": 6,
+  "specks": 7,
   "bbox": [
    10,
    14
@@ -1322,11 +1305,10 @@
   "off": 0,
   "ramps": [],
   "alpha_bad": 0,
-  "colours": 11,
+  "colours": 10,
   "used": [
    "N1",
    "N2",
-   "N3",
    "N4",
    "N5",
    "N6",
@@ -1339,7 +1321,7 @@
   "trio": false,
   "f3": 0,
   "edge": [],
-  "specks": 1,
+  "specks": 3,
   "bbox": [
    24,
    22
@@ -1349,11 +1331,9 @@
   "off": 0,
   "ramps": [],
   "alpha_bad": 0,
-  "colours": 8,
+  "colours": 6,
   "used": [
    "N1",
-   "N2",
-   "N3",
    "N4",
    "N5",
    "N6",
@@ -1363,7 +1343,7 @@
   "trio": false,
   "f3": 0,
   "edge": [],
-  "specks": 0,
+  "specks": 1,
   "bbox": [
    15,
    15
@@ -1387,7 +1367,7 @@
   "trio": false,
   "f3": 0,
   "edge": [],
-  "specks": 11,
+  "specks": 10,
   "bbox": [
    17,
    21
@@ -1402,10 +1382,10 @@
    "N1",
    "N2",
    "N7",
-   "W1",
    "W2",
    "W3",
-   "W4"
+   "W4",
+   "W5"
   ],
   "trio": false,
   "f3": 0,
@@ -1420,47 +1400,44 @@
   "off": 0,
   "ramps": [],
   "alpha_bad": 0,
-  "colours": 8,
+  "colours": 6,
   "used": [
    "F1",
    "F2",
    "N1",
    "N6",
    "N7",
-   "N8",
-   "W2",
-   "W4"
+   "N8"
   ],
   "trio": false,
   "f3": 0,
   "edge": [],
-  "specks": 4,
+  "specks": 7,
   "bbox": [
-   21,
-   21
+   22,
+   19
   ]
  },
  "icon_relic-wine-stained-kerchief_16x16.png": {
   "off": 0,
   "ramps": [],
   "alpha_bad": 0,
-  "colours": 7,
+  "colours": 6,
   "used": [
    "F1",
    "F2",
    "N1",
    "N6",
    "N7",
-   "N8",
-   "W3"
+   "N8"
   ],
   "trio": false,
   "f3": 0,
   "edge": [],
-  "specks": 6,
+  "specks": 4,
   "bbox": [
    16,
-   15
+   14
   ]
  },
  "icon_relic-snake-eyes-charm_24x24.png": {
@@ -1583,19 +1560,20 @@
   "off": 0,
   "ramps": [],
   "alpha_bad": 0,
-  "colours": 6,
+  "colours": 7,
   "used": [
    "A2",
    "A3",
    "N1",
    "N4",
    "N5",
-   "N6"
+   "N6",
+   "N7"
   ],
   "trio": false,
   "f3": 0,
   "edge": [],
-  "specks": 0,
+  "specks": 2,
   "bbox": [
    10,
    15
@@ -1668,7 +1646,7 @@
   "trio": false,
   "f3": 0,
   "edge": [],
-  "specks": 9,
+  "specks": 19,
   "bbox": [
    22,
    22
@@ -1690,7 +1668,7 @@
   "trio": false,
   "f3": 0,
   "edge": [],
-  "specks": 2,
+  "specks": 8,
   "bbox": [
    14,
    14
@@ -1749,12 +1727,11 @@
   "off": 0,
   "ramps": [],
   "alpha_bad": 0,
-  "colours": 11,
+  "colours": 10,
   "used": [
    "N1",
    "N2",
    "N5",
-   "N6",
    "N7",
    "N8",
    "W1",
@@ -1779,10 +1756,10 @@
   "colours": 8,
   "used": [
    "N1",
-   "N5",
+   "N2",
+   "N6",
    "N7",
    "N8",
-   "W1",
    "W2",
    "W3",
    "W4"
@@ -1790,25 +1767,26 @@
   "trio": false,
   "f3": 0,
   "edge": [],
-  "specks": 1,
+  "specks": 0,
   "bbox": [
-   15,
-   15
+   14,
+   14
   ]
  },
  "icon_relic-the-loaded-die_24x24.png": {
   "off": 0,
   "ramps": [],
   "alpha_bad": 0,
-  "colours": 7,
+  "colours": 8,
   "used": [
+   "F5",
+   "F6",
    "N1",
    "N2",
    "N4",
    "N5",
    "N6",
-   "N7",
-   "N8"
+   "N7"
   ],
   "trio": false,
   "f3": 0,
@@ -1825,13 +1803,13 @@
   "alpha_bad": 0,
   "colours": 7,
   "used": [
+   "F5",
+   "F6",
    "N1",
-   "N2",
    "N4",
    "N5",
    "N6",
-   "N7",
-   "N8"
+   "N7"
   ],
   "trio": false,
   "f3": 0,
@@ -1980,19 +1958,17 @@
  },
  "icon_relic-drowned-hymnal_24x24.png": {
   "off": 0,
-  "ramps": [
-   "T"
-  ],
+  "ramps": [],
   "alpha_bad": 0,
   "colours": 10,
   "used": [
+   "C2",
+   "C3",
+   "C4",
+   "C5",
    "C6",
    "F5",
    "N1",
-   "T2",
-   "T3",
-   "T4",
-   "T5",
    "W3",
    "W4",
    "W5"
@@ -2008,19 +1984,17 @@
  },
  "icon_relic-drowned-hymnal_16x16.png": {
   "off": 0,
-  "ramps": [
-   "T"
-  ],
+  "ramps": [],
   "alpha_bad": 0,
   "colours": 8,
   "used": [
+   "C2",
+   "C3",
+   "C4",
+   "C5",
    "C6",
    "F5",
    "N1",
-   "T2",
-   "T3",
-   "T4",
-   "T5",
    "W5"
   ],
   "trio": false,
@@ -2085,10 +2059,10 @@
   "alpha_bad": 0,
   "colours": 8,
   "used": [
+   "F4",
    "F5",
    "F6",
    "N1",
-   "W1",
    "W2",
    "W3",
    "W4",
@@ -2097,7 +2071,7 @@
   "trio": false,
   "f3": 0,
   "edge": [],
-  "specks": 11,
+  "specks": 0,
   "bbox": [
    21,
    22
@@ -2107,32 +2081,32 @@
   "off": 0,
   "ramps": [],
   "alpha_bad": 0,
-  "colours": 7,
+  "colours": 8,
   "used": [
+   "F4",
    "F5",
    "F6",
    "N1",
-   "W1",
    "W2",
    "W3",
+   "W4",
    "W5"
   ],
   "trio": false,
   "f3": 0,
   "edge": [],
-  "specks": 5,
+  "specks": 2,
   "bbox": [
-   14,
-   13
+   15,
+   16
   ]
  },
  "icon_relic-ember-vow_24x24.png": {
   "off": 0,
   "ramps": [],
   "alpha_bad": 0,
-  "colours": 11,
+  "colours": 10,
   "used": [
-   "F1",
    "F2",
    "F4",
    "F5",
@@ -2183,16 +2157,13 @@
    "H"
   ],
   "alpha_bad": 0,
-  "colours": 13,
+  "colours": 10,
   "used": [
-   "F5",
    "F6",
    "H3",
    "H4",
    "H5",
-   "H6",
    "N1",
-   "N6",
    "N7",
    "W2",
    "W3",
@@ -2202,7 +2173,7 @@
   "trio": false,
   "f3": 0,
   "edge": [],
-  "specks": 14,
+  "specks": 17,
   "bbox": [
    14,
    23
@@ -2240,20 +2211,19 @@
    "V"
   ],
   "alpha_bad": 0,
-  "colours": 7,
+  "colours": 6,
   "used": [
    "F5",
-   "F6",
    "N1",
+   "V2",
    "V3",
    "V4",
-   "V5",
-   "V6"
+   "V5"
   ],
   "trio": false,
   "f3": 0,
   "edge": [],
-  "specks": 4,
+  "specks": 1,
   "bbox": [
    23,
    23
@@ -2265,20 +2235,19 @@
    "V"
   ],
   "alpha_bad": 0,
-  "colours": 7,
+  "colours": 6,
   "used": [
    "F5",
    "N1",
    "V2",
    "V3",
    "V4",
-   "V5",
-   "V6"
+   "V5"
   ],
   "trio": false,
   "f3": 0,
   "edge": [],
-  "specks": 4,
+  "specks": 1,
   "bbox": [
    14,
    16

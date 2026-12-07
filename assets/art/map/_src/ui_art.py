@@ -147,18 +147,116 @@ def _arch_inside(x: int, y: int) -> bool:
 #: The card niche per act (art bible 4.4): rock, its dark specks and lit
 #: pebbles, then four wall levels, darkest first. Act 1 cool mauve stone;
 #: Act 2 Drowned Teal brick on Slate mortar (not navy); Act 3 Velvet brick
-#: on Velvet-dark mortar, lit to V4 in the pool.
+#: on Velvet-dark mortar, capped at V3 in the pool (the gold is the
+#: chandelier's, not a magenta spotlight).
 ROOM = {
     1: {"rock": "u", "speck": "x", "pebble": "d", "levels": ["x", "u", "d", "a"]},
     2: {"rock": "i", "speck": "1", "pebble": "j", "levels": ["1", "j", "2", "3"]},
-    3: {"rock": "1", "speck": "k", "pebble": "2", "levels": ["1", "2", "3", "4"]},
+    3: {"rock": "1", "speck": "k", "pebble": "2", "levels": ["1", "2", "3", "3"]},
 }
 
+#: Each light's pool on the wall is drawn from a source in the picture
+#: (art bible 4.6.5: no unmotivated glow). A light is ("pool", x, y, scale)
+#: for a flame (bands at 30 and 50 px times scale) or ("shaft", x, top,
+#: half width) for the cold fall of light from an Act 2 ceiling grate.
+Light = tuple
 
-def _vignette_room(seed: int, light: tuple[int, int], act: int) -> Canvas:
+
+def _band(x: int, y: int, lights: list) -> int:
+    """0 in the bright band of any light, 1 in the outer band, 2 unlit."""
+    best = 2
+    for kind, lx, ly, r in lights:
+        if kind == "pool":
+            d = math.hypot((x - lx) * 0.8, (y - ly) * 1.15)
+            b = 0 if d < 30 * r else (1 if d < 50 * r else 2)
+        else:
+            if y < ly:
+                continue
+            hw = r + (y - ly) * 0.3
+            dx = abs(x - lx)
+            b = 0 if dx < hw else (1 if dx < hw + 9 else 2)
+        best = min(best, b)
+    return best
+
+
+#: An Act 1 wall torch in an iron sconce (5 x 12).
+TORCH = [
+    "..k..",
+    ".kYk.",
+    "kYGFk",
+    "kGFGk",
+    ".kFk.",
+    "kcnck",
+    "kpopk",
+    ".kok.",
+    ".kok.",
+    "kaaak",
+    ".kak.",
+    "..k..",
+]
+
+#: An Act 2 ceiling grate: cold light through iron bars (13 x 3).
+GRATE = [
+    "kkkkkkkkkkkkk",
+    "k5k5k5k5k5k5k",
+    "kkkkkkkkkkkkk",
+]
+
+#: The Act 3 chandelier: three candles (Bone) with Spark and Gold flames
+#: on a gold arm (11 x 8, Ink outline). No Candle white: Gold, Spark and
+#: Candle together are the natural 20's alone (art bible principle 2).
+CHANDELIER = [
+    ".....k.....",
+    ".k...k...k.",
+    "kYk.kYk.kYk",
+    "kGk.kGk.kGk",
+    "kbkkkbkkkbk",
+    "kGGGGGGGGGk",
+    ".kktGGGtkk.",
+    "...kkkkk...",
+]
+
+
+def _lights(kind: str, act: int) -> list:
+    """The lights of one card and the sources drawn for them: the act's own
+    source (Act 1 wall torch, Act 2 ceiling grate, Act 3 chandelier) unless
+    the chamber brings its own (the Event's glowing case, the Merchant's
+    lanterns, the Hearth's fire, the lair's braziers)."""
+    cx = VIG_W // 2
+    own = {
+        "event": [("pool", cx, FLOOR_Y - 22, 0.8)],
+        "merchant": [("pool", 37, 18, 0.7), ("pool", 111, 18, 0.7)],
+        "hearth": [("pool", cx - 2, FLOOR_Y - 10, 0.9)],
+        "boss": [("pool", 31, 40, 0.75), ("pool", 119, 40, 0.75)],
+    }
+    out = list(own.get(kind, []))
+    if act == 3 and kind != "boss":
+        if kind == "final":
+            out += [("pool", cx - 44, 14, 0.8), ("pool", cx + 44, 14, 0.8)]
+        else:
+            out.append(("pool", cx, 30, 1.0))
+    elif kind not in own:
+        out.append(("pool", cx, 34, 1.0) if act == 1 else ("shaft", cx, 6, 6))
+    return out
+
+
+def _sources(c: Canvas, kind: str, act: int) -> None:
+    """Draws the light sources [method _lights] names for the act."""
+    cx = VIG_W // 2
+    if act == 3 and kind != "boss":
+        for x in ((cx - 44, cx + 44) if kind == "final" else (cx,)):
+            c.vline(x, 4, 5, "k")
+            c.stamp(x - 5, 5, CHANDELIER)
+    elif kind in ("fight", "elite", "treasure"):
+        if act == 1:
+            c.stamp(cx - 2, 12, TORCH)
+        else:
+            c.stamp(cx - 6, 4, GRATE)
+
+
+def _vignette_room(seed: int, lights: list, act: int) -> Canvas:
     c = Canvas(VIG_W, VIG_H)
     rng = random.Random(seed)
-    lx, ly = light
     pal = ROOM[act]
     l0, l1, l2, l3 = pal["levels"]
     # Rock around the cutaway.
@@ -179,8 +277,7 @@ def _vignette_room(seed: int, light: tuple[int, int], act: int) -> Canvas:
             course = (y - 4) // 5
             off = 5 if course % 2 else 0
             mortar = (y - 4) % 5 == 4 or (x + off) % 11 == 0
-            d = math.hypot((x - lx) * 0.8, (y - ly) * 1.15)
-            band = 0 if d < 30 else (1 if d < 50 else 2)
+            band = _band(x, y, lights)
             if mortar:
                 c.px(x, y, (l1, l0, l0)[band])
             else:
@@ -196,13 +293,14 @@ def _vignette_room(seed: int, light: tuple[int, int], act: int) -> Canvas:
                 c.px(x, y, l0)
                 c.px(x, y + 1, l0)
                 break
-    # Floor: flagstones, lit near the light.
+    # Floor: flagstones, lit under the lights. In Act 3 the lit edge takes
+    # one row of the chandelier's warm light (Oak).
+    lit_floor = [_band(x, FLOOR_Y - 2, lights) < 2 for x in range(VIG_W)]
     for y in range(FLOOR_Y, FLOOR_Y + 4):
         for x in range(5, VIG_W - 5):
-            d = abs(x - lx)
-            c.px(x, y, l2 if d < 40 else l1)
+            c.px(x, y, l2 if lit_floor[x] else l1)
     for x in range(5, VIG_W - 5):
-        c.px(x, FLOOR_Y, l3 if abs(x - lx) < 40 else l2)
+        c.px(x, FLOOR_Y, ("o" if act == 3 else l3) if lit_floor[x] else l2)
     for x in range(9, VIG_W - 6, 13):
         c.vline(x, FLOOR_Y + 1, FLOOR_Y + 3, l0)
     _act_dressing(c, act, rng)
@@ -219,8 +317,8 @@ def _vignette_room(seed: int, light: tuple[int, int], act: int) -> Canvas:
 
 def _act_dressing(c: Canvas, act: int, rng: random.Random) -> None:
     """What each act adds to the niche: mould at the wall base (Act 1),
-    water dripping from the arch (Act 2), a velvet swag with a chandelier
-    glint and gold veins in the rock (Act 3)."""
+    water dripping from the arch (Act 2), a velvet swag and gold veins in
+    the rock (Act 3). The light sources are drawn by [method _sources]."""
     if act == 1:
         # A few irregular mould clusters low on the wall, never in pairs.
         for cx, cy in ((14, FLOOR_Y - 3), (31, FLOOR_Y - 2), (118, FLOOR_Y - 4), (133, FLOOR_Y - 2)):
@@ -238,8 +336,7 @@ def _act_dressing(c: Canvas, act: int, rng: random.Random) -> None:
         for x in range(20, VIG_W - 20, 9):
             c.hline(x, x + 3, FLOOR_Y + 2, "3")
     else:
-        # A velvet swag across the top of the arch, its folds lit V5.
-        cx = VIG_W // 2
+        # A velvet swag across the top of the arch, its folds lit V4.
         for x in range(14, VIG_W - 14):
             t = (x - 14) / (VIG_W - 29)
             y = int(round(9 + math.sin(t * math.pi) * 6))
@@ -247,12 +344,7 @@ def _act_dressing(c: Canvas, act: int, rng: random.Random) -> None:
                 if _arch_inside(x, y + dy):
                     c.px(x, y + dy, "3" if dy < 2 else "2")
             if _arch_inside(x, y) and x % 9 == 4:
-                c.px(x, y, "5")
-        # One chandelier glint at the top centre on its chain.
-        c.vline(cx, 4, 6, "k")
-        c.stamp(cx - 2, 6, ["kGkGk", ".kkk."])
-        c.px(cx - 1, 5, "G")
-        c.px(cx + 1, 5, "G")
+                c.px(x, y, "4")
         # Gold veins in the rock (1 x 2 runs).
         for x, y in ((3, 30), (2, 50), (VIG_W - 4, 26), (VIG_W - 3, 56), (40, 1), (100, 2)):
             if not _arch_inside(x, y) and not _arch_inside(x, y + 1):
@@ -318,10 +410,10 @@ def vignette(kind: str, act: int) -> Canvas:
         # cell is never shown in Acts 1 and 2 and stays empty.
         return Canvas(VIG_W, VIG_H)
     if kind == "unknown":
-        c = _vignette_room(seed, (cx, 200), act)
+        c = _vignette_room(seed, [], act)
         l0, l1, l2, l3 = ROOM[act]["levels"]
         # Darkness: lower everything one more step.
-        dark = c.mapped({l3: l1, l2: l0, l1: l0})
+        dark = c.mapped({l3: l1, l2: l0, l1: l0} if l3 != l2 else {l2: l0, l1: l0})
         dark.stamp(cx - 4, 24, fx.CHALK_QUESTION)
         # Cobwebs in the corners.
         for i in range(8):
@@ -329,10 +421,19 @@ def vignette(kind: str, act: int) -> Canvas:
             dark.px(VIG_W - 7 - i, 22 - i, "a")
         _frame(dark)
         return dark
-    c = _vignette_room(seed, (cx, FLOOR_Y - 18), act)
+    c = _vignette_room(seed, _lights(kind, act), act)
+    _sources(c, kind, act)
     if kind in ("boss", "final"):
         p = props.boss("lit", act, card=True) if kind == "boss" else props.final("lit")
         c.blit(p, cx - p.w // 2, FLOOR_Y - p.h + 1)
+        if kind == "boss":
+            # The braziers burn on the card as they do in the lair (one
+            # still frame of the brazier flame, foot on each bowl's rim).
+            f = fx.brazier_frames()[0]
+            for bx in (props.BOSS_W // 2 - 46, props.BOSS_W // 2 + 42):
+                foot_x = cx - p.w // 2 + bx + 3
+                foot_y = FLOOR_Y - p.h + 1 + p.h - 22
+                c.blit(f, foot_x - f.w // 2, foot_y - f.h)
     else:
         p = props.PROPS[kind]("lit", act)
         px0 = cx - p.w // 2

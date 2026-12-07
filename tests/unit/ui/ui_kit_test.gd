@@ -129,6 +129,23 @@ func test_ink_text_reads_on_parchment() -> void:
 	assert_int(t.get_constant(&"outline_size", &"Label")).is_equal(0)
 
 
+func test_ribbon_label_keeps_straw_on_an_inked_page() -> void:
+	var page: PanelContainer = auto_free(PanelContainer.new())
+	page.theme = UiThemeBuilder.build()
+	var inked := PanelContainer.new()
+	UiKit.use_ink(inked)
+	page.add_child(inked)
+	var ribbon_label := Label.new()
+	ribbon_label.theme_type_variation = &"LabelRibbon"
+	inked.add_child(ribbon_label)
+	var body := Label.new()
+	inked.add_child(body)
+	add_child(page)
+	assert_that(ribbon_label.get_theme_color(&"font_color")).is_equal(UiPalette.STRAW)
+	assert_that(body.get_theme_color(&"font_color")).is_equal(UiPalette.SOOT)
+	remove_child(page)
+
+
 func test_shared_theme_ink_variations_read_on_parchment() -> void:
 	var t: Theme = UiThemeBuilder.build()
 	for v: StringName in [&"LabelInk", &"LabelInkHeading", &"LabelInkMicro"]:
@@ -417,17 +434,23 @@ func test_primary_and_danger_faces_carry_grain() -> void:
 		assert_float(grain).override_failure_message("%s grain covers %.3f" % [piece, grain]).is_between(0.01, 0.35)
 
 
-func test_focus_ring_is_hearth_amber_between_ink_lines() -> void:
+func test_focus_ring_is_candle_over_hearth_between_ink_lines() -> void:
+	# Critic r2 (A7): the outer band is Candle, the Interactable colour, so
+	# the ring stays a light line on Gold frames and primary planks too.
 	var img: Image = _image(&"focus-ring_normal")
 	var counts: Dictionary = _counts(img, Rect2i(Vector2i.ZERO, img.get_size()))
-	var allowed: Array[String] = [_hex(UiPalette.INK), _hex(UiPalette.HEARTH_5), _hex(UiPalette.HEARTH_3), _hex(UiPalette.HEARTH_6)]
+	var allowed: Array[String] = [_hex(UiPalette.INK), _hex(UiPalette.CANDLE), _hex(UiPalette.HEARTH_3)]
 	for k: String in counts:
 		assert_bool(allowed.has(k)).override_failure_message("focus ring holds #%s" % k).is_true()
-	assert_bool(counts.has(_hex(UiPalette.HEARTH_5))).is_true()
-	assert_bool(counts.has(_hex(UiPalette.HEARTH_3))).is_true()
+	# The outer band (one in from the Ink edge) is Candle, the inner Hearth 3.
+	var mid: int = img.get_width() >> 1
+	assert_that(img.get_pixel(mid, 0)).is_equal(UiPalette.INK)
+	assert_that(img.get_pixel(mid, 1)).is_equal(UiPalette.CANDLE)
+	assert_that(img.get_pixel(mid, 2)).is_equal(UiPalette.HEARTH_3)
+	assert_that(img.get_pixel(mid, 3)).is_equal(UiPalette.INK)
 	# The deep band holds on parchment, the bright band on dark wood.
 	assert_float(UiPalette.contrast_ratio(UiPalette.HEARTH_3, UiKit.surface(&"parchment"))).is_greater_equal(UiPalette.AA_LARGE)
-	assert_float(UiPalette.contrast_ratio(UiPalette.HEARTH_5, UiKit.surface(&"oak"))).is_greater_equal(UiPalette.AA_LARGE)
+	assert_float(UiPalette.contrast_ratio(UiPalette.CANDLE, UiKit.surface(&"oak"))).is_greater_equal(UiPalette.AA_BODY)
 
 
 func test_no_kit_piece_spends_the_natural_twenty_trio_or_mixes_accent_ramps() -> void:
@@ -582,3 +605,156 @@ func test_boss_trim_reads_on_soot_with_an_ember_pinstripe() -> void:
 	while img.get_pixel(x, y) != UiPalette.INK:
 		y += 1
 	assert_that(img.get_pixel(x, y + 1)).is_equal(UiPalette.EMBER_RED)
+
+
+func test_keycap_is_a_chamfered_pixel_cap_lit_from_the_top() -> void:
+	# Critic r2 (A4): Ink outline, 2-step chamfer, Ash top rail, Dusk face,
+	# 9-slice 4 px margins.
+	var img: Image = _image(&"keycap_normal")
+	assert_that(Vector2i(img.get_size())).is_equal(Vector2i(12, 12))
+	assert_that(UiKit.margins(&"keycap_normal")).is_equal(Vector4i(4, 4, 4, 4))
+	var w: int = img.get_width()
+	var h: int = img.get_height()
+	for p: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(w - 1, h - 1), Vector2i(w - 2, h - 1)]:
+		assert_float(img.get_pixelv(p).a).override_failure_message("corner %s not cut" % p).is_equal(0.0)
+	assert_that(img.get_pixel(1, 1)).is_equal(UiPalette.INK)
+	assert_that(img.get_pixel(w >> 1, 0)).is_equal(UiPalette.INK)
+	assert_that(img.get_pixel(w >> 1, 1)).is_equal(UiPalette.ASH)
+	assert_that(img.get_pixel(w >> 1, h >> 1)).is_equal(UiPalette.DUSK)
+	assert_that(img.get_pixel(w >> 1, h - 1)).is_equal(UiPalette.INK)
+	# the tiled centre rows are all face, so a tall cap never repeats an edge
+	for y: int in range(4, h - 4):
+		for x: int in range(1, w - 1):
+			assert_that(img.get_pixel(x, y)).is_equal(UiPalette.DUSK)
+
+
+func test_ribbon_keeps_its_stitching_and_ends_in_the_fixed_margins() -> void:
+	# Critic r2 (A6, B2): 22 clear rows between the stitches; rows that tile
+	# when a ribbon grows hold no stitch, rod cap or tail edge.
+	for piece: StringName in [&"ribbon_normal", &"ribbon_hearth"]:
+		var img: Image = _image(piece)
+		var m: Vector4i = UiKit.margins(piece)
+		var h: int = img.get_height()
+		assert_int(h).is_equal(40)
+		var top_row: int = UiThemeBuilder.RIBBON_STITCH_TOP
+		var bottom_row: int = h - 1 - UiThemeBuilder.RIBBON_STITCH_BOTTOM
+		assert_int(top_row).is_less(m.y)
+		assert_int(bottom_row).is_greater_equal(h - m.w)
+		var stitch_top: Color = img.get_pixel(m.x + 1, top_row)
+		var stitch_bottom: Color = img.get_pixel(m.x + 1, bottom_row)
+		var cloth: Color = img.get_pixel(m.x + 1, top_row + 4)
+		assert_bool(stitch_top != cloth and stitch_bottom != cloth).override_failure_message("%s stitch rows" % piece).is_true()
+		for y: int in range(top_row + 1, bottom_row):
+			for x: int in range(12, img.get_width() - 12):
+				var c: Color = img.get_pixel(x, y)
+				assert_bool(c == stitch_top or c == stitch_bottom).override_failure_message("%s stitch at %d,%d" % [piece, x, y]).is_false()
+		for y: int in range(m.y + 1, h - m.w):
+			for x: int in img.get_width():
+				if x >= m.x and x < img.get_width() - m.z:
+					continue
+				# transparent pixels match whatever colour the importer bled into them
+				var a: Color = img.get_pixel(x, y)
+				var b: Color = img.get_pixel(x, m.y)
+				var same: bool = (a.a < 0.5 and b.a < 0.5) or a == b
+				assert_bool(same).override_failure_message("%s row %d differs from row %d at x %d" % [piece, y, m.y, x]).is_true()
+
+
+func test_studs_and_nails_are_lit_from_the_top_and_brackets_mirror() -> void:
+	# Critic r2 (B14, A nice-to-have): both top pixels lit, both bottom ones
+	# shaded; the oak panel's studs are Gold with a Spark pixel.
+	for piece: StringName in [&"btn_normal", &"btn_hover", &"btn-primary_normal", &"btn-danger_normal", &"btn_disabled"]:
+		var img: Image = _image(piece)
+		var top: int = 3
+		assert_that(img.get_pixel(3, top)).override_failure_message("%s nail top" % piece).is_equal(img.get_pixel(4, top))
+		assert_that(img.get_pixel(3, top + 1)).override_failure_message("%s nail bottom" % piece).is_equal(img.get_pixel(4, top + 1))
+		assert_bool(img.get_pixel(3, top) != img.get_pixel(3, top + 1)).is_true()
+	var normal: Image = _image(&"btn_normal")
+	assert_that(normal.get_pixel(3, 3)).is_equal(UiPalette.SPARK)
+	assert_that(normal.get_pixel(3, 4)).is_equal(UiPalette.HEARTH_3)
+	var oak: Image = _image(&"panel-oak_normal")
+	assert_that(oak.get_pixel(3, 2)).is_equal(UiPalette.SPARK)
+	assert_that(oak.get_pixel(3, 3)).is_equal(UiPalette.GOLD)
+	assert_that(oak.get_pixel(2, 2)).is_equal(oak.get_pixel(4, 2))
+	assert_that(oak.get_pixel(2, 4)).is_equal(oak.get_pixel(4, 4))
+	var w: int = oak.get_width()
+	for y: int in 12:
+		for x: int in 12:
+			assert_that(oak.get_pixel(w - 1 - x, y)).override_failure_message("top brackets differ at %d,%d" % [x, y]).is_equal(oak.get_pixel(x, y))
+
+
+func test_burnt_parchment_has_no_lone_specks() -> void:
+	# Critic r2 (A, B): the 43 single pixels along the burnt rim are merged.
+	var img: Image = _image(&"panel-parchment_burnt")
+	var lone: int = 0
+	for y: int in img.get_height():
+		for x: int in img.get_width():
+			var c: Color = img.get_pixel(x, y)
+			if c.a < 0.5 or c == UiPalette.INK:
+				continue
+			var paired: bool = false
+			for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var q: Vector2i = Vector2i(x, y) + d
+				if q.x >= 0 and q.y >= 0 and q.x < img.get_width() and q.y < img.get_height() and img.get_pixelv(q) == c:
+					paired = true
+			if not paired:
+				lone += 1
+	assert_int(lone).is_equal(0)
+
+
+func test_primary_plank_is_hearthlight_not_gold() -> void:
+	# Critic r2 (B9): Gold and Spark stay special to the dice.
+	for piece: StringName in [&"btn-primary_normal", &"btn-primary_hover", &"btn-primary_pressed"]:
+		var counts: Dictionary = _counts(_image(piece), Rect2i(Vector2i.ZERO, _image(piece).get_size()))
+		assert_bool(counts.has(_hex(UiPalette.GOLD))).override_failure_message("%s holds Gold" % piece).is_false()
+		assert_bool(counts.has(_hex(UiPalette.SPARK))).override_failure_message("%s holds Spark" % piece).is_false()
+	assert_that(_face(&"btn-primary_normal")).is_equal(UiPalette.HEARTH_4)
+
+
+func test_d20_sprites_exist_at_the_bible_sizes() -> void:
+	for s: int in D20Glyph.SPRITE_SIZES:
+		for look: StringName in D20Glyph.TONES:
+			var img: Image = D20Glyph.sprite_image(s, look)
+			assert_object(img).override_failure_message("no %s sprite at %d" % [look, s]).is_not_null()
+			assert_that(Vector2i(img.get_size())).is_equal(Vector2i(s, s))
+			assert_array(_rule_breaks(img)).override_failure_message("d20 sprite %s %d" % [look, s]).is_equal([0, 0, 0])
+		assert_object(D20Glyph.sprite_image(s, &"face-mask")).is_not_null()
+	assert_object(D20Glyph.sprite_image(40, &"bone")).is_null()
+
+
+func test_d20_materials_follow_the_bible() -> void:
+	# Bone N6 to N8 (lines Ash); Ysolde's die Velvet V2 to V4 (lines V1, a V5
+	# rim and glint), both with Ink outlines.
+	var bone: Dictionary = _counts(D20Glyph.sprite_image(64, &"bone"), Rect2i(0, 0, 64, 64))
+	for k: String in bone:
+		assert_bool([_hex(UiPalette.INK), _hex(UiPalette.ASH), _hex(UiPalette.PEWTER), _hex(UiPalette.BONE), _hex(UiPalette.CANDLE)].has(k)) \
+			.override_failure_message("bone die holds #%s" % k).is_true()
+	var velvet: Dictionary = _counts(D20Glyph.sprite_image(64, &"velvet"), Rect2i(0, 0, 64, 64))
+	for k: String in velvet:
+		assert_bool(k == _hex(UiPalette.INK) or VELVET_HEX.slice(0, 5).has(k.to_upper())).override_failure_message("velvet die holds #%s" % k).is_true()
+	assert_that((D20Glyph.LOOKS[&"velvet"] as Array)[4]).is_equal(UiPalette.GOLD)
+	assert_that((D20Glyph.LOOKS[&"bone"] as Array)[4]).is_equal(UiPalette.SOOT)
+
+
+func test_d20_squash_drops_rows_and_flash_lights_the_face() -> void:
+	var still: Image = D20Glyph.body_image(64, &"velvet")
+	var squashed: Image = D20Glyph.body_image(64, &"velvet", 2)
+	assert_that(Vector2i(squashed.get_size())).is_equal(Vector2i(64, 64))
+	for x: int in 64:
+		assert_float(squashed.get_pixel(x, 0).a).is_equal(0.0)
+		assert_that(squashed.get_pixel(x, 63)).is_equal(still.get_pixel(x, 63))
+	var lit: Image = D20Glyph.body_image(64, &"velvet", 0, true)
+	var face_row: int = (D20Glyph.SPRITE_FACE[64] as Array)[1] - 4
+	assert_that(lit.get_pixel(32, face_row)).is_equal(UiPalette.CANDLE)
+	assert_bool(still.get_pixel(32, face_row) != UiPalette.CANDLE).is_true()
+
+
+func test_d20_numerals_are_bitmap_at_whole_scales() -> void:
+	var die: D20Glyph = auto_free(D20Glyph.new())
+	die.die_size = 64
+	assert_int(die.numeral_scale()).is_equal(2)
+	die.die_size = 32
+	assert_int(die.numeral_scale()).is_equal(1)
+	die.numeral_size = 24
+	assert_int(die.numeral_scale()).is_equal(2)
+	var rows: Vector2i = D20Glyph.face_rows(64)
+	assert_int(rows.y - rows.x).is_greater_equal(PixelNumerals.text_size("20", 2).y)

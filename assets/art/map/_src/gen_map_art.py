@@ -10,8 +10,8 @@ Outputs (art bible 8.4 names, sizes in the file names):
   vfx_map-campfire_strip08.png              12 x 16 frames
   vfx_map-brazier_strip06.png               8 x 12 frames
   vfx_map-candle_strip06.png                3 x 4 frames
-  prop_map-marks_84x12.png                  lantern lit, lantern dark, candle stub, chalk tally,
-                                            chalk question, cursor arrow, cursor corner (12 x 12 cells)
+  prop_map-marks_96x12.png                  lantern lit, lantern dark, candle stub, chalk tally,
+                                            chalk question, cursor arrow, cursor corner, quill (12 x 12 cells)
   icon_map-chambers_160x16.png              fight elite event merchant hearth treasure boss final unknown start
   icon_map-rewards_96x12.png                xp gold embers relic rest check wares loot
   ui_map-act-sign_act{1,2,3}_232x54.png     the act sign over the cutaway
@@ -19,8 +19,9 @@ Outputs (art bible 8.4 names, sizes in the file names):
   ui_map-vignettes_act{1,2,3}_1332x76.png   card headers: fight elite event merchant hearth
                                             treasure boss final unknown, 148 x 76 each (the
                                             final cell is empty in Acts 1 and 2)
-  char_newcomer-map_{idle,run,fall}_stripNN.png  the Newcomer at map scale on whole
-                                            pixels, 32 x 36 cells, feet at (16, 35)
+  char_newcomer-map_{idle,run,fall}_stripNN.png  the Newcomer's map figure, hand-placed
+                                            on whole pixels (idle 4, run 8, fall 2),
+                                            32 x 36 cells, feet at (16, 35)
 
 Checks (observations, printed): palette (master plus the act's one ramp),
 binary alpha, the gilded trio (Gold, Spark and Candle never together), orphans.
@@ -41,6 +42,7 @@ import ui_art
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.dirname(HERE)
+MARKS_NAME = "prop_map-marks_%dx%d.png" % (fx.MARK_CELL * len(fx.MARKS), fx.MARK_CELL)
 KINDS = ["fight", "elite", "event", "merchant", "hearth", "treasure"]
 SIGN = (232, 54, 204, 36)
 CARD = (328, 78, 300, 52)
@@ -70,7 +72,7 @@ def build() -> None:
         for state in ("lit", "spent", "ghost"):
             for kind in KINDS:
                 if state == "ghost":
-                    cv = props.PROPS[kind]("lit", act).mapped(ghost)
+                    cv = props.ghost(kind, act)
                 else:
                     cv = props.PROPS[kind](state, act)
                 cells.append(cv.image(act))
@@ -94,10 +96,11 @@ def build() -> None:
         cv = pix.Canvas(fx.MARK_CELL, fx.MARK_CELL)
         cv.stamp(0, 0, rows)
         marks.append(cv.image(1))
-    save("prop_map-marks_84x12.png", sheet(marks, fx.MARK_CELL, fx.MARK_CELL, len(marks)), None)
+    save(MARKS_NAME, sheet(marks, fx.MARK_CELL, fx.MARK_CELL, len(marks)), None)
     save("icon_map-chambers_160x16.png", sheet([icons.icon(n).image(1) for n, _ in icons.ICONS], 16, 16, len(icons.ICONS)), None)
-    for anim, (_, frames) in hero.ANIMS.items():
-        save("char_newcomer-map_%s_strip%02d.png" % (anim, len(frames)), hero.strip(anim), None)
+    for anim in hero.ANIMS:
+        im = hero.strip(anim)
+        save("char_newcomer-map_%s_strip%02d.png" % (anim, im.width // hero.CELL[0]), im, None)
     save("icon_map-rewards_96x12.png", sheet([icons.reward(n).image(1) for n, _ in icons.REWARDS], 12, 12, len(icons.REWARDS)), None)
 
 
@@ -147,10 +150,21 @@ def contact_sheet(path: str) -> None:
 
 
 def clean_old() -> None:
-    """Removes act signs and cards left at an older size (and their imports)."""
+    """Removes act signs and cards left at an older size, the marks sheet at
+    an older mark count, and map figure strips left at an older frame count
+    (and their imports)."""
     keep = ("_%dx%d.png" % (SIGN[0], SIGN[1]), "_%dx%d.png" % (CARD[0], CARD[1]))
+    strips = {"char_newcomer-map_%s_strip%02d.png" % (a, hero.strip(a).width // hero.CELL[0]) for a in hero.ANIMS}
     for f in os.listdir(OUT):
-        if not f.endswith(".png") or f.endswith(keep):
+        if not f.endswith(".png"):
+            continue
+        if (f.startswith("char_newcomer-map_") and f not in strips) or (f.startswith("prop_map-marks_") and f != MARKS_NAME):
+            os.remove(os.path.join(OUT, f))
+            imp = os.path.join(OUT, f + ".import")
+            if os.path.exists(imp):
+                os.remove(imp)
+            continue
+        if f.endswith(keep):
             continue
         if f.startswith("ui_map-act-sign") or f.startswith("ui_map-act-card"):
             os.remove(os.path.join(OUT, f))

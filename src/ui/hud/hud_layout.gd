@@ -14,8 +14,12 @@ const FIRST_ROW_Y: float = 12.0
 const MIN_PITCH: int = 14
 ## Diameter of the level badge ([constant XpRing.SIZE]).
 const BADGE: int = 24
-## Height of the boss bar (the kit's bar frame).
+## Height of the boss bar (the HUD's bar frame).
 const BOSS_BAR_H: float = 10.0
+## Top (y) of the boss box's name tag at the top centre.
+const BOSS_TOP_Y: float = 4.0
+## Margin either side of the boss bar when it drops under the clusters.
+const BOSS_SIDE_MARGIN: float = 20.0
 
 
 ## Distance between the centres of two stacked HUD rows for text of
@@ -50,27 +54,66 @@ static func centre_lines(font_px: int, line_h: float, crowded: bool, below_y: fl
 	return PackedFloat32Array([first, first + pitch])
 
 
-## Boss box geometry for a root of height [param root_h], a name line of
-## [param name_h] and [param reserve] px kept clear under it (the key hint
-## strip): the name sits on the kit's oak tag ([code]plate_h[/code] tall)
-## over a [constant BOSS_BAR_H] px bar. Returns {"top", "plate_h", "bar_y",
-## "bar_h", "height"}, whole px, relative to the box except "top".
-static func boss_box(root_h: float, name_h: float, reserve: float = 8.0) -> Dictionary:
+## Boss box geometry at the top centre (round 3 decision 4; hud-and-menus.md
+## rule 3, Boss bar): the name on the oak tag, the bar under it and the
+## phase studs hanging off the bar's right cap, clear of the player's left
+## cluster and the right cluster.
+## [param root_w] is the HUD root's width; [param free_left] and
+## [param free_right] bound the room the two clusters leave along the top;
+## [param plate_w] x [param name_h] is the name tag's text; [param studs_w]
+## the row of phase studs; [param below_y] the bottom of the taller
+## cluster. The bar is centred on the screen and as wide as fits, up to
+## [param max_bar]; if a centred bar would be shorter than [param min_bar]
+## it slides along the free band, and if that is still too short (large UI
+## scale) the whole box drops under the clusters, centred, at full width.
+## Returns {"x", "top", "bar_w", "plate_h", "bar_y", "bar_h", "height",
+## "studs_x", "width", "below"}; whole px; "x" and "top" in root px, the
+## rest relative to the box.
+static func boss_box(root_w: float, free_left: float, free_right: float, plate_w: float, name_h: float,
+		studs_w: float, below_y: float, max_bar: float = 300.0, min_bar: float = 120.0, gap: float = 4.0) -> Dictionary:
 	var plate_h: float = ceilf(name_h) + 4.0
 	var bar_y: float = plate_h + 1.0
 	var height: float = bar_y + BOSS_BAR_H
-	return {"top": floorf(root_h - maxf(reserve, 0.0) - height), "plate_h": plate_h, "bar_y": bar_y,
-		"bar_h": BOSS_BAR_H, "height": height}
+	var hang: float = studs_w + 1.0 if studs_w > 0.0 else 0.0
+	var centre: float = roundf(root_w / 2.0)
+	var lo: float = free_left + gap
+	var hi: float = free_right - gap
+	var top: float = BOSS_TOP_Y
+	var below: bool = false
+	# Centred: the bar's half-width is held by both clusters.
+	var bar_w: float = floorf(minf(max_bar, minf((centre - lo) * 2.0, (hi - hang - centre) * 2.0)))
+	var x: float = centre - floorf(bar_w / 2.0)
+	if bar_w < min_bar or plate_w > bar_w:
+		# Slide along the free band.
+		bar_w = floorf(minf(max_bar, hi - lo - hang))
+		x = clampf(centre - floorf(bar_w / 2.0), lo, hi - hang - bar_w)
+	if bar_w < min_bar or plate_w > bar_w:
+		# Under both clusters, centred, at full width.
+		below = true
+		bar_w = floorf(minf(max_bar, root_w - 2.0 * BOSS_SIDE_MARGIN - hang))
+		x = centre - floorf(bar_w / 2.0)
+		top = roundf(below_y + gap)
+	return {"x": roundf(x), "top": top, "bar_w": bar_w, "plate_h": plate_h, "bar_y": bar_y,
+		"bar_h": BOSS_BAR_H, "height": height, "studs_x": bar_w + 1.0, "width": bar_w + hang, "below": below}
 
 
-## Viewport px to keep clear along the bottom for the key hint strip
-## ([KeyHintBar]): its [param bottom_px] margin, its row (the taller of a
-## [param word_px] word plus 6 and a [param glyph_px] pad glyph) and
-## [param gap] px of air. 0 when the strip is [param shown] false.
-static func key_strip_reserve(shown: bool, word_px: int, glyph_px: int, bottom_px: float, gap: float = 2.0) -> float:
-	if not shown:
-		return 0.0
-	return bottom_px + maxf(float(word_px) + 6.0, float(glyph_px)) + gap
+## Top (y) for a room banner of height [param banner_h] whose usual centre
+## is [param band_mid]: pushed down to clear a box ending at
+## [param clear_bottom] (the boss box) by [param gap] px. Whole px.
+static func banner_top(band_mid: float, banner_h: float, clear_bottom: float = -INF, gap: float = 4.0) -> float:
+	var top: float = roundf(band_mid - banner_h / 2.0)
+	return maxf(top, ceilf(clear_bottom + gap))
+
+
+## How far (0 or less, whole px) a banner at [param home_y], [param banner_h]
+## tall, must lift to end [param gap] px above a popup column whose top is
+## [param column_top]; NAN when that would take it above [param min_top]
+## (the top clusters), so it must give way instead.
+static func banner_lift(home_y: float, banner_h: float, column_top: float, min_top: float, gap: float = 4.0) -> float:
+	var lift: float = minf(0.0, floorf(column_top - gap - banner_h - home_y))
+	if home_y + lift < min_top:
+		return NAN
+	return lift
 
 
 ## The HUD scale actually used for the chosen [param ui_scale] on a screen

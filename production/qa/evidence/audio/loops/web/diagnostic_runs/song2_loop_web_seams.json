@@ -1,0 +1,54 @@
+{
+ "rate": 44100,
+ "recorded_s": 218.5,
+ "lost_chunks": 0,
+ "recording_starts_at_s": 2.6818,
+ "music_starts": [
+  {
+   "t": 2.682,
+   "file": "title",
+   "offset": 0
+  },
+  {
+   "t": 28.703,
+   "file": "tavern_lute_2",
+   "offset": 0
+  },
+  {
+   "t": 185.292,
+   "file": "tavern_lute_2",
+   "offset": 1.5601
+  },
+  {
+   "t": 185.542,
+   "file": "tavern_lute_2",
+   "offset": 1.8769
+  },
+  {
+   "t": 186.233,
+   "file": "tavern_lute_2",
+   "offset": 0
+  }
+ ],
+ "splices": [
+  {
+   "at_s": 185.542,
+   "from": "tavern_lute_2",
+   "to": "tavern_lute_2",
+   "start_offset_s": 1.8769,
+   "into_twin_s": 0.3719,
+   "realigns": 1,
+   "slip_ms": -0.28,
+   "match_before": 1.0,
+   "match_after": 0.706,
+   "gaps": [],
+   "level_before_db": -21.5,
+   "level_after_db": -20.2
+  }
+ ],
+ "gaps_while_music_plays": [],
+ "output_rms": {
+  "title": 0.0581,
+  "tavern": 0.0442
+ }
+}

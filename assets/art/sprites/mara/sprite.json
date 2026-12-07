@@ -1,0 +1,62 @@
+{
+  "cell": [
+    96,
+    80
+  ],
+  "anchor": [
+    48,
+    79
+  ],
+  "anims": {
+    "idle": {
+      "file": "patron_mara_idle_strip08.png",
+      "frames": 8,
+      "fps": 6.25,
+      "loop": true,
+      "frame_ms": [
+        160,
+        160,
+        160,
+        160,
+        160,
+        160,
+        160,
+        160
+      ]
+    },
+    "talk": {
+      "file": "patron_mara_talk_strip04.png",
+      "frames": 4,
+      "fps": 8.33,
+      "loop": true,
+      "frame_ms": [
+        120,
+        120,
+        120,
+        120
+      ]
+    },
+    "gesture": {
+      "file": "patron_mara_gesture_strip08.png",
+      "frames": 8,
+      "fps": 5.19,
+      "loop": false,
+      "frame_ms": [
+        120,
+        140,
+        160,
+        480,
+        220,
+        160,
+        140,
+        120
+      ]
+    }
+  },
+  "body": [
+    36,
+    29,
+    27,
+    51
+  ]
+}

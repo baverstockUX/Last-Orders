@@ -1,0 +1,46 @@
+{
+  "cell": [
+    96,
+    80
+  ],
+  "anchor": [
+    48,
+    79
+  ],
+  "anims": {
+    "idle": {
+      "file": "patron_ghost_idle_strip08.png",
+      "frames": 8,
+      "fps": 5.56,
+      "loop": true,
+      "frame_ms": [
+        180,
+        180,
+        180,
+        180,
+        180,
+        180,
+        180,
+        180
+      ]
+    },
+    "talk": {
+      "file": "patron_ghost_talk_strip04.png",
+      "frames": 4,
+      "fps": 5.41,
+      "loop": true,
+      "frame_ms": [
+        140,
+        180,
+        260,
+        160
+      ]
+    }
+  },
+  "body": [
+    35,
+    27,
+    24,
+    50
+  ]
+}

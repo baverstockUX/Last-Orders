@@ -63,15 +63,20 @@ var _flame_fps: float = 10.0
 var _pulse_hz: float = 1.0
 var _arrow_bob_px: float = 2.0
 var _lantern_rows: int = CutawayCursor.LANTERN_ROWS
+var _lantern_lift: float = 0.4
+var _lantern_glow_px: float = 44.0
+## Band at the bottom of the view kept clear of chamber floors (key hints).
+var _hint_clear: float = 20.0
 var _world: Control
 var _terrain: CutawayTerrain
 var _fx: Control
+var _front: Control
 var _hero: Node2D
 var _sprite: AnimatedSprite2D
+var _lamp: Node2D
 var _shade: ColorRect
 var _mat: ShaderMaterial
 var _marks: Control
-var _font: Font
 var _scroll: float = 0.0
 var _scroll_target: float = 0.0
 var _time: float = 0.0
@@ -91,7 +96,8 @@ var _last_drag_y: float = 0.0
 ## Shows [param p_graph]. [param info]: "act" (int), "act_name",
 ## "boss_name", "final_name", "move_time" (s), "look_seed" (int, look only),
 ## "start_label", "lantern_rows" (int, default 2: rows the lantern reveals),
-## "flame_fps", "pulse_hz", "arrow_bob_px" (look tuning, ui.json section map).
+## "flame_fps", "pulse_hz", "arrow_bob_px", "lantern_lift", "lantern_glow_px"
+## (look tuning, ui.json section map).
 func setup(p_graph: MapGraph, p_visited: Array[String], p_current: String, p_reachable: Array[MapNode], info: Dictionary) -> void:
 	graph = p_graph
 	visited = p_visited.duplicate()
@@ -101,7 +107,9 @@ func setup(p_graph: MapGraph, p_visited: Array[String], p_current: String, p_rea
 	_flame_fps = float(info.get("flame_fps", _flame_fps))
 	_pulse_hz = float(info.get("pulse_hz", _pulse_hz))
 	_arrow_bob_px = float(info.get("arrow_bob_px", _arrow_bob_px))
-	_font = ThemeDB.fallback_font
+	_lantern_lift = float(info.get("lantern_lift", _lantern_lift))
+	_lantern_glow_px = float(info.get("lantern_glow_px", _lantern_glow_px))
+	_hint_clear = float(info.get("hint_clear_px", _hint_clear))
 	clip_contents = true
 	focus_mode = Control.FOCUS_ALL
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -185,8 +193,21 @@ func _build_layers() -> void:
 		_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_world.add_child(_fx)
 		_fx.draw.connect(_draw_fx)
+		_shade = ColorRect.new()
+		_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_mat = ShaderMaterial.new()
+		_mat.shader = SHADER
+		_shade.material = _mat
+		add_child(_shade)
+		# The hero and his lantern sit above the light and darkness (art
+		# bible 6: no dither on characters; 4.5: an Ink outline at 3:1 or
+		# better against the wall behind him), scrolled with the world.
+		_front = Control.new()
+		_front.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_front)
 		_hero = Node2D.new()
-		_world.add_child(_hero)
+		_front.add_child(_hero)
 		# The map figure at 1x, on the same pixel grid as every prop.
 		_sprite = AnimatedSprite2D.new()
 		_sprite.sprite_frames = MapArt.hero_frames()
@@ -195,13 +216,10 @@ func _build_layers() -> void:
 		_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		_sprite.play(&"idle")
 		_hero.add_child(_sprite)
-		_shade = ColorRect.new()
-		_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_shade.set_anchors_preset(Control.PRESET_FULL_RECT)
-		_mat = ShaderMaterial.new()
-		_mat.shader = SHADER
-		_shade.material = _mat
-		add_child(_shade)
+		# The lantern in his leading hand, in front of the figure.
+		_lamp = Node2D.new()
+		_hero.add_child(_lamp)
+		_lamp.draw.connect(_draw_lamp)
 		_marks = Control.new()
 		_marks.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_marks.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -274,12 +292,14 @@ func _process(delta: float) -> void:
 	_place_hero()
 	_update_lights()
 	_fx.queue_redraw()
+	_lamp.queue_redraw()
 	_marks.queue_redraw()
 
 
 func _apply_scroll() -> void:
 	if _world != null:
 		_world.position = Vector2(0.0, -roundf(_scroll))
+		_front.position = _world.position
 
 
 func _max_scroll() -> float:
@@ -301,7 +321,39 @@ func _focus_scroll() -> float:
 	var sel: MapNode = cursor.selected() if cursor != null else null
 	if sel != null:
 		y = maxf(y, plan.chamber(sel.id()).rect.end.y + 24.0 - size.y)
-	return clampf(y, 0.0, _max_scroll())
+	y = clampf(y, 0.0, _max_scroll())
+	return clear_hint_band(plan, y, size.y, _hint_clear, here.rect.position.y if here != null else INF)
+
+
+## The scroll nearest [param y] at which no chamber floor of [param p_plan]
+## (where its props stand) lies in the key hint band, the bottom
+## [param band] px of a view [param view_h] tall: it scrolls on until such a
+## floor clears the band, or back until its props drop out of view if going
+## on would hide the top of [param keep_top] (the hero's chamber). Pure, for
+## tests.
+static func clear_hint_band(p_plan: CutawayLayout, y: float, view_h: float, band: float, keep_top: float = INF) -> float:
+	if p_plan == null or band <= 0.0:
+		return y
+	var max_y: float = maxf(0.0, p_plan.world_size.y - view_h)
+	for pass_i: int in 3:
+		var moved: bool = false
+		for c: CutawayLayout.Chamber in p_plan.chambers.values():
+			var floor_y: float = c.rect.end.y
+			var reach: float = float(MapArt.prop_size(c.node.type if c.node != null else &"").y)
+			if floor_y <= y + view_h - band or floor_y - reach >= y + view_h:
+				continue
+			var on: float = minf(floor_y + band - view_h, max_y)
+			var back: float = floor_y - reach - view_h
+			if on <= keep_top - 2.0 and floor_y <= on + view_h - band:
+				y = on
+			elif back >= 0.0:
+				y = back
+			else:
+				continue
+			moved = true
+		if not moved:
+			break
+	return y
 
 
 func _place_hero() -> void:
@@ -314,26 +366,33 @@ func _place_hero() -> void:
 func _update_lights() -> void:
 	var lights: Array[Vector4] = []
 	var tints: Array[Vector4] = []
+	var lifts := PackedFloat32Array()
 	var off := Vector2(0.0, -roundf(_scroll))
-	var add := func(p: Vector2, r: float, s: float, tint: Color, warmth: float) -> void:
+	# p centre, r radius, s strength, tint, warmth (how warm the dark bands
+	# near it turn), lift (how much it brightens what it falls on).
+	var add := func(p: Vector2, r: float, s: float, tint: Color, warmth: float, lift: float) -> void:
 		var v: Vector2 = p + off
 		if lights.size() >= MAX_LIGHTS or v.y < -r or v.y > size.y + r:
 			return
 		lights.append(Vector4(v.x, v.y, r, s))
 		tints.append(Vector4(tint.r, tint.g, tint.b, warmth))
+		lifts.append(lift)
 	var flicker: float = sin(_time * 9.0) * 1.5 + sin(_time * 23.0) * 1.0
-	# The hero's lantern first, so it is never culled.
-	add.call(_hero_pos + Vector2(0, -14), 118.0 + flicker, 1.0, H[4], 0.3)
+	# The hero's lantern first, so it is never culled: a wide pool that
+	# holds the dark back, then a close glow that lights the wall behind
+	# him (art bible 4.5: his Ink outline at 3:1 or better against it).
+	add.call(_hero_pos + Vector2(0, -14), 118.0 + flicker, 1.0, H[4], 0.3, 0.0)
+	add.call(_hero_pos + Vector2(_facing * 3.0, -16.0), _lantern_glow_px + flicker, 1.0, H[4], 0.0, _lantern_lift)
 	# The room above and the landing.
 	var land: CutawayLayout.Chamber = plan.start_chamber()
-	add.call(Vector2(plan.world_size.x * 0.5, 28.0), plan.world_size.x * 0.62, 1.0 if _th.act == 1 else 0.8, H[4] if _th.act == 1 else _th.accent[4], 0.22 if _th.act == 1 else 0.08)
-	add.call(land.centre(), 110.0, 0.75, H[4], 0.15)
+	add.call(Vector2(plan.world_size.x * 0.5, 28.0), plan.world_size.x * 0.62, 1.0 if _th.act == 1 else 0.8, H[4] if _th.act == 1 else _th.accent[4], 0.22 if _th.act == 1 else 0.08, 0.1)
+	add.call(land.centre(), 110.0, 0.75, H[4], 0.15, 0.1)
 	var cur_row: int = _current_row()
 	var sel: MapNode = cursor.selected()
 	if sel != null:
 		var p: CutawayLayout.Passage = plan.passage(current_id if current_id != "" else CutawayLayout.START_ID, sel.id())
 		if p != null:
-			add.call((p.a + p.b) * 0.5, 34.0, 0.55, H[4], 0.25)
+			add.call((p.a + p.b) * 0.5, 34.0, 0.55, H[4], 0.25, 0.0)
 	for c: CutawayLayout.Chamber in plan.chambers.values():
 		if c.node == null:
 			continue
@@ -341,34 +400,36 @@ func _update_lights() -> void:
 		var span: float = maxf(c.rect.size.x, c.rect.size.y)
 		match t:
 			CutawayCursor.Tier.CURRENT:
-				add.call(c.centre(), span * 0.9, 1.0, H[4], 0.2)
+				add.call(c.centre(), span * 0.9, 1.0, H[4], 0.2, 0.1)
 			CutawayCursor.Tier.LIT:
 				# Two rows ahead still reads: a pool nearly as strong as the
 				# next row's (the velvet of Act 3 swallows a weaker one).
 				var near: bool = c.row <= cur_row + 1
 				var far_k: float = 0.95 if _th.act == 3 else 0.88
-				add.call(c.centre(), span * (0.85 if near else 0.8), 0.95 if near else far_k, H[4], 0.12)
+				add.call(c.centre(), span * (0.85 if near else 0.8), 0.95 if near else far_k, H[4], 0.12, 0.1 if near else 0.0)
 			CutawayCursor.Tier.VISITED:
-				add.call(c.centre(), span * 0.6, 0.5, H[3], 0.35)
+				add.call(c.centre(), span * 0.6, 0.5, H[3], 0.35, 0.0)
 			CutawayCursor.Tier.PASSED:
-				add.call(c.centre(), span * 0.45, 0.22, H[3], 0.1)
+				add.call(c.centre(), span * 0.45, 0.22, H[3], 0.1, 0.0)
 			CutawayCursor.Tier.DARK:
 				if c.node.type == MapNode.BOSS or c.node.type == MapNode.FINAL:
-					add.call(c.centre() + Vector2(0, -20), 36.0, 0.2, RunPalette.F3, 0.6)
+					add.call(c.centre() + Vector2(0, -20), 36.0, 0.2, RunPalette.F3, 0.6, 0.0)
 		var st: ChamberArt.State = _states.get(c.id, ChamberArt.State.UNKNOWN) as ChamberArt.State
 		var burning: bool = st == ChamberArt.State.REACHABLE or st == ChamberArt.State.UNVISITED
 		if burning and c.node.type == MapNode.HEARTH:
-			add.call(ChamberArt.fire_point(CutawayTerrain.vignette_base(c)) + Vector2(0, -6), 30.0 + flicker, 0.5, H[4], 0.5)
+			add.call(ChamberArt.fire_point(CutawayTerrain.vignette_base(c)) + Vector2(0, -6), 30.0 + flicker, 0.5, H[4], 0.5, 0.2)
 		if burning and c.node.type == MapNode.EVENT:
-			add.call(ChamberArt.event_glow_point(CutawayTerrain.vignette_base(c)), 26.0, 0.45, RunPalette.A3, 0.5)
+			add.call(ChamberArt.event_glow_point(CutawayTerrain.vignette_base(c)), 26.0, 0.45, RunPalette.A3, 0.5, 0.2)
 		if st == ChamberArt.State.REACHABLE and c.shape != CutawayLayout.LAIR:
-			add.call(CutawayTerrain.lantern_pos(c) + Vector2(3, 4), 22.0 + flicker * 0.5, 0.55, H[4], 0.35)
+			add.call(CutawayTerrain.lantern_pos(c) + Vector2(3, 4), 22.0 + flicker * 0.5, 0.55, H[4], 0.35, 0.2)
 	var packed_l := PackedVector4Array(lights)
 	var packed_t := PackedVector4Array(tints)
 	packed_l.resize(MAX_LIGHTS)
 	packed_t.resize(MAX_LIGHTS)
+	lifts.resize(MAX_LIGHTS)
 	_mat.set_shader_parameter(&"lights", packed_l)
 	_mat.set_shader_parameter(&"tints", packed_t)
+	_mat.set_shader_parameter(&"lifts", lifts)
 	_mat.set_shader_parameter(&"light_count", lights.size())
 
 
@@ -592,18 +653,29 @@ func _draw_fx() -> void:
 			var x: float = c.rect.position.x + 12.0 + float(posmod(c.look >> 5, int(c.rect.size.x) - 24))
 			var y: float = c.rect.position.y + 16.0 + ph * ph * (c.rect.size.y - 20.0)
 			_fx.draw_rect(Rect2(Vector2(x, y).round(), Vector2(1, 2)), _th.accent[5])
-	# The hero's lantern, held at the belt on the leading side and swinging
-	# (behind the figure, so nothing is drawn over him).
-	var swing: float = sin(t * 3.0) * 0.8 + (sin(t * 14.0) * 1.2 if _walking else 0.0)
-	var lp: Vector2 = (_hero_pos + Vector2(_facing * 9.0 + swing, -13.0)).round()
-	_fx.draw_rect(Rect2(lp + Vector2(-2, -3), Vector2(5, 6)), RunPalette.N1)
-	_fx.draw_rect(Rect2(lp + Vector2(-1, -2), Vector2(3, 4)), RunPalette.F6)
-	_fx.draw_rect(Rect2(lp + Vector2(-1, -4), Vector2(3, 1)), RunPalette.N5)
 	# Dust motes drifting in the lantern light.
 	for i: int in 6:
 		var ph: float = fmod(t * 0.12 + float(i) * 0.167, 1.0)
 		var mp: Vector2 = _hero_pos + Vector2(sin(float(i) * 2.3 + t * 0.5) * 34.0, -50.0 + ph * 60.0)
 		_fx.draw_rect(Rect2(mp.round(), Vector2(1, 1)), Color(H[5], 0.5 * sin(ph * PI)))
+
+
+# --- The lantern (above the darkness, with the hero) ------------------------------
+
+## The hero's lantern hangs from his leading hand ([method MapArt.hero_hand],
+## one anchor per map figure frame) on a 1 px bail, and swings a whole pixel
+## at most. Drawn in the hero's own space, mirrored with the sprite.
+func _draw_lamp() -> void:
+	if _sprite == null:
+		return
+	var hand: Vector2i = MapArt.hero_hand(_sprite.animation, _sprite.frame)
+	var swing: int = roundi(sin(_time * 3.0) * 0.6 + (sin(_time * 14.0) * 0.9 if _walking else 0.0))
+	for part: Array in MapArt.lantern_rects(hand, swing):
+		var r: Rect2i = part[0]
+		if _facing < 0.0:
+			# Mirror about the hero's origin, as the sprite's flip does.
+			r.position.x = -(r.position.x + r.size.x)
+		_lamp.draw_rect(Rect2(r), part[1])
 
 
 # --- Marks (above the darkness) --------------------------------------------------
@@ -638,11 +710,14 @@ func _draw_marks() -> void:
 		if c.node.type == MapNode.BOSS or c.node.type == MapNode.FINAL:
 			var bname: String = str(_info.get("final_name" if c.node.type == MapNode.FINAL else "boss_name", ""))
 			if bname != "":
-				_glyph(bname.to_upper(), Vector2(c.centre().x, c.rect.end.y + 14.0), 10, RunPalette.F3.lerp(RunPalette.N8, 0.25))
+				_glyph(bname.to_upper(), Vector2(c.centre().x, c.rect.end.y + 14.0), &"LabelMicro", RunPalette.F3.lerp(RunPalette.N8, 0.25))
 		elif known and c.node.content.get("tale_pin", false):
-			var q: Vector2 = Vector2(c.rect.end.x - 8.0, c.rect.position.y + 14.0)
-			_marks.draw_line(q + Vector2(-3, 4), q + Vector2(4, -5), RunPalette.N1, 3.0)
-			_marks.draw_line(q + Vector2(-3, 4), q + Vector2(4, -5), RunPalette.N8, 1.0)
+			# Tobin's quill pinned on the wall at the top right of the
+			# chamber's picture (clear of the ladders at the chamber's sides).
+			var qs: Vector2i = MapArt.MARKS[&"quill"]
+			var ps: Vector2i = MapArt.prop_size(c.node.type)
+			var po: Vector2 = MapArt.prop_origin(CutawayTerrain.vignette_base(c), ps)
+			MapArt.draw_mark(_marks, &"quill", po + Vector2(ps.x - qs.x, -2.0))
 	_marks.draw_set_transform(Vector2.ZERO)
 
 
@@ -724,7 +799,7 @@ func _draw_gauge() -> void:
 		if big:
 			MapIcons.draw_node_icon(_marks, &"boss" if first.type == MapNode.BOSS else &"final", Vector2(x + 13, y), 0.62, col)
 		else:
-			_glyph(str(r), Vector2(x + 13, y + 4), 11, col, false)
+			_glyph(str(r), Vector2(x + 13, y + 4), &"LabelMicro", col, false)
 		if here:
 			# The candle stub marks where the hero stands (art bible 7).
 			MapArt.draw_mark(_marks, &"candle_stub", Vector2(x + 20, y - 4))
@@ -740,22 +815,36 @@ func _draw_banner() -> void:
 	var origin := Vector2(roundf(plan.world_size.x * 0.5 - MapArt.SIGN_SIZE.x * 0.5), 2.0)
 	_marks.draw_texture(tex, origin)
 	var area := Rect2(origin + Vector2(MapArt.SIGN_TEXT.position), Vector2(MapArt.SIGN_TEXT.size))
-	var font: Font = _sign_font()
+	# Two lines in the board's text area: the act in LabelMicro, its name in
+	# LabelHud when both fit, else LabelMicro too (the theme has no small
+	# heading; decision 1: fonts and sizes come from the theme's type
+	# variations, so the font switch reaches them).
 	var name_text: String = str(_info.get("act_name", ""))
-	var fs: int = 13
-	while fs > 9 and font.get_string_size(name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > area.size.x:
-		fs -= 1
-	_sign_text(font, "ACT %s" % _roman(act), Vector2(area.get_center().x, area.position.y + 8.0), 9, RunPalette.F5)
-	_sign_text(font, name_text, Vector2(area.get_center().x, area.position.y + 20.0), fs, RunPalette.W6)
+	var name_var: StringName = &"LabelHud"
+	var h1: float = _tfont(&"LabelMicro").get_height(_tsize(&"LabelMicro"))
+	if h1 + _tfont(name_var).get_height(_tsize(name_var)) > area.size.y + 4.0 \
+			or _tfont(name_var).get_string_size(name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, _tsize(name_var)).x > area.size.x:
+		name_var = &"LabelMicro"
+	var h2: float = _tfont(name_var).get_height(_tsize(name_var))
+	var top: float = area.position.y + (area.size.y - h1 - h2) * 0.5
+	_sign_text(&"LabelMicro", "ACT %s" % _roman(act), Vector2(area.get_center().x, top + _tfont(&"LabelMicro").get_ascent(_tsize(&"LabelMicro"))), RunPalette.F5)
+	_sign_text(name_var, name_text, Vector2(area.get_center().x, top + h1 + _tfont(name_var).get_ascent(_tsize(name_var))), RunPalette.W6)
 
 
-func _sign_font() -> Font:
-	var f: Font = _marks.get_theme_font(&"font", &"LabelTitle")
-	return f if f != null else _font
+## The font of theme type [param variation] (never set here: decision 1).
+func _tfont(variation: StringName) -> Font:
+	return _marks.get_theme_font(&"font", variation)
+
+
+## The font size of theme type [param variation], which follows Text size.
+func _tsize(variation: StringName) -> int:
+	return _marks.get_theme_font_size(&"font_size", variation)
 
 
 ## Carved lettering: a dark cut one pixel below, then the gilded or bleached face.
-func _sign_text(font: Font, t: String, centre: Vector2, fs: int, col: Color) -> void:
+func _sign_text(variation: StringName, t: String, centre: Vector2, col: Color) -> void:
+	var font: Font = _tfont(variation)
+	var fs: int = _tsize(variation)
 	var w: float = font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var p := Vector2(roundf(centre.x - w * 0.5), roundf(centre.y))
 	_marks.draw_string(font, p + Vector2(0, 1), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, RunPalette.W1)
@@ -763,21 +852,26 @@ func _sign_text(font: Font, t: String, centre: Vector2, fs: int, col: Color) -> 
 
 
 func _plaque(text: String, centre: Vector2) -> void:
-	var fs: int = 9
-	var tw: float = _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var r := Rect2(roundf(centre.x - tw * 0.5 - 6.0), roundf(centre.y - 8.0), roundf(tw + 12.0), 12.0)
+	var font: Font = _tfont(&"LabelMicro")
+	var fs: int = _tsize(&"LabelMicro")
+	var tw: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var asc: float = roundf(font.get_ascent(fs))
+	var h: float = roundf(font.get_height(fs)) + 2.0
+	var r := Rect2(roundf(centre.x - tw * 0.5 - 6.0), roundf(centre.y - 8.0), roundf(tw + 12.0), h)
 	_marks.draw_rect(r.grow(1), RunPalette.N1)
 	_marks.draw_rect(r, RunPalette.W2)
 	_marks.draw_rect(Rect2(r.position, Vector2(r.size.x, 1)), RunPalette.W3)
-	_marks.draw_string(_font, Vector2(roundf(centre.x - tw * 0.5), r.position.y + 9.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, RunPalette.W6)
+	_marks.draw_string(font, Vector2(roundf(centre.x - tw * 0.5), r.position.y + 1.0 + asc), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, RunPalette.W6)
 
 
-func _glyph(t: String, centre: Vector2, font_size: int, col: Color, outline: bool = true) -> void:
-	var w: float = _font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+func _glyph(t: String, centre: Vector2, variation: StringName, col: Color, outline: bool = true) -> void:
+	var font: Font = _tfont(variation)
+	var fs: int = _tsize(variation)
+	var w: float = font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var p := Vector2(roundf(centre.x - w * 0.5), roundf(centre.y))
 	if outline:
-		_marks.draw_string_outline(_font, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 3, Color(RunPalette.N1, 0.9))
-	_marks.draw_string(_font, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, col)
+		_marks.draw_string_outline(font, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 3, Color(RunPalette.N1, 0.9))
+	_marks.draw_string(font, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 
 
 ## Roman numeral for acts 1 to 5 (results screen and the HUD strip use it too).

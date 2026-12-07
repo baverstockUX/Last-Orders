@@ -27,6 +27,9 @@ var coyote_time: float = 0.10
 var jump_buffer: float = 0.12
 var drop_through_time: float = 0.22
 var drop_nudge_px: float = 4.0
+## Down must be at least this many times the sideways push to drop through a
+## platform (1.0: a stick 45 degrees or more below level; keys always count).
+var drop_stick_ratio: float = 1.0
 var floor_snap_px: float = 8.0
 var body_size: Vector2 = Vector2(24, 48)
 var roll_speed: float = 540.0

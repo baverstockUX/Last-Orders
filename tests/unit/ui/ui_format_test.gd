@@ -31,9 +31,12 @@ func test_auto_ui_scale_desktop_is_100() -> void:
 
 
 func test_auto_ui_scale_uses_the_body_role() -> void:
-	# Body 13 px at S = 0.95 is 12.35 CSS px: no bump needed.
-	assert_int(UiFormat.auto_ui_scale_pct(0.95)).is_equal(100)
-	assert_int(UiFormat.auto_ui_scale_pct(0.9)).is_equal(125)
+	# The first step whose body text reaches 12 CSS px wins, whatever the
+	# live font style's body size is (pixel 11 px, smooth 13 px).
+	var body: float = float(UiThemeBuilder.role_size(&"body"))
+	var s_exact: float = 12.0 / body
+	assert_int(UiFormat.auto_ui_scale_pct(s_exact)).is_equal(100)
+	assert_int(UiFormat.auto_ui_scale_pct(s_exact * 0.95)).is_equal(125)
 
 
 func test_auto_ui_scale_tiny_screen_caps_at_150() -> void:

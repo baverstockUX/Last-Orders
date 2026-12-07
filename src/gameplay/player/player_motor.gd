@@ -8,6 +8,8 @@ extends RefCounted
 ##
 ## Frame priority (GDD): Dead, Locked, Hurt stun, dash input, ongoing dash,
 ## attack or cast input, horizontal movement, jump and drop-through, gravity.
+## Drop-through rules live in [DropThrough] (pressing down on a one-way
+## platform drops; down plus jump too).
 ##
 ## Usage:
 ## [codeblock]
@@ -87,6 +89,9 @@ var cast_buffer: float = 0.0
 var air_jumps_left: int = 1
 var air_dash_used: bool = false
 var drop_timer: float = 0.0
+## True while a down already held in the air, or through a menu or a lock,
+## is still held: it does not drop on its own until pressed again (R6).
+var down_latched: bool = true
 var dash_time: float = 0.0
 var dash_speed: float = 0.0
 var dash_cooldown: float = 0.0
@@ -143,8 +148,13 @@ func step(f: PlayerInputFrame, floor_contact: bool, on_one_way: bool, dt: float)
 		# Coyote time counts from the frame the floor is lost (R3).
 		coyote = maxf(coyote - dt, 0.0)
 
+	# Down for drop-through (R6): pointing down enough, and not carried over
+	# from the air or a menu.
+	var down: bool = DropThrough.is_down(f.down, f.down_strength, f.move_x, params.drop_stick_ratio)
+	down_latched = DropThrough.latch(down_latched, down, on_floor)
+
 	var can_act: bool = stun <= 0.0
-	if f.jump_pressed:
+	if f.jump_pressed and not DropThrough.swallows_jump(drop_timer, down, on_floor):
 		jump_buffer = params.jump_buffer
 	if can_act and not hub_mode:
 		if f.dash_pressed:
@@ -206,9 +216,12 @@ func step(f: PlayerInputFrame, floor_contact: bool, on_one_way: bool, dt: float)
 	# Jump, double jump and drop-through (R3 to R6).
 	var left_floor: bool = false
 	var jump_locked: bool = casting or (attacking and not runner.can_jump_cancel())
-	if can_act and not jump_locked and on_floor and on_one_way and (f.drop_pressed or (jump_buffer > 0.0 and f.down)):
+	if DropThrough.wants_drop(on_floor, on_one_way, can_act and not jump_locked, down, down_latched, jump_buffer > 0.0, f.drop_pressed):
 		drop_timer = params.drop_through_time
 		jump_buffer = 0.0
+		# Leaving the floor on purpose spends coyote time, as a jump does.
+		coyote = 0.0
+		down_latched = true
 		ev |= EV_DROP_STARTED
 		left_floor = true
 	elif jump_buffer > 0.0 and can_act and not jump_locked:
@@ -319,12 +332,15 @@ func cancel_cast() -> bool:
 	return true
 
 
-## Clears every buffer (a menu opened: input-and-controls.md rule 7).
+## Clears every buffer (a menu opened: input-and-controls.md rule 7) and
+## latches down, so a down held through the menu must be pressed again to
+## drop through a platform (R6).
 func clear_buffers() -> void:
 	jump_buffer = 0.0
 	dash_buffer = 0.0
 	heavy_buffer = 0.0
 	cast_buffer = 0.0
+	down_latched = true
 
 
 ## True when [param from] may move to [param to] by the GDD table.

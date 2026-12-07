@@ -3,7 +3,10 @@ extends RefCounted
 ## Debug-only scripted walk through the tavern with real input actions
 ## ([code]-- --route=tavern --tavern-selftest[/code]): talk to Mara and pick
 ## a background through the service menu, pick a Tale at the board, throw
-## the Fortune Roll at Ysolde's table, then open the cellar door. Prints one
+## the Fortune Roll at Ysolde's table, then open the cellar door. Along the
+## way it checks the regulars' name tags: shown while walking, gone while a
+## patron's own prompt is up and in conversation, prompts above every stack,
+## a tap on a name counting as one on its patron. Prints one
 ## "selftest:" line per step and quits. Runs on the demo profile, so
 ## nothing is saved and no run starts.
 
@@ -20,9 +23,14 @@ func _init(view: TavernView) -> void:
 ## Runs every step, prints the result and quits.
 func run() -> void:
 	await _frames(10)
+	await _check_names()
 	await _walk_to("mara")
+	await _frames(20)
+	_check("mara's prompt replaces her name", _view._prompts["mara"].is_shown() and _view._names.alpha("mara") == 0.0)
 	await _press(&"interact")
 	_check("talk opens", _view._mode == TavernView.Mode.TALK)
+	await _frames(20)
+	_check("names hidden in conversation", _max_name_alpha() == 0.0)
 	for i: int in 12:
 		if _view._view.is_choosing():
 			break
@@ -40,6 +48,8 @@ func run() -> void:
 		await _press(&"ui_cancel")
 	await _frames(6)
 	_check("back to walking", _view._mode == TavernView.Mode.WALK)
+	await _frames(20)
+	_check("names back after talking", _max_name_alpha() > 0.0)
 	await _walk_to("tale_board")
 	await _press(&"interact")
 	await _frames(6)
@@ -72,6 +82,29 @@ func run() -> void:
 	_check("descending", _view._mode == TavernView.Mode.DESCEND)
 	print("selftest: %s (%d failed)" % ["PASS" if _fails == 0 else "FAIL", _fails])
 	_tree.quit(0 if _fails == 0 else 1)
+
+
+## Name tags with the Newcomer by the front door: every regular in view
+## has a tag, each prompt sits above its patron's stack, a tap on Tobin's
+## name finds Tobin, and the ghosts have none.
+func _check_names() -> void:
+	_view._player.position.x = 120.0
+	await _frames(30)
+	var tags: NameTags = _view._names
+	_check("mara's name shows", tags.alpha("mara") > 0.0 and tags.text("mara") == TavernView.station_name("mara"))
+	var above: bool = true
+	for id: String in tags.ids():
+		above = above and (_view._prompts[id] as InteractionPrompt).position.y <= tags.stack_top(id)
+	_check("prompts above every name", above)
+	_check("a tap on a name finds its patron", _view.station_at(tags.label_rect("tobin").get_center()) == "tobin")
+	_check("no ghost names", not Array(tags.ids()).any(func(id: String) -> bool: return id.begins_with("ghost")))
+
+
+func _max_name_alpha() -> float:
+	var top: float = 0.0
+	for id: String in _view._names.ids():
+		top = maxf(top, _view._names.alpha(id))
+	return top
 
 
 func _check(what: String, ok: bool) -> void:

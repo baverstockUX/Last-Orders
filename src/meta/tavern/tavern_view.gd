@@ -73,17 +73,21 @@ const CLOCK: Vector2 = Vector2(225, 52)
 ## Stations: layout against the painted art (x in world pixels, prompt height).
 ## "w" is the tap target's width for stations that are not people (the door,
 ## the board, the cellar door); a patron's target is their figure.
+## A patron's "name" is the one copy of what the tavern calls them: the tag
+## over their head and their prompt ([constant TALK_VERB]) both read it.
 const STATIONS: Array[Dictionary] = [
 	{"id": "front_door", "x": 53.0, "verb": "Try the front door", "height": 132.0, "w": 40.0},
-	{"id": "mara", "x": 250.0, "verb": "Talk to Mara", "height": 84.0},
-	{"id": "tobin", "x": 336.0, "verb": "Talk to Old Tobin", "height": 84.0},
-	{"id": "hal", "x": 462.0, "verb": "Talk to Hal", "height": 84.0},
-	{"id": "brenna", "x": 512.0, "verb": "Talk to Brenna", "height": 84.0},
+	{"id": "mara", "x": 250.0, "name": "Mara", "height": 84.0},
+	{"id": "tobin", "x": 336.0, "name": "Old Tobin", "height": 84.0},
+	{"id": "hal", "x": 462.0, "name": "Hal", "height": 84.0},
+	{"id": "brenna", "x": 512.0, "name": "Brenna", "height": 84.0},
 	{"id": "tale_board", "x": 593.0, "verb": "Read the Tale board", "height": 104.0, "w": 48.0},
-	{"id": "pip", "x": 820.0, "verb": "Talk to Pip", "height": 84.0},
-	{"id": "ysolde", "x": 1026.0, "verb": "Talk to Ysolde", "height": 88.0},
+	{"id": "pip", "x": 820.0, "name": "Pip", "height": 84.0},
+	{"id": "ysolde", "x": 1026.0, "name": "Ysolde", "height": 88.0},
 	{"id": "cellar", "x": 1233.0, "verb": "Go down to the cellar", "height": 124.0, "w": 44.0},
 ]
+## A named station's prompt verb: "Talk to Mara".
+const TALK_VERB: String = "Talk to %s"
 ## Patron services offered after a conversation: [label, action].
 const SERVICES: Dictionary = {
 	"mara": [["Choose who you are tonight", "background"]],
@@ -169,6 +173,8 @@ var _tap_cfg: Dictionary = {}
 var _walk := WalkToTarget.new()
 var _walk_frame := PlayerInputFrame.new()
 var _highlights: Dictionary = {}
+## The regulars' name tags (owner playtest 2026-12-06): balance.ui.tavern.names.
+var _names: NameTags
 var _marker: TapHighlight
 var _hover: String = ""
 var _focus: String = ""
@@ -386,6 +392,9 @@ func _reduced_motion() -> bool:
 ## lights calm down or wake up at once.
 func _on_settings_changed(key: StringName) -> void:
 	if key != &"reduce_motion":
+		# Text size or font style: the name tags re-measure.
+		if _names != null:
+			_names.restyle()
 		return
 	_motion_reduced = _reduced_motion()
 	for f: HearthFire in _fires:
@@ -559,6 +568,7 @@ func _build_people() -> void:
 		(_patrons["tobin"] as LutePlayer).setup_music(db.balance("audio").get("lute", {}), AudioDirector, _player,
 			AudioDirector.cues.stream(&"music_tavern"), float(AudioDirector.cues.entry(&"music_tavern").get("volume_db", 0.0)))
 	_build_fire_sound()
+	_build_names()
 	_camera = Camera2D.new()
 	_camera.limit_left = 0
 	_camera.limit_right = int(_room_w)
@@ -587,6 +597,23 @@ func _build_people() -> void:
 	_marker.visible = false
 	_marker.z_index = -2
 	add_child(_marker)
+
+
+## One name tag per patron station, its text the station's "name"
+## ([method station_name]); the ghosts have no name and get none. Added
+## before the prompts so a prompt draws over a neighbour's tag.
+func _build_names() -> void:
+	var ui: Dictionary = db.balance("ui")
+	var tavern: Dictionary = ui.get("tavern", {}) if ui.get("tavern") is Dictionary else {}
+	_names = NameTags.new()
+	_names.name = "NameTags"
+	_names.cfg = NameTagLayout.config(tavern.get("names", {}))
+	add_child(_names)
+	for st: Dictionary in STATIONS:
+		var id: String = st["id"]
+		if _patrons.get(id) is PatronView:
+			_names.add_tag(id, _patrons[id] as PatronView, station_name(id))
+	_names.layout()
 
 
 func _make_player() -> Node2D:
@@ -653,6 +680,7 @@ func _process(delta: float) -> void:
 	_flash = maxf(0.0, _flash - delta * 3.0)
 	_flicker()
 	_follow_camera()
+	_names.layout()
 	_update_prompts()
 
 
@@ -725,18 +753,22 @@ func _update_prompts() -> void:
 		_set_touch_interact(not best.is_empty())
 	_focus = focus_station()
 	var g: Dictionary = _glyph()
+	var prompted: Dictionary = {}
 	for st: Dictionary in STATIONS:
 		var id: String = st["id"]
 		var pr: InteractionPrompt = _prompts[id]
 		var x: float = _station_x(id)
 		if id == _hover and id != _near and not _touch_ui:
-			pr.set_text(_verb(id, str(st["verb"])), "Click")
+			pr.set_text(_verb(id, station_verb(st)), "Click")
 		else:
-			pr.set_prompt(_verb(id, str(st["verb"])), g)
+			pr.set_prompt(_verb(id, station_verb(st)), g)
 		# Keep the whole label inside the room (the front door hugs the wall).
 		var half: float = pr.rect().size.x * 0.5 + 4.0
 		pr.position.x = clampf(x, half, maxf(half, _room_w - half))
+		# Above the patron's name and candle, lifted only if they would reach it.
+		pr.position.y = NameTagLayout.prompt_y(_floor_y - float(st["height"]), _names.stack_top(id), float(_names.cfg["prompt_gap_px"]))
 		pr.show_prompt(id == _focus, id == _near)
+		prompted[id] = id == _focus
 		var hl: TapHighlight = _highlights[id]
 		hl.position.x = x
 		var level: int = 0
@@ -746,6 +778,8 @@ func _update_prompts() -> void:
 			elif _touch_ui:
 				level = 1
 		hl.level = level
+	# A patron's own prompt names them, so their tag gives way to it.
+	_names.fade(get_process_delta_time(), _player.position.x, _mode == Mode.WALK, prompted)
 
 
 ## The station whose prompt shows: the one in reach; on touch, else the
@@ -842,6 +876,9 @@ func tap_targets() -> Array[Dictionary]:
 		var body: Rect2
 		if _patrons.has(id):
 			body = (_patrons[id] as PatronView).body_rect()
+			# A touch on a showing name tag counts as a touch on its patron.
+			if _names != null and _names.alpha(id) > 0.0:
+				body = body.merge(_names.label_rect(id))
 		else:
 			var w: float = float(st.get("w", 40.0))
 			var h: float = float(st["height"])
@@ -1279,6 +1316,23 @@ func _station_x(id: String) -> float:
 	return 0.0
 
 
+## The prompt verb of station [param st] (a [constant STATIONS] entry): its
+## own "verb", or [constant TALK_VERB] with its "name".
+static func station_verb(st: Dictionary) -> String:
+	if st.has("verb"):
+		return str(st["verb"])
+	return TALK_VERB % str(st.get("name", "")) if st.has("name") else ""
+
+
+## What the tavern calls the patron at station [param id] (the text of their
+## name tag and of their prompt), or "" for a station that is not a person.
+static func station_name(id: String) -> String:
+	for st: Dictionary in STATIONS:
+		if st["id"] == id:
+			return str(st.get("name", ""))
+	return ""
+
+
 func _verb(id: String, fallback: String) -> String:
 	if id == "cellar" and not director.door_open(fortune):
 		return "The cellar door"
@@ -1339,7 +1393,8 @@ func _save(reason: StringName) -> void:
 ## [code]--tavern-shot-at=<seconds>[/code] when (default 2.5);
 ## [code]--tavern-demo=<dialogue|forge|fortune|tales|background|pip|blessing>[/code] open that;
 ## [code]--tavern-runs=<n>[/code] [code]--tavern-hands=<n>[/code] [code]--tavern-embers=<n>[/code]
-## seed the in-memory profile; [code]--tavern-x=<px>[/code] spawn x.
+## seed the in-memory profile; [code]--tavern-hal[/code] has Hal found (he
+## stands beside Brenna); [code]--tavern-x=<px>[/code] spawn x.
 func _read_demo_args() -> void:
 	if not OS.is_debug_build():
 		return
@@ -1399,6 +1454,8 @@ func _demo_profile() -> ProfileData:
 		f.set_value("last_run.weapon", "shortsword")
 		f.set_value("background", "brawler")
 		f.set_value("last_run.tale", "missing_brewer")
+	if _demo.has("hal"):
+		f.set_value("brenna_brother_found", true)
 	var hands: int = int(_demo.get("hands", "0"))
 	if hands > 0:
 		f.set_value("hands_won", hands)

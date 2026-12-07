@@ -18,6 +18,9 @@ signal answered(yes: bool)
 ## Margin each side of the question, viewport px: the corner close button's
 ## disc reaches about 18 px into the panel, past the panel's 12 px padding.
 const QUESTION_SIDE_PX: int = 12
+## Air under the answer buttons, viewport px, so the focus ring (which
+## reaches past a button's edge) never touches the panel's bottom rail.
+const FOCUS_CLEAR_PX: int = 4
 
 var _label: Label
 var _yes: Button
@@ -63,10 +66,13 @@ func _ready() -> void:
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_label.custom_minimum_size = Vector2(284 - side * 2, 0)
 	pad.add_child(_label)
+	var row_pad := MarginContainer.new()
+	row_pad.add_theme_constant_override(&"margin_bottom", FOCUS_CLEAR_PX)
+	box.add_child(row_pad)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override(&"separation", 8)
-	box.add_child(row)
+	row_pad.add_child(row)
 	_no = Button.new()
 	_no.custom_minimum_size = Vector2(110, 20)
 	_no.pressed.connect(func() -> void: _answer(false))

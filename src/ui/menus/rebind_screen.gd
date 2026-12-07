@@ -14,6 +14,10 @@ extends Control
 signal closed
 
 const THEME: Theme = preload("res://assets/ui/theme.tres")
+## Space inside a binding slot's frame, viewport px (left, top, right, bottom).
+const SLOT_CONTENT := Vector4(6, 2, 6, 2)
+
+static var _slot_box: StyleBox
 
 var model: RebindModel
 
@@ -240,10 +244,10 @@ func _build() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override(&"separation", 3)
 	panel.add_child(box)
-	var title := Label.new()
-	title.theme_type_variation = &"LabelHeading"
-	title.text = tr("Controls")
-	box.add_child(title)
+	# The one title style: the kit's ribbon across the frame's top rail
+	# (the margin above the frame grows to fit the part that rises).
+	var ribbon: PanelContainer = ScreenTitle.crown(panel, box, tr("Controls"))
+	margin.add_theme_constant_override("margin_top", maxi(6, ScreenTitle.rise(ribbon) + 2))
 	var head := _row_box()
 	head.add_child(_cell(tr("Action"), true))
 	for text: String in [tr("Key"), tr("Key"), tr("Gamepad")]:
@@ -363,6 +367,12 @@ static func slot_width(text_w: float) -> float:
 func _slot_button(action: String, device: StringName, slot: int) -> Button:
 	var b := Button.new()
 	b.theme_type_variation = &"ButtonSmall"
+	# A binding is a small key slot (the kit's tag frame), not a full oak
+	# plank: the grid reads as slots to fill, and the planks stay for the
+	# actions under it. The theme's focus ring still marks the slot in hand.
+	var slot_box: StyleBox = slot_style()
+	for state: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed"]:
+		b.add_theme_stylebox_override(state, slot_box)
 	b.custom_minimum_size = Vector2(96, _row_h())
 	b.clip_text = true
 	b.set_meta(&"slot", [action, device, slot])
@@ -370,6 +380,14 @@ func _slot_button(action: String, device: StringName, slot: int) -> Button:
 	b.pressed.connect(func() -> void: _begin_capture(action, device, slot, b))
 	b.focus_entered.connect(func() -> void: AudioDirector.play_sfx(&"ui_move"))
 	return b
+
+
+## The frame of one binding slot: the kit's small tag, with room for a key
+## name (cached).
+static func slot_style() -> StyleBox:
+	if _slot_box == null:
+		_slot_box = UiKit.nine(&"panel-tag_normal", SLOT_CONTENT)
+	return _slot_box
 
 
 func _row_box() -> HBoxContainer:

@@ -38,11 +38,21 @@ var _landed: bool = false
 
 ## Resting y of the big die inside its holder (room above for the hops).
 const DIE_Y: int = 12
+## Text colour of each stat's modifier tag (art bible 4.3: Might Flame,
+## Finesse Frost, Wits Arcane light, Charm Honey), on the tag's Soot face.
+const STAT_TEXT: Dictionary[StringName, Color] = {
+	&"might": UiPalette.FLAME, &"finesse": UiPalette.FROST,
+	&"wits": UiPalette.ARCANE_LIGHT, &"charm": UiPalette.HONEY,
+}
+## Edge of a stat icon on a modifier tag, game px (StatIcons are 16 px).
+const TAG_ICON: int = 16
 
 var _root: Control
 var _dim: ColorRect
 var _panel: PanelContainer
 var _title: Label
+var _title_ribbon: PanelContainer
+var _felt: PanelContainer
 var _die: D20Glyph
 var _die2: D20Glyph
 var _dice_row: HBoxContainer
@@ -51,6 +61,7 @@ var _sum: Label
 var _target: Label
 var _banner_row: HBoxContainer
 var _banner_icon: PixelIcon
+var _plaque: PanelContainer
 var _banner: Label
 var _natural: Label
 var _offer_row: HBoxContainer
@@ -104,6 +115,7 @@ func _start(result: RollResult, luck: int) -> void:
 	_continue.visible = false
 	_hint.visible = true
 	_die.look = &"velvet" if result.kind == &"fortune" else &"bone"
+	_felt.theme_type_variation = felt_type(result.kind)
 	_die.face = (result.natural * 7) % 20 + 1
 	_die.position.y = DIE_Y
 	_die2.visible = result.dice.size() > 1
@@ -189,14 +201,30 @@ func _reveal_lines() -> void:
 
 
 func _add_tag(line: Dictionary) -> void:
+	var parts: Dictionary = tag_parts(line, _safe)
 	var tag := PanelContainer.new()
 	tag.theme_type_variation = &"PanelTag"
+	tag.accessibility_name = RollText.tag(line)
+	tag.tooltip_text = RollText.tag(line)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override(&"separation", 2)
+	tag.add_child(row)
+	var icon: Texture2D = StatIcons.texture(parts["stat"]) if parts["stat"] != &"" else null
+	if icon != null:
+		var pic := TextureRect.new()
+		pic.texture = icon
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		pic.custom_minimum_size = Vector2(TAG_ICON, TAG_ICON)
+		pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		row.add_child(pic)
 	var label := Label.new()
 	label.theme_type_variation = &"LabelBody"
-	label.text = RollText.tag(line)
-	var v: int = int(line.get("value", 0))
-	label.add_theme_color_override(&"font_color", UiPalette.semantic_text(&"success" if v > 0 else &"failure", UiPalette.SOOT, _safe))
-	tag.add_child(label)
+	label.text = str(parts["text"])
+	label.add_theme_color_override(&"font_color", parts["colour"])
+	label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(label)
 	_tags.add_child(tag)
 	tag.modulate.a = 0.0
 	var t: Tween = tag.create_tween()
@@ -210,7 +238,11 @@ func _show_result() -> void:
 	_sum.text = RollText.equation(r) if r.kind != &"fortune" else "%s  (row %d)" % [RollText.equation(r), r.total()]
 	var success: bool = r.success or r.kind == &"fortune"
 	_banner.text = RollText.verdict(r)
-	_banner.add_theme_color_override(&"font_color", UiPalette.semantic_text(&"success" if success else &"failure", UiPalette.SOOT, _safe))
+	# The verdict word sits on a plaque in its semantic colour (art bible
+	# 4.3): Soot on Lichen for success, Candle on Ember red for failure.
+	var face: Color = VerdictPlaque.face_colour(success, _safe)
+	_plaque.add_theme_stylebox_override(&"panel", VerdictPlaque.style(face))
+	_banner.add_theme_color_override(&"font_color", VerdictPlaque.text_colour(face))
 	_banner_icon.icon = &"tick" if success else &"cross"
 	# The 12 px pixel icon at a whole multiple, matched to the verdict text.
 	var px: int = maxi(24, floori(_banner.get_theme_font_size(&"font_size") * 0.9 / 12.0) * 12)
@@ -219,10 +251,16 @@ func _show_result() -> void:
 	_natural.text = RollText.natural_tag(r)
 	_natural.add_theme_color_override(&"font_color", UiPalette.semantic_text(&"crit_hi" if r.natural == 20 else &"fumble", UiPalette.SOOT, _safe))
 	_banner_row.modulate.a = 1.0
+	# A stamp: one frame at twice the size, then home. Whole scales only,
+	# so the plaque stays on the pixel grid (art bible 8.1).
 	_banner_row.pivot_offset = (_banner_row.size / 2.0).floor()
-	_banner_row.scale = Vector2(1.8, 1.8)
-	var t: Tween = create_tween()
-	t.tween_property(_banner_row, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if _reduce_motion():
+		_banner_row.scale = Vector2.ONE
+	else:
+		_banner_row.scale = Vector2(2, 2)
+		var t: Tween = create_tween()
+		t.tween_interval(_screens_f("verdict_stamp_s", 0.06))
+		t.tween_callback(func() -> void: _banner_row.scale = Vector2.ONE)
 	AudioDirector.play_sfx(&"ui_success" if success else &"ui_failure")
 	if flow.offer_visible():
 		_offer_row.visible = true
@@ -307,20 +345,22 @@ func _build() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override(&"separation", 4)
 	_panel.add_child(box)
-	_title = Label.new()
-	_title.theme_type_variation = &"LabelHeading"
-	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(_title)
-	# The dice land on the kit's velvet felt (art bible 7, dice tables),
-	# like Ysolde's well in the tavern.
-	var felt := PanelContainer.new()
-	felt.theme_type_variation = &"PanelFelt"
-	box.add_child(felt)
+	# The title rides the kit's header ribbon hung across the panel's top
+	# rail, like every other screen (ScreenTitle). The ribbon is a child of a
+	# plain Control so the box does not lay it out, and it swings in with
+	# the panel.
+	_title_ribbon = ScreenTitle.crown(_panel, box, "")
+	_title = _title_ribbon.get_node(^"Text") as Label
+	# The dice land on felt (art bible 2 and 7, dice tables): moss for an
+	# ordinary check, velvet only for Ysolde's Fortune Roll.
+	_felt = PanelContainer.new()
+	_felt.theme_type_variation = &"PanelFeltMoss"
+	box.add_child(_felt)
 	_dice_row = HBoxContainer.new()
 	_dice_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_dice_row.custom_minimum_size = Vector2(0, 80)
 	_dice_row.add_theme_constant_override(&"separation", 10)
-	felt.add_child(_dice_row)
+	_felt.add_child(_dice_row)
 	var die_holder := Control.new()
 	die_holder.custom_minimum_size = Vector2(64, 78)
 	_dice_row.add_child(die_holder)
@@ -362,9 +402,14 @@ func _build() -> void:
 	_banner_icon.custom_minimum_size = Vector2(24, 24)
 	_banner_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_banner_row.add_child(_banner_icon)
+	_plaque = PanelContainer.new()
+	_plaque.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_banner_row.add_child(_plaque)
+	# The verdict is a word, not a title: the big-number role keeps it in the
+	# readable body face (pixel font at 2x) rather than the blackletter.
 	_banner = Label.new()
-	_banner.theme_type_variation = &"LabelTitle"
-	_banner_row.add_child(_banner)
+	_banner.theme_type_variation = &"LabelNumber"
+	_plaque.add_child(_banner)
 	_natural = Label.new()
 	_natural.theme_type_variation = &"LabelMicro"
 	_natural.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -375,8 +420,9 @@ func _build() -> void:
 	box.add_child(_offer_row)
 	_keep = _button(tr("Keep result"), _on_keep)
 	_offer_row.add_child(_keep)
+	# Spending Luck is not destructive: a plain oak plank, as in Ysolde's
+	# Fortune Roll (decision 5; red stays for Abandon and failure).
 	_spend = _button("", _on_spend)
-	_spend.theme_type_variation = &"ButtonDanger"
 	_offer_row.add_child(_spend)
 	_continue = _button(tr("Continue"), _on_continue)
 	_continue.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -413,6 +459,27 @@ func _swing_in() -> void:
 
 
 # ---------------------------------------------------------------- helpers
+
+## The felt variation for a roll of [param kind]: velvet for Ysolde's
+## Fortune Roll, moss for every other check (art bible 2).
+static func felt_type(kind: StringName) -> StringName:
+	return &"PanelFelt" if kind == &"fortune" else &"PanelFeltMoss"
+
+
+## How a modifier [param line] ({"label", "value"}) shows on its tag: a stat
+## line shows the stat's icon and the signed value in the stat's colour
+## ({"stat": &"finesse", "text": "+2", "colour": Frost}); any other line
+## shows its signed value and name in Candle, or in the failure colour when
+## it takes away. Colours are nudged to 4.5:1 on the tag's Soot face.
+static func tag_parts(line: Dictionary, safe: bool = false) -> Dictionary:
+	var v: int = int(line.get("value", 0))
+	var stat: StringName = RollText.stat_id(str(line.get("label", "")))
+	if stat != &"":
+		var c: Color = STAT_TEXT.get(stat, UiPalette.CANDLE)
+		return {"stat": stat, "text": UiFormat.signed(v), "colour": UiPalette.readable_on(c, UiPalette.SOOT)}
+	var colour: Color = UiPalette.CANDLE if v >= 0 else UiPalette.semantic_text(&"failure", UiPalette.SOOT, safe)
+	return {"stat": &"", "text": RollText.tag(line), "colour": colour}
+
 
 func _title_for(r: RollResult) -> String:
 	match r.kind:
@@ -454,11 +521,22 @@ func _reduce_flashing() -> bool:
 	return AccessibilityApplier.reduce_flashing(_settings)
 
 
+func _reduce_motion() -> bool:
+	return AccessibilityApplier.motion_reduced(_settings)
+
+
 func _touch_h() -> int:
 	if SceneRouter.input_service.scheme != InputService.SCHEME_TOUCH:
 		return 22
 	var s: float = float(get_window().size.y) / 360.0
 	return maxi(20, UiFormat.touch_target(s, _f("touch_min_target_css", 44)))
+
+
+## A number from the Screens lane's section of ui.json ("screens").
+func _screens_f(key: String, fallback: float) -> float:
+	var section: Variant = _ui.get("screens", {})
+	var v: Variant = (section as Dictionary).get(key, fallback) if section is Dictionary else fallback
+	return float(v) if (v is float or v is int) else fallback
 
 
 func _f(key: String, fallback: float) -> float:

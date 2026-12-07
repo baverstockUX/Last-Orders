@@ -207,20 +207,16 @@ BRASS = ("H3", "F5", "H5", "F6")  # shadow, body, light, spec
 
 
 def rivet(cv, x, y, big=False):
-    """A brass rivet head: 2x2 (Spark, Gold / Gold, Hearth 3), or 3x3 domed."""
+    """A brass rivet head lit from the top (art bible 4.6 rules out side
+    light): 2x2 is Spark over Hearth 3, both top pixels lit and both bottom
+    ones shaded; big is the 3x3 stud of rivet3."""
     if big:
-        cv.rect(x, y, 3, 3, "F5")
-        cv.put(x, y, "F6")
-        cv.put(x + 1, y, "F6")
-        cv.put(x, y + 1, "F6")
-        cv.put(x + 2, y + 2, "H3")
-        cv.put(x + 1, y + 2, "H4")
-        cv.put(x + 2, y + 1, "H4")
-    else:
-        cv.put(x, y, "F6")
-        cv.put(x + 1, y, "F5")
-        cv.put(x, y + 1, "F5")
-        cv.put(x + 1, y + 1, "H3")
+        rivet3(cv, x, y)
+        return
+    cv.put(x, y, "F6")
+    cv.put(x + 1, y, "F6")
+    cv.put(x, y + 1, "H3")
+    cv.put(x + 1, y + 1, "H3")
 
 
 def corner_bracket(size=12):
@@ -236,31 +232,39 @@ def corner_bracket(size=12):
 
 
 def rivet3(cv, x, y):
-    """A domed 3x3 rivet head: lit top left, shaded bottom right."""
-    cv.rect(x, y, 3, 3, "H3")
-    cv.put(x, y, "H5")
-    cv.put(x + 1, y, "H5")
-    cv.put(x, y + 1, "H5")
-    cv.put(x + 1, y + 1, "F6")
+    """A domed 3x3 brass stud lit from the top (art bible 7: Gold F5 with a
+    Spark pixel): Gold across the crown with the Spark pixel at its top
+    centre, a Hearth 3 rim at the sides and a Hearth 2 underside, so it
+    stands off the Gold bracket. Symmetric left to right, so a mirrored
+    bracket's studs are true mirrors."""
+    cv.put(x, y, "F5")
+    cv.put(x + 1, y, "F6")
+    cv.put(x + 2, y, "F5")
+    cv.put(x, y + 1, "H3")
+    cv.put(x + 1, y + 1, "F5")
+    cv.put(x + 2, y + 1, "H3")
+    cv.put(x, y + 2, "H2")
+    cv.put(x + 1, y + 2, "H3")
     cv.put(x + 2, y + 2, "H2")
 
 
 def paint_bracket(mask, flip_x=False, flip_y=False):
     """Paints a bracket mask (already flipped as needed) lit from the top,
-    then sets a rivet in the elbow and near each tip."""
+    then sets a stud in the elbow and near each tip. A right-hand bracket
+    is painted as its left-hand twin and mirrored, so the pair are exact
+    mirrors (glints included); a bottom bracket is relit, because the light
+    always comes from the top (art bible 4.6)."""
     h, w = len(mask), len(mask[0])
+    base = [list(r[::-1]) for r in mask] if flip_x else mask
     cv = Cv(w, h)
-    lit_fill(cv, mask, BRASS)
-
-    def fx(x):
-        return w - 3 - x if flip_x else x
+    lit_fill(cv, base, BRASS)
 
     def fy(y):
         return h - 3 - y if flip_y else y
 
     for (x, y) in ((2, 2), (7, 2), (2, 7)):
-        rivet3(cv, fx(x), fy(y))
-    return cv
+        rivet3(cv, x, fy(y))
+    return cv.flip_h() if flip_x else cv
 
 
 def flip_mask(mask, fx, fy):
@@ -631,10 +635,45 @@ def panel_parchment():
     return frame_out(cv, "panel-parchment_normal", (12, 12, 12, 12))
 
 
+def orphans(cv, skip=("N1",)):
+    """Pixels that share their colour with none of their four neighbours
+    (single-pixel specks), except the keys in [skip]."""
+    out = []
+    for y in range(cv.h):
+        for x in range(cv.w):
+            k = cv.at(x, y)
+            if k is None or k in skip:
+                continue
+            if all(cv.at(x + dx, y + dy) != k for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                out.append((x, y))
+    return out
+
+
+def merge_orphans(cv, passes=6):
+    """Folds every single-pixel speck into the colour most of its
+    neighbours share (Ink and transparency never spread), so a charred rim
+    reads as clusters and bands, not noise."""
+    for _ in range(passes):
+        found = orphans(cv)
+        if not found:
+            break
+        for (x, y) in found:
+            votes = {}
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, 1), (1, -1), (-1, -1)):
+                k = cv.at(x + dx, y + dy)
+                if k is not None and k != "N1":
+                    votes[k] = votes.get(k, 0) + (2 if dx == 0 or dy == 0 else 1)
+            if votes:
+                cv.put(x, y, max(sorted(votes), key=lambda k: votes[k]))
+    return cv
+
+
 def panel_parchment_burnt():
     """The parchment page with a charred rim, for the run results (the
-    Ledger page that survived the night)."""
-    cv = parchment(96, 96, 12, 51, burnt=True)
+    Ledger page that survived the night). Single-pixel specks left by the
+    ragged scorch are merged into their neighbours (critic r2: 43 lone
+    pixels along the rim)."""
+    cv = merge_orphans(parchment(96, 96, 12, 51, burnt=True))
     return frame_out(cv, "panel-parchment_burnt", (12, 12, 12, 12))
 
 
@@ -1062,9 +1101,9 @@ BUTTONS = {
     ("btn", "hover"): ("N1", "W3", "W5", "W2", "H1", ("H4", "H5", "F6", "H6")),
     ("btn", "pressed"): ("N1", "W2", "W3", "W1", "H1", ("H2", "H3", "H4", "F5")),
     ("btn", "disabled"): ("N1", "N3", "N4", "N2", "N2", ("N2", "N4", "N4", "N5")),
-    ("btn-primary", "normal"): ("N1", "F5", "F6", "H4", "H3", ("W1", "W2", "W3", "W4")),
-    ("btn-primary", "hover"): ("N1", "H5", "H6", "F5", "H3", ("W1", "W2", "W3", "W4")),
-    ("btn-primary", "pressed"): ("N1", "H4", "F5", "H3", "H2", ("H1", "W1", "W2", "W3")),
+    ("btn-primary", "normal"): ("N1", "H4", "H5", "H3", "H2", ("W1", "W2", "W3", "W4")),
+    ("btn-primary", "hover"): ("N1", "H5", "H6", "H4", "H3", ("W1", "W2", "W3", "W4")),
+    ("btn-primary", "pressed"): ("N1", "H3", "H4", "H2", "H1", ("H1", "W1", "W2", "W3")),
     ("btn-danger", "normal"): ("N1", "F2", "F3", "F1", "F1", ("N3", "N5", "N6", "N7")),
     ("btn-danger", "hover"): ("N1", "F3", "F4", "F2", "F1", ("N4", "N6", "N7", "N8")),
     ("btn-danger", "pressed"): ("N1", "F1", "F2", "F1", "N1", ("N2", "N4", "N5", "N6")),
@@ -1074,7 +1113,7 @@ BUTTONS = {
 # the red. Disabled buttons have no grain.
 BTN_GRAIN_KEY = {
     ("btn", "normal"): "W1", ("btn", "hover"): "W2", ("btn", "pressed"): "W1",
-    ("btn-primary", "normal"): "H3", ("btn-primary", "hover"): "H4", ("btn-primary", "pressed"): "H3",
+    ("btn-primary", "normal"): "H3", ("btn-primary", "hover"): "H4", ("btn-primary", "pressed"): "H2",
     ("btn-danger", "normal"): "F1", ("btn-danger", "hover"): "F2", ("btn-danger", "pressed"): "H1",
 }
 BTN_W = 96
@@ -1094,11 +1133,12 @@ BTN_GRAIN = (
 
 
 def nail(cv, x, y, ramp):
-    """A 2x2 nail head: light top left, shadow bottom right."""
+    """A 2x2 nail head lit from the top (art bible 4.6): the ramp's spec
+    step on both top pixels, its shadow step on both bottom ones."""
     sh, body, li, sp = ramp
     cv.put(x, y, sp)
-    cv.put(x + 1, y, li)
-    cv.put(x, y + 1, body)
+    cv.put(x + 1, y, sp)
+    cv.put(x, y + 1, sh)
     cv.put(x + 1, y + 1, sh)
 
 
@@ -1159,19 +1199,19 @@ def button(style, state):
 
 def focus_ring():
     """24x24, margin 6, drawn 2 px outside the control (expand margin 2):
-    an Ink line, a 2 px hearth-amber band (Hearth 5 outside, Hearth 3
-    inside) and an Ink line inside, so the ring is bounded by Ink on both
-    sides and reads on dark wood, parchment, gold buttons and bright scene
-    art alike. It keeps to the Hearthlight ramp so it never borrows the
-    Gold, Spark and Candle trio that means a natural 20 (art bible 4.3).
-    Hearth 5 is 6:1 on oak and Hearth 3 is 3.8:1 on Straw parchment. The
-    outside corners are chamfered and carry a Hearth 6 glint."""
+    an Ink line, a 2 px band (Candle outside, Hearth 3 inside) and an Ink
+    line inside, so the ring is bounded by Ink on both sides. Candle is the
+    Interactable colour (art bible 4.3), so the outer line stays a light
+    line on every background, Gold rare frames and the primary plank
+    included; Hearth 3 is 3.8:1 on Straw parchment. No Gold or Spark, so it
+    never makes the natural 20 trio. The outside corners are chamfered and
+    carry a Candle glint."""
     w = h = 24
     cv = Cv(w, h)
     for y in range(h):
         for x in range(w):
             d, sides = depth_side(x, y, w, h)
-            k = {0: "N1", 1: "H5", 2: "H3", 3: "N1"}.get(d)
+            k = {0: "N1", 1: "N8", 2: "H3", 3: "N1"}.get(d)
             cv.put(x, y, k)
     for fx in (False, True):
         for fy in (False, True):
@@ -1180,7 +1220,7 @@ def focus_ring():
             cv.put(X(0), Y(0), None)
             cv.put(X(1), Y(0), "N1")
             cv.put(X(0), Y(1), "N1")
-            cv.put(X(1), Y(1), "H6")
+            cv.put(X(1), Y(1), "N8")
     return frame_out(cv, "focus-ring_normal", (6, 6, 6, 6))
 
 
@@ -1230,31 +1270,46 @@ RIBBONS = {
     "hearth": ("H3", "H2", "H1", "H4", "H4", "H1", "H2", "H1"),
 }
 # Weave dashes in the band's 56 px tiled centre: (x offset in the tile,
-# row from the band top, length). Irregular so the cloth has no rhythm.
+# row from the band top, length). Irregular so the cloth has no rhythm; every
+# row sits in the 9-slice's vertically tiled rows or the plain body below
+# them, never on a stitch row.
 RIBBON_WEAVE = ((3, 7, 3), (17, 12, 2), (29, 8, 3), (41, 14, 2), (50, 10, 3), (9, 15, 2), (36, 11, 2))
+RIBBON_W, RIBBON_H = 96, 40
+# 9-slice margins: the stitches, crest and rod caps sit in the top 8 rows;
+# the lower stitch, underside and the swallowtails in the bottom 18; rows 8
+# to 21 are plain cloth and tile when a big heading makes the ribbon taller.
+RIBBON_MARGINS = (20, 8, 20, 18)
 
 
 def ribbon(kind="normal"):
-    """96x32, margins l20 t8 r20 b10: the header banner. A cloth band lit
-    from the top (a crest two rows deep, an underside two rows deep) with
-    gold running stitches, a sparse weave, the cloth darkening where it
-    wraps each brass rod, and swallowtail ends folded behind it with Ink
-    fold shadows."""
+    """96x40, margins l20 t8 r20 b18: the header banner. A cloth band (rows
+    3 to 32) lit from the top, a crest two rows deep and an underside two
+    rows deep, with running stitches on rows 6 and 29: 22 clear rows
+    between them, so a one-line heading sits wholly between the stitches
+    with room to spare (UiThemeBuilder.ribbon_content sets the label's
+    margins from the font). A sparse weave, the cloth darkening where it
+    wraps each brass rod, and swallowtail ends folded behind the band and
+    hanging below it, with Ink fold shadows. Everything that is not plain
+    cloth sits in the fixed margins, so the band can grow for a bigger
+    heading without repeating a stitch, a rod cap or a tail."""
     crest, body, under, st_top, st_bot, tail_sh, tail_li, weave = RIBBONS[kind]
-    w, h = 96, 32
+    w, h = RIBBON_W, RIBBON_H
+    ml, mt, mr, mb = RIBBON_MARGINS
     cv = Cv(w, h)
-    band_top, band_bot = 3, 24
-    # tails: lower than the band, notched ends
+    band_top, band_bot = 3, 32
+    tail_top, tail_bot = h - mb, h - 2      # rows 22 to 38, all in the bottom margin
+    notch_y = (tail_top + tail_bot) // 2
+    # tails: behind the band and lower, notched ends
     for side in (0, 1):
         tail = Cv(22, h)
         mask = blank_mask(22, h)
-        for y in range(8, 30):
+        for y in range(tail_top, tail_bot + 1):
             for x in range(0, 20):
-                notch = abs(y - 19) < (6 - x) if x < 6 else False
+                notch = abs(y - notch_y) < (6 - x) if x < 6 else False
                 mask[y][x] = not notch
         lit_fill(tail, mask, (tail_sh, tail_sh, tail_li, None))
         # the fold: an Ink wedge where the tail tucks behind the band
-        for y in range(band_bot - 1, 30):
+        for y in range(band_bot - 1, tail_bot):
             tail.put(19, y, "N1")
             tail.put(18, y, "N1" if y > band_bot + 1 else tail.at(18, y))
         if side == 1:
@@ -1275,16 +1330,16 @@ def ribbon(kind="normal"):
             else:
                 k = body
             cv.put(x, y, k)
-    # running stitches just inside the top and bottom
+    # running stitches just inside the top and bottom: three on, one off,
+    # in phase with the 56 px tile so the seam never doubles a gap
     for x in range(bx0 + 2, bx1 - 1):
-        if x % 3 != 0:
+        if (x - ml) % 4 != 3:
             cv.put(x, band_top + 3, st_top)
             cv.put(x, band_bot - 3, st_bot)
     # the weave, in the tiled centre only
-    m = 20
     for (u, row, n) in RIBBON_WEAVE:
         for i in range(n):
-            x = m + (u + i) % (w - 2 * m)
+            x = ml + (u + i) % (w - ml - mr)
             if cv.at(x, band_top + row) == body:
                 cv.put(x, band_top + row, weave)
     # the cloth darkens where it wraps each rod
@@ -1292,17 +1347,39 @@ def ribbon(kind="normal"):
         for y in range(band_top + 1, band_bot):
             if cv.at(x, y) in (crest, body, st_top, st_bot):
                 cv.put(x, y, under)
-    # brass rods the cloth hangs from, with a domed cap at each end
+    # brass rods the cloth hangs from, with a domed cap at each end: Gold
+    # down to the tiled rows' end, Hearth 3 in the bottom margin
     for x0 in (bx0 - 1, bx1 - 1):
         for y in range(band_top - 2, band_bot + 3):
             for dx in range(3):
                 cv.put(x0 + dx, y, "N1")
         for y in range(band_top - 1, band_bot + 2):
-            cv.put(x0 + 1, y, "F5" if y < (band_top + band_bot) // 2 else "H3")
+            cv.put(x0 + 1, y, "F5" if y < h - mb else "H3")
         cv.put(x0 + 1, band_top - 1, "F6")
         cv.put(x0 + 1, band_bot + 1, "H3")
     name = "ribbon_normal" if kind == "normal" else "ribbon_%s" % kind
-    return frame_out(cv, name, (20, 8, 20, 10))
+    return frame_out(cv, name, RIBBON_MARGINS)
+
+
+# ------------------------------------------------------------------ keycap
+
+def keycap():
+    """12x12, margins 4: the key hint keycap (critic r2: replaces the
+    rounded, anti-aliased boxes). Ink outline with the kit's 2-step
+    chamfer, an Ash top rail, a Dusk face and the key's front edge below it
+    (Umbra, then a Soot lip), lit from the top. The 4 px margins keep the
+    rail, the chamfers and the front edge fixed while the face tiles, so one
+    piece makes every width (a letter, Enter, Space) and the taller caps the
+    bigger text sizes need. KeyCap dims it by modulate on dark strips."""
+    w = h = 12
+    cv = Cv(w, h)
+    cv.rect(0, 0, w, h, "N1")
+    cv.rect(1, 1, w - 2, h - 2, "N4")
+    cv.hline(1, w - 2, 1, "N5")
+    cv.hline(1, w - 2, h - 3, "N3")
+    cv.hline(1, w - 2, h - 2, "N2")
+    chamfer(cv)
+    return frame_out(cv, "keycap_normal", (4, 4, 4, 4))
 
 
 # ----------------------------------------------------------------- divider
@@ -1807,7 +1884,7 @@ PREVIEW_SIZES = {
     "card-common": (62, 86), "card-uncommon": (62, 86), "card-rare": (62, 86), "card-boss": (62, 86),
     "card-boon": (62, 86), "card-curse": (62, 86), "card-disabled": (62, 86),
     "btn": (60, 22), "btn-primary": (60, 22), "btn-danger": (60, 22), "focus-ring": (66, 28),
-    "tab": (44, 20), "ribbon": (200, 32), "divider": (100, 7), "scroll-track": (8, 60),
+    "tab": (44, 20), "ribbon": (200, 40), "keycap": (30, 12), "divider": (100, 7), "scroll-track": (8, 60),
     "scroll-grabber": (8, 24), "slider-track": (80, 8), "slider-fill": (50, 8),
     "menu-hover": (80, 14), "bar-frame": (96, 10), "bar-fill": (70, 10), "felt": (140, 90),
 }
@@ -1836,6 +1913,7 @@ def main():
         tab(state)
     ribbon()
     ribbon("hearth")
+    keycap()
     divider()
     scroll_track()
     for state in ("normal", "hover", "pressed"):

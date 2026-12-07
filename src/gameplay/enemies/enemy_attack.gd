@@ -70,6 +70,12 @@ func is_save() -> bool:
 	return save_stat != &""
 
 
+## True when the attack only starts with a clear sight line to the target
+## (parameter [code]los[/code]; aimed shots such as the archer's arrow).
+func needs_sight() -> bool:
+	return bool(params.get("los", false))
+
+
 ## True when the target offset ([param dx], [param dy]) is inside the start band.
 func in_range(dx: float, dy: float) -> bool:
 	var ax: float = absf(dx)

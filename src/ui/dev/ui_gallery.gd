@@ -9,7 +9,11 @@ extends Node
 ## rebind, rebind_swap, toasts, errors, fader, kit (panels, buttons in every
 ## state, widgets), kit_cards (rarity cards, felt tables, dice), kit_focus
 ## (the focus ring on every kind of background), kit_pages (full-size
-## parchment and burnt pages, both header ribbons, the shared divider). Options: --text=125|150,
+## parchment and burnt pages, both header ribbons, the shared divider),
+## kit_type (every label variation by name at its live size, keycaps at 1x
+## and 2x with the arrows, the d20 sprites at 16, 32 and 64 px with their
+## numerals, PixelNumerals samples). --font-style=pixel|mixed|smooth picks the
+## font switch for a comparison shot. Options: --text=125|150,
 ## --hud-scale=125|150, --touch, --settle=<seconds> (wait before the shot),
 ## --pixel-perfect=auto|on|off (window stretch; "off" is what the browser
 ## build does on a phone), --on=<setting>[,<setting>] (switch toggles on
@@ -143,7 +147,7 @@ func _show(screen: String) -> void:
 				'DATA ERROR [relics.json] relics[2] id=lucky_coin effects[0]: unknown effect type "luck_add"',
 				'DATA WARNING [events.json] events[4] id=dice_game: unknown field "odds"',
 			]), 2, 50)
-		"kit", "kit_cards", "kit_focus", "kit_pages":
+		"kit", "kit_cards", "kit_focus", "kit_pages", "kit_type":
 			if screen == "kit_focus":
 				_tavern_backdrop()
 			else:
@@ -334,6 +338,8 @@ func _kit(screen: String) -> void:
 			_kit_focus(root)
 		"kit_pages":
 			_kit_pages(root)
+		"kit_type":
+			_kit_type(root)
 	await get_tree().process_frame
 
 
@@ -453,7 +459,7 @@ func _kit_main(root: Control) -> void:
 		var rb := PanelContainer.new()
 		rb.theme_type_variation = UiKit.ribbon_type(mood)
 		rb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var rbl := _kit_label("SPOILS" if mood == &"blood" else "LEVEL 2", &"LabelHeading")
+		var rbl := _kit_label("Spoils" if mood == &"blood" else "Level 2", &"LabelRibbon")
 		rbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		rb.add_child(rbl)
 		ribbons.add_child(rb)
@@ -471,7 +477,7 @@ func _kit_main(root: Control) -> void:
 	right.custom_minimum_size = Vector2(228, 0)
 	var ribbon := PanelContainer.new()
 	ribbon.theme_type_variation = &"PanelRibbon"
-	var rl := _kit_label("Header ribbon", &"LabelHeading")
+	var rl := _kit_label("Header Ribbon", &"LabelRibbon")
 	rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ribbon.add_child(rl)
 	right.add_child(ribbon)
@@ -568,7 +574,8 @@ func _kit_cards(root: Control) -> void:
 		var looks: Array = [&"velvet", &"crit", &"fumble"] if v == &"PanelFelt" else [&"bone", &"dropped", &"hollow"]
 		for i: int in looks.size():
 			var die := D20Glyph.new()
-			die.die_size = [64, 40, 32][i] if v == &"PanelFelt" else [40, 32, 16][i]
+			# The bible's three sprite sizes (assets/art/ui/dice/).
+			die.die_size = [64, 32, 16][i]
 			die.look = looks[i]
 			die.face = [17, 20, 1][i] if v == &"PanelFelt" else [12, 6, 0][i]
 			die.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -647,9 +654,8 @@ func _kit_pages(root: Control) -> void:
 	var pv := _kit_col(page, 5)
 	var rb := PanelContainer.new()
 	rb.theme_type_variation = UiKit.ribbon_type(&"hearth")
-	var rbl := _kit_label("LEVEL 2", &"LabelHeading")
+	var rbl := _kit_label("Level 2", &"LabelRibbon")
 	rbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	rbl.add_theme_color_override(&"font_color", UiPalette.STRAW)
 	rb.add_child(rbl)
 	pv.add_child(rb)
 	pv.add_child(_kit_label("The Dice Game", &"LabelHeading"))
@@ -677,9 +683,8 @@ func _kit_pages(root: Control) -> void:
 	var bv := _kit_col(burnt, 5)
 	var red := PanelContainer.new()
 	red.theme_type_variation = UiKit.ribbon_type(&"blood")
-	var redl := _kit_label("THE NIGHT IS OVER", &"LabelHeading")
+	var redl := _kit_label("The Night Is Over", &"LabelRibbon")
 	redl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	redl.add_theme_color_override(&"font_color", UiPalette.STRAW)
 	red.add_child(redl)
 	bv.add_child(red)
 	bv.add_child(_kit_label("Fell in the cellars, row 6", &"LabelBody"))
@@ -708,6 +713,99 @@ func _kit_pages(root: Control) -> void:
 	tag_l.add_theme_color_override(&"font_color", UiPalette.readable_on(UiPalette.EMBER_RED, UiKit.surface(&"tag")))
 	tag.add_child(tag_l)
 	notes.add_child(tag)
+
+
+## The type and keys sheet: each label variation set in itself and named
+## with its live font size, keycaps, dice and pixel numerals.
+func _kit_type(root: Control) -> void:
+	var cols := _kit_row(root, 6)
+	# 1: the variations used on dark wood and over the world.
+	var oak := PanelContainer.new()
+	oak.theme_type_variation = &"PanelOak"
+	oak.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	cols.add_child(oak)
+	var ov := _kit_col(oak, 3)
+	var ribbon := PanelContainer.new()
+	ribbon.theme_type_variation = &"PanelRibbon"
+	var rl := _kit_label("Spoils", &"LabelRibbon")
+	rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ribbon.add_child(rl)
+	ov.add_child(ribbon)
+	ov.add_child(_kit_label("LabelRibbon %d px" % _kit_px(&"LabelRibbon"), &"LabelMicro"))
+	var specimens: Array = [
+		[&"LabelTitle", "Last Orders"], [&"LabelHeading", "The Cellars"],
+		[&"LabelCallout", "Level 3"], [&"LabelNumber", "87"],
+		[&"LabelHud", "Gold 87  Luck 2"], [&"LabelBody", "Roll with them (Charm 14)"],
+		[&"LabelMicro", "Press any key"],
+	]
+	for pair: Array in specimens:
+		var row := _kit_row(ov, 6)
+		var sample := _kit_label(pair[1], pair[0])
+		sample.size_flags_vertical = Control.SIZE_SHRINK_END
+		row.add_child(sample)
+		var tag := _kit_label("%s %d px" % [pair[0], _kit_px(pair[0])], &"LabelMicro")
+		tag.add_theme_color_override(&"font_color", UiPalette.ASH)
+		tag.size_flags_vertical = Control.SIZE_SHRINK_END
+		row.add_child(tag)
+	# 2: ink on parchment.
+	var mid := _kit_col(cols, 6)
+	var page := PanelContainer.new()
+	page.theme_type_variation = &"PanelParchment"
+	UiKit.use_ink(page)
+	mid.add_child(page)
+	var pv := _kit_col(page, 3)
+	var ink: Array = [
+		[&"LabelInkTitle", "The Ledger"], [&"LabelInkHeading", "Pip's Ledger, Page 7"],
+		[&"LabelInk", "Three cellar hands crouch over a barrel lid."],
+		[&"LabelInkMicro", "Ink micro: 12 gold owed"],
+	]
+	for pair: Array in ink:
+		pv.add_child(_kit_label(pair[1], pair[0]))
+		pv.add_child(_kit_label("%s %d px" % [pair[0], _kit_px(pair[0])], &"LabelInkMicro"))
+	# Keycaps at 1x and 2x, arrows included.
+	var keys := PanelContainer.new()
+	keys.theme_type_variation = &"PanelInset"
+	mid.add_child(keys)
+	var kv := _kit_col(keys, 4)
+	kv.add_child(_kit_label("Keycaps, 1x and 2x", &"LabelMicro"))
+	for size_px: int in [UiFonts.NATIVE[UiFonts.BODY], UiFonts.NATIVE[UiFonts.BODY] * 2]:
+		var kr := _kit_row(kv, 3)
+		for key: String in ["E", "Esc", "Space", "Tab", "Up", "Down", "Left", "Right"]:
+			kr.add_child(KeyCap.make(key, size_px, UiPalette.BONE))
+	# Dice and pixel numerals, under the keycaps.
+	var right := _kit_row(mid, 6)
+	var felt := PanelContainer.new()
+	felt.theme_type_variation = &"PanelFelt"
+	right.add_child(felt)
+	var fv := _kit_col(felt, 2)
+	var dr := _kit_row(fv, 6)
+	var dice: Array = [[16, &"bone", 7], [32, &"bone", 13], [64, &"bone", 20], [32, &"velvet", 9]]
+	for spec: Array in dice:
+		var die := D20Glyph.new()
+		die.die_size = spec[0]
+		die.look = spec[1]
+		die.face = spec[2]
+		die.size_flags_vertical = Control.SIZE_SHRINK_END
+		dr.add_child(die)
+	fv.add_child(_kit_label("d20 sprites: 16, 32, 64 px", &"LabelMicro"))
+	var nums := PanelContainer.new()
+	nums.theme_type_variation = &"PanelInset"
+	right.add_child(nums)
+	var nv := _kit_col(nums, 4)
+	nv.add_child(_kit_label("PixelNumerals, 1x 2x 3x", &"LabelMicro"))
+	var samples: Array = [["0123456789", UiPalette.BONE, 1], ["+12 -3", UiPalette.STRAW, 2],
+		["x2", UiPalette.CANDLE, 3]]
+	for sample: Array in samples:
+		var tr := TextureRect.new()
+		tr.texture = PixelNumerals.make_texture(sample[0], sample[1], sample[2], UiPalette.INK)
+		tr.stretch_mode = TextureRect.STRETCH_KEEP
+		tr.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		nv.add_child(tr)
+
+
+## The live font size of label variation [param v] in the shared theme.
+func _kit_px(v: StringName) -> int:
+	return KIT_THEME.get_font_size(&"font_size", v)
 
 
 ## Draws the theme's focus ring over [param ctrl] as if it had focus.

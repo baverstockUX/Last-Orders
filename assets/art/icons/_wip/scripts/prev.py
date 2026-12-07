@@ -14,16 +14,11 @@ SOOT, OAK, PARCH = (0x1C, 0x16, 0x22, 255), (0x5C, 0x33, 0x24, 255), (0xF2, 0xCF
 
 
 def all_specs():
-    specs = {}
-    for f in sorted(glob.glob(os.path.join(SPEC_DIR, "*.py"))):
-        b = os.path.basename(f)
-        if b in ("test_specs.py", "fix16.py"):
-            continue
-        for k, v in load(f).items():
-            if b == "hud16.py":
-                specs["hud/" + k.split("/")[1]] = dict(v, size=16)
-            else:
-                specs[k] = v
+    from export import load_all
+    s24, s16 = load_all()
+    specs = dict(s24)
+    for k, v in s16.items():
+        specs["hud/" + k.split("/")[1]] = dict(v, size=16)
     return specs
 
 

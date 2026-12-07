@@ -1,23 +1,39 @@
 class_name KeyCap
 extends Control
-## One small keyboard key drawn in code for [KeyHintBar]: a dark rounded cap
-## with a thin rim and a deeper bottom edge, and the key's name on it, or an
-## arrow for the arrow keys (the default font has no arrow glyphs).
+## One keyboard key, for [KeyHintBar] and the menus' key glyphs: the kit's
+## chamfered pixel keycap ([code]ui_keycap_normal_12x12.png[/code], a 9-slice
+## with an Ink outline, an Ash top rail, a Dusk face and an Umbra and Soot
+## front edge, lit from the top) with the key's name on it in the UI font,
+## or a pixel arrow for the arrow keys. The name is drawn in capitals, as
+## a keyboard prints it ([method legend]), so no descender (the p of
+## "Space") runs into the front edge. Every edge, the name and the arrow
+## sit on whole pixels; with a pixel font the name is drawn at a whole
+## multiple of the font's native size ([method UiFonts.crisp_size]).
+## A strip keeps the cap quiet by modulate, never by a different shape.
 ## [codeblock]
-## var cap := KeyCap.make("Esc", 10, UiPalette.BONE)
+## var cap := KeyCap.make("Esc", UiThemeBuilder.role_size(&"micro"), UiPalette.BONE)
 ## row.add_child(cap)
 ## [/codeblock]
 
 ## Text on the cap, or "Up", "Down", "Left", "Right" for an arrow.
 var key_text: String = ""
-## Font size of the key name.
+## Font size of the key name (snapped to a crisp size when drawn).
 var font_size: int = 10
-## Colour of the rim and the name.
+## Colour of the name or arrow.
 var colour: Color = UiPalette.BONE
 
-const PAD_X: float = 3.0
-const PAD_Y: float = 1.0
-const DEPTH: float = 1.0
+## Face pixels either side of the name, inside the Ink outline.
+const PAD_X: int = 3
+## Rows above the capitals: the Ink outline, the rail and one face row.
+const PAD_TOP: int = 3
+## Rows below the capitals: one face row, the two-row front edge and Ink.
+const PAD_BOTTOM: int = 4
+## Arrow bitmaps pointing up and left, one string per row ("#" is a pixel);
+## down and right are their mirrors.
+const ARROW_UP: PackedStringArray = ["...#...", "..###..", ".#####.", "#######"]
+const ARROW_LEFT: PackedStringArray = ["...#", "..##", ".###", "####", ".###", "..##", "...#"]
+
+static var _box: StyleBoxTexture
 
 
 ## A cap reading [param text] at [param size] px in [param p_colour].
@@ -31,13 +47,35 @@ static func make(text: String, size: int, p_colour: Color) -> KeyCap:
 	return cap
 
 
-## Width and height of a cap for [param text] at [param size] in [param font].
+## Width and height, in whole pixels, of a cap for [param text] at
+## [param size] in [param font]: the name's cap height plus
+## [constant PAD_TOP] and [constant PAD_BOTTOM]; at least square.
 static func cap_size(text: String, size: int, font: Font) -> Vector2:
-	var h: float = float(size) + PAD_Y * 2.0 + DEPTH + 2.0
-	if KeyHintModel.is_arrow(text) or font == null:
+	if font == null:
+		font = ThemeDB.fallback_font
+	var px: int = UiFonts.crisp_size(font, size)
+	var h: int = PAD_TOP + roundi(UiFonts.font_cap(font, size)) + PAD_BOTTOM
+	if KeyHintModel.is_arrow(text):
 		return Vector2(h, h)
-	var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + PAD_X * 2.0 + 2.0
-	return Vector2(maxf(w, h), h)
+	var tw: int = ceili(font.get_string_size(legend(text), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
+	return Vector2(maxi(h, tw + 2 * (PAD_X + 1)), h)
+
+
+## What the cap prints for key [param text]: its name in capitals.
+static func legend(text: String) -> String:
+	return text.to_upper()
+
+
+## The kit keycap 9-slice every cap draws (shared).
+static func box() -> StyleBoxTexture:
+	if _box == null:
+		_box = UiKit.nine(&"keycap_normal")
+	return _box
+
+
+## Whole-pixel scale of the arrow for a name of cap height [param cap].
+static func arrow_scale(cap: float) -> int:
+	return maxi(1, floori(cap / 7.0 + 0.25))
 
 
 func _get_minimum_size() -> Vector2:
@@ -45,44 +83,36 @@ func _get_minimum_size() -> Vector2:
 
 
 func _draw() -> void:
-	var s: Vector2 = cap_size(key_text, font_size, _font())
-	var r := Rect2(Vector2.ZERO, s)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(UiPalette.INK, 0.72)
-	sb.border_color = Color(colour, 0.55)
-	sb.set_border_width_all(1)
-	sb.border_width_bottom = 1 + int(DEPTH)
-	sb.set_corner_radius_all(2)
-	draw_style_box(sb, r)
-	var inner := Rect2(r.position + Vector2(1, 1), r.size - Vector2(2, 2 + DEPTH))
-	if KeyHintModel.is_arrow(key_text):
-		_draw_arrow(inner)
-		return
 	var f: Font = _font()
-	if f == null:
+	var s: Vector2 = cap_size(key_text, font_size, f)
+	draw_style_box(box(), Rect2(Vector2.ZERO, s))
+	var cap: int = roundi(UiFonts.font_cap(f, font_size))
+	if KeyHintModel.is_arrow(key_text):
+		_draw_arrow(s, cap)
 		return
-	var tw: float = f.get_string_size(key_text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-	var asc: float = f.get_ascent(font_size)
-	var desc: float = f.get_descent(font_size)
-	var base := Vector2(inner.position.x + (inner.size.x - tw) * 0.5,
-		inner.position.y + (inner.size.y - (asc + desc)) * 0.5 + asc)
-	draw_string(f, base.round(), key_text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, colour)
+	var px: int = UiFonts.crisp_size(f, font_size)
+	var shown: String = legend(key_text)
+	var tw: int = ceili(f.get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
+	var base := Vector2(floorf((s.x - tw) * 0.5), PAD_TOP + cap)
+	draw_string(f, base, shown, HORIZONTAL_ALIGNMENT_LEFT, -1, px, colour)
 
 
-func _draw_arrow(inner: Rect2) -> void:
-	var c: Vector2 = inner.get_center()
-	var k: float = minf(inner.size.x, inner.size.y) * 0.3
-	var pts: PackedVector2Array
-	match key_text:
-		"Up":
-			pts = [c + Vector2(0, -k), c + Vector2(k, k * 0.7), c + Vector2(-k, k * 0.7)]
-		"Down":
-			pts = [c + Vector2(0, k), c + Vector2(-k, -k * 0.7), c + Vector2(k, -k * 0.7)]
-		"Left":
-			pts = [c + Vector2(-k, 0), c + Vector2(k * 0.7, -k), c + Vector2(k * 0.7, k)]
-		_:
-			pts = [c + Vector2(k, 0), c + Vector2(-k * 0.7, k), c + Vector2(-k * 0.7, -k)]
-	draw_colored_polygon(pts, colour)
+func _draw_arrow(s: Vector2, cap: int) -> void:
+	var k: int = arrow_scale(cap)
+	var rows: PackedStringArray = ARROW_LEFT if key_text in ["Left", "Right"] else ARROW_UP
+	var flip_x: bool = key_text == "Right"
+	var flip_y: bool = key_text == "Down"
+	var bw: int = rows[0].length() * k
+	var bh: int = rows.size() * k
+	var face_top: int = PAD_TOP - 1
+	var face_h: int = int(s.y) - face_top - (PAD_BOTTOM - 1)
+	var origin := Vector2(floorf((s.x - bw) * 0.5), face_top + floorf((face_h - bh) * 0.5))
+	for y: int in rows.size():
+		var row: String = rows[rows.size() - 1 - y] if flip_y else rows[y]
+		for x: int in row.length():
+			var ch: String = row[row.length() - 1 - x] if flip_x else row[x]
+			if ch == "#":
+				draw_rect(Rect2(origin + Vector2(x * k, y * k), Vector2(k, k)), colour)
 
 
 func _font() -> Font:

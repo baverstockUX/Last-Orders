@@ -92,3 +92,41 @@ func test_fortune_target_is_row() -> void:
 func test_tag_and_luck_offer() -> void:
 	assert_str(RollText.tag({"label": "Charm", "value": 2})).is_equal("+2 Charm")
 	assert_str(RollText.luck_offer(2)).is_equal("Spend Luck (2 left)")
+
+
+func test_save_parts_name_the_stat_and_tag_each_modifier() -> void:
+	var r: RollResult = _check(6, [{"label": "Wits", "value": 2}], 12)
+	r.kind = &"save"
+	r.stat = &"wits"
+	var parts: Dictionary = RollText.save_parts(r)
+	assert_str(str(parts["header"])).is_equal("Wits save")
+	assert_str(str(parts["natural"])).is_equal("6")
+	var tags: Array = parts["tags"]
+	assert_int(tags.size()).is_equal(1)
+	assert_str(str(tags[0]["text"])).is_equal("+2")
+	assert_str(String(tags[0]["stat"])).is_equal("wits")
+	assert_str(str(parts["sum"])).is_equal("= 8 vs DC 12")
+	assert_str(str(parts["verdict"])).is_equal("FAILED")
+
+
+func test_save_parts_say_what_the_save_was_against() -> void:
+	var r: RollResult = _check(15, [{"label": "Finesse", "value": 1}, {"label": "Old Hand", "value": 1}], 12)
+	r.kind = &"save"
+	r.stat = &"finesse"
+	r.set_meta(&"against", "Spikes")
+	var parts: Dictionary = RollText.save_parts(r)
+	assert_str(str(parts["header"])).is_equal("Save vs Spikes")
+	var tags: Array = parts["tags"]
+	# A non-stat source carries its name in the tag.
+	assert_str(str(tags[1]["text"])).is_equal("+1 Old Hand")
+	assert_str(String(tags[1]["stat"])).is_equal("")
+	assert_str(str(parts["verdict"])).is_equal("SAVED")
+
+
+func test_save_parts_without_modifiers_skip_the_sum() -> void:
+	var r: RollResult = _check(3, [], 14)
+	r.kind = &"save"
+	r.stat = &"finesse"
+	var parts: Dictionary = RollText.save_parts(r)
+	assert_int((parts["tags"] as Array).size()).is_equal(0)
+	assert_str(str(parts["sum"])).is_equal("vs DC 14")

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "_comment": "Music mix (AudioDirector, PositionalMusic). scene_music: a cue per scene id ({act} is the run's act), \"\" for silence (the scene plays its own music), \"keep\" to leave the music as it is. scene_music_by_kind: per scene id, a cue per map node kind that wins over scene_music (elite fights get their own track).",
+  "_comment": "Music mix (AudioDirector, PositionalMusic, MusicLoop). scene_music: a cue per scene id ({act} is the run's act), \"\" for silence (the scene plays its own music), \"keep\" to leave the music as it is. scene_music_by_kind: per scene id, a cue per map node kind that wins over scene_music (elite fights get their own track); while it applies, a room that asks for the scene's plain cue gets the by-kind cue instead. music_loop: how each music track loops (see MusicLoop): twin_s must match the twin tools/audio/music_loops.py baked into the files (it reads this value).",
   "audio": {
     "crossfade_s": 1.6,
     "footsteps": {
@@ -8,6 +8,38 @@
       "stride_px": 96
     },
     "fade_out_s": 1.4,
+    "music_loop": {
+      "_comment": "managed: \"web\" (the web build splices its own loops between two voices inside the baked twin, because Web Audio restarts a looping sample with a gap and ignores loop_offset; desktop loops natively), \"always\" or \"never\". Song changes (Tobin) are always spliced. splice_s: the crossfade between the two voices (identical audio, so a linear fade). settle_s: how long the new voice runs silent before its alignment is measured; a voice off by more than align_tolerance_s is moved (realign_tries times at most). lead_s: started this much ahead to cover the start latency (the first guess; each alignment check refines it). drain_s: the old voice runs on silent this long after the crossfade before it stops, because Tobin's 2D players apply a volume change only at their next physics step. web_position_lag_s: how late Godot 4.7's web build reports a new voice's position (it holds the position at the start for the first second, its position worklet's reset window), so web voices keep time on the wall clock and use the report only as a check; the report plus the lag is a floor for the clock (a report is never ahead of the audio, only stale); web_floor_margin_s: how far below that floor the clock may run before it moves up (the browser renders a little ahead of what plays); web_resync_s: a report that stands still this long (and three reads running) means the audio stopped, and the clock waits for it; once the report moves after a wait, a wall clock within this of the report's floor is kept (a long frame only made the reports late) and one further ahead takes the floor (the browser held the audio back). exits and then: Tobin's song changes, written by tools/audio/music_loops.py.",
+      "twin_s": 1.0,
+      "managed": "web",
+      "splice_s": 0.03,
+      "settle_s": 0.12,
+      "align_tolerance_s": 0.006,
+      "realign_tries": 2,
+      "lead_s": 0.0,
+      "drain_s": 0.2,
+      "web_position_lag_s": 1.0,
+      "web_resync_s": 0.5,
+      "web_floor_margin_s": 0.05,
+      "exits": {
+        "music_tavern": {
+          "music_tavern_2": {
+            "at_s": 155.2525,
+            "via": "music_tavern_1to2"
+          }
+        },
+        "music_tavern_2": {
+          "music_tavern": {
+            "at_s": 128.985,
+            "via": "music_tavern_2to1"
+          }
+        }
+      },
+      "then": {
+        "music_tavern_1to2": "music_tavern_2",
+        "music_tavern_2to1": "music_tavern"
+      }
+    },
     "sfx_trim_db": {
       "_comment": "dB added to every one-shot while that scene is current (AudioDirector.scene_sfx_trim_db). The dungeon scenes sit 4 dB down so effects stay under the cellar music (Christian, 2026-12-06: too loud in the mix).",
       "run_map": -4.0,
@@ -33,7 +65,7 @@
     },
     "scene_music_by_kind": {
       "combat_room": {
-        "elite": "music_elite"
+        "elite": "music_elite_act{act}"
       }
     },
     "duck": {
@@ -43,6 +75,17 @@
     },
     "lute": {
       "cue": "music_tavern",
+      "songs": [
+        {
+          "cue": "music_tavern",
+          "beat_s": 0.3413
+        },
+        {
+          "cue": "music_tavern_2",
+          "beat_s": 0.3404
+        }
+      ],
+      "_songs_comment": "Tobin plays one of songs, chosen on the cosmetic stream when the tavern opens and again each time the song comes round (it changes through the exits in data/audio.json, seamlessly). cue and beat_s are the fallback when songs is missing.",
       "fade_in_s": 2.5,
       "near_px": 56,
       "rolloff": 1.0,

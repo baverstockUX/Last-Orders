@@ -68,11 +68,11 @@ func _ready() -> void:
 	_ribbon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ribbon_row.add_child(_ribbon)
 	_title = Label.new()
-	_title.theme_type_variation = &"LabelHeading"
+	# The same title variation as every other screen's ribbon (ScreenTitle).
+	_title.theme_type_variation = ScreenTitle.label_variation()
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title.custom_minimum_size = Vector2(120, 0)
 	_title.add_theme_color_override(&"font_color", UiPalette.readable_on(UiPalette.SPARK, UiKit.surface(&"ribbon")))
-	_title.add_theme_font_size_override(&"font_size", UiThemeBuilder.live_role_size(&"heading"))
 	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ribbon.add_child(_title)
 	_subtitle = Label.new()
@@ -80,7 +80,9 @@ func _ready() -> void:
 	_subtitle.size = Vector2(480, 18)
 	_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_subtitle.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	UiThemeBuilder.style_world_label(_subtitle, &"body", UiPalette.CANDLE)
+	# Outlined text over the map (LabelHud): sizes come from the theme only.
+	_subtitle.theme_type_variation = &"LabelHud"
+	_subtitle.add_theme_color_override(&"font_color", UiPalette.CANDLE)
 	_subtitle.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_subtitle)
 	_row = Control.new()
@@ -142,23 +144,31 @@ func open(choice: Dictionary, db: GameDb, run: RunData) -> void:
 	# Hearthlight one (UiKit.RIBBONS: red keeps meaning harm).
 	_set_ribbon(&"blood" if _kind == "boss_relic" else &"hearth")
 	var cards: Array[ChoiceCard] = []
+	# Which stat each offer buffs, for its stat mark (hud-and-menus.md rule 16).
+	var tags: StatTags = StatTags.of(db)
 	match _kind:
 		"training":
-			_title.text = "LEVEL %d" % int(choice.get("level", 0))
+			_title.text = "Level %d" % int(choice.get("level", 0))
 			_subtitle.text = "Training: +1 to one stat (cap +5)"
 			var avail: Array = choice.get("available", [])
 			for s: Variant in choice.get("options", []):
 				var stat_id: String = str(s)
-				var c := _card(stat_id.capitalize(), "+1 %s\nNow %+d" % [stat_id.capitalize(), int(run.stat_mods.get(stat_id, 0))], STAT_CARD, stat_id)
+				var now: int = int(run.stat_mods.get(stat_id, 0))
+				# The gain itself ("+1 Might") is on the stat mark below.
+				var c := _card(stat_id.capitalize(), "Now %+d" % now, STAT_CARD, stat_id)
 				c.stat_name = stat_id
-				c.rarity = "common"
+				# A stat has no rarity: the neutral oak card (decision 7).
+				c.rarity = OakCard.RARITY
 				c.icon_texture = StatIcons.texture(StringName(stat_id))
 				c.set_footer("CAPPED" if not avail.has(stat_id) else "TRAINING")
 				c.disabled = not avail.has(stat_id)
+				# The gain in the stat's colour (hud-and-menus.md rule 16).
+				var trained: Array[StringName] = [StringName(stat_id)]
+				c.set_stats(trained, "+1 %s" % stat_id.capitalize())
 				c.refresh_look()
 				cards.append(c)
 		"perk":
-			_title.text = "LEVEL %d" % int(choice.get("level", 0))
+			_title.text = "Level %d" % int(choice.get("level", 0))
 			var options: Array = choice.get("options", [])
 			if options.is_empty():
 				_subtitle.text = "No perk is left to learn"
@@ -166,6 +176,7 @@ func open(choice: Dictionary, db: GameDb, run: RunData) -> void:
 				c.rarity = "boon"
 				c.icon_texture = PixelIcon.make_texture(&"heart")
 				c.set_footer("SEASONED")
+				c.set_stats(tags.for_effects([{"type": "build_modifier", "key": "max_hp", "value": db.balance_int("progression", "seasoned_max_hp", 10)}]))
 				cards.append(c)
 			else:
 				_subtitle.text = "Choose a perk"
@@ -176,9 +187,10 @@ func open(choice: Dictionary, db: GameDb, run: RunData) -> void:
 					c.rarity = db.balance_string("progression", "perk_rarity." + str(id), "common")
 					c.icon_texture = IconLibrary.texture_or_fallback(&"perk", str(id))
 					c.set_footer("%s  %d of %d" % [c.rarity.to_upper(), int(counts.get(str(id), 0)) + 1, int(p.get("max_stacks", 1))])
+					c.set_stats(tags.for_entry(p))
 					cards.append(c)
 		"boss_relic":
-			_title.text = "SPOILS"
+			_title.text = "Spoils"
 			var tiers: Array[String] = []
 			for id: Variant in choice.get("options", []):
 				tiers.append(str(db.relic(str(id)).get("rarity", "boss")))
@@ -191,11 +203,12 @@ func open(choice: Dictionary, db: GameDb, run: RunData) -> void:
 				c.icon_texture = IconLibrary.texture_or_fallback(&"relic", str(id))
 				c.dice_badge = (r.get("tags", []) as Array).has("dice")
 				c.set_footer("%s RELIC" % c.rarity.to_upper())
+				c.set_stats(tags.for_entry(r))
 				cards.append(c)
 			var skip_gold: int = int(choice.get("skip_gold", 0))
 			var skip_text: String = "Take %d gold instead" % skip_gold if skip_gold > 0 else "Leave it on the floor"
 			var skip := _card("Skip", skip_text, CARD, "")
-			skip.rarity = "common"
+			skip.rarity = OakCard.RARITY
 			skip.icon_texture = PixelIcon.make_texture(&"coin")
 			skip.set_footer("GOLD")
 			cards.append(skip)

@@ -10,11 +10,13 @@ extends RefCounted
 ## so wood grain and stitching keep their pixel size.
 ##
 ## [code]theme_baker.gd[/code] saves the result to theme.tres; the kit PNGs
-## are referenced, not embedded. Font: Godot's default font at integer
-## sizes. The project stretches with [code]canvas_items[/code], so text is
-## rasterised at the screen's own resolution: sizes here are viewport px
-## (640x360 base) and land on screen at 2x to 4x. HUD text uses tabular
-## figures so counting numbers do not jiggle.
+## and fonts are referenced, not embedded. Fonts and sizes follow the one
+## switch [code]ui.fonts.style[/code] (pixel, mixed or smooth; see
+## [UiFonts]), applied by [method apply_text_scale] whenever the theme is
+## built or the Text size changes. Sizes are viewport px (640x360 base);
+## pixel fonts land on whole art pixels, the smooth font is rasterised at the
+## screen's own resolution. HUD text uses tabular figures so counting numbers
+## do not jiggle.
 ##
 ## Type variations a scene can use (set [member Control.theme_type_variation]);
 ## the full list, with helpers for art drawn in code, is in [UiKit]:
@@ -23,11 +25,20 @@ extends RefCounted
 ##   [code]PanelTag[/code], [code]PanelRibbon[/code], [code]PanelRibbonHearth[/code],
 ##   [code]PanelFelt[/code], [code]PanelFeltMoss[/code], [code]PanelCard<Rarity>[/code],
 ##   [code]PanelClear[/code] (no frame)
-## - Label: [code]LabelMicro[/code] (11), [code]LabelBody[/code] (13),
-##   [code]LabelHeading[/code] (18), [code]LabelTitle[/code] (28, outlined),
-##   [code]LabelHud[/code] (12, outlined and shadowed, for text over the game
-##   world), [code]LabelInk[/code], [code]LabelInkHeading[/code],
-##   [code]LabelInkMicro[/code] (dark ink on parchment)
+## - Label: [code]LabelMicro[/code], [code]LabelBody[/code],
+##   [code]LabelHeading[/code] (short titles on dark wood: Jacquard 12 at
+##   12 px in the pixel style), [code]LabelTitle[/code] (big titles over the
+##   world: Jacquard 12 at 24 px), [code]LabelRibbon[/code] (the label on a
+##   header ribbon, sized to sit between its stitch rows),
+##   [code]LabelInkTitle[/code] (a short title on parchment, Jacquard 12 in
+##   Char), [code]LabelNumber[/code] (a big counter: pixel figures at 2x),
+##   [code]LabelCallout[/code] (a short shout over the world, such as a level
+##   number or a crit: number-sized pixel figures in Straw with the world
+##   drop shadow, for words that Jacquard 12 would set in capitals),
+##   [code]LabelHud[/code] (text over the game world: an Ink drop shadow with
+##   pixel fonts, outline and shadow with the smooth one), [code]LabelInk[/code],
+##   [code]LabelInkHeading[/code] (names and longer headings on parchment, in
+##   the body font), [code]LabelInkMicro[/code] (dark ink on parchment)
 ## - Button: [code]ButtonSmall[/code] (Micro text), [code]ButtonPrimary[/code]
 ##   (call to action), [code]ButtonDanger[/code], [code]Card<Rarity>[/code]
 ## - ProgressBar: [code]BarHealth[/code], [code]BarMana[/code], [code]BarXp[/code],
@@ -37,11 +48,14 @@ extends RefCounted
 ## ResourceSaver.save(theme, "res://assets/ui/theme.tres")
 ## [/codeblock]
 
-## Base font sizes per text role at text size 100%, in viewport px
+## Smooth font sizes per text role at text size 100%, in viewport px
 ## (hud-and-menus.md rule 1, raised for crisp full-resolution text: Body is
 ## 14 CSS px on an 844x390 phone and 39 px at 1080p). Nothing is below 10.
+## Pixel fonts take the whole multiple of their native size nearest to these
+## (see [UiFonts]); [method role_size] gives the size in the live style.
 const ROLE_SIZES: Dictionary[StringName, int] = {
 	&"micro": 11, &"body": 13, &"heading": 18, &"title": 28, &"hud": 12,
+	&"number": 18, &"subheading": 18,
 }
 
 ## The smallest font size any role may take (hud-and-menus.md AC 1).
@@ -58,14 +72,17 @@ const TYPE_ROLES: Dictionary[StringName, StringName] = {
 	&"PopupMenu": &"body", &"RichTextLabel": &"body", &"LineEdit": &"body",
 	&"LabelMicro": &"micro", &"LabelBody": &"body", &"LabelHeading": &"heading",
 	&"LabelTitle": &"title", &"LabelHud": &"hud", &"LabelInk": &"body",
-	&"LabelInkHeading": &"heading", &"LabelInkMicro": &"micro",
+	&"LabelInkHeading": &"subheading", &"LabelInkMicro": &"micro",
+	&"LabelRibbon": &"heading", &"LabelInkTitle": &"heading", &"LabelNumber": &"number",
+	&"LabelCallout": &"number",
 	&"ButtonSmall": &"micro", &"ButtonDanger": &"body", &"ButtonPrimary": &"body",
 	&"ProgressBar": &"micro", &"TabContainer": &"body",
 }
 
 
-## The whole theme. [param text_scale_pct] scales every role size (100, 125, 150).
-static func build(text_scale_pct: int = 100) -> Theme:
+## The whole theme. [param text_scale_pct] scales every role size (100, 125,
+## 150); [param style] is a [UiFonts] style (the live one when empty).
+static func build(text_scale_pct: int = 100, style: StringName = &"") -> Theme:
 	var t := Theme.new()
 	t.default_font_size = scaled(ROLE_SIZES[&"body"], text_scale_pct)
 	_panels(t)
@@ -76,7 +93,7 @@ static func build(text_scale_pct: int = 100) -> Theme:
 	_scroll(t)
 	_tabs(t)
 	_misc(t)
-	apply_text_scale(t, text_scale_pct)
+	apply_text_scale(t, text_scale_pct, style)
 	return t
 
 
@@ -86,14 +103,16 @@ static func scaled(base: int, pct: int) -> int:
 
 
 ## The font size of text [param role] (&"micro", &"body", &"heading",
-## &"title", &"hud") at text size [param pct]. Screens that build labels in
-## code should use this instead of a literal, so they follow the Text size
-## setting and the project's minimum.
+## &"title", &"hud", &"number", &"subheading") at text size [param pct] in
+## font [param style] (the live [UiFonts] style when empty). Screens that
+## build labels in code should use this instead of a literal, so they follow
+## the Text size setting, the font switch and the project's minimum.
 ## [codeblock]
 ## label.add_theme_font_size_override(&"font_size", UiThemeBuilder.role_size(&"heading"))
 ## [/codeblock]
-static func role_size(role: StringName, pct: int = 100) -> int:
-	return maxi(scaled(int(ROLE_SIZES.get(role, ROLE_SIZES[&"body"])), pct), MIN_FONT_SIZE)
+static func role_size(role: StringName, pct: int = 100, style: StringName = &"") -> int:
+	var s: StringName = style if style != &"" else UiFonts.live_style()
+	return maxi(UiFonts.size_for(role, s, pct), MIN_FONT_SIZE)
 
 
 ## The player's effective settings from the Profile autoload, read by path
@@ -138,9 +157,19 @@ static func live_role_size(role: StringName) -> int:
 ## UiThemeBuilder.style_world_label(name_label, &"micro", UiPalette.BONE)
 ## [/codeblock]
 static func style_world_label(label: Label, role: StringName, colour: Color) -> void:
+	var style: StringName = UiFonts.live_style()
 	label.add_theme_font_size_override(&"font_size", live_role_size(role))
 	label.add_theme_color_override(&"font_color", colour)
 	label.add_theme_color_override(&"font_outline_color", UiPalette.INK)
+	if UiFonts.is_pixel(role, style):
+		# Pixel fonts: a crisp 1 game px Ink drop shadow (see UiFonts).
+		label.add_theme_font_override(&"font", UiFonts.font_for(role, style))
+		label.add_theme_constant_override(&"outline_size", 0)
+		label.add_theme_color_override(&"font_shadow_color", UiPalette.INK)
+		label.add_theme_constant_override(&"shadow_offset_x", 1)
+		label.add_theme_constant_override(&"shadow_offset_y", 1)
+		label.add_theme_constant_override(&"shadow_outline_size", 0)
+		return
 	label.add_theme_constant_override(&"outline_size", WORLD_OUTLINE)
 	label.add_theme_color_override(&"font_shadow_color", Color(UiPalette.INK, 0.6))
 	label.add_theme_constant_override(&"shadow_offset_x", 0)
@@ -149,8 +178,10 @@ static func style_world_label(label: Label, role: StringName, colour: Color) -> 
 
 
 ## Draws [param text] as outlined world text on [param canvas] (inside its
-## [method CanvasItem._draw]): an Ink outline of [constant WORLD_OUTLINE] px
-## under [param colour], the same look as [code]LabelHud[/code].
+## [method CanvasItem._draw]): an Ink outline under [param colour] ([constant
+## WORLD_OUTLINE] px with the smooth font; with a pixel font, a true 1 game
+## px outline drawn as eight Ink copies one pixel off, so it stays on the
+## art grid). [param font] defaults to the live style's HUD font.
 ## [param baseline] is the left end of the baseline (or of [param width]
 ## when [param align] centres). [param font_size] usually comes from
 ## [method live_role_size]. Ink fades with [param colour]'s alpha.
@@ -159,15 +190,23 @@ static func style_world_label(label: Label, role: StringName, colour: Color) -> 
 ## [/codeblock]
 static func draw_world_text(canvas: CanvasItem, baseline: Vector2, text: String, font_size: int, colour: Color,
 		width: float = -1.0, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, font: Font = null) -> void:
-	var f: Font = font if font != null else ThemeDB.fallback_font
+	var f: Font = font if font != null else UiFonts.font_for(&"hud")
 	var ink := Color(UiPalette.INK, colour.a)
+	var at := baseline.round()
+	if f is FontFile and (f as FontFile).fixed_size > 0:
+		for d: Vector2 in [Vector2(-1, -1), Vector2(0, -1), Vector2(1, -1), Vector2(-1, 0), Vector2(1, 0),
+				Vector2(-1, 1), Vector2(0, 1), Vector2(1, 1)]:
+			canvas.draw_string(f, at + d, text, align, width, font_size, ink)
+		canvas.draw_string(f, at, text, align, width, font_size, colour)
+		return
 	canvas.draw_string_outline(f, baseline, text, align, width, font_size, WORLD_OUTLINE, ink)
 	canvas.draw_string(f, baseline, text, align, width, font_size, colour)
 
 
-## Width in px of [param text] at [param font_size] in the default font.
+## Width in px of [param text] at [param font_size] in [param font] (the
+## live style's HUD font when null, the font [method draw_world_text] uses).
 static func text_width(text: String, font_size: int, font: Font = null) -> float:
-	var f: Font = font if font != null else ThemeDB.fallback_font
+	var f: Font = font if font != null else UiFonts.font_for(&"hud")
 	return f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 
 
@@ -180,16 +219,55 @@ static func numeric_font() -> FontVariation:
 	return f
 
 
-## Sets every role's font size on [param t] for text size [param pct].
-## Called by [AccessibilityApplier] when the Text size setting changes.
-static func apply_text_scale(t: Theme, pct: int) -> void:
-	t.default_font_size = scaled(ROLE_SIZES[&"body"], pct)
-	for type_name: StringName in TYPE_ROLES:
-		t.set_font_size(&"font_size", type_name, scaled(ROLE_SIZES[TYPE_ROLES[type_name]], pct))
-	t.set_font_size(&"title_font_size", &"Window", scaled(ROLE_SIZES[&"heading"], pct))
-	# RichTextLabel reads its own size items, not font_size.
-	for item: StringName in [&"normal_font_size", &"bold_font_size", &"italics_font_size", &"bold_italics_font_size", &"mono_font_size"]:
-		t.set_font_size(item, &"RichTextLabel", scaled(ROLE_SIZES[&"body"], pct))
+## Sets every themed type's font and font size on [param t] for text size
+## [param pct] in font [param style] (the live [UiFonts] style when empty).
+## Called when the theme is built and by [AccessibilityApplier] when the
+## Text size setting changes.
+static func apply_text_scale(t: Theme, pct: int, style: StringName = &"") -> void:
+	var s: StringName = style if style != &"" else UiFonts.live_style()
+	UiFonts.apply(t, s, pct)
+	var ribbon_margins: Vector4 = ribbon_content(s, pct)
+	for v: StringName in [&"PanelRibbon", &"PanelRibbonHearth"]:
+		if t.has_stylebox(&"panel", v):
+			var box: StyleBox = t.get_stylebox(&"panel", v)
+			box.content_margin_left = ribbon_margins.x
+			box.content_margin_top = ribbon_margins.y
+			box.content_margin_right = ribbon_margins.z
+			box.content_margin_bottom = ribbon_margins.w
+
+
+## Rows from the ribbon art's top edge to its upper stitch row, and from its
+## bottom edge to its lower stitch row (ui_ribbon_*_96x40.png, rows 6 and
+## 29). Both sit in the 9-slice's fixed margins, so a taller ribbon keeps
+## them the same distance from its edges.
+const RIBBON_STITCH_TOP: int = 6
+const RIBBON_STITCH_BOTTOM: int = 10
+## Clear rows kept between a stitch row and the nearest ink of the label.
+const RIBBON_CLEARANCE: int = 2
+## Room for the brass rods and swallowtails either side of the label.
+const RIBBON_SIDE: int = 24
+
+
+## Content margins (left, top, right, bottom) of the header ribbons for a
+## one-line heading in [param style] at Text size [param pct]: the bottom
+## margin keeps descenders [constant RIBBON_CLEARANCE] rows above the lower
+## stitch, and the top margin centres the capitals between the stitches,
+## so the stitching never runs through the words at any size or style
+## (art bible 7; critic r2 fix). A pixel heading at 1x makes the ribbon
+## exactly its 40 px art height.
+static func ribbon_content(style: StringName, pct: int = 100) -> Vector4:
+	var size: int = role_size(&"heading", pct, style)
+	var f: Font = UiFonts.font_for(&"heading", style)
+	var ascent: float = f.get_ascent(size)
+	var descent: float = f.get_descent(size)
+	var cap: float = UiFonts.cap_px(&"heading", style, pct)
+	var desc_ink: float = UiFonts.descender_px(&"heading", style, pct)
+	# Label box of height ascent + descent. Lower stitch row: P - 1 - STITCH_BOTTOM.
+	var bottom: int = ceili(RIBBON_STITCH_BOTTOM + 1 + RIBBON_CLEARANCE + desc_ink - descent)
+	var gap_below: float = descent + bottom - RIBBON_STITCH_BOTTOM - 1
+	var top: int = ceili(RIBBON_STITCH_TOP + 1 + gap_below - (ascent - cap))
+	top = maxi(top, ceili(RIBBON_STITCH_TOP + 1 + RIBBON_CLEARANCE - (ascent - cap)))
+	return Vector4(RIBBON_SIDE, maxi(top, 0), RIBBON_SIDE, maxi(bottom, 0))
 
 
 # ------------------------------------------------------------------ panels
@@ -198,7 +276,7 @@ static func apply_text_scale(t: Theme, pct: int) -> void:
 ## Oak keeps the margins the screens were laid out with.
 const PANEL_CONTENT: Dictionary[StringName, Vector4] = {
 	&"oak": Vector4(8, 7, 8, 7), &"inset": Vector4(6, 5, 6, 5), &"parchment": Vector4(9, 8, 9, 8),
-	&"note": Vector4(6, 4, 6, 4), &"tag": Vector4(5, 2, 5, 2), &"ribbon": Vector4(24, 4, 24, 7),
+	&"note": Vector4(6, 4, 6, 4), &"tag": Vector4(5, 2, 5, 2), &"ribbon": Vector4(24, 8, 24, 11),
 	&"felt": Vector4(10, 10, 10, 10), &"card": Vector4(12, 12, 12, 12),
 }
 
@@ -244,20 +322,25 @@ static func _labels(t: Theme) -> void:
 	t.set_stylebox(&"normal", &"RichTextLabel", StyleBoxEmpty.new())
 	t.set_stylebox(&"focus", &"RichTextLabel", StyleBoxEmpty.new())
 	for v: StringName in [&"LabelMicro", &"LabelBody", &"LabelHeading", &"LabelTitle", &"LabelHud",
-			&"LabelInk", &"LabelInkHeading", &"LabelInkMicro"]:
+			&"LabelInk", &"LabelInkHeading", &"LabelInkMicro", &"LabelRibbon", &"LabelInkTitle", &"LabelNumber",
+			&"LabelCallout"]:
 		t.set_type_variation(v, &"Label")
 	t.set_color(&"font_color", &"LabelHeading", UiPalette.STRAW)
+	t.set_color(&"font_color", &"LabelRibbon", UiPalette.STRAW)
+	t.set_color(&"font_color", &"LabelNumber", UiPalette.STRAW)
+	t.set_color(&"font_color", &"LabelCallout", UiPalette.STRAW)
+	t.set_color(&"font_color", &"LabelInkTitle", UiPalette.CHAR)
 	t.set_color(&"font_color", &"LabelTitle", UiPalette.HEARTH_5)
-	# Titles and HUD text sit over the game world: an Ink outline plus a soft
-	# drop shadow keeps them readable over bright lights and busy tiles.
-	for v: StringName in [&"LabelTitle", &"LabelHud"]:
+	# Titles, callouts and HUD text sit over the game world: an Ink outline
+	# plus a soft drop shadow keeps them readable over bright lights and busy
+	# tiles ([UiFonts] swaps this for a 1 px Ink drop shadow in pixel fonts).
+	for v: StringName in [&"LabelTitle", &"LabelHud", &"LabelCallout"]:
 		t.set_constant(&"outline_size", v, WORLD_OUTLINE + (1 if v == &"LabelTitle" else 0))
 		t.set_color(&"font_outline_color", v, UiPalette.INK)
 		t.set_color(&"font_shadow_color", v, Color(UiPalette.INK, 0.6))
 		t.set_constant(&"shadow_offset_x", v, 0)
 		t.set_constant(&"shadow_offset_y", v, 1)
 		t.set_constant(&"shadow_outline_size", v, WORLD_OUTLINE)
-	t.set_font(&"font", &"LabelHud", numeric_font())
 	t.set_color(&"font_color", &"LabelMicro", UiPalette.BONE)
 	# Dark ink for text on parchment (art bible 7: Soot N2 on parchment).
 	t.set_color(&"font_color", &"LabelInk", UiPalette.SOOT)
@@ -278,7 +361,7 @@ const SMALL_CONTENT_PRESSED := Vector4(6, 3, 6, 2)
 ## Each passes WCAG AA (4.5:1) on its own face (ui_kit_test.gd checks).
 const BUTTON_TEXT: Dictionary[StringName, Array] = {
 	&"btn": [UiPalette.CANDLE, UiPalette.SPARK, UiPalette.STRAW, UiPalette.SPARK, UiPalette.PEWTER],
-	&"btn-primary": [UiPalette.CHAR, UiPalette.INK, UiPalette.CHAR, UiPalette.INK, UiPalette.PEWTER],
+	&"btn-primary": [UiPalette.CHAR, UiPalette.INK, UiPalette.CANDLE, UiPalette.INK, UiPalette.PEWTER],
 	&"btn-danger": [UiPalette.CANDLE, UiPalette.CANDLE, UiPalette.STRAW, UiPalette.SPARK, UiPalette.PEWTER],
 	&"card": [UiPalette.SOOT, UiPalette.INK, UiPalette.INK, UiPalette.INK, UiPalette.DUSK],
 }

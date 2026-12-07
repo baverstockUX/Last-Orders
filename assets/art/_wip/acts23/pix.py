@@ -290,14 +290,20 @@ class Frame:
                 lim_top = top + (bot - top) * rim_top
                 lim_side = top + (bot - top) * rim_side
                 rim_ok = np.zeros_like(fig)
+                rim_all = np.zeros_like(fig)
                 for i, (m, mat, o) in enumerate(self.parts):
                     if o["rim"]:
                         rim_ok |= owner == i
+                    if o["rim"] == "all":
+                        rim_all |= owner == i
                 yy = np.arange(h)[:, None]
                 p = np.pad(fig, 1)
                 up = ~p[:-2, 1:-1]
                 sides = ~p[1:-1, :-2] | ~p[1:-1, 2:]
                 r = fig & rim_ok & ((up & (yy < lim_top)) | (sides & (yy < lim_side)))
+                # parts rimmed along every up-facing edge, whatever the height
+                # (hair arcs, the drapes of a robe, a coat's leading edge)
+                r |= fig & rim_all & up
                 r = _drop_lone(r)
                 if rim_px > 1:
                     # second row: the pixel under each top-rim pixel

@@ -106,9 +106,40 @@ def shade_region(pts, mode, solid):
         tones[(x, y)] = t
     return tones
 
+def render_art(spec):
+    """Round 3 hand-drawn grids: spec art=[rows] in the grid.py legend
+    (legend={char: id} adds or overrides), outline=True adds the 1 px Ink
+    outer line round every opaque pixel ('.' is outlined, ',' never is)."""
+    from grid import GRID_LEGEND
+    n = int(spec.get("size", 24))
+    legend = dict(GRID_LEGEND); legend.update(spec.get("legend", {}))
+    rows = [r.ljust(n, ".")[:n] for r in spec["art"]]
+    while len(rows) < n:
+        rows.append("." * n)
+    img = np.zeros((n, n, 4), np.uint8)
+    for y, r in enumerate(rows):
+        for x, ch in enumerate(r):
+            if ch in ".,":
+                continue
+            if ch not in legend:
+                raise ValueError("unknown grid char %r at (%d, %d)" % (ch, x, y))
+            img[y, x, :3] = C(legend[ch]); img[y, x, 3] = 255
+    if spec.get("outline", True):
+        a = img[..., 3] > 0
+        ink = C("N1")
+        for y in range(n):
+            for x in range(n):
+                if rows[y][x] == "." and not a[y, x] and any(0 <= x + dx < n and 0 <= y + dy < n and a[y + dy, x + dx] for dx, dy in N4):
+                    img[y, x, :3] = ink; img[y, x, 3] = 255
+    return img
+
+
 def render(spec):
     """spec: dict(map=[N str], modes={letter: mode}, px={colour_or_tone: [(x,y),...]},
-    mats={letter: [5 ids]} overrides, size=N (24 default; 16 for HUD icons))."""
+    mats={letter: [5 ids]} overrides, size=N (24 default; 16 for HUD icons)).
+    A spec with art=[rows] is a hand-drawn grid instead (render_art)."""
+    if "art" in spec:
+        return render_art(spec)
     n = int(spec.get("size", 24))
     grid = [list(r.ljust(n, ".")[:n]) for r in spec["map"]]
     while len(grid) < n:

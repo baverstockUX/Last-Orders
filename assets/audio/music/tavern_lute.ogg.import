@@ -13,7 +13,7 @@ dest_files=["res://.godot/imported/tavern_lute.ogg-890d5f5a1891614ee7d1445be81b3
 [params]
 
 loop=true
-loop_offset=56.301
+loop_offset=2.5
 bpm=0
 beat_count=0
 bar_beats=4

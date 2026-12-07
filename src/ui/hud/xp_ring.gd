@@ -5,7 +5,8 @@ extends Control
 ## outline, a brass rim lit from the top left like the kit's bar caps, an Ink
 ## line, then a 2 px groove that fills clockwise from twelve o'clock in Straw
 ## over Honey, one whole pixel at a time, round a Soot centre holding the
-## level number.
+## level number in [PixelNumerals]. Every band follows the outline's even
+## steps ([constant EDGE_24]).
 ## The pixel art is rebuilt only when the filled pixel count changes.
 ## [codeblock]
 ## var ring := XpRing.new()
@@ -23,8 +24,9 @@ var level: int = 1:
 	set(v):
 		level = v
 		queue_redraw()
-## Level-up flash 0..1: above 0.5 the groove shows in Spark and Candle
-## (Reduce flashing keeps it at 0).
+## Level-up flash 0..1: above 0.5 the whole groove lights in Straw over Honey,
+## whatever the progress. It keeps off Candle and Spark, which belong to the
+## crit (Reduce flashing keeps it at 0).
 var flash: float = 0.0:
 	set(v):
 		flash = v
@@ -52,8 +54,18 @@ const R_GROOVE_OUTER: float = 9.0
 const R_GROOVE_INNER: float = 8.0
 const R_INNER_INK: float = 7.0
 
+## The badge's outline at [constant SIZE]: the first opaque column of each
+## row of the top-left quarter (rows 0 to 11; the other quarters mirror it).
+## Its steps run 6, 3, 2, 1, 1, 2, 3, 6 around each quarter, an even curve;
+## every band inside follows it 1 px in (art bible 8.2, no jagged arcs).
+const EDGE_24: Array[int] = [9, 6, 4, 3, 2, 2, 1, 1, 1, 0, 0, 0]
+## Band of each 1 px layer in from the outline (layer 0 is the outline).
+const LAYER_CLASSES: Array[int] = [PX_OUTLINE, PX_RIM, PX_SEPARATOR, PX_GROOVE_OUTER, PX_GROOVE_INNER, PX_INNER_INK]
+
 var _tex: Texture2D
 var _key: String = ""
+# Layers in from the outline at SIZE, row major; -1 outside (built once).
+static var _layers: PackedInt32Array = PackedInt32Array()
 
 
 func _init() -> void:
@@ -83,17 +95,23 @@ static func pixel_fraction(x: int, y: int, s: int = SIZE) -> float:
 static func pixel_class(x: int, y: int, s: int = SIZE) -> int:
 	var c: float = s / 2.0
 	var d: Vector2 = Vector2(x + 0.5 - c, y + 0.5 - c)
+	if s == SIZE:
+		var layer: int = layer_at(x, y)
+		if layer < 0:
+			return PX_CLEAR
+		if layer >= LAYER_CLASSES.size():
+			return PX_CENTRE
+		var band: int = LAYER_CLASSES[layer]
+		if band == PX_RIM:
+			return _rim_shade(d)
+		return band
 	var r: float = d.length() * (SIZE / float(s))
 	if r > R_OUTLINE:
 		return PX_CLEAR
 	if r > R_RIM:
 		return PX_OUTLINE
 	if r > R_SEPARATOR:
-		# Lit from the top left, like the kit's brass caps.
-		var lit: float = (-d.x - d.y) / maxf(d.length(), 0.001)
-		if lit > 0.8:
-			return PX_RIM_LIT
-		return PX_RIM if lit > -0.45 else PX_RIM_DARK
+		return _rim_shade(d)
 	if r > R_GROOVE_OUTER:
 		return PX_SEPARATOR
 	if r > R_GROOVE_INNER:
@@ -103,6 +121,65 @@ static func pixel_class(x: int, y: int, s: int = SIZE) -> int:
 	if r > R_INNER_INK - 1.0:
 		return PX_INNER_INK
 	return PX_CENTRE
+
+
+## How many 1 px layers pixel ([param x], [param y]) of the [constant SIZE]
+## badge lies in from its outline (0 on the outline), or -1 outside it.
+static func layer_at(x: int, y: int) -> int:
+	if x < 0 or y < 0 or x >= SIZE or y >= SIZE:
+		return -1
+	if _layers.is_empty():
+		_layers = _build_layers()
+	return _layers[y * SIZE + x]
+
+
+## True when pixel ([param x], [param y]) is inside the [constant SIZE]
+## badge's outline ([constant EDGE_24], mirrored into all four quarters).
+static func inside(x: int, y: int) -> bool:
+	if x < 0 or y < 0 or x >= SIZE or y >= SIZE:
+		return false
+	var half: int = SIZE / 2
+	var ry: int = y if y < half else SIZE - 1 - y
+	var rx: int = x if x < half else SIZE - 1 - x
+	return rx >= EDGE_24[ry]
+
+
+# Lit from the top left, like the kit's brass caps.
+static func _rim_shade(d: Vector2) -> int:
+	var lit: float = (-d.x - d.y) / maxf(d.length(), 0.001)
+	if lit > 0.8:
+		return PX_RIM_LIT
+	return PX_RIM if lit > -0.45 else PX_RIM_DARK
+
+
+# Breadth-first layers in from the outline, 4-connected, so every band is
+# one clean pixel thick and steps the way the outline does.
+static func _build_layers() -> PackedInt32Array:
+	var out := PackedInt32Array()
+	out.resize(SIZE * SIZE)
+	out.fill(-1)
+	var queue: Array[Vector2i] = []
+	var steps: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	for y: int in SIZE:
+		for x: int in SIZE:
+			if not inside(x, y):
+				continue
+			for st: Vector2i in steps:
+				if not inside(x + st.x, y + st.y):
+					out[y * SIZE + x] = 0
+					queue.append(Vector2i(x, y))
+					break
+	var head: int = 0
+	while head < queue.size():
+		var p: Vector2i = queue[head]
+		head += 1
+		var next: int = out[p.y * SIZE + p.x] + 1
+		for st: Vector2i in steps:
+			var q: Vector2i = p + st
+			if inside(q.x, q.y) and out[q.y * SIZE + q.x] < 0:
+				out[q.y * SIZE + q.x] = next
+				queue.append(q)
+	return out
 
 
 ## True when the groove pixel ([param x], [param y]) is filled at
@@ -128,8 +205,8 @@ static func filled_count(fraction: float, s: int = SIZE) -> int:
 
 
 ## The badge as an [param s] px RGBA image at [param fraction], master
-## palette only, alpha 0 or 1. [param lit] draws the groove in Spark and
-## Candle (the level-up flash).
+## palette only, alpha 0 or 1. [param lit] lights the whole groove in Straw
+## over Honey (the level-up flash), so it never borrows the crit colours.
 static func image(fraction: float, lit: bool = false, s: int = SIZE) -> Image:
 	var img := Image.create_empty(s, s, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
@@ -147,13 +224,13 @@ static func image(fraction: float, lit: bool = false, s: int = SIZE) -> Image:
 				PX_RIM_DARK:
 					c = UiPalette.HEARTH_3
 				PX_GROOVE_OUTER:
-					if is_filled(x, y, fraction, s):
-						c = UiPalette.CANDLE if lit else UiPalette.STRAW
+					if lit or is_filled(x, y, fraction, s):
+						c = UiPalette.STRAW
 					else:
 						c = UiPalette.UMBRA
 				PX_GROOVE_INNER:
-					if is_filled(x, y, fraction, s):
-						c = UiPalette.SPARK if lit else UiPalette.HONEY
+					if lit or is_filled(x, y, fraction, s):
+						c = UiPalette.HONEY
 					else:
 						c = UiPalette.SOOT
 				PX_CENTRE:
@@ -176,11 +253,7 @@ func _refresh() -> void:
 func _draw() -> void:
 	if _tex != null:
 		draw_texture(_tex, Vector2.ZERO)
-	var font: Font = get_theme_font(&"font", &"LabelHud")
-	var fs: int = UiThemeBuilder.role_size(&"micro")
+	# The level in the bible's pixel numerals, on the badge's own grid.
 	var text: String = str(level)
-	var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var c := Vector2(SIZE, SIZE) / 2.0
-	var pos := Vector2(roundf(c.x - w / 2.0), roundf(c.y + (font.get_ascent(fs) - font.get_descent(fs)) / 2.0))
-	draw_string_outline(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 2, UiPalette.INK)
-	draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiPalette.STRAW)
+	var tsz: Vector2i = PixelNumerals.text_size(text, 1)
+	PixelNumerals.draw(self, Vector2((SIZE - tsz.x) / 2, (SIZE - tsz.y) / 2), text, UiPalette.STRAW, 1, UiPalette.INK)

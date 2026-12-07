@@ -3,7 +3,10 @@ extends TavernPanel
 ## Brenna's forge, or Ysolde's Blessing when [member vendor] is "ysolde"
 ## (meta-progression.md UI Requirements): every item with its price,
 ## condition and kind tag. Pressing an affordable item buys it; the detail
-## pane follows focus.
+## pane follows focus. Prices hang on small Soot tags in Flame with the
+## ember icon, as the header and the HUD show Embers; locked rows take the
+## kit's disabled plank with Pewter text (at least 4.5:1) and stay
+## focusable, so the detail pane can say what unlocks them.
 
 ## A purchase went through.
 signal purchased(item_id: String)
@@ -16,9 +19,14 @@ var _detail_name: Label
 var _detail_kind: Label
 var _detail_text: Label
 var _detail_state: Label
+var _detail_price: HBoxContainer
 var _embers: Label
 var _flash: ColorRect
 var _selected: String = ""
+
+## How far the price sits in from the plank's right edge: clear of the
+## brass nails in its corners (viewport px).
+const PRICE_INSET: int = 8
 
 
 func _init(p_forge: Forge, p_profile: ProfileData, p_vendor: String = "brenna") -> void:
@@ -31,17 +39,29 @@ func _init(p_forge: Forge, p_profile: ProfileData, p_vendor: String = "brenna") 
 
 
 func _build() -> void:
+	var purse := HBoxContainer.new()
+	purse.alignment = BoxContainer.ALIGNMENT_END
+	purse.add_theme_constant_override("separation", 3)
+	body.add_child(purse)
+	purse.add_child(_ember_icon())
 	_embers = label("", 12, P.F4)
-	_embers.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	body.add_child(_embers)
+	purse.add_child(_embers)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(row)
+	# The list sits in a recessed kit well: a row cut by the scroll edge
+	# slides under the well's rim instead of ending on the panel's floor.
+	var list_well := PanelContainer.new()
+	list_well.theme_type_variation = &"PanelInset"
+	list_well.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	row.add_child(list_well)
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(270, 212)
+	scroll.custom_minimum_size = Vector2(262, 0)
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	row.add_child(scroll)
+	scroll.follow_focus = true
+	list_well.add_child(scroll)
 	_list = VBoxContainer.new()
 	_list.add_theme_constant_override("separation", 1)
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -52,14 +72,18 @@ func _build() -> void:
 	well.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	row.add_child(well)
 	var detail := VBoxContainer.new()
-	detail.custom_minimum_size = Vector2(238, 0)
+	detail.custom_minimum_size = Vector2(230, 0)
 	detail.add_theme_constant_override("separation", 4)
 	well.add_child(detail)
 	_detail_name = label("", 16, P.H5)
 	_detail_kind = label("", 10, P.F5)
-	_detail_text = para("", 238, 12, P.N7)
-	_detail_state = para("", 238, 12, P.N8)
-	for n: Control in [_detail_name, _detail_kind, _detail_text, _detail_state]:
+	_detail_text = para("", 230, 12, P.N7)
+	_detail_state = para("", 230, 12, P.N8)
+	# The cost as the rows and the header show it: the ember icon and the
+	# number in Flame on a Soot tag (Flame fails on the inset's Umbra).
+	_detail_price = HBoxContainer.new()
+	_detail_price.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for n: Control in [_detail_name, _detail_kind, _detail_text, _detail_price, _detail_state]:
 		detail.add_child(n)
 	_flash = ColorRect.new()
 	_flash.color = Color(P.F6, 0.0)
@@ -88,26 +112,20 @@ func _refresh() -> void:
 			var head := label({"forge": "Upgrades", "weapon": "Weapons", "renovation": "Renovations"}.get(cat, cat), 10, P.N6)
 			_list.add_child(head)
 		var b := Button.new()
-		b.custom_minimum_size = Vector2(258, 17)
+		b.custom_minimum_size = Vector2(250, 17)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.add_theme_font_size_override("font_size", 12)
 		var parts: PackedStringArray = _row_parts(e, st)
 		b.text = parts[0]
 		b.tooltip_text = str(e.get("name", id))
-		var price := label(parts[1], 12, P.H5 if st == Forge.AVAILABLE and forge.can_buy(id) else P.N5)
-		price.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		price.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		price.anchor_left = 1.0
-		price.anchor_right = 1.0
-		price.anchor_bottom = 1.0
-		price.offset_left = -70.0
-		price.offset_right = -6.0
-		price.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		b.add_child(price)
-		if st == Forge.LOCKED or (st == Forge.AVAILABLE and not forge.can_buy(id)):
-			b.add_theme_color_override("font_color", P.N5)
-		elif st == Forge.PURCHASED:
-			b.add_theme_color_override("font_color", P.L3)
+		b.add_child(_price_tag(parts[1], st, st == Forge.AVAILABLE and forge.can_buy(id)))
+		match st:
+			Forge.LOCKED:
+				_lock_look(b)
+			Forge.PURCHASED:
+				_text_colour(b, UiPalette.readable_on(P.L3, UiKit.surface(&"button")))
+			_:
+				if not forge.can_buy(id):
+					_text_colour(b, UiPalette.readable_on(P.N7, UiKit.surface(&"button")))
 		b.focus_entered.connect(_select.bind(id))
 		b.mouse_entered.connect(_select.bind(id))
 		b.pressed.connect(_buy.bind(id))
@@ -116,6 +134,67 @@ func _refresh() -> void:
 		var first: Control = _find_focusable(_list)
 		if first != null:
 			_select(str((first as Button).tooltip_text))
+
+
+# The ember glyph at 1x (the HUD's Embers icon).
+func _ember_icon() -> PixelIcon:
+	var icon := PixelIcon.new()
+	icon.icon = &"ember"
+	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return icon
+
+
+# The row's price, right-aligned clear of the plank's nails: Embers on a
+# small Soot tag with the ember icon (Flame when affordable, Pewter when
+# not), "locked" in Pewter, "owned" in Lichen.
+func _price_tag(text: String, st: StringName, affordable: bool) -> Control:
+	var right := HBoxContainer.new()
+	right.set_anchors_preset(Control.PRESET_FULL_RECT)
+	right.alignment = BoxContainer.ALIGNMENT_END
+	right.offset_right = -PRICE_INSET
+	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if st != Forge.AVAILABLE:
+		var word := label(text, 12, UiPalette.readable_on(P.L3 if st == Forge.PURCHASED else P.N6,
+			UiKit.surface(&"button") if st == Forge.PURCHASED else UiPalette.UMBRA))
+		word.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		right.add_child(word)
+		return right
+	right.add_child(_ember_tag(text.trim_suffix(" Embers"), affordable))
+	return right
+
+
+# Embers on a small Soot tag: the ember icon and [param amount] in Flame
+# when [param affordable], Pewter when not.
+func _ember_tag(amount: String, affordable: bool) -> PanelContainer:
+	var tag := PanelContainer.new()
+	tag.add_theme_stylebox_override(&"panel", UiKit.nine(&"panel-tag_normal", Vector4(3, 0, 4, 0)))
+	tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var inner := HBoxContainer.new()
+	inner.add_theme_constant_override("separation", 2)
+	inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tag.add_child(inner)
+	inner.add_child(_ember_icon())
+	var on_tag: Color = UiKit.surface(&"tag")
+	inner.add_child(label(amount, 11, UiPalette.readable_on(P.F4 if affordable else P.N6, on_tag)))
+	return tag
+
+
+# A locked row: the kit's disabled plank with Pewter text in every state,
+# still focusable so the detail pane can name what unlocks it.
+func _lock_look(b: Button) -> void:
+	var t: Theme = UiKit.shared_theme()
+	var off: StyleBox = t.get_stylebox(&"disabled", &"Button") if t != null else UiKit.nine(&"btn_disabled")
+	for state: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed"]:
+		b.add_theme_stylebox_override(state, off)
+	_text_colour(b, UiPalette.readable_on(P.N6, UiPalette.UMBRA))
+
+
+# Sets [param b]'s text colour in every state.
+static func _text_colour(b: Button, c: Color) -> void:
+	for key: StringName in [&"font_color", &"font_hover_color", &"font_focus_color", &"font_pressed_color", &"font_hover_pressed_color"]:
+		b.add_theme_color_override(key, c)
 
 
 func _row_parts(e: Dictionary, st: StringName) -> PackedStringArray:
@@ -148,6 +227,9 @@ func _select(id_or_name: String) -> void:
 	var rank: String = " | rank %d of %d" % [forge.level(id), max_level] if max_level > 1 else ""
 	_detail_kind.text = str(e.get("kind", "")).to_upper() + rank
 	_detail_text.text = str(e.get("desc", ""))
+	for c: Node in _detail_price.get_children():
+		c.queue_free()
+	_detail_price.visible = st == Forge.AVAILABLE
 	match st:
 		Forge.PURCHASED:
 			_detail_state.text = "Forged. Brenna nods at it, once."
@@ -158,7 +240,8 @@ func _select(id_or_name: String) -> void:
 		_:
 			var cost: int = forge.next_cost(id)
 			var short: int = cost - profile.embers
-			_detail_state.text = "%s\n%s" % [embers_text(cost), "Press to forge" if short <= 0 else "%d more Embers needed" % short]
+			_detail_price.add_child(_ember_tag(str(cost), short <= 0))
+			_detail_state.text = "Press to forge" if short <= 0 else "%d more Embers needed" % short
 			_detail_state.add_theme_color_override("font_color", P.F5 if short <= 0 else P.N6)
 
 

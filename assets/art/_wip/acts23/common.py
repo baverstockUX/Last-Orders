@@ -22,7 +22,7 @@ sys.path.insert(0, HERE)
 import pix  # noqa: E402
 
 SPRITES = os.path.join(ROOT, "assets", "art", "sprites")
-EVID = os.path.join(ROOT, "production", "qa", "evidence", "art", "acts23")
+EVID = os.path.join(ROOT, "production", "qa", "evidence", "art", "acts23", "round2")
 
 TIMING = {
     "normal": {
@@ -56,6 +56,8 @@ def build(eid: str, only_evidence: bool = False) -> dict:
         if a not in anims:
             continue
         frs = anims[a]
+        if spec.get("ground") and a != "death":
+            frs = [shift_down(f, ground_offset(anims, spec)) for f in frs]
         ms, loop = timing.get(a, ([100] * len(frs), True))
         assert len(ms) == len(frs), (eid, a, len(ms), len(frs))
         for f in frs:
@@ -72,6 +74,22 @@ def build(eid: str, only_evidence: bool = False) -> dict:
             fh.write("\n")
     evidence(eid, spec, strips, ev_dir)
     return js
+
+
+def ground_offset(anims, spec):
+    """Rows to move every non-death frame down so the idle pose stands on
+    its anchor row (the lowest opaque row of idle frame 0 = anchor y)."""
+    arr = np.array(anims["idle"][0])
+    ys = np.where((arr[..., 3] == 255).any(axis=1))[0]
+    return max(0, int(spec["anchor"][1]) - int(ys[-1])) if len(ys) else 0
+
+
+def shift_down(img, n):
+    if n <= 0:
+        return img
+    out = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    out.paste(img.crop((0, 0, img.width, img.height - n)), (0, n))
+    return out
 
 
 def _bg(size, key="N3"):

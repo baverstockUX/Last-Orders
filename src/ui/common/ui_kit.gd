@@ -74,8 +74,9 @@ const SLICES: Dictionary[StringName, Array] = {
 	&"tab_normal": ["frames/ui_tab_normal_24x24.png", 6, 6, 6, 6],
 	&"tab_hover": ["frames/ui_tab_hover_24x24.png", 6, 6, 6, 6],
 	&"tab_disabled": ["frames/ui_tab_disabled_24x24.png", 6, 6, 6, 6],
-	&"ribbon_normal": ["frames/ui_ribbon_normal_96x32.png", 20, 8, 20, 10],
-	&"ribbon_hearth": ["frames/ui_ribbon_hearth_96x32.png", 20, 8, 20, 10],
+	&"ribbon_normal": ["frames/ui_ribbon_normal_96x40.png", 20, 8, 20, 18],
+	&"ribbon_hearth": ["frames/ui_ribbon_hearth_96x40.png", 20, 8, 20, 18],
+	&"keycap_normal": ["frames/ui_keycap_normal_12x12.png", 4, 4, 4, 4],
 	&"divider_h": ["frames/ui_divider_h_48x7.png", 10, 0, 10, 0],
 	&"divider_v": ["frames/ui_divider_v_7x48.png", 0, 10, 0, 10],
 	&"scroll-track_v": ["frames/ui_scroll-track_v_6x16.png", 2, 3, 2, 3],
@@ -148,7 +149,7 @@ const SURFACES: Dictionary[StringName, Color] = {
 	&"oak": UiPalette.SOOT, &"inset": UiPalette.UMBRA, &"parchment": UiPalette.STRAW,
 	&"tag": UiPalette.SOOT, &"card": UiPalette.STRAW, &"card_disabled": UiPalette.BONE,
 	&"button": UiPalette.DARK_OAK, &"button_hover": UiPalette.OAK,
-	&"button_primary": UiPalette.GOLD, &"button_danger": UiPalette.BLOOD,
+	&"button_primary": UiPalette.HEARTH_4, &"button_danger": UiPalette.BLOOD,
 	&"ribbon": UiPalette.BLOOD, &"ribbon_hearth": UiPalette.HEARTH_2, &"parchment_burnt": UiPalette.STRAW,
 	&"felt": Color("#3A1238"), &"felt_moss": UiPalette.MOSS_DARK,
 }
@@ -203,7 +204,7 @@ static func nine(piece: StringName, content: Vector4 = Vector4.ZERO) -> StyleBox
 	return sb
 
 
-## The shared focus ring: hearth amber between two Ink lines, drawn
+## The shared focus ring: a Candle line over Hearth 3 between two Ink lines, drawn
 ## [constant FOCUS_EXPAND] px outside the control so it reads on dark wood,
 ## parchment and bright scene art alike. [FocusPulse] breathes it.
 static func focus_ring() -> StyleBoxTexture:
@@ -296,6 +297,16 @@ static func ink_theme() -> Theme:
 	t.set_color(&"font_color", &"LabelHeading", UiPalette.CHAR)
 	t.set_color(&"font_color", &"LabelTitle", UiPalette.CHAR)
 	t.set_color(&"font_color", &"LabelMicro", UiPalette.DARK_OAK)
+	# Text that carries an Ink drop shadow over the world drops it on paper.
+	for v: StringName in [&"LabelTitle", &"LabelHud", &"LabelCallout", &"LabelNumber"]:
+		t.set_color(&"font_shadow_color", v, Color(UiPalette.INK, 0.0))
+		t.set_constant(&"outline_size", v, 0)
+		t.set_constant(&"shadow_outline_size", v, 0)
+	t.set_color(&"font_color", &"LabelCallout", UiPalette.CHAR)
+	t.set_color(&"font_color", &"LabelNumber", UiPalette.CHAR)
+	# A header ribbon pinned to a page is dyed cloth, not paper: its label
+	# keeps the shared theme's Straw.
+	t.set_color(&"font_color", &"LabelRibbon", UiPalette.STRAW)
 	t.set_color(&"default_color", &"RichTextLabel", UiPalette.SOOT)
 	_ink = t
 	return t

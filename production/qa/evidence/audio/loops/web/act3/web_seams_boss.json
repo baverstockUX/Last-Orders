@@ -1,0 +1,48 @@
+{
+ "rate": 44100,
+ "recorded_s": 148.6,
+ "lost_chunks": 0,
+ "recording_starts_at_s": 7.3025,
+ "music_starts": [
+  {
+   "t": 7.303,
+   "file": "elites",
+   "offset": 0
+  },
+  {
+   "t": 7.352,
+   "file": "dark_lords_tavern",
+   "offset": 0
+  },
+  {
+   "t": 131.582,
+   "file": "dark_lords_tavern",
+   "offset": 1.3426
+  },
+  {
+   "t": 131.721,
+   "file": "dark_lords_tavern",
+   "offset": 1.5374
+  }
+ ],
+ "splices": [
+  {
+   "at_s": 131.721,
+   "from": "dark_lords_tavern",
+   "to": "dark_lords_tavern",
+   "start_offset_s": 1.5374,
+   "into_twin_s": 0.2774,
+   "realigns": 1,
+   "slip_ms": 2.65,
+   "match_before": 0.998,
+   "match_after": 0.999,
+   "gaps": [],
+   "level_before_db": -27.1,
+   "level_after_db": -26.6
+  }
+ ],
+ "gaps_while_music_plays": [],
+ "output_rms": {
+  "room": 0.0485
+ }
+}

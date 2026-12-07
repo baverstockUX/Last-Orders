@@ -18,6 +18,7 @@
     "jump_buffer": 0.12,
     "drop_through_time": 0.22,
     "drop_nudge_px": 4,
+    "drop_stick_ratio": 1.0,
     "floor_snap_px": 8,
     "body_size": [24, 48],
     "roll_speed": 540,

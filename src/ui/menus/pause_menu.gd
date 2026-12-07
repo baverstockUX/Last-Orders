@@ -192,8 +192,12 @@ func _on_abandon() -> void:
 	_root.add_child(d)
 	_sub = d
 	d.ask(tr("Abandon this night? It ends as if you fell. You keep your Embers."), tr("Abandon night"), tr("Keep playing"), _touch_h())
+	# The question stands alone: the pause ledger steps aside so none of its
+	# buttons peeks out half-covered under the dialog (as for Settings).
+	_panel.visible = false
 	var yes: bool = await d.answered
 	_sub = null
+	_panel.visible = true
 	if not yes:
 		_abandon.grab_focus()
 		return
@@ -235,12 +239,8 @@ func _build() -> void:
 	_menu = VBoxContainer.new()
 	_menu.add_theme_constant_override(&"separation", 5)
 	_panel.add_child(_menu)
-	var title := Label.new()
-	title.theme_type_variation = &"LabelHeading"
-	title.text = tr("Paused")
-	title.add_theme_color_override(&"font_color", UiPalette.CHAR)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_menu.add_child(title)
+	# The one title style: the kit's ribbon across the ledger's top edge.
+	ScreenTitle.crown(_panel, _menu, tr("Paused"))
 	_where = Label.new()
 	_where.theme_type_variation = &"LabelMicro"
 	_where.add_theme_color_override(&"font_color", UiPalette.DARK_OAK)

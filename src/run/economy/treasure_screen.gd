@@ -9,7 +9,7 @@ extends Control
 ## State is saved in [code]RunData.node_state["treasure"][/code] after each step.
 ##
 ## Debug: [code]-- --route=treasure --demo --act=N --locked|--unlocked --auto=finesse|might|open
-## --shot=<png> --seconds=N[/code].
+## --relic=<id> --scroll=<id> --weapon=<id> --shot=<png> --seconds=N[/code].
 
 const LOCK_STATS: Array[StringName] = [&"finesse", &"might"]
 const OFFER_KINDS: Array[StringName] = [&"relic", &"scroll", &"weapon"]
@@ -45,6 +45,12 @@ func _ready() -> void:
 		_chest.state["locked"] = true
 	elif OS.is_debug_build() and args.has("unlocked") and not bool(_chest.state.get("opened", false)):
 		_chest.state["locked"] = false
+	# Debug only (evidence shots): --relic=<id>, --scroll=<id>, --weapon=<id>
+	# fill the chest with those offers.
+	if OS.is_debug_build():
+		for key: String in ["relic", "scroll", "weapon"]:
+			if args.has(key):
+				_chest.state["%s_id" % key] = str(args[key])
 	_run.node_state["treasure"] = _chest.state
 	_build()
 	if bool(_chest.state.get("opened", false)):
@@ -73,9 +79,6 @@ func _build() -> void:
 	backdrop.act = _run.act
 	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(backdrop)
-	var title: Label = NodeUiKit.label("Treasure", NodeUiKit.STRAW, &"heading", true)
-	title.position = Vector2(16, 2)
-	add_child(title)
 	_view = ChestView.new()
 	_view.act = _run.act
 	_view.locked = _chest.is_locked()
@@ -85,7 +88,10 @@ func _build() -> void:
 	# The scene is drawn inside its frame only.
 	_view.clip_contents = true
 	add_child(_view)
-	add_child(NodeUiKit.kit_frame(VIEW_RECT))
+	var frame: PanelContainer = NodeUiKit.kit_frame(VIEW_RECT)
+	add_child(frame)
+	# The one title style: the kit's ribbon pinned on the frame's top rail.
+	ScreenTitle.pin(self, ScreenTitle.ribbon("Treasure"), Rect2(frame.position, frame.size))
 	var cap_y: float = VIEW_RECT.end.y + NodeUiKit.FRAME_OUTSET + 2
 	_caption = NodeUiKit.label("", NodeUiKit.CANDLE, &"body", true)
 	_caption.position = Vector2(15, cap_y)
@@ -151,7 +157,7 @@ func _show_lock() -> void:
 		var b: Button = _button("%s  (%s)" % [verb, v["label"]], _try_lock.bind(stat), 280.0)
 		b.icon = StatIcons.texture(stat)
 		b.add_theme_color_override(&"font_color", NodeUiKit.text_colour(NodeUiKit.STAT_COLOURS.get(String(stat), NodeUiKit.CANDLE), NodeUiKit.DARK_OAK))
-		b.add_theme_font_size_override(&"font_size", UiThemeBuilder.live_role_size(&"micro"))
+		b.theme_type_variation = &"ButtonSmall"
 		b.accessibility_name = "%s. %s check, DC %d, need %d or more, %d percent." % [verb, String(stat).capitalize(),
 			int(v["dc"]), int(v["need"]), roundi(float(v["chance"]) * 100.0)]
 		row.add_child(b)
@@ -263,7 +269,7 @@ func _offer(kind: StringName) -> Dictionary:
 			var r: Dictionary = _db.relic(id)
 			return {"name": str(r.get("name", id)), "tag": "%s relic" % str(r.get("rarity", "")).capitalize(),
 				"rarity": str(r.get("rarity", "common")), "icon": NodeUiKit.entry_icon("relic", id),
-				"body": str(r.get("description", ""))}
+				"body": str(r.get("description", "")), "stats": StatTags.of(_db).for_entry(r)}
 		&"scroll":
 			var id: String = str(_chest.state.get("scroll_id", ""))
 			if id.is_empty():
@@ -272,8 +278,9 @@ func _offer(kind: StringName) -> Dictionary:
 			var current: String = "" if _run.spell_id.is_empty() else str(_db.spell(_run.spell_id).get("name", _run.spell_id))
 			var old_id: String = _chest.replaced_id(kind)
 			var old_name: String = "" if old_id.is_empty() else str(_db.spell(old_id).get("name", old_id))
-			return {"name": "%s scroll" % str(_db.spell(id).get("name", id)), "tag": "Spell scroll", "rarity": "common",
-				"icon": NodeUiKit.entry_icon("spell", id), "body": TreasureRoll.replace_line(kind, current, taken, old_name)}
+			return {"name": "%s scroll" % str(_db.spell(id).get("name", id)), "tag": "Spell scroll", "rarity": OakCard.RARITY,
+				"icon": NodeUiKit.entry_icon("spell", id), "body": TreasureRoll.replace_line(kind, current, taken, old_name),
+				"stats": StatTags.of(_db).for_entry(_db.spell(id))}
 		&"weapon":
 			var id: String = str(_chest.state.get("weapon_id", ""))
 			if id.is_empty():
@@ -283,8 +290,9 @@ func _offer(kind: StringName) -> Dictionary:
 			var old_id: String = _chest.replaced_id(kind)
 			var old_name: String = "" if old_id.is_empty() else str(_db.weapon(old_id).get("name", old_id))
 			return {"name": str(_db.weapon(id).get("name", id)), "tag": "Weapon, tier %d" % int(_chest.state.get("weapon_tier", 0)),
-				"rarity": "common", "icon": NodeUiKit.entry_icon("weapon", id),
-				"body": TreasureRoll.replace_line(kind, current, taken, old_name)}
+				"rarity": OakCard.RARITY, "icon": NodeUiKit.entry_icon("weapon", id),
+				"body": TreasureRoll.replace_line(kind, current, taken, old_name),
+				"stats": StatTags.of(_db).for_entry(_db.weapon(id))}
 	return {}
 
 
@@ -292,7 +300,7 @@ func _is_taken(kind: StringName) -> bool:
 	return bool((_chest.state.get("taken", {}) as Dictionary).get(String(kind), false))
 
 
-func _offer_card(kind: StringName, offer: Dictionary, width: float) -> Button:
+func _offer_card(kind: StringName, offer: Dictionary, width: float) -> KitCard:
 	var taken: bool = _is_taken(kind)
 	var b := KitCard.new()
 	b.disabled = taken
@@ -302,6 +310,10 @@ func _offer_card(kind: StringName, offer: Dictionary, width: float) -> Button:
 	b.setup(Vector2(width, OFFER_SIZE.y), str(offer.get("rarity", "common")), offer.get("icon") as Texture2D,
 		str(offer["name"]), tag, str(offer["body"]))
 	b.accessibility_name = "%s %s. %s. %s" % ["Taken:" if taken else "Take", offer["name"], offer["tag"], offer["body"]]
+	# The stat the offer buffs (hud-and-menus.md rule 16); none when neutral.
+	var stats: Array[StringName] = []
+	stats.assign(offer.get("stats", []))
+	b.set_stats(stats)
 	b.pressed.connect(_take.bind(kind))
 	return b
 

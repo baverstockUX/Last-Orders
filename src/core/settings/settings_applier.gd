@@ -46,7 +46,31 @@ func apply_display(settings: Dictionary) -> void:
 			else Window.CONTENT_SCALE_STRETCH_FRACTIONAL)
 	if OS.has_feature("web") or OS.has_feature("mobile") or DisplayServer.get_name() == "headless":
 		return
-	var mode: String = str(settings.get("display_mode", "windowed"))
-	var want: Window.Mode = Window.MODE_FULLSCREEN if mode == "fullscreen" else Window.MODE_WINDOWED
-	if _window.mode != want and not (want == Window.MODE_WINDOWED and _window.mode == Window.MODE_MAXIMIZED):
-		_window.mode = want
+	_set_fullscreen(str(settings.get("display_mode", "windowed")) == "fullscreen")
+
+
+## Applies the Fullscreen setting straight after the player changed it. On
+## the web build the browser only allows fullscreen in answer to a press,
+## so it is never applied at boot ([method apply_display] skips web), only
+## here, from the settings row or the title menu's Full screen button.
+func apply_fullscreen_now(on: bool) -> void:
+	if _window == null or DisplayServer.get_name() == "headless":
+		return
+	_set_fullscreen(on)
+
+
+## True when the window (or, on web, the page) is fullscreen right now. The
+## browser can leave fullscreen on its own (Esc), so web reads the real state.
+static func is_fullscreen(window: Window) -> bool:
+	if window == null:
+		return false
+	return window.mode == Window.MODE_FULLSCREEN or window.mode == Window.MODE_EXCLUSIVE_FULLSCREEN
+
+
+func _set_fullscreen(on: bool) -> void:
+	var want: Window.Mode = Window.MODE_FULLSCREEN if on else Window.MODE_WINDOWED
+	if _window.mode == want:
+		return
+	if not on and _window.mode == Window.MODE_MAXIMIZED:
+		return
+	_window.mode = want

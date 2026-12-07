@@ -1,0 +1,62 @@
+{
+  "cell": [
+    96,
+    80
+  ],
+  "anchor": [
+    48,
+    79
+  ],
+  "anims": {
+    "idle": {
+      "file": "patron_ysolde_idle_strip08.png",
+      "frames": 8,
+      "fps": 5.88,
+      "loop": true,
+      "frame_ms": [
+        170,
+        170,
+        170,
+        170,
+        170,
+        170,
+        170,
+        170
+      ]
+    },
+    "talk": {
+      "file": "patron_ysolde_talk_strip04.png",
+      "frames": 4,
+      "fps": 8.33,
+      "loop": true,
+      "frame_ms": [
+        120,
+        120,
+        120,
+        120
+      ]
+    },
+    "throw": {
+      "file": "patron_ysolde_throw_strip08.png",
+      "frames": 8,
+      "fps": 9.41,
+      "loop": false,
+      "frame_ms": [
+        90,
+        80,
+        90,
+        120,
+        90,
+        80,
+        120,
+        180
+      ]
+    }
+  },
+  "body": [
+    35,
+    24,
+    29,
+    56
+  ]
+}

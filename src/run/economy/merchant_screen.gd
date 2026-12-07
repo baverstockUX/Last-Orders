@@ -6,15 +6,31 @@ extends Control
 ## rerolls, and Leave. Saves after every purchase, haggle and reroll.
 ##
 ## Debug: [code]-- --route=merchant --act=N --gold=N --shot=<png>[/code];
-## [code]--auto=<slot>[/code] presses that card after a second.
+## [code]--auto=<slot>[/code] presses that card after a second;
+## [code]--focus=<slot>[/code] opens with that card focused (evidence shots).
 
 const SEC: String = "economy"
 const COLUMNS: int = 5
-## One stock tile (kit plank frame, dark icon slot, price, full name), game px.
+## One stock tile (a kit card: rarity or oak frame, dark icon slot, full
+## name, price), game px.
 const TILE := Vector2(118, 72)
+## The icon slot's edge and its top-left inside a tile (clear of the frame's
+## corner ornaments), game px.
+const TILE_SLOT: int = 32
+const TILE_PAD := Vector2(9, 9)
 ## The counter scene and the row the tiles start on.
 const COUNTER_RECT := Rect2(15, 32, 610, 96)
 const GRID_Y: float = 140.0
+## Rows of tiles sit this far apart; the info plate starts 2 px under them.
+const GRID_GAP_V: int = 2
+## The info plate's height: the name line and two lines of description
+## (the longest stock text wraps to two), ending clear of the status strip.
+const INFO_H: float = 44.0
+## The stat mark's inset from a tile's bottom-right corner (clear of the
+## frame's corner ornaments), game px.
+const TILE_CHIP_INSET := Vector2(9, 8)
+## Space between the price, the note and the stat chip on a tile, game px.
+const TILE_NOTE_GAP: float = 3.0
 
 var _db: GameDb
 var _run: RunData
@@ -23,6 +39,7 @@ var _shop: MerchantStock
 var _counter: ShopCounterView
 var _grid: GridContainer
 var _info_title: Label
+var _info_chip: StatChip
 var _info_body: Label
 var _info_price: Label
 var _status: Label
@@ -44,6 +61,9 @@ func _ready() -> void:
 	_shop = MerchantStock.new(_db, Rng.streams, _run, Profile.data, NodeUiKit.stat_provider(_run, _demo))
 	_shop.open(_run.node_state.get("merchant", {}))
 	_run.node_state["merchant"] = _shop.state
+	var focus_arg: String = str(NodeUiKit.user_args().get("focus", ""))
+	if OS.is_debug_build() and focus_arg.is_valid_int():
+		_focused_slot = int(focus_arg)
 	_build()
 	_refresh()
 	AudioDirector.play_sfx(&"shop_bell")
@@ -68,10 +88,10 @@ func _build() -> void:
 	# The scene is drawn inside its frame only.
 	_counter.clip_contents = true
 	add_child(_counter)
-	add_child(NodeUiKit.kit_frame(COUNTER_RECT))
-	var title: Label = NodeUiKit.label("The Merchant", NodeUiKit.STRAW, &"heading", true)
-	title.position = Vector2(16, 2)
-	add_child(title)
+	var frame: PanelContainer = NodeUiKit.kit_frame(COUNTER_RECT)
+	add_child(frame)
+	# The one title style: the kit's ribbon pinned on the frame's top rail.
+	ScreenTitle.pin(self, ScreenTitle.ribbon("The Merchant"), Rect2(frame.position, frame.size))
 
 	var actions := HBoxContainer.new()
 	# Ends short of the corner close button's hit area.
@@ -90,24 +110,32 @@ func _build() -> void:
 	_grid.columns = COLUMNS
 	_grid.position = Vector2(15, GRID_Y)
 	_grid.add_theme_constant_override(&"h_separation", 5)
-	_grid.add_theme_constant_override(&"v_separation", 4)
+	_grid.add_theme_constant_override(&"v_separation", GRID_GAP_V)
 	add_child(_grid)
 
 	# The focused item's full description and price, on the kit inset plate.
 	var info := PanelContainer.new()
 	info.theme_type_variation = &"PanelInset"
 	info.add_theme_stylebox_override(&"panel", UiKit.nine(&"panel-inset_normal", Vector4(8, 3, 8, 3)))
-	info.position = Vector2(15, GRID_Y + TILE.y * 2 + 8)
-	info.size = Vector2(610, 42)
+	info.position = Vector2(15, GRID_Y + TILE.y * 2 + GRID_GAP_V + 2)
+	info.size = Vector2(610, INFO_H)
 	add_child(info)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override(&"separation", 0)
 	info.add_child(col)
 	var top := HBoxContainer.new()
 	col.add_child(top)
+	top.add_theme_constant_override(&"separation", 6)
 	_info_title = NodeUiKit.label("", NodeUiKit.STRAW, &"body")
-	_info_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(_info_title)
+	# The focused item's stat mark, with its name (hud-and-menus.md rule 16).
+	_info_chip = StatChip.new()
+	_info_chip.visible = false
+	top.add_child(_info_chip)
+	var fill := Control.new()
+	fill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(fill)
 	_info_price = NodeUiKit.label("", NodeUiKit.GOLD, &"micro")
 	top.add_child(_info_price)
 	_info_body = NodeUiKit.label("", NodeUiKit.BONE, &"micro")
@@ -138,7 +166,7 @@ func _small_button(text: String, cb: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.custom_minimum_size = Vector2(78, 22)
-	b.add_theme_font_size_override(&"font_size", UiThemeBuilder.live_role_size(&"micro"))
+	b.theme_type_variation = &"ButtonSmall"
 	b.pressed.connect(cb)
 	return b
 
@@ -172,65 +200,178 @@ func _make_card(slot: int) -> Button:
 	var it: Dictionary = _shop.item(slot)
 	var reason: String = _shop.unavailable_reason(slot)
 	var sold: bool = bool(it.get("sold", false))
-	var face: Color = UiKit.surface(&"button")
-	# A kit plank tile: icon slot and price on top, the full name below.
+	var kind: String = str(it.get("kind", ""))
+	var rarity: String = tile_rarity(kind, str(_db.relic(str(it.get("id", ""))).get("rarity", "")) if kind == "relic" else "")
+	# A kit card (art bible 7): a relic in its rarity frame, told by shape as
+	# well as colour; stock with no rarity on the neutral oak card. The icon
+	# sits in a dark slot at the top left, the full name in ink beside it and
+	# the price along the bottom.
 	var b := Button.new()
 	b.custom_minimum_size = TILE
 	b.text = ""
-	var slot_box: PanelContainer = NodeUiKit.icon_slot(NodeUiKit.entry_icon(str(it.get("kind", "")), str(it.get("id", ""))))
-	slot_box.position = Vector2(5, 5)
+	b.theme_type_variation = UiKit.card_type(rarity)
+	if OakCard.is_oak(rarity):
+		OakCard.dress(b)
+	b.set_meta(&"rarity", rarity)
+	var face: Color = UiKit.surface(&"card_disabled" if sold else &"card")
+	var slot_box: PanelContainer = NodeUiKit.icon_slot(NodeUiKit.entry_icon(kind, str(it.get("id", ""))), 4, TILE_SLOT)
+	slot_box.position = TILE_PAD
 	b.add_child(slot_box)
 	if sold:
 		slot_box.modulate = NodeUiKit.ASH
-	var price_col := VBoxContainer.new()
-	price_col.position = Vector2(41, 6)
-	price_col.size = Vector2(TILE.x - 46, 30)
-	price_col.add_theme_constant_override(&"separation", 0)
-	price_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(price_col)
-	var price_l: Label = NodeUiKit.label("", NodeUiKit.GOLD, &"body", false, face)
-	price_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	price_col.add_child(price_l)
-	var note_l: Label = NodeUiKit.label("", NodeUiKit.BONE, &"micro", false, face)
-	note_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	price_col.add_child(note_l)
+	var name_l := _tile_label(_shop.display_name(slot), &"LabelInkMicro", UiPalette.CHAR, face)
+	name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	name_l.max_lines_visible = 3
+	# Tight leading so a three-line name stays beside the slot.
+	name_l.add_theme_constant_override(&"line_spacing", 0)
+	name_l.position = Vector2(TILE_PAD.x + TILE_SLOT + 2, TILE_PAD.y - 1)
+	name_l.size = Vector2(TILE.x - name_l.position.x - 8, TILE_SLOT + 2)
+	b.add_child(name_l)
+	var price_l := _tile_label("", &"LabelInk", UiPalette.DARK_OAK, face)
+	price_l.position = Vector2(TILE_PAD.x + 1, TILE.y - TILE_PAD.y - 16)
+	price_l.size = Vector2(TILE.x - TILE_PAD.x * 2 - 2, 16)
+	b.add_child(price_l)
+	var note_l := _tile_label("", &"LabelInkMicro", UiPalette.DARK_OAK, face)
+	note_l.position = price_l.position + Vector2(0, 1)
+	note_l.size = price_l.size
+	note_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	b.add_child(note_l)
+	# The stat mark, bands and icons only, in the bottom-right corner; the
+	# note ("short", "haggled") steps left of it. The info plate names it.
+	var stats: Array[StringName] = tile_stats(_db, _run, it)
+	var chip: StatChip = null
+	if not stats.is_empty():
+		chip = StatChip.new()
+		chip.setup(stats, "", true)
+		chip.dimmed = sold
+		# Pinned to the corner, growing up and to the left at its own size.
+		chip.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+		chip.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		chip.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		chip.offset_right = -TILE_CHIP_INSET.x
+		chip.offset_bottom = -TILE_CHIP_INSET.y
+		chip.offset_left = chip.offset_right
+		chip.offset_top = chip.offset_bottom
+		b.add_child(chip)
+		var chip_x: float = TILE.x - TILE_CHIP_INSET.x - StatChip.compact_width(stats.size())
+		note_l.size.x = maxf(0.0, chip_x - note_l.position.x - TILE_NOTE_GAP)
+		b.set_meta(&"stats", stats)
 	var price_text: String = ""
 	if sold:
 		price_text = "Sold"
-		price_l.add_theme_color_override(&"font_color", NodeUiKit.text_colour(NodeUiKit.PEWTER, UiKit.surface(&"button")))
 	else:
 		var p: int = _shop.price_of(slot)
 		price_text = "%d gold" % p
 		if p > _run.gold:
-			price_l.add_theme_color_override(&"font_color", NodeUiKit.text_colour(NodeUiKit.EMBER_RED, face))
-		if not str(it.get("haggle", "")).is_empty():
+			# Too dear: said in words as well as in red.
+			price_l.add_theme_color_override(&"font_color", UiPalette.readable_on(UiPalette.EMBER_RED, face))
+			note_l.text = "short"
+		elif not str(it.get("haggle", "")).is_empty():
 			note_l.text = "haggled" if str(it["haggle"]) != "fumble" else "marked up"
 	price_l.text = price_text
-	var name_l: Label = NodeUiKit.label(_shop.display_name(slot), _name_colour(it) if not sold else NodeUiKit.PEWTER, &"micro", false, face)
-	name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	name_l.max_lines_visible = 2
-	# Tight leading so a two-line name stays inside the plank's rim.
-	name_l.add_theme_constant_override(&"line_spacing", 0)
-	name_l.position = Vector2(5, 37)
-	name_l.size = Vector2(TILE.x - 10, 30)
-	name_l.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(name_l)
+	if chip != null and not note_l.text.is_empty():
+		# Measured once the theme reaches the tile (and again when the text
+		# size changes): the chip slims to its bands if the row is too full.
+		b.theme_changed.connect(func() -> void: _fit_tile_row.call_deferred(price_l, note_l, chip))
 	b.disabled = sold
+	if sold:
+		for l: Label in [name_l, price_l, note_l]:
+			l.add_theme_color_override(&"font_color", UiPalette.readable_on(UiPalette.DUSK, face))
 	b.tooltip_text = _shop.description(slot) + ("" if reason.is_empty() else "\n" + reason)
 	b.accessibility_name = "%s, %s" % [_shop.display_name(slot), price_text]
+	if not stats.is_empty():
+		var words := PackedStringArray()
+		for st: StringName in stats:
+			words.append(StatChip.stat_name(st))
+		b.accessibility_name += ", " + " and ".join(words)
 	b.pressed.connect(_on_card.bind(slot))
 	b.focus_entered.connect(_show_info.bind(slot))
 	b.mouse_entered.connect(_show_info.bind(slot))
+	for sig: Signal in [b.focus_entered, b.focus_exited, b.mouse_entered, b.mouse_exited]:
+		sig.connect(_light_tile.bind(b))
+	_light_tile(b)
 	return b
 
 
-## Relics name their tier by colour on the tile (and in words on the info
-## plate); other stock keeps Candle.
-func _name_colour(it: Dictionary) -> Color:
-	if str(it.get("kind", "")) == "relic":
-		return {"uncommon": NodeUiKit.FROST, "rare": NodeUiKit.GOLD}.get(str(_db.relic(str(it.get("id", ""))).get("rarity", "")), NodeUiKit.CANDLE)
-	return NodeUiKit.CANDLE
+# Fits a tile's bottom row: the price on the left, the stat chip in the
+# corner and the note between. When the price, the note and the chip with
+# its icons do not all fit, the chip slims to its colour bands; the info
+# plate still shows it in full.
+func _fit_tile_row(price_l: Label, note_l: Label, chip: StatChip) -> void:
+	if not is_instance_valid(chip) or not chip.is_inside_tree():
+		return
+	var n: int = chip.stats.size()
+	var room: float = TILE.x - TILE_CHIP_INSET.x - StatChip.compact_width(n) - price_l.position.x
+	var need: float = _text_width(price_l) + TILE_NOTE_GAP + _text_width(note_l) + TILE_NOTE_GAP
+	var want_slim: bool = need > room
+	if want_slim != chip.slim:
+		chip.setup(chip.stats, "", true, want_slim)
+		# Re-pin to the corner so the chip takes its new size.
+		chip.offset_left = chip.offset_right
+		chip.offset_top = chip.offset_bottom
+	var chip_w: int = StatChip.slim_width(n) if want_slim else StatChip.compact_width(n)
+	note_l.size.x = maxf(0.0, TILE.x - TILE_CHIP_INSET.x - chip_w - note_l.position.x - TILE_NOTE_GAP)
+
+
+# The width of [param l]'s text in its theme font, game px.
+static func _text_width(l: Label) -> float:
+	var font: Font = l.get_theme_font(&"font")
+	if font == null or l.text.is_empty():
+		return 0.0
+	return font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, l.get_theme_font_size(&"font_size")).x
+
+
+## The stats a stock item buffs, for its stat mark (hud-and-menus.md rule
+## 16): a relic, scroll, potion or weapon by its own data; a whetstone by
+## the weapon it sharpens (the one carried); Luck none.
+static func tile_stats(db: GameDb, run: RunData, it: Dictionary) -> Array[StringName]:
+	var tags: StatTags = StatTags.of(db)
+	var id: String = str(it.get("id", ""))
+	match str(it.get("kind", "")):
+		MerchantStock.KIND_RELIC, MerchantStock.KIND_DEBT:
+			return tags.for_id(db, &"relics", id)
+		MerchantStock.KIND_SCROLL:
+			return tags.for_id(db, &"spells", id)
+		MerchantStock.KIND_CONSUMABLE:
+			return tags.for_id(db, &"consumables", id)
+		MerchantStock.KIND_WEAPON:
+			return tags.for_id(db, &"weapons", id)
+		MerchantStock.KIND_WHET:
+			return tags.for_id(db, &"weapons", run.weapon_id if run != null else "")
+	var none: Array[StringName] = []
+	return none
+
+
+## The card frame of a stock tile of [param kind]: a relic takes its
+## [param relic_rarity] frame (Common when unknown); stock without a rarity
+## (scrolls, potions, Luck, weapons, whetting, the debt) the neutral oak card.
+static func tile_rarity(kind: String, relic_rarity: String) -> String:
+	if kind != "relic":
+		return OakCard.RARITY
+	return relic_rarity if UiKit.RARITIES.has(StringName(relic_rarity)) else "common"
+
+
+# A label on a stock card in [param variation] (its size comes from the
+# theme), coloured [param ink] made readable on the card [param face].
+func _tile_label(text: String, variation: StringName, ink: Color, face: Color) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.theme_type_variation = variation
+	l.add_theme_color_override(&"font_color", UiPalette.readable_on(ink, face))
+	l.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+
+# The tile's lit frame while it has focus or the pointer.
+func _light_tile(b: Button) -> void:
+	var rarity: String = str(b.get_meta(&"rarity", "common"))
+	if not b.disabled and (b.has_focus() or b.is_hovered()):
+		b.add_theme_stylebox_override(&"normal", OakCard.frame(rarity, true))
+	elif OakCard.is_oak(rarity):
+		b.add_theme_stylebox_override(&"normal", OakCard.style(false))
+	else:
+		b.remove_theme_stylebox_override(&"normal")
 
 
 func _show_info(slot: int) -> void:
@@ -239,6 +380,8 @@ func _show_info(slot: int) -> void:
 	if it.is_empty():
 		return
 	_info_title.text = _shop.display_name(slot)
+	var stats: Array[StringName] = tile_stats(_db, _run, it)
+	_info_chip.setup(stats)
 	var reason: String = _shop.unavailable_reason(slot)
 	_info_body.text = _shop.description(slot) + ("" if reason.is_empty() or reason == "Sold" else "  (%s)" % reason)
 	if str(it["kind"]) == "debt":

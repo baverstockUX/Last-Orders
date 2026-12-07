@@ -34,36 +34,55 @@ func test_centre_lines_move_under_the_badge_when_crowded() -> void:
 	assert_float(under[0]).is_equal(64.0)
 
 
-func test_boss_box_sits_above_bottom_edge() -> void:
-	var box: Dictionary = HudLayout.boss_box(360.0, 18.0)
-	assert_float(float(box["top"]) + float(box["height"])).is_equal(352.0)
+func test_boss_box_sits_at_the_top_centre_between_the_clusters() -> void:
+	# 640 wide: the player's cluster ends at 200, the right cluster starts at 520.
+	var box: Dictionary = HudLayout.boss_box(640.0, 200.0, 520.0, 120.0, 13.0, 20.0, 40.0)
+	assert_bool(box["below"]).is_false()
+	assert_float(float(box["top"])).is_equal(HudLayout.BOSS_TOP_Y)
+	var x: float = float(box["x"])
+	var bar_w: float = float(box["bar_w"])
+	assert_float(absf(x + floorf(bar_w / 2.0) - 320.0)).is_less_equal(1.0)
+	assert_float(x).is_greater_equal(204.0)
+	assert_float(x + float(box["width"])).is_less_equal(516.0)
 	# The name's oak tag (line + 4) sits over the bar with 1 px of air.
-	assert_float(float(box["plate_h"])).is_equal(22.0)
-	assert_float(float(box["bar_y"])).is_equal(23.0)
+	assert_float(float(box["plate_h"])).is_equal(17.0)
+	assert_float(float(box["bar_y"])).is_equal(18.0)
 	assert_float(float(box["bar_h"])).is_equal(HudLayout.BOSS_BAR_H)
+	assert_float(float(box["studs_x"])).is_equal(bar_w + 1.0)
 
 
-func test_boss_box_clears_the_key_hint_strip() -> void:
-	# Text 100%: Micro 11, so the strip row is 17 px tall, 3 px off the bottom.
-	var word: int = UiThemeBuilder.role_size(&"micro", 100)
-	var reserve: float = HudLayout.key_strip_reserve(true, word, 14, 3.0, 2.0)
-	assert_float(reserve).is_equal(22.0)
-	var box: Dictionary = HudLayout.boss_box(360.0, 18.0, reserve)
-	var strip_top: float = 360.0 - 3.0 - float(word + 6)
-	assert_float(float(box["top"]) + float(box["height"])).is_less_equal(strip_top - 2.0)
+func test_boss_box_slides_along_the_top_when_one_cluster_is_wide() -> void:
+	var box: Dictionary = HudLayout.boss_box(640.0, 280.0, 600.0, 120.0, 13.0, 20.0, 40.0)
+	assert_bool(box["below"]).is_false()
+	assert_float(float(box["top"])).is_equal(HudLayout.BOSS_TOP_Y)
+	assert_float(float(box["x"])).is_greater_equal(284.0)
+	assert_float(float(box["x"]) + float(box["width"])).is_less_equal(596.0)
+	assert_float(float(box["bar_w"])).is_greater_equal(120.0)
 
 
-func test_boss_box_clears_the_strip_at_150_percent_text() -> void:
-	var word: int = UiThemeBuilder.role_size(&"micro", 150)
-	var reserve: float = HudLayout.key_strip_reserve(true, word, 14, 3.0, 2.0)
-	var box: Dictionary = HudLayout.boss_box(360.0, 27.0, reserve)
-	assert_float(float(box["top"]) + float(box["height"])).is_less_equal(360.0 - 3.0 - float(word + 6))
+func test_boss_box_drops_under_the_clusters_when_the_top_is_full() -> void:
+	# 150% UI at 1080p: the HUD root is 384 wide and the clusters nearly meet.
+	var box: Dictionary = HudLayout.boss_box(384.0, 200.0, 260.0, 120.0, 13.0, 20.0, 46.0)
+	assert_bool(box["below"]).is_true()
+	assert_float(float(box["top"])).is_greater_equal(50.0)
+	assert_float(float(box["x"])).is_greater_equal(HudLayout.BOSS_SIDE_MARGIN)
+	assert_float(float(box["x"]) + float(box["width"])).is_less_equal(384.0 - HudLayout.BOSS_SIDE_MARGIN)
 
 
-func test_key_strip_reserve_is_zero_when_hidden_and_respects_glyphs() -> void:
-	assert_float(HudLayout.key_strip_reserve(false, 11, 14, 3.0)).is_equal(0.0)
-	# A pad glyph taller than the word row sets the height.
-	assert_float(HudLayout.key_strip_reserve(true, 6, 14, 3.0, 2.0)).is_equal(19.0)
+func test_banner_top_clears_the_boss_box() -> void:
+	assert_float(HudLayout.banner_top(100.0, 20.0)).is_equal(90.0)
+	assert_float(HudLayout.banner_top(30.0, 20.0, 40.0)).is_equal(44.0)
+
+
+func test_banner_lifts_above_a_tall_popup_column_or_gives_way() -> void:
+	# Banner at y 120, 30 tall; a save card column whose top is at 140.
+	var lift: float = HudLayout.banner_lift(120.0, 30.0, 140.0, 60.0)
+	assert_float(lift).is_equal(-14.0)
+	assert_float(120.0 + lift + 30.0).is_less_equal(140.0 - 4.0)
+	# Already clear: no lift.
+	assert_float(HudLayout.banner_lift(120.0, 30.0, 200.0, 60.0)).is_equal(0.0)
+	# The column reaches the top clusters: no room, the banner gives way.
+	assert_bool(is_nan(HudLayout.banner_lift(120.0, 30.0, 80.0, 60.0))).is_true()
 
 
 func test_snapped_scale_keeps_hud_pixels_square() -> void:

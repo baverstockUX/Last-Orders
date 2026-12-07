@@ -1,0 +1,53 @@
+{
+ "rate": 44100,
+ "recorded_s": 158.6,
+ "lost_chunks": 0,
+ "recording_starts_at_s": 4.5016,
+ "music_starts": [
+  {
+   "t": 4.502,
+   "file": "cellar",
+   "offset": 0
+  },
+  {
+   "t": 4.502,
+   "file": "battling_the_shadow",
+   "offset": 0
+  },
+  {
+   "t": 130.122,
+   "file": "battling_the_shadow",
+   "offset": 1.3469
+  },
+  {
+   "t": 130.252,
+   "file": "battling_the_shadow",
+   "offset": 1.5898
+  },
+  {
+   "t": 130.412,
+   "file": "battling_the_shadow",
+   "offset": 1.6933
+  }
+ ],
+ "splices": [
+  {
+   "at_s": 130.412,
+   "from": "battling_the_shadow",
+   "to": "battling_the_shadow",
+   "start_offset_s": 1.6933,
+   "into_twin_s": 0.4233,
+   "realigns": 2,
+   "slip_ms": -27.69,
+   "match_before": 0.999,
+   "match_after": 0.999,
+   "gaps": [],
+   "level_before_db": -27.7,
+   "level_after_db": -28.3
+  }
+ ],
+ "gaps_while_music_plays": [],
+ "output_rms": {
+  "room": 0.0471
+ }
+}

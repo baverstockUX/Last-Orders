@@ -105,12 +105,14 @@ func _add_pad_hint() -> void:
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	hint.add_theme_font_size_override(&"font_size", 10)
+	# Micro text in the live font style (UiFonts): the size follows the Text
+	# size setting and lands on whole pixels with a pixel font.
+	hint.theme_type_variation = &"LabelMicro"
 	hint.add_theme_color_override(&"font_color", UiPalette.CANDLE)
-	# It sits over the wet road's bright reflections: the hint strip's ink
-	# outline plus a faint ink plate keep it readable.
+	# It sits over the wet road's bright reflections: a faint ink plate (and,
+	# with the smooth font, the hint strip's ink outline) keeps it readable.
 	hint.add_theme_color_override(&"font_outline_color", UiPalette.INK)
-	hint.add_theme_constant_override(&"outline_size", 2)
+	hint.add_theme_constant_override(&"outline_size", 0 if UiFonts.is_pixel(&"micro", UiFonts.live_style()) else 2)
 	var plate := StyleBoxFlat.new()
 	plate.bg_color = Color(UiPalette.INK, 0.55)
 	plate.set_corner_radius_all(2)

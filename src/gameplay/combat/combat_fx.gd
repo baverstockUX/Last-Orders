@@ -1,17 +1,25 @@
 class_name CombatFx
 extends Node2D
 ## World-space combat VFX (combat.md R12, art-bible.md 7 feedback VFX): hit
-## sparks, the crit starburst and gold puff, fumble puffs, dust, rising
-## damage numbers and roll words, the Frost Nova ring, Ward shell flashes and
-## dash afterimages. Drawn in master palette colours. A thin view: callers
-## decide what to show.
+## sparks, the hand-drawn crit starburst and gold puff, fumble puffs, dust,
+## rising damage numbers and words, the Frost Nova ring, Ward shell flashes
+## and dash afterimages. Drawn in master palette colours. A thin view:
+## callers decide what to show.
 ##
-## Numbers and words are drawn in a bold cut of the UI font at the UI text
-## roles (hud-and-menus.md rule 1), so they rasterise crisply at the screen's
-## own resolution and follow the Text size setting: a thick Ink outline and a
-## drop shadow keep them legible over any background. Each pops in large and
-## snaps down to size (balance.combat.fx number_pop_*); crits are bigger and
-## gold.
+## The crit starburst (assets/art/vfx/vfx_hit-spark_crit_strip07.png, 7
+## frames of 48 x 48 at balance.combat.fx crit_frame_s each) and every
+## number and word are drawn on an overlay canvas layer that follows the
+## camera: above the act's ambient tint (a [CanvasModulate] only reaches its
+## own canvas), so their palette colours stay true, and below the HUD.
+## With Reduce flashing the starburst's Candle pixels draw in Spark.
+##
+## Damage numbers are [PixelNumerals] on the game pixel grid (art bible 7):
+## Candle normally, Spark at 2x for crits, Ember red for damage to the
+## player (the colour-blind palette swaps the semantic ones). Each rises in
+## whole pixels, holds, then fades as one piece (fill and outline together).
+## A new number never overlaps a live one: it takes the first free slot of
+## [method free_offset], sideways first, then lifted clear of the row below;
+## when every slot is busy the oldest numbers in its way end early.
 ##
 ## The node is top level, so add it anywhere (the player keeps one as a child)
 ## and pass world positions. Randomness is cosmetic only ([member rng]).
@@ -24,15 +32,18 @@ const KIND_RING: int = 4
 const KIND_GHOST: int = 5
 const KIND_SHARDS: int = 6
 
+## The overlay canvas layer: above the world and its ambient tint (layer 0),
+## below the HUD (layer 10).
+const OVERLAY_LAYER: int = 1
+
 ## Cosmetic generator (Rng.streams.cosmetic()); never a game stream.
 var rng: RandomNumberGenerator = null
 ## Timings from balance.combat.fx; the owner fills it on setup.
 var cfg: Dictionary = {}
 
 var _fx: Array[Dictionary] = []
-
-## The bold face shared by every pop-up (built once).
-static var _bold: FontVariation = null
+var _overlay_layer: CanvasLayer
+var _overlay: Node2D
 
 
 func _ready() -> void:
@@ -40,6 +51,18 @@ func _ready() -> void:
 	z_index = 50
 	global_position = Vector2.ZERO
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_overlay_layer = CanvasLayer.new()
+	_overlay_layer.layer = OVERLAY_LAYER
+	_overlay_layer.follow_viewport_enabled = true
+	add_child(_overlay_layer)
+	_overlay = Node2D.new()
+	_overlay.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_overlay.draw.connect(_draw_overlay)
+	_overlay_layer.add_child(_overlay)
+	# Cut the starburst frames now, so the first crit never waits on them.
+	for f: int in HudArt.CRIT_FRAMES:
+		HudArt.crit_frame(f, false)
+		HudArt.crit_frame(f, true)
 
 
 func _f(key: String, fallback: float) -> float:
@@ -51,13 +74,14 @@ func _r(lo: float, hi: float) -> float:
 
 
 ## Hit spark at [param pos]. [param style] is a HitFeedback.STYLE_* value;
-## [param dir] is the hit direction (+1 right, -1 left).
+## [param dir] is the hit direction (+1 right, -1 left). A crit plays the
+## hand-drawn starburst strip and a small gold puff.
 func spark(pos: Vector2, style: StringName, dir: int = 1) -> void:
 	match style:
 		HitFeedback.STYLE_CRIT:
-			_add({"k": KIND_SPARK, "p": pos, "life": _f("crit_spark_s", 0.28), "crit": true, "dir": dir})
-			_add({"k": KIND_SHARDS, "p": pos, "life": _f("spark_s", 0.2), "dir": dir, "c0": CombatPalette.CANDLE, "c1": CombatPalette.SPARK})
-			burst(pos, int(_f("crit_particles", 12)), [CombatPalette.GOLD, CombatPalette.SPARK, CombatPalette.CANDLE], 220.0)
+			var nf: bool = AccessibilityApplier.reduce_flashing(UiThemeBuilder.live_settings())
+			_add({"k": KIND_SPARK, "p": pos, "life": crit_life(_f("crit_frame_s", 0.04)), "nf": nf, "dir": dir})
+			burst(pos, int(_f("crit_particles", 6)), [CombatPalette.GOLD, CombatPalette.SPARK], 180.0)
 		HitFeedback.STYLE_FUMBLE:
 			puff(pos, CombatPalette.PEWTER, 10.0)
 		HitFeedback.STYLE_BUFFED:
@@ -66,6 +90,18 @@ func spark(pos: Vector2, style: StringName, dir: int = 1) -> void:
 		_:
 			_add({"k": KIND_SHARDS, "p": pos, "life": _f("spark_s", 0.2), "dir": dir, "c0": CombatPalette.CANDLE, "c1": CombatPalette.STRAW})
 			burst(pos, 6, [CombatPalette.STRAW, CombatPalette.CANDLE], 160.0)
+
+
+## Life of the crit starburst: every frame of the strip once, at
+## [param frame_s] seconds a frame.
+static func crit_life(frame_s: float) -> float:
+	return maxf(frame_s, 0.01) * HudArt.CRIT_FRAMES
+
+
+## Strip frame of the crit starburst [param t] seconds in, at
+## [param frame_s] seconds a frame (held on the last frame).
+static func crit_frame_at(t: float, frame_s: float) -> int:
+	return clampi(int(floorf(t / maxf(frame_s, 0.01))), 0, HudArt.CRIT_FRAMES - 1)
 
 
 ## A soft puff (dust, hurt, fumble) of [param radius] px.
@@ -90,68 +126,110 @@ func burst(pos: Vector2, n: int, colours: Array, speed: float) -> void:
 			"life": _r(0.25, 0.45), "c": colours[i % colours.size()]})
 
 
-## Rising words (crit and fumble text, save pop-ups). [param scale] 1 is the
-## HUD text role, 2 or more the Heading role.
+## A rising word or short number line (the heal "+4"). Text that
+## [PixelNumerals] can draw uses it at [param scale] (1 or 2); any other
+## text uses the live body font at the HUD role (2 or more: Heading role)
+## with a 1 px Ink drop shadow. [param pos] is the bottom centre.
 func word(pos: Vector2, text: String, colour: Color, scale: int = 1, rise: float = -1.0, life: float = -1.0) -> void:
-	_add({"k": KIND_TEXT, "p": pos, "text": text, "c": colour, "s": scale,
-		"fs": text_size(&"heading" if scale >= 2 else &"hud"), "pop": _f("word_pop_scale", 1.2),
-		"rise": rise if rise >= 0.0 else _f("roll_text_rise_px", 12.0), "life": life if life > 0.0 else _f("roll_text_s", 0.8)})
+	var r: float = rise if rise >= 0.0 else _f("roll_text_rise_px", 12.0)
+	var l: float = life if life > 0.0 else _f("roll_text_s", 0.8)
+	_add_text(pos, text, colour, number_scale(scale >= 2, UiThemeBuilder.live_text_pct()) if PixelNumerals.supports(text) else 0,
+		r, l * 0.5, l, &"heading" if scale >= 2 else &"hud")
 
 
-## A rising damage number: Candle at the Body role normally; crits in the
-## semantic crit gold at the larger Heading role with a bigger pop; fumbles
-## Pewter; damage to the player in the damage-taken red. The colour-blind
-## palette setting swaps the semantic colours.
+## A rising damage number at [param pos] (the bottom centre): Candle
+## normally, Spark at 2x for crits, Pewter for fumbles, Ember red with a
+## minus sign for damage to the player (see [method number_colour]). It rises
+## balance.combat.fx number_rise_px over number_s (crits crit_number_*),
+## holds for number_hold_s and fades.
 func number(pos: Vector2, amount: int, crit: bool = false, fumble: bool = false, to_player: bool = false) -> void:
-	var p: Vector2 = pos + Vector2(_r(-4.0, 4.0), 0.0)
 	var colour: Color = number_colour(crit, fumble, to_player, UiThemeBuilder.live_colourblind())
-	if crit:
-		_add({"k": KIND_TEXT, "p": p, "text": str(amount), "c": colour, "s": 2, "fs": text_size(&"heading"),
-			"pop": _f("crit_number_pop_scale", 1.8), "rise": _f("crit_number_rise_px", 12.0), "life": _f("crit_number_s", 0.4) + 0.25})
-	else:
-		_add({"k": KIND_TEXT, "p": p, "text": str(amount), "c": colour, "s": 1, "fs": text_size(&"body"),
-			"pop": _f("number_pop_scale", 1.4), "rise": _f("number_rise_px", 8.0), "life": _f("number_s", 0.3) + 0.2})
+	var sc: int = number_scale(crit, UiThemeBuilder.live_text_pct())
+	var rise_s: float = _f("crit_number_s", 0.4) if crit else _f("number_s", 0.3)
+	var rise: float = _f("crit_number_rise_px", 12.0) if crit else _f("number_rise_px", 8.0)
+	# Damage taken carries a minus sign as well as its colour (rule 2).
+	var text: String = ("-%d" % amount) if to_player else str(amount)
+	_add_text(pos, text, colour, sc, rise, rise_s, rise_s + _f("number_hold_s", 0.25))
 
 
-## The colour of a damage number (see [method number]). [param safe] picks
-## the colour-blind safe semantic set.
+## The fill colour of a damage number (see [method number]). [param safe]
+## picks the colour-blind safe semantic set.
 static func number_colour(crit: bool, fumble: bool, to_player: bool, safe: bool = false) -> Color:
 	if to_player:
-		return UiPalette.semantic_text(&"damage_taken", UiPalette.INK, safe)
+		return UiPalette.semantic(&"damage_taken", safe)
 	if crit:
-		return UiPalette.semantic(&"crit", safe)
+		return UiPalette.SPARK
 	if fumble:
-		return UiPalette.semantic_text(&"fumble", UiPalette.INK, safe)
+		return UiPalette.semantic(&"fumble", safe)
 	return UiPalette.CANDLE
 
 
-## Font size of pop-up text in UI text [param role] at the player's Text size.
+## Whole-pixel scale of a [PixelNumerals] number: 1x (2x at Text size 150%),
+## one step bigger for a crit.
+static func number_scale(crit: bool, text_pct: int = 100) -> int:
+	var base: int = 2 if text_pct >= 150 else 1
+	return base + (1 if crit else 0)
+
+
+## Font size of non-numeric pop-up text in UI text [param role] at the
+## player's Text size.
 static func text_size(role: StringName) -> int:
 	return UiThemeBuilder.live_role_size(role)
 
 
-## Pop scale at [param t] seconds into a pop-up: starts at [param peak] and
-## eases out to 1.0 over [param pop_s] (a quick punch, then it holds).
-static func pop_scale(t: float, peak: float, pop_s: float) -> float:
-	if pop_s <= 0.0 or t >= pop_s:
-		return 1.0
-	var u: float = clampf(t / pop_s, 0.0, 1.0)
-	return 1.0 + (peak - 1.0) * pow(1.0 - u, 3.0)
+## Rise in whole pixels [param t] seconds into a number that rises
+## [param rise] px over [param rise_s] (quick start, gentle finish).
+static func rise_at(t: float, rise: float, rise_s: float) -> float:
+	var k: float = clampf(t / maxf(rise_s, 0.01), 0.0, 1.0)
+	return floorf(rise * (1.0 - pow(1.0 - k, 3.0)))
 
 
-## Outline width (px) for pop-up text of [param font_size]: thick enough to
-## read over sparks and bright tiles.
-static func outline_for(font_size: int) -> int:
-	return maxi(UiThemeBuilder.WORLD_OUTLINE * 2, roundi(font_size * 0.5))
+## Opacity [param t] seconds into a number living [param life] s: whole
+## until 60 percent of its life, then a straight fade to nothing.
+static func fade_at(t: float, life: float) -> float:
+	var k: float = clampf(t / maxf(life, 0.01), 0.0, 1.0)
+	return 1.0 if k < 0.6 else clampf(1.0 - (k - 0.6) / 0.4, 0.0, 1.0)
 
 
-## The bold pop-up face: the default UI font, emboldened.
-static func bold_font() -> Font:
-	if _bold == null:
-		_bold = FontVariation.new()
-		_bold.base_font = ThemeDB.fallback_font
-		_bold.variation_embolden = 0.7
-	return _bold
+## Where a new number goes so it never overlaps a live one. [param rect] is
+## the new number at its spawn spot and [param rise] how far it will rise;
+## [param taken] holds the space each live number will still sweep through
+## (its rect now, stretched up by the rise it has left). Tries the spot,
+## then [param step].x to each side (one, two, then three steps), then the
+## same a [param step].y lift higher, up to [param rows] rows; returns the
+## offset of the first free slot, or [constant Vector2.INF] when none is.
+## Side by side, two numbers keep [param gap_x] px of air so "7" and "8"
+## never read as "78".
+static func free_offset(rect: Rect2, rise: float, taken: Array[Rect2], step: Vector2, rows: int = 4, gap_x: float = 0.0) -> Vector2:
+	var cols: Array[int] = [0, 1, -1, 2, -2, 3, -3]
+	for row: int in maxi(rows, 1):
+		for c: int in cols:
+			var off := Vector2(c * step.x, -row * step.y)
+			if not sweep_hits(Rect2(rect.position + off, rect.size), rise, taken, gap_x):
+				return off
+	return Vector2.INF
+
+
+## True when [param rect] rising [param rise] px, widened by [param gap_x]
+## px each side, would cross any of [param taken].
+static func sweep_hits(rect: Rect2, rise: float, taken: Array[Rect2], gap_x: float = 0.0) -> bool:
+	var sweep := Rect2(rect.position - Vector2(gap_x, rise), rect.size + Vector2(gap_x * 2.0, rise))
+	for t: Rect2 in taken:
+		if sweep.intersects(t):
+			return true
+	return false
+
+
+## Space the live text effect [param e] will still sweep through: its rect
+## now, stretched up by the rise it has left.
+static func text_sweep(e: Dictionary) -> Rect2:
+	var size: Vector2 = e["size"]
+	var t: float = float(e["t"])
+	var rise: float = float(e["rise"])
+	var now: float = rise_at(t, rise, float(e["rise_s"]))
+	var p: Vector2 = e["p"]
+	var top := Vector2(roundf(p.x - size.x * 0.5), p.y - size.y - now)
+	return Rect2(top - Vector2(0, rise - now), size + Vector2(0, rise - now))
 
 
 ## Expanding ring (Frost Nova 112 px, Ward pop).
@@ -169,6 +247,51 @@ func ghost(tex: Texture2D, pos: Vector2, offset: Vector2, flip: bool, colour: Co
 ## Number of live effects (tests and budgets).
 func count() -> int:
 	return _fx.size()
+
+
+## Live text effects (numbers and words), oldest first (tests).
+func texts() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for e: Dictionary in _fx:
+		if int(e["k"]) == KIND_TEXT:
+			out.append(e)
+	return out
+
+
+# Queues a rising text at [param pos] (bottom centre), moved to the first
+# slot where it overlaps no live text. [param sc] is the PixelNumerals scale
+# (0: draw [param text] in the live font at [param role]).
+func _add_text(pos: Vector2, text: String, colour: Color, sc: int, rise: float, rise_s: float, life: float, role: StringName = &"hud") -> void:
+	var size: Vector2
+	var fs: int = 0
+	if sc > 0:
+		size = Vector2(PixelNumerals.text_size(text, sc))
+	else:
+		fs = text_size(role)
+		var font: Font = ThemeDB.fallback_font
+		size = (font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs) + Vector2(1, 1)).ceil()
+	var p := Vector2(roundf(pos.x), roundf(pos.y))
+	var taken: Array[Rect2] = []
+	for e: Dictionary in _fx:
+		if int(e["k"]) == KIND_TEXT:
+			taken.append(text_sweep(e))
+	var rect := Rect2(Vector2(roundf(p.x - size.x * 0.5), p.y - size.y), size)
+	# A row lift clears the whole sweep of the row below.
+	var step := Vector2(_f("number_stagger_x_px", 8.0), maxf(_f("number_stagger_y_px", 10.0), size.y + rise + 1.0))
+	var off: Vector2 = free_offset(rect, rise, taken, step, int(_f("number_rows", 4)), _f("number_gap_px", 3.0))
+	if off == Vector2.INF:
+		# Every slot is busy: the oldest numbers in the way give up theirs.
+		off = Vector2.ZERO
+		for i: int in range(_fx.size() - 1, -1, -1):
+			var e: Dictionary = _fx[i]
+			if int(e["k"]) != KIND_TEXT:
+				continue
+			var one: Array[Rect2] = [text_sweep(e)]
+			if sweep_hits(rect, rise, one):
+				_fx.remove_at(i)
+	p += off
+	_add({"k": KIND_TEXT, "p": p, "text": text, "c": colour, "sc": sc, "fs": fs, "size": size,
+		"rise": rise, "rise_s": rise_s, "life": maxf(life, rise_s)})
 
 
 func _add(e: Dictionary) -> void:
@@ -193,6 +316,8 @@ func _process(delta: float) -> void:
 			_fx.remove_at(i)
 		i -= 1
 	queue_redraw()
+	if _overlay != null:
+		_overlay.queue_redraw()
 
 
 func _draw() -> void:
@@ -200,8 +325,6 @@ func _draw() -> void:
 		var k: float = clampf(float(e["t"]) / float(e["life"]), 0.0, 1.0)
 		var p: Vector2 = (e["p"] as Vector2).round()
 		match int(e["k"]):
-			KIND_SPARK:
-				_draw_starburst(p, k)
 			KIND_SHARDS:
 				_draw_shards(p, k, int(e["dir"]), e["c0"], e["c1"])
 			KIND_PUFF:
@@ -213,8 +336,6 @@ func _draw() -> void:
 				pc.a = 1.0 - k * k
 				var sz: float = 2.0 if k < 0.5 else 1.0
 				draw_rect(Rect2(p, Vector2(sz, sz)), pc)
-			KIND_TEXT:
-				_draw_text(e, p, k)
 			KIND_RING:
 				var rc: Color = e["c"]
 				rc.a *= 1.0 - k
@@ -235,25 +356,42 @@ func _draw() -> void:
 				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
-func _draw_text(e: Dictionary, p: Vector2, k: float) -> void:
-	var tc: Color = e["c"]
-	var fade: float = 1.0 if k < 0.6 else 1.0 - (k - 0.6) / 0.4
-	tc.a = fade
-	var ease_k: float = 1.0 - pow(1.0 - k, 3.0)
-	var ink := CombatPalette.INK
-	ink.a = fade
-	var shadow := CombatPalette.INK
-	shadow.a = fade * 0.6
-	var fs: int = maxi(1, roundi(float(e["fs"]) * pop_scale(float(e["t"]), float(e["pop"]), _f("number_pop_s", 0.12))))
-	var font: Font = bold_font()
+# The overlay canvas (above the ambient tint): the crit starburst strip,
+# then numbers and words on top.
+func _draw_overlay() -> void:
+	for e: Dictionary in _fx:
+		if int(e["k"]) == KIND_SPARK:
+			var f: int = crit_frame_at(float(e["t"]), _f("crit_frame_s", 0.04))
+			var tex: Texture2D = HudArt.crit_frame(f, bool(e.get("nf", false)))
+			if tex != null:
+				var half: Vector2 = (tex.get_size() * 0.5).floor()
+				_overlay.draw_texture(tex, (e["p"] as Vector2).round() - half)
+	for e: Dictionary in _fx:
+		if int(e["k"]) == KIND_TEXT:
+			_draw_text(e)
+
+
+func _draw_text(e: Dictionary) -> void:
+	var t: float = float(e["t"])
+	var a: float = fade_at(t, float(e["life"]))
+	if a <= 0.0:
+		return
+	var size: Vector2 = e["size"]
+	var p: Vector2 = e["p"]
+	var top := Vector2(roundf(p.x - size.x * 0.5), p.y - size.y - rise_at(t, float(e["rise"]), float(e["rise_s"])))
+	var fill := Color(e["c"] as Color, a)
+	var ink := Color(CombatPalette.INK, a)
 	var text: String = String(e["text"])
-	var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	# The anchor is the bottom of the text, as before; the pop grows upwards.
-	var base := Vector2(roundf(p.x - w * 0.5), roundf(p.y - float(e["rise"]) * ease_k - font.get_descent(fs)))
-	var ol: int = outline_for(fs)
-	draw_string_outline(font, base + Vector2(0, 2), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ol, shadow)
-	draw_string_outline(font, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ol, ink)
-	draw_string(font, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, tc)
+	var sc: int = int(e["sc"])
+	if sc > 0:
+		# Fill and outline masks never overlap, so the number fades as one.
+		PixelNumerals.draw(_overlay, top, text, fill, sc, ink)
+		return
+	var font: Font = ThemeDB.fallback_font
+	var fs: int = int(e["fs"])
+	var base := top + Vector2(0, font.get_ascent(fs))
+	_overlay.draw_string(font, base + Vector2(1, 1), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
+	_overlay.draw_string(font, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, fill)
 
 
 func _draw_shards(p: Vector2, k: float, dir: int, core: Color, edge: Color) -> void:
@@ -273,23 +411,3 @@ func _draw_shards(p: Vector2, k: float, dir: int, core: Color, edge: Color) -> v
 		var base: Vector2 = p + v * reach * 0.25
 		draw_colored_polygon(PackedVector2Array([base + side, tip, base - side]), e)
 	draw_rect(Rect2(p - Vector2(2, 2), Vector2(4, 4)), c)
-
-
-func _draw_starburst(p: Vector2, k: float) -> void:
-	var a: float = 1.0 - k
-	var outer: float = 16.0 + 16.0 * (1.0 - pow(1.0 - k, 2.0))
-	var gold := CombatPalette.GOLD
-	gold.a = a
-	var spark_c := CombatPalette.SPARK
-	spark_c.a = a
-	var candle := CombatPalette.CANDLE
-	candle.a = a
-	for i: int in 8:
-		var ang: float = i * TAU / 8.0 + 0.2
-		var v := Vector2(cos(ang), sin(ang))
-		var len_mult: float = 1.0 if i % 2 == 0 else 0.6
-		var side := Vector2(-v.y, v.x) * 2.5 * a
-		draw_colored_polygon(PackedVector2Array([p + side, p + v * outer * len_mult, p - side]), gold)
-		draw_colored_polygon(PackedVector2Array([p + side * 0.5, p + v * outer * len_mult * 0.6, p - side * 0.5]), spark_c)
-	if k < 0.35:
-		draw_circle(p, 9.0 * (1.0 - k), candle)

@@ -2,7 +2,9 @@ class_name TavernPanel
 extends Control
 ## Base for the tavern's service panels (forge, Fortune Roll, Ledger,
 ## background, Pip): a dimmed backdrop, an oak or parchment frame that swings
-## in like a hanging sign (art bible 7, UI motion), a title and a footer hint.
+## in like a hanging sign (art bible 7, UI motion) and the shared title
+## ribbon ([ScreenTitle]) hung across its top rail. The keys are named by the
+## key hint strip along the bottom of the screen, never inside the panel.
 ## A shared [ModalCloser] closes it: the corner close button, a tap outside
 ## the frame, cancel (Esc, gamepad B) and the phone's back gesture. A panel
 ## mid-action sets [code]close_rules.busy[/code] (the close button greys out);
@@ -26,8 +28,12 @@ const THEME_PATH: String = "res://assets/ui/theme.tres"
 var title: String = ""
 var frame_size: Vector2 = Vector2(520, 270)
 var parchment: bool = false
+## Kept for callers and bots: the panel's keys in words ("Confirm: forge
+## Cancel: step back"). Not drawn: the key hint strip already shows them.
 var footer: String = "Cancel: leave"
 var body: VBoxContainer
+## The title ribbon hung on the frame's top rail.
+var title_ribbon: PanelContainer
 ## When and how the panel may close (shared with its [ModalCloser]).
 var close_rules: CloseRules = CloseRules.new()
 var _frame: PanelContainer
@@ -56,28 +62,32 @@ func _ready() -> void:
 	var outer := VBoxContainer.new()
 	outer.add_theme_constant_override("separation", 4)
 	_frame.add_child(outer)
-	var head := label(title, 16, P.H5 if not parchment else P.W1)
-	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	outer.add_child(head)
+	# The title rides on the kit ribbon across the frame's top rail; the
+	# frame's content starts below the ribbon's lower half.
+	title_ribbon = ScreenTitle.ribbon(title)
+	var drop := Control.new()
+	drop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	outer.add_child(drop)
 	body = VBoxContainer.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_theme_constant_override("separation", 4)
 	outer.add_child(body)
 	_build()
-	# The footer names the buttons of the device in use: "(A) tell this
-	# tale  (B) close the book" on a pad, "[Enter] ..." on a keyboard.
-	var foot := PromptBar.make(footer_prompts(footer), 10, P.N6 if not parchment else P.W3)
-	foot.alignment = BoxContainer.ALIGNMENT_END
-	outer.add_child(foot)
+	ScreenTitle.hang(self, title_ribbon, Rect2(_frame.position, frame_size))
+	var top_pad: float = _frame.get_theme_stylebox(&"panel").get_margin(SIDE_TOP)
+	drop.custom_minimum_size = Vector2(0, maxf(0.0, ScreenTitle.inner_drop(title_ribbon.size) - top_pad - 4.0))
 	_closer = ModalCloser.attach(self, _frame, dismiss, close_rules)
 
 
 ## Shows the panel with the swing-in motion and focuses the first control.
 func popup() -> void:
 	var rest: Vector2 = _frame.position
+	var ribbon_rest: Vector2 = title_ribbon.position
 	_frame.position = rest + Vector2(0, -10)
+	title_ribbon.position = ribbon_rest + Vector2(0, -10)
 	var tw := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(_frame, "position", rest, 0.14)
+	tw.parallel().tween_property(title_ribbon, "position", ribbon_rest, 0.14)
 	_focus_first.call_deferred()
 
 
@@ -137,13 +147,27 @@ static func _find_focusable(n: Node) -> Control:
 	return null
 
 
-## A Label in palette colours at an integer font size.
+## A Label in a palette colour. [param size] picks the text role (the
+## theme variation sets the real size, so the font switch and the Text size
+## setting reach it): 11 or less Micro, up to 14 Body, up to 20 Heading,
+## larger Title.
 static func label(text: String, size: int = 12, colour: Color = P.N8) -> Label:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_size_override("font_size", size)
+	l.theme_type_variation = label_variation(size)
 	l.add_theme_color_override("font_color", colour)
 	return l
+
+
+## The Label variation for a text of nominal [param size] (see [method label]).
+static func label_variation(size: int) -> StringName:
+	if size <= 11:
+		return &"LabelMicro"
+	if size <= 14:
+		return &"LabelBody"
+	if size <= 20:
+		return &"LabelHeading"
+	return &"LabelTitle"
 
 
 ## A wrapped Label of fixed width.
@@ -154,11 +178,13 @@ static func para(text: String, width: float, size: int = 12, colour: Color = P.N
 	return l
 
 
-## A button with an accessible name.
+## A button with an accessible name; a nominal [param size] of 11 or less
+## takes the small button (Micro text).
 static func button(text: String, size: int = 12) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.add_theme_font_size_override("font_size", size)
+	if size <= 11:
+		b.theme_type_variation = &"ButtonSmall"
 	b.tooltip_text = text
 	return b
 

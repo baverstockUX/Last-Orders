@@ -71,8 +71,9 @@ func test_back_keeps_changes() -> void:
 	assert_int(int(m.value("volume_music"))).is_equal(30)
 
 
-func test_keys_in_tab_hides_desktop_and_touch_only() -> void:
-	assert_bool(SettingsModel.keys_in_tab(&"display", false, true).has("display_mode")).is_false()
+func test_keys_in_tab_hides_touch_only_and_shows_fullscreen_everywhere() -> void:
+	# Fullscreen shows on web too: the browser allows it on the player's press.
+	assert_bool(SettingsModel.keys_in_tab(&"display", false, true).has("display_mode")).is_true()
 	assert_bool(SettingsModel.keys_in_tab(&"display", true, true).has("display_mode")).is_true()
 	assert_int(SettingsModel.keys_in_tab(&"controls", true, false).size()).is_equal(0)
 

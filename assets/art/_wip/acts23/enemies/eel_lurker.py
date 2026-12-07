@@ -8,6 +8,14 @@ In play it is hidden while it moves and winds up (ripples only), so idle is
 the exposed pose (head about 40 px above the water), attack is the 160 px
 lunge (cell 96 x 176 so the lunge fits; the bible's 128 x 48 was for the
 head above water only, recorded as a deviation), hurt recoils, death sinks.
+
+Round 3 (critics A and B, round 1): six distinct move frames (the crest
+travels and the body slides through the water), a 3 x 3 tell glint on the
+lure, and one-pixel ripple rings at the waterline on the held windup frames
+(the GDD's "ripples mark an emerge point"). The idle exposure stays at about
+62 px: lowered to the bible's 24 to 32 px the S-curve (section 3's dominant
+trait) collapses into a stump (comparison in the round 2 evidence), so an
+amendment to 5.1 is proposed instead.
 """
 import math
 
@@ -24,7 +32,7 @@ FIN = pix.Mat(["T2", "T3", "T4", "T5"], line="T2", light=0.4, shadow=0.0, side=F
 RIM = "T6"
 
 
-def draw(spine, r0=7.0, r1=4.5, jaw=0.2, flash=False, glint_on=False, ripple=1, lure=0, curl=0.0, belly_up=False):
+def draw(spine, r0=7.0, r1=4.5, jaw=0.2, flash=False, glint_on=False, ripple=1, lure=0, curl=0.0, belly_up=False, rings=()):
     f = pix.Frame(W, H)
     c = f.c
     clip = c.Y < BASE_Y + 1
@@ -95,8 +103,14 @@ def draw(spine, r0=7.0, r1=4.5, jaw=0.2, flash=False, glint_on=False, ripple=1, 
             for k in range(ripple):
                 x0 = bx + side * (r0 + 3 + k * 7)
                 f.post(c.rect(x0 - 2, BASE_Y - k, x0 + 3, BASE_Y + 1 - k), "T5" if k == 0 else "T4")
+    # emerge tell: one-pixel ripple rings spreading on the surface
+    for r in rings:
+        bx = curve[0][0]
+        ring = c.ellipse(bx, BASE_Y, r, max(r * 0.22, 1.2)) & ~c.ellipse(bx, BASE_Y, r - 1, max(r * 0.22 - 1, 0.4))
+        ring &= (c.Y >= BASE_Y - 3) & (c.Y < BASE_Y + 1) & ~body
+        f.post(ring, "T6" if r < 20 else "C6")
     if glint_on:
-        glint(f, int(lx), int(ly) - 3)
+        glint(f, int(lx), int(ly) - 4, size=2)
     return f.render(rim_key=RIM, flash=flash, rim_top=0.5, rim_side=0.3)
 
 
@@ -111,17 +125,22 @@ def spine_up(height, sway=0.0, lean=0.0):
 def frames():
     out = {}
     out["idle"] = [draw(spine_up(46, s), jaw=j, lure=l) for s, j, l in ((0, 0.2, 0), (1, 0.35, 1), (2, 0.45, 2), (1, 0.3, 1))]
-    # move: only the crest and the top of the head cut the surface (hidden in play)
+    # move: only the crest and the top of the head cut the surface (hidden
+    # in play); the body slides forward through the cycle and the crest's
+    # wave travels back along it, so all six frames differ
     mv = []
     for k in range(6):
         ph = k / 6 * 2 * math.pi
-        sp = [(30, BASE_Y + 6), (40 + 2 * math.sin(ph), BASE_Y - 3), (52, BASE_Y - 6 + math.sin(ph)), (62, BASE_Y - 7)]
-        mv.append(draw(sp, r0=6, r1=4.5, jaw=0.0, ripple=2))
+        x0 = -3 + k * 1.2
+        sp = [(30 + x0, BASE_Y + 6), (40 + x0 + 2 * math.sin(ph), BASE_Y - 3 + math.cos(ph)),
+              (52 + x0, BASE_Y - 6 + 1.5 * math.sin(ph + 1.2)), (62 + x0, BASE_Y - 7 + math.sin(ph + 2.4))]
+        mv.append(draw(sp, r0=6, r1=4.5, jaw=0.0, ripple=1 + (k % 2), lure=k % 3))
     out["move"] = mv
     # windup: coiled low, head drawn back (hidden in play; ripples mark it)
     w = spine_up(30, -1, -6)
     out["windup"] = [draw(w, jaw=0.3, flash=True), draw(spine_up(26, -2, -8), jaw=0.4, flash=True),
-                     draw(spine_up(24, -2, -9), jaw=0.6), draw(spine_up(24, -2, -9), jaw=0.7, glint_on=True)]
+                     draw(spine_up(24, -2, -9), jaw=0.6, rings=(14, 22)),
+                     draw(spine_up(24, -2, -9), jaw=0.7, glint_on=True, rings=(17, 26, 34))]
     out["attack"] = [draw(spine_up(150, 0, 4), r0=7.5, jaw=1.0, ripple=3), draw(spine_up(156, 1, 6), r0=7.5, jaw=0.3, ripple=3),
                      draw(spine_up(96, 2, 3), jaw=0.5, ripple=2), draw(spine_up(56, 1, 1), jaw=0.3, ripple=2)]
     out["hurt"] = [draw(spine_up(42, -3, -8), jaw=0.8), draw(spine_up(44, -1, -4), jaw=0.5)]

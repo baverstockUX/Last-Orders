@@ -82,11 +82,7 @@ func _build() -> void:
 	backdrop.warm = true
 	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(backdrop)
-	var title: Label = NodeUiKit.label("The Hearth", NodeUiKit.STRAW, &"heading", true)
-	title.position = Vector2(16, 2)
-	add_child(title)
 	var sub: Label = NodeUiKit.label("A banked fire in a quiet corner of the cellar. Take one comfort before moving on.", NodeUiKit.BONE, &"micro")
-	sub.position = Vector2(150, 6)
 	add_child(sub)
 
 	_fire = CampfireView.new()
@@ -97,7 +93,13 @@ func _build() -> void:
 	_fire.clip_contents = true
 	add_child(_fire)
 	_build_fire_sound()
-	add_child(NodeUiKit.kit_frame(FIRE_RECT))
+	var frame: PanelContainer = NodeUiKit.kit_frame(FIRE_RECT)
+	add_child(frame)
+	# The one title style: the kit's ribbon pinned on the frame's top rail,
+	# the line under it beside the ribbon, above the rail.
+	var ribbon: PanelContainer = ScreenTitle.ribbon("The Hearth")
+	ScreenTitle.pin(self, ribbon, Rect2(frame.position, frame.size))
+	sub.position = Vector2(ribbon.position.x + ribbon.size.x + 8.0, 6.0)
 
 	_cards = HBoxContainer.new()
 	_cards.position = Vector2(15, CARDS_Y)
@@ -170,7 +172,8 @@ func _make_card(o: Dictionary) -> Button:
 	var available: bool = bool(o["available"])
 	var b := KitCard.new()
 	b.disabled = not available
-	b.setup(CARD_SIZE, "common", option_icon(StringName(str(o["id"]))), str(o["name"]), "", str(o["detail"]))
+	# A comfort has no rarity: the neutral oak card (decision 7).
+	b.setup(CARD_SIZE, OakCard.RARITY, option_icon(StringName(str(o["id"]))), str(o["name"]), "", str(o["detail"]))
 	if not available:
 		b.set_note(str(o["reason"]), NodeUiKit.EMBER_RED)
 	b.accessibility_name = "%s. %s%s" % [o["name"], o["detail"], "" if available else ". " + str(o["reason"])]

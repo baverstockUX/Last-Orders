@@ -1,0 +1,62 @@
+extends SceneTree
+## Evidence harness (not shipped): boots to the title, opens How to Play on
+## the given pages and saves a 1x shot of each, on keyboard and on a pad.
+## godot --path . -s /tmp/drop_evidence/htp_capture.gd --resolution 640x360 -- --route=title --cap_out=DIR
+
+var _out: String = "/tmp/htp_shots"
+var _t: float = 0.0
+var _step: int = 0
+var _busy: bool = false
+var _screen: Node = null
+var _plan: Array = [[1, "keys", "htp_fighting_keys"], [7, "keys", "htp_controls_keys"], [1, "pad", "htp_fighting_pad"], [7, "pad", "htp_controls_pad"]]
+
+
+func _initialize() -> void:
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--cap_out="):
+			_out = a.trim_prefix("--cap_out=")
+	DirAccess.make_dir_recursive_absolute(_out)
+	change_scene_to_file("res://src/app/boot.tscn")
+
+
+func _process(delta: float) -> bool:
+	if current_scene == null or not String(current_scene.scene_file_path).contains("title"):
+		return false
+	_t += delta
+	if _busy or _t < 1.5:
+		return false
+	if _screen == null:
+		_screen = (load("res://src/ui/menus/how_to_play_screen.gd") as GDScript).new()
+		root.add_child(_screen)
+		_t = 1.0
+		return false
+	if _step >= _plan.size():
+		quit()
+		return false
+	var p: Array = _plan[_step]
+	if p[1] == "pad" and _t < 2.0:
+		var e := InputEventJoypadMotion.new()
+		e.device = 0
+		e.axis = JOY_AXIS_RIGHT_X
+		e.axis_value = 0.8
+		Input.parse_input_event(e)
+		var e2 := InputEventJoypadMotion.new()
+		e2.device = 0
+		e2.axis = JOY_AXIS_RIGHT_X
+		e2.axis_value = 0.0
+		Input.parse_input_event(e2)
+	_screen.call(&"show_page", int(p[0]))
+	if _t > 2.4:
+		_shot(String(p[2]))
+	return false
+
+
+func _shot(name: String) -> void:
+	_busy = true
+	await RenderingServer.frame_post_draw
+	var img: Image = root.get_texture().get_image()
+	img.save_png(_out.path_join(name + ".png"))
+	print("HTPCAP %s %dx%d" % [name, img.get_width(), img.get_height()])
+	_step += 1
+	_t = 1.0
+	_busy = false

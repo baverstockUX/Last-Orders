@@ -230,7 +230,7 @@ The choice screen must accept input within 0.3 s of opening and close within 0.2
 
 ## UI Requirements
 
-XP bar under the mana bar with the level number; LEVEL UP text; choice screen with 3 cards navigable by gamepad, keyboard and touch (`design/gdd/hud-and-menus.md`).
+XP bar under the mana bar with the level number; LEVEL UP text; choice screen with 3 cards navigable by gamepad, keyboard and touch (`design/gdd/hud-and-menus.md`). Every card shows the stat it builds as a stat chip (`hud-and-menus.md` rule 16): a perk or boss relic the stat its effects raise, Seasoned Might, Training the gain ("+1 Finesse"); a card that builds no stat, or more than two, shows none.
 
 ## Cross-References
 

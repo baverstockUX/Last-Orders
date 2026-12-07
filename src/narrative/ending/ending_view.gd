@@ -199,7 +199,7 @@ func _build_stage() -> void:
 	_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_caption.custom_minimum_size = Vector2(444, 0)
 	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_caption.add_theme_font_size_override("font_size", UiThemeBuilder.live_role_size(&"body"))
+	_caption.theme_type_variation = &"LabelBody"
 	_caption_panel.add_child(_caption)
 	UiKit.use_ink(_caption_panel)
 
@@ -221,11 +221,14 @@ func _build_black() -> void:
 	_black.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_black.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(_black)
+	# Sizes and fonts come from theme variations (decision 1). A CanvasLayer
+	# does not pass a theme down, so the labels take the shared theme.
 	_title = Label.new()
+	_title.theme = UiKit.shared_theme()
+	_title.theme_type_variation = &"LabelTitle"
 	_title.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_title.add_theme_font_size_override("font_size", 32)
 	_title.add_theme_color_override("font_color", P.H5)
 	_title.modulate.a = 0.0
 	layer.add_child(_title)
@@ -234,7 +237,8 @@ func _build_black() -> void:
 	_subtitle.size = Vector2(480, 60)
 	_subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_subtitle.add_theme_font_size_override("font_size", 12)
+	_subtitle.theme = UiKit.shared_theme()
+	_subtitle.theme_type_variation = &"LabelBody"
 	_subtitle.add_theme_color_override("font_color", P.W6)
 	_subtitle.modulate.a = 0.0
 	layer.add_child(_subtitle)

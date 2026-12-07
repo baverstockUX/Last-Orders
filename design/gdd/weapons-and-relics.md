@@ -202,7 +202,7 @@ Each relic needs a 16 x 16 icon and a pickup sting; Tale relics also carry Tobin
 
 ## UI Requirements
 
-Relic tooltips show the effect with resolved numbers (never "+X"), and dice-bending relics show a d20 badge. Weapon pickup compares current and offered DPS, reach and scaling side by side.
+Relic tooltips show the effect with resolved numbers (never "+X"), and dice-bending relics show a d20 badge. Weapon pickup compares current and offered DPS, reach and scaling side by side. Relics, weapons and spells carry the stat chip of the stats they build (`hud-and-menus.md` rule 16): a relic from its effects, a weapon from its scaling (every stat at 0.4 or more), and a relic on the HUD strip shows a stat-coloured lip.
 
 ## Cross-References
 

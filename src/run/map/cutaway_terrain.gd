@@ -14,6 +14,9 @@ const P = preload("res://src/run/map/run_palette.gd")
 const H := CutawayTheme.H
 ## Top of the earth below the room above (world px).
 const GROUND_Y: float = 72.0
+## A sawtooth stair whose risers would be taller than this (world px) is
+## too steep to read as steps: it is drawn as a ship's ladder instead.
+const STEEP_RISE: float = 9.0
 
 var _plan: CutawayLayout
 var _th: CutawayTheme
@@ -437,7 +440,10 @@ func _furnish_passage(p: CutawayLayout.Passage) -> void:
 		CutawayLayout.ROPE:
 			_rope(p.a.x, p.a.y, child_floor)
 		CutawayLayout.STAIRS:
-			_stairs(p)
+			if stair_riser(p) > STEEP_RISE:
+				_ship_ladder(p)
+			else:
+				_stairs(p)
 			_ladder(p.b.x, p.b.y - 2.0, child_floor, 8.0, true)
 		CutawayLayout.TUNNEL:
 			_tunnel(p)
@@ -561,6 +567,46 @@ func _stairs(p: CutawayLayout.Passage) -> void:
 			draw_rect(Rect2(nose, top + 1.0, 1, riser_bottom - top - 1.0), P.W1)
 		draw_rect(Rect2(left, top, right - left, 1), P.W4)
 		draw_rect(Rect2(nose, top, 1, 1), P.W5)
+
+
+## The riser height (world px) of one step of [param p]'s sawtooth stair, as
+## [method _stairs] would cut it.
+static func stair_riser(p: CutawayLayout.Passage) -> float:
+	var dx: float = absf(p.b.x - p.a.x)
+	var rise: float = absf(p.b.y - p.a.y)
+	var slope: float = rise / maxf(dx, 1.0)
+	var tread: float = clampf(4.0 / maxf(slope, 0.1), 5.0, 6.0)
+	return rise / float(maxi(2, roundi(dx / tread)))
+
+
+func _ship_ladder(p: CutawayLayout.Passage) -> void:
+	# A steep stair as a ship's ladder leaning down the bore: two sloped
+	# stringers (Ink edges, W3 wood, a W4 lit edge) with a tread every 5 px,
+	# from the parent's floor to the hatch, where the child's own ladder
+	# (8 px wide, like this one) takes over on the same rails.
+	var y0: float = roundf(p.a.y) - 1.0
+	var y1: float = roundf(p.b.y) - 2.0
+	var rise: float = maxf(p.b.y - p.a.y, 1.0)
+	var rails: Array[Vector2] = []
+	var y: float = y0
+	while y < y1:
+		var xc: float = p.a.x + (p.b.x - p.a.x) * clampf((y + 0.5 - p.a.y) / rise, 0.0, 1.0)
+		rails.append(Vector2(roundf(xc - 4.0), roundf(xc + 4.0) - 2.0))
+		y += 1.0
+	for i: int in rails.size():
+		var lr: Vector2 = rails[i]
+		draw_rect(Rect2(lr.x - 1.0, y0 + float(i), 4, 1), P.N1)
+		draw_rect(Rect2(lr.y - 1.0, y0 + float(i), 4, 1), P.N1)
+	for i: int in range(3, rails.size() - 1, 5):
+		var lr: Vector2 = rails[i]
+		draw_rect(Rect2(lr.x, y0 + float(i), lr.y - lr.x + 2.0, 2), P.N1)
+		draw_rect(Rect2(lr.x + 1.0, y0 + float(i), lr.y - lr.x, 1), P.W4)
+	for i: int in rails.size():
+		var lr: Vector2 = rails[i]
+		draw_rect(Rect2(lr.x, y0 + float(i), 2, 1), P.W3)
+		draw_rect(Rect2(lr.y, y0 + float(i), 2, 1), P.W3)
+		draw_rect(Rect2(lr.x, y0 + float(i), 1, 1), P.W4)
+		draw_rect(Rect2(lr.y, y0 + float(i), 1, 1), P.W4)
 
 
 func _tunnel(p: CutawayLayout.Passage) -> void:

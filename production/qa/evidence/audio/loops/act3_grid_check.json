@@ -1,0 +1,22 @@
+[
+ {
+  "name": "battling_the_shadow",
+  "C": 124.75,
+  "tracked_eighth_at_join": 124.745,
+  "tracked_eighth_at_S": 0.5625,
+  "meet_tracked": 124.7445,
+  "meet_fitted": 124.768,
+  "song_bpm_at_join": 195.3,
+  "opening_bpm": 188.0
+ },
+ {
+  "name": "dark_lords_tavern",
+  "C": 123.243,
+  "tracked_eighth_at_join": 123.2425,
+  "tracked_eighth_at_S": 0.4075,
+  "meet_tracked": 123.245,
+  "meet_fitted": 123.2431,
+  "song_bpm_at_join": 197.0,
+  "opening_bpm": 189.3
+ }
+]

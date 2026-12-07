@@ -1,0 +1,73 @@
+{
+ "rate": 44100,
+ "recorded_s": 210.7,
+ "lost_chunks": 0,
+ "recording_starts_at_s": 2.9401,
+ "music_starts": [
+  {
+   "t": 2.94,
+   "file": "title",
+   "offset": 0
+  },
+  {
+   "t": 28.54,
+   "file": "tavern_lute",
+   "offset": 0
+  },
+  {
+   "t": 184.033,
+   "file": "tavern_lute_1to2",
+   "offset": 0.066
+  },
+  {
+   "t": 184.213,
+   "file": "tavern_lute_1to2",
+   "offset": 0.2542
+  },
+  {
+   "t": 186.442,
+   "file": "tavern_lute_2",
+   "offset": 1.5397
+  },
+  {
+   "t": 186.671,
+   "file": "tavern_lute_2",
+   "offset": 1.8134
+  }
+ ],
+ "splices": [
+  {
+   "at_s": 184.213,
+   "from": "tavern_lute",
+   "to": "tavern_lute_1to2",
+   "start_offset_s": 0.2542,
+   "into_twin_s": 0.2542,
+   "realigns": 1,
+   "slip_ms": -64.89,
+   "match_before": 1.0,
+   "match_after": 0.586,
+   "gaps": [],
+   "level_before_db": -21.2,
+   "level_after_db": -22.3
+  },
+  {
+   "at_s": 186.671,
+   "from": "tavern_lute_1to2",
+   "to": "tavern_lute_2",
+   "start_offset_s": 1.8134,
+   "into_twin_s": 0.3084,
+   "realigns": 1,
+   "slip_ms": -0.12,
+   "match_before": 1.0,
+   "match_after": 0.783,
+   "gaps": [],
+   "level_before_db": -19.7,
+   "level_after_db": -19.1
+  }
+ ],
+ "gaps_while_music_plays": [],
+ "output_rms": {
+  "title": 0.0582,
+  "tavern": 0.0442
+ }
+}

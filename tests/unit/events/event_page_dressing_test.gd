@@ -49,3 +49,29 @@ func test_tack_is_square_and_odd_so_it_centres_on_a_pixel() -> void:
 func test_setup_sizes_the_control_to_the_leaf() -> void:
 	var d: EventPageDressing = _dressing([Vector2(586, 296)])
 	assert_vector(d.size).is_equal(LEAF.end)
+
+
+func test_stain_is_a_ring_with_the_page_left_in_its_centre() -> void:
+	var rows: Array[String] = EventPageDressing.STAIN
+	var mid: String = rows[rows.size() / 2]
+	assert_str(mid[mid.length() / 2]).is_equal(".")
+	var inked: int = 0
+	var total: int = 0
+	for row: String in rows:
+		for ch: String in row:
+			total += 1
+			if ch != ".":
+				inked += 1
+	# A tide line, not a filled blot: well under half the box is inked.
+	assert_float(float(inked) / float(total)).is_less(0.3)
+
+
+func test_stain_ring_is_open_at_its_upper_right() -> void:
+	var rows: Array[String] = EventPageDressing.STAIN
+	var right_col: int = rows[0].length() - 1
+	var top_right_ink: int = 0
+	for y: int in 4:
+		for x: int in range(right_col - 5, right_col + 1):
+			if rows[y][x] != ".":
+				top_right_ink += 1
+	assert_int(top_right_ink).is_equal(0)

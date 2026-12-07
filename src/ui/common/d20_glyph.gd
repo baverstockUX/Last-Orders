@@ -1,19 +1,27 @@
 @tool
 class_name D20Glyph
 extends Control
-## A face-on d20 drawn in code (art bible 7 "The d20"): hexagonal outline,
-## point up, a central triangular face bearing the numeral and six facets in
-## three tones, 1 px Ink outline. The body is rasterised as pixel art at
-## game-pixel scale (cached per size, look, squash and flash): stepped
-## edges, facet lines in the material's darkest tone, a rim light along the
-## top edges and a glint on the upper facet; the numeral is text at full
-## resolution. Every vertex lands on a whole pixel.
+## A face-on d20 (art bible 7 "The d20"): hexagonal outline, point up, a
+## central triangular face bearing the numeral and six facets in three
+## tones, 1 px Ink outline. At the bible's sizes (16, 32 and 64 px) the body
+## is a hand-painted sprite from res://assets/art/ui/dice/
+## (assets/art/ui/_source/paint_dice.py); any other size is rasterised as
+## pixel art in code with the same tones. The numeral is the bible's 5 x 7
+## bitmap set ([PixelNumerals]) at 1x, or 2x on a 64 px die, outlined in
+## the face colour so facet lines never cut a digit.
 ##
-## Looks: [code]&"bone"[/code] (checks and swings), [code]&"crit"[/code]
-## (Gold and Spark, natural 20), [code]&"fumble"[/code] (Pewter and Ash with a
-## crack), [code]&"dropped"[/code] (the greyed die of advantage),
-## [code]&"velvet"[/code] (Ysolde's Fortune die), [code]&"hollow"[/code]
-## (an empty Luck pip). Set [member face] to 0 to hide the numeral.
+## Whole pixels only: the landing squash drops rows from the die's straight
+## sides (it never scales), the numeral flash lays a Candle face over the
+## die for one frame, and if a parent scales or turns the die by a
+## fraction, [method _draw] undoes the fraction so the die is always drawn
+## at a whole-number scale, upright, on the pixel grid.
+##
+## Looks: [code]&"bone"[/code] (checks and swings: Bone with Soot numerals),
+## [code]&"crit"[/code] (Gold and Spark, natural 20), [code]&"fumble"[/code]
+## (Pewter and Ash with a crack), [code]&"dropped"[/code] (the greyed die of
+## advantage), [code]&"velvet"[/code] (Ysolde's Fortune die: Velvet with Gold
+## numerals), [code]&"hollow"[/code] (an empty Luck pip). Set [member face]
+## to 0 to hide the numeral.
 ## [codeblock]
 ## var die := D20Glyph.new()
 ## die.die_size = 64
@@ -46,8 +54,17 @@ var flash: bool = false:
 	set(v):
 		flash = v
 		queue_redraw()
-## Font size of the numeral; 0 picks one from [member die_size].
+## Sets the numeral's scale: 0 picks it from [member die_size] (2x on a
+## 64 px die, else 1x); otherwise a font-like size, 12 px per step
+## (24 gives 2x).
 var numeral_size: int = 0
+
+## Sizes painted as sprites (art bible 7), and where they live.
+const SPRITE_SIZES: Array[int] = [16, 32, 64]
+const SPRITE_DIR: String = "res://assets/art/ui/dice/"
+## The central face of each sprite size: its top and bottom rows (the
+## painter's triangle; one pixel across per two rows).
+const SPRITE_FACE: Dictionary = {16: [3, 11], 32: [6, 24], 64: [11, 49]}
 
 ## Smallest die that shows its numeral: below this the face is too small
 ## for a 10 px numeral (hud-and-menus.md: nothing under 10 px is drawn).
@@ -113,10 +130,27 @@ static var _bodies: Dictionary = {}
 
 
 func _draw() -> void:
+	if not _snap_transform():
+		return
 	draw_texture(body_texture(die_size, look, squash_px, flash), Vector2.ZERO)
 	if face > 0 and die_size >= MIN_NUMERAL_DIE:
 		var colours: Array = LOOKS.get(look, LOOKS[&"bone"])
-		_draw_numeral(face_points(die_size, squash_px), colours[4])
+		_draw_numeral(colours[4])
+
+
+# Draws in a frame whose net scale is a whole number and unrotated, on whole
+# pixels, whatever a parent tween does; false when the die is scaled below
+# half size (it is not drawn then).
+func _snap_transform() -> bool:
+	var g: Transform2D = get_global_transform()
+	var sc: Vector2 = g.get_scale()
+	var k := Vector2(roundf(absf(sc.x)), roundf(absf(sc.y)))
+	if k.x < 1.0 or k.y < 1.0:
+		return false
+	var whole := Transform2D(0.0, k, 0.0, g.origin.round())
+	if not g.is_equal_approx(whole):
+		draw_set_transform_matrix(g.affine_inverse() * whole)
+	return true
 
 
 ## The die body for size [param s], [param p_look], squash [param sq] and
@@ -135,6 +169,65 @@ static func body_texture(s: int, p_look: StringName, sq: int = 0, p_flash: bool 
 ## and the Ink outline traced through whole pixels, a rim light inside the
 ## top edges, a glint on the upper facet, a crack on a fumble.
 static func body_image(s: int, p_look: StringName, sq: int = 0, p_flash: bool = false) -> Image:
+	var sprite: Image = sprite_image(s, p_look)
+	if sprite != null:
+		var body: Image = squashed(sprite, sq)
+		if p_flash:
+			var mask: Image = sprite_image(s, &"face-mask")
+			if mask != null:
+				var m: Image = squashed(mask, sq)
+				body.blend_rect(m, Rect2i(Vector2i.ZERO, m.get_size()), Vector2i.ZERO)
+		return body
+	return raster_image(s, p_look, sq, p_flash)
+
+
+## The painted sprite of [param p_look] (or &"face-mask") at size
+## [param s] as an RGBA8 image, or null when that size or look has none.
+static func sprite_image(s: int, p_look: StringName) -> Image:
+	if not SPRITE_SIZES.has(s):
+		return null
+	var path: String = "%sui_d20_%s_%dx%d.png" % [SPRITE_DIR, p_look, s, s]
+	if not ResourceLoader.exists(path):
+		return null
+	var tex: Texture2D = load(path) as Texture2D
+	if tex == null:
+		return null
+	var img: Image = tex.get_image()
+	if img == null:
+		return null
+	if img.is_compressed():
+		img.decompress()
+	img.convert(Image.FORMAT_RGBA8)
+	return img
+
+
+## [param img] squashed by [param sq] px: that many rows taken out of the
+## middle of the die's straight sides, the rest moved down so the die still
+## stands on its bottom row. Same size as [param img]; whole pixels only.
+static func squashed(img: Image, sq: int) -> Image:
+	var s: int = img.get_height()
+	var w: int = img.get_width()
+	var out := Image.create_empty(w, s, false, Image.FORMAT_RGBA8)
+	out.fill(Color(0, 0, 0, 0))
+	sq = clampi(sq, 0, maxi((s >> 1) - 2, 0))
+	var drop: Dictionary = {}
+	var mid: int = s >> 1
+	for i: int in sq:
+		# alternate either side of the middle row: mid, mid - 1, mid + 1, ...
+		var off: int = ((i + 1) >> 1) * (1 if i % 2 == 1 else -1)
+		drop[mid - 1 + off] = true
+	var y_out: int = sq
+	for y: int in s:
+		if drop.has(y):
+			continue
+		out.blit_rect(img, Rect2i(0, y, w, 1), Vector2i(0, y_out))
+		y_out += 1
+	return out
+
+
+## The die body rasterised in code (for sizes with no sprite): an [s] x [s]
+## RGBA [Image], palette colours only, alpha 0 or 1.
+static func raster_image(s: int, p_look: StringName, sq: int = 0, p_flash: bool = false) -> Image:
 	var size_px: int = maxi(s, 6)
 	var tones: Array = TONES.get(p_look, TONES[&"bone"])
 	var colours: Array = LOOKS.get(p_look, LOOKS[&"bone"])
@@ -233,22 +326,38 @@ static func _on_outline(pt: Vector2, hex: PackedVector2Array) -> bool:
 	return false
 
 
-func _draw_numeral(tri: PackedVector2Array, colour: Color) -> void:
-	var font: Font = get_theme_default_font()
-	var px: int = numeral_size if numeral_size > 0 else numeral_size_for(die_size)
+func _draw_numeral(colour: Color) -> void:
 	var text: String = str(face)
-	var text_size: Vector2 = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px)
-	var cx: float = tri[0].x + 0.5
-	var cy: float = (tri[0].y + tri[1].y * 2.0) / 3.0 + 1.0
-	var pos := Vector2(roundf(cx - text_size.x / 2.0), roundf(cy + font.get_ascent(px) / 2.0 - 1.0))
-	# A halo in the face colour keeps facet lines from cutting through the
-	# digits; at full resolution those crossings were the die's noisiest detail.
+	var k: int = numeral_scale()
+	var box: Vector2i = PixelNumerals.text_size(text, k)
+	var rows: Vector2i = face_rows(die_size, squash_px)
+	var y0: int = maxi(rows.x, rows.y - box.y - k)
+	var x0: int = (die_size - box.x + 1) >> 1
 	var face_col: Color = UiPalette.CANDLE if flash else (LOOKS.get(look, LOOKS[&"bone"]) as Array)[3]
-	draw_string_outline(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, maxi(2, floori(px / 8.0)), face_col)
-	draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, colour)
+	PixelNumerals.draw(self, Vector2(x0, y0), text, colour, k, face_col)
 
 
-## Numeral font size for a die of [param die_px]: a third of the die, never
-## under [constant UiThemeBuilder.MIN_FONT_SIZE].
+## The numeral's whole-pixel scale: from [member numeral_size] when set,
+## else 2x on a 64 px die and 1x below.
+func numeral_scale() -> int:
+	if numeral_size > 0:
+		return clampi(roundi(numeral_size / 12.0), 1, 3)
+	return 2 if die_size >= 64 else 1
+
+
+## Top and bottom rows of the central face for a die of size [param s]
+## squashed by [param sq] px.
+static func face_rows(s: int, sq: int = 0) -> Vector2i:
+	if SPRITE_FACE.has(s):
+		var r: Array = SPRITE_FACE[s]
+		return Vector2i(int(r[0]) + sq, int(r[1]))
+	var tri: PackedVector2Array = face_points(s, sq)
+	return Vector2i(int(tri[0].y), int(tri[1].y))
+
+
+## The font size a numeral had for a die of [param die_px] before the bitmap
+## numerals (a third of the die, never under
+## [constant UiThemeBuilder.MIN_FONT_SIZE]); layouts that size text beside a
+## die still use it.
 static func numeral_size_for(die_px: int) -> int:
 	return maxi(UiThemeBuilder.MIN_FONT_SIZE, floori(die_px * 0.36))

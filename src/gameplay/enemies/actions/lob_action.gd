@@ -47,8 +47,11 @@ func _on_release() -> void:
 	body.ctx.play_cue(&"keg_toss")
 
 
+## A landing point at [param x] on the floor surface under it (rooms keep
+## bedrock rows below the floor, so the arena's bottom edge is too low).
 func _floor_point(x: float) -> Vector2:
-	return Vector2(clampf(x, ctx.arena.position.x + radius * 0.5, ctx.arena.end.x - radius * 0.5), ctx.arena.end.y)
+	var cx: float = clampf(x, ctx.arena.position.x + radius * 0.5, ctx.arena.end.x - radius * 0.5)
+	return Vector2(cx, ShotAction.floor_under(body, cx))
 
 
 func _lingers() -> bool:

@@ -1,0 +1,23 @@
+[log] Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+[log] OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+[log] Build configuration: Emscripten 4.0.20, single-threaded, no GDExtension support.
+[log] DATA WARNING [controls.json] touch: unknown field "slide_into_actions"
+[log] Boot: data errors=0, profile=MISSING, run=MISSING, has_run=false
+[warning] [.WebGL-0x1bdc03488a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[warning] [.WebGL-0x1bdc03488a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[warning] [.WebGL-0x1bdc03488a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[warning] [.WebGL-0x1bdc03488a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+[warning] WebGL: INVALID_OPERATION: bindBuffer: element array buffers can not be bound to a different target
+[warning] WebGL: INVALID_OPERATION: bufferSubData: no buffer
+[warning] WebGL: INVALID_OPERATION: bindBuffer: element array buffers can not be bound to a different target
+[warning] WebGL: INVALID_OPERATION: bufferSubData: no buffer
+[warning] WebGL: INVALID_OPERATION: bindBuffer: element array buffers can not be bound to a different target
+[warning] WebGL: INVALID_OPERATION: bufferSubData: no buffer
+[warning] WebGL: INVALID_OPERATION: bindBuffer: element array buffers can not be bound to a different target
+[warning] WebGL: INVALID_OPERATION: bufferSubData: no buffer
+[log] AudioCues: cue 'door_slam' has no playable stream; playing nothing
+[log] AudioCues: cue 'wave_start' has no playable stream; playing nothing
+[log] AudioCues: cue 'hazard_spike_rattle' has no playable stream; playing nothing
+[log] AudioCues: cue 'tell_card_knight_suit_thrust' has no playable stream; playing nothing
+[log] AudioCues: cue 'hazard_spike_extend' has no playable stream; playing nothing
+[log] AudioCues: cue 'player_hurt' has no playable stream; playing nothing

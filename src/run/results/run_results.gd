@@ -14,8 +14,12 @@ extends Control
 ## [code]--shot=<png> --seconds=<s>[/code] they save a screenshot and quit
 ## ([code]--demo=victory[/code] or [code]--demo=abandon[/code] pick the outcome).
 
-## The ledger page, game px.
-const PAGE := Rect2(150, 12, 340, 302)
+## The ledger page, game px (its top leaves room for the title ribbon,
+## which rises above the page's edge).
+const PAGE := Rect2(150, 22, 340, 292)
+## Gap between ledger lines (px): the pixel body font is short, so the
+## lines get a little air instead of a hole above the payout.
+const ROW_SEP: int = 2
 ## The "Back to the tavern" button, game px (clear of the key hints, which
 ## sit at the right edge of the bottom strip).
 const BUTTON_RECT := Rect2(235, 322, 170, 26)
@@ -97,9 +101,9 @@ static func embers_parts(result: Dictionary) -> String:
 
 func _build() -> void:
 	theme = UiKit.shared_theme()
-	var table := ResultsTable.new()
+	var table := NodeBackdrop.new()
+	table.results = true
 	table.set_anchors_preset(Control.PRESET_FULL_RECT)
-	table.page = PAGE
 	add_child(table)
 	var act_name: String = str(MapGenerator.new(GameData.db).act_entry(int(_result.get("act", 1))).get("name", ""))
 	var tale_name: String = str(GameData.db.tale(str(_result.get("tale_id", ""))).get("name", ""))
@@ -115,21 +119,25 @@ func _build() -> void:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override(&"separation", 2)
 	_page.add_child(col)
-	var head: Label = _label(str(text["heading"]), &"LabelHeading", &"heading")
-	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	col.add_child(head)
-	var sub: Label = _label(str(text["sub"]), &"LabelMicro", &"micro")
+	# The one title style: the kit's ribbon across the page's top edge,
+	# Blood when the night was lost, Hearthlight otherwise.
+	var mood: StringName = ScreenTitle.MOOD_BLOOD if str(_result.get("outcome", "death")) == "death" else ScreenTitle.MOOD_HEARTH
+	ScreenTitle.crown(_page, col, str(text["heading"]), mood)
+	var sub: Label = _label(str(text["sub"]), &"LabelMicro")
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(sub)
 	col.add_child(UiKit.divider())
 	var rows := VBoxContainer.new()
-	rows.add_theme_constant_override(&"separation", 0)
-	rows.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	rows.add_theme_constant_override(&"separation", ROW_SEP)
 	col.add_child(rows)
 	for r: Array in text["rows"]:
 		rows.add_child(_row(str(r[0]), str(r[1])))
+	# The payout follows the ledger straight away; the page's spare height
+	# goes above the seal, like the space left for a signature.
 	col.add_child(_embers_box())
-	col.add_child(_footer())
+	var footer: HBoxContainer = _footer()
+	footer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(footer)
 	_button = Button.new()
 	_button.theme_type_variation = &"ButtonPrimary"
 	_button.text = "Back to the tavern"
@@ -151,11 +159,10 @@ func _build() -> void:
 	_count_up()
 
 
-func _label(value: String, variation: StringName, role: StringName) -> Label:
+func _label(value: String, variation: StringName) -> Label:
 	var l := Label.new()
 	l.theme_type_variation = variation
 	l.text = value
-	l.add_theme_font_size_override(&"font_size", UiThemeBuilder.live_role_size(role))
 	return l
 
 
@@ -163,11 +170,16 @@ func _label(value: String, variation: StringName, role: StringName) -> Label:
 func _row(label: String, value: String) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override(&"separation", 4)
-	row.add_child(_label(label, &"Label", &"micro"))
+	# Ledger lines in Soot ink at the micro size (the micro variation
+	# alone would turn them Dark oak).
+	var name_label: Label = _label(label, &"LabelMicro")
+	name_label.add_theme_color_override(&"font_color", UiPalette.SOOT)
+	row.add_child(name_label)
 	var leader := ResultsLeader.new()
 	leader.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(leader)
-	var v: Label = _label(value, &"Label", &"micro")
+	var v: Label = _label(value, &"LabelMicro")
+	v.add_theme_color_override(&"font_color", UiPalette.SOOT)
 	v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	row.add_child(v)
 	return row
@@ -189,13 +201,13 @@ func _embers_box() -> PanelContainer:
 	icon.icon = &"ember"
 	icon.custom_minimum_size = Vector2(14, 14)
 	top.add_child(icon)
-	var caption: Label = _label("Embers earned", &"Label", &"body")
+	var caption: Label = _label("Embers earned", &"Label")
 	caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(caption)
-	_embers_label = _label("0", &"LabelHeading", &"heading")
+	_embers_label = _label("0", &"LabelNumber")
 	_embers_label.add_theme_color_override(&"font_color", UiPalette.readable_on(UiPalette.GOLD, UiKit.surface(&"inset")))
 	top.add_child(_embers_label)
-	var parts: Label = _label(embers_parts(_result), &"LabelMicro", &"micro")
+	var parts: Label = _label(embers_parts(_result), &"LabelMicro")
 	parts.add_theme_color_override(&"font_color", UiPalette.readable_on(UiPalette.BONE, UiKit.surface(&"inset")))
 	col.add_child(parts)
 	return box
@@ -204,12 +216,13 @@ func _embers_box() -> PanelContainer:
 # Seed code at the left, the wax seal at the right.
 func _footer() -> HBoxContainer:
 	var row := HBoxContainer.new()
-	var seed_label: Label = _label("Seed %s" % str(_result.get("seed_code", "")), &"LabelMicro", &"micro")
+	var seed_label: Label = _label("Seed %s" % str(_result.get("seed_code", "")), &"LabelMicro")
 	seed_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	seed_label.size_flags_vertical = Control.SIZE_SHRINK_END
 	row.add_child(seed_label)
 	_seal = ResultsSeal.new()
 	_seal.outcome = str(_result.get("outcome", "death"))
+	_seal.size_flags_vertical = Control.SIZE_SHRINK_END
 	row.add_child(_seal)
 	return row
 
@@ -238,51 +251,6 @@ func _on_continue() -> void:
 		return
 	_button.disabled = true
 	SceneRouter.go(&"tavern")
-
-
-## The tavern table under the page: dark planks, with the candle's light
-## pooled round the page in one lighter step. Whole game pixels only.
-class ResultsTable:
-	extends Control
-
-	## The page the light pools round.
-	var page := Rect2(150, 12, 340, 302)
-
-	func _ready() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func _draw() -> void:
-		var w: int = int(size.x)
-		var h: int = int(size.y)
-		draw_rect(Rect2(0, 0, w, h), UiPalette.CHAR)
-		var c: Vector2 = page.get_center().round()
-		var rx: float = page.size.x * 0.5 + 44.0
-		var ry: float = page.size.y * 0.5 + 22.0
-		for y: int in h:
-			var dy: float = (float(y) - c.y) / ry
-			if absf(dy) >= 1.0:
-				continue
-			var half: int = int(rx * sqrt(1.0 - dy * dy))
-			# Two-pixel steps on the rim, so the pool edge is a clean stair.
-			half -= half % 2
-			draw_rect(Rect2(c.x - half, y, half * 2, 1), UiPalette.DARK_OAK)
-		var y0: int = 0
-		var plank: int = 0
-		while y0 < h:
-			draw_rect(Rect2(0, y0, w, 2), UiPalette.INK)
-			var x: int = (plank * 37) % 53
-			while x < w:
-				_grain(Vector2i(x, y0 + 12), 30, c, rx, ry)
-				_grain(Vector2i(x + 14, y0 + 31), 38, c, rx, ry)
-				x += 83
-			y0 += 48
-			plank += 1
-
-	# A grain line one step darker than the plank it lies on.
-	func _grain(at: Vector2i, length: int, c: Vector2, rx: float, ry: float) -> void:
-		var p := Vector2(at.x + length * 0.5, at.y)
-		var lit: bool = pow((p.x - c.x) / rx, 2.0) + pow((p.y - c.y) / ry, 2.0) < 1.0
-		draw_rect(Rect2(at.x, at.y, length, 1), UiPalette.CHAR if lit else UiPalette.SOOT)
 
 
 ## Dotted leader between a ledger label and its value: one pixel every

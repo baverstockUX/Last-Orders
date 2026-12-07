@@ -1,7 +1,7 @@
 class_name EventPlate
 extends Control
 ## The illustrated plate on the event page: the event's painted vignette
-## (res://assets/art/events/<event_id>.png, 256 x 192, shown at 1x so every
+## ([method EventArt.path], 256 x 192, shown at 1x so every
 ## art pixel is a whole number of screen pixels), framed like a printed book
 ## plate (an ink rule, a strip of page, a heavier ink rule), with a quiet
 ## idle ambience on top: candle and lamp flames breathe (an additive glow

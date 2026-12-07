@@ -3,9 +3,17 @@ extends Area2D
 ## An enemy projectile (combat.md R11, enemies.md): arrows, homing orbs,
 ## thrown cards and crowns (boomerang), rolling barrels and ground waves.
 ## Hits the player's [Hurtbox] once (rolls pass through: an invulnerable
-## hurtbox refuses the hit), pops on solid tiles, and if [member cuttable] a
-## child [Hurtbox] on the enemy_hurtbox layer lets any player attack cut it
-## ("tink", pale blue spark). Counts against the room's projectile cap (40).
+## hurtbox refuses the hit), stops on solid terrain with a small puff, and if
+## [member cuttable] a child [Hurtbox] on the enemy_hurtbox layer lets any
+## player attack cut it ("tink", pale blue spark). Counts against the room's
+## projectile cap (40).
+##
+## Terrain is found by a ray swept along each tick's step (from
+## [member sweep_from] on the first tick) against world_solid only, so walls,
+## floors, closed doors and tile terrain stop every shot however fast it
+## flies, and one-way planks let it pass. A non-monitorable Area2D does not
+## report static bodies in Godot 4.7, which is why arrows used to fly through
+## walls (play-test bug), so overlap is used for the player's hurtbox only.
 
 const P = preload("res://src/gameplay/enemies/visuals/enemy_palette.gd")
 
@@ -27,6 +35,12 @@ var floor_y: float = NAN
 var wave_height: float = 0.0
 ## Patch left where a card lands (The Ember Wedding).
 var land_patch: Dictionary = {}
+## Where the first tick's terrain sweep starts (the shooter's centre line at
+## bow height); NAN means the spawn point.
+var sweep_from: Vector2 = Vector2(NAN, NAN)
+## False lets the shot ignore terrain (none ship that way; tests and effects).
+var stops_on_terrain: bool = true
+var _prev: Vector2 = Vector2.ZERO
 var _t: float = 0.0
 var _origin: Vector2 = Vector2.ZERO
 var _returning: bool = false
@@ -61,10 +75,9 @@ static func make(body: EnemyBody, a: EnemyAttack, at: Vector2, vel: Vector2) -> 
 
 func _ready() -> void:
 	_origin = global_position
+	_prev = sweep_from if not is_nan(sweep_from.x) else global_position
 	collision_layer = PhysicsLayers.ENEMY_HITBOX
 	collision_mask = PhysicsLayers.PLAYER_HURTBOX
-	if is_nan(floor_y):
-		collision_mask |= PhysicsLayers.WORLD_SOLID
 	monitorable = false
 	_shape = CollisionShape2D.new()
 	if wave_height > 0.0:
@@ -77,7 +90,6 @@ func _ready() -> void:
 		_shape.shape = c
 	add_child(_shape)
 	area_entered.connect(_on_area)
-	body_entered.connect(_on_body)
 	if cuttable:
 		_cut_box = Hurtbox.new()
 		_cut_box.team = &"enemy"
@@ -131,6 +143,9 @@ func _physics_process(delta: float) -> void:
 		if global_position.x < ctx.arena.position.x or global_position.x > ctx.arena.end.x:
 			pop()
 			return
+	if stops_on_terrain and _hit_terrain(_prev, global_position):
+		return
+	_prev = global_position
 	if _t >= life:
 		_finish(true)
 		return
@@ -151,9 +166,30 @@ func _on_area(area: Area2D) -> void:
 		_finish(true)
 
 
-func _on_body(_b: Node2D) -> void:
-	if not _popped and wave_height <= 0.0:
-		_finish(true)
+## Sweeps the step [param from] to [param to] against solid terrain; on a hit
+## the shot stops with its leading edge at the surface, puffs and lands.
+func _hit_terrain(from: Vector2, to: Vector2) -> bool:
+	var hit: Dictionary = EnemyAim.sweep(get_world_2d().direct_space_state, from, to, _lead())
+	if hit.is_empty():
+		return false
+	var at: Vector2 = hit["position"]
+	var dir: Vector2 = (to - from).normalized()
+	global_position = at - dir * minf(_lead(), (at - from).length())
+	if is_instance_valid(ctx.spawn_parent):
+		ctx.spawn_parent.add_child(EnemyFx.puff(at, P.ASH))
+	_finish(true)
+	return true
+
+
+## Distance from the centre to the leading edge: the arrow's tip is its
+## position; orbs, cards and barrels lead by their radius, waves by half
+## their width.
+func _lead() -> float:
+	if wave_height > 0.0:
+		return maxf(16.0, radius * 2.0) * 0.5
+	if style == &"arrow":
+		return 1.0
+	return radius
 
 
 func _on_cut(info: HitInfo) -> void:
@@ -176,7 +212,8 @@ func _finish(landed: bool) -> void:
 	_popped = true
 	set_deferred(&"monitoring", false)
 	if landed and not land_patch.is_empty() and is_instance_valid(owner_body):
-		owner_body.spawn_world(HazardPatch.make(owner_body, land_patch, Vector2(global_position.x, ctx.arena.end.y)))
+		var ground: float = ShotAction.floor_under(owner_body, global_position.x) if is_inside_tree() else ctx.arena.end.y
+		owner_body.spawn_world(HazardPatch.make(owner_body, land_patch, Vector2(global_position.x, ground)))
 	if is_instance_valid(ctx.spawn_parent):
 		ctx.spawn_parent.add_child(EnemyFx.spark(global_position, P.BONE if style == &"arrow" else P.TELL, 5.0))
 	queue_free()

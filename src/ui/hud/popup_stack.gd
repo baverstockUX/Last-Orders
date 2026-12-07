@@ -4,7 +4,7 @@ extends RefCounted
 ## "Two pop-ups at once"): every roll word above the player (crits, fumbles,
 ## save cards, LEVEL UP) shares one column, the newest nearest the head, and
 ## older ones are pushed up so no two ever overlap, whatever their size or
-## how far each has risen. Pure maths in viewport px, whole pixels;
+## how far each has risen; the column steps aside from the room banner. Pure maths in viewport px, whole pixels;
 ## unit-tested. [Hud] moves its [RollPopup]s to these places each frame.
 ## [codeblock]
 ## var at: PackedVector2Array = PopupStack.place(Vector2(320, 240),
@@ -18,8 +18,12 @@ extends RefCounted
 ## far) but never below the popup under it: its bottom stays at least
 ## [param gap] px above that one's top. The column is centred on the anchor,
 ## kept inside [param bounds] sideways, and moved down as a whole when it
-## would leave the top of [param bounds].
-static func place(anchor: Vector2, sizes: Array[Vector2], rises: PackedFloat32Array, gap: float, bounds: Rect2) -> PackedVector2Array:
+## would leave the top of [param bounds]. When the column would cover
+## [param obstacle] (the room banner), it steps sideways as a whole to the
+## side of the obstacle nearest the anchor (the other side if that one is
+## off screen), so combat text and the banner never overlap.
+static func place(anchor: Vector2, sizes: Array[Vector2], rises: PackedFloat32Array, gap: float, bounds: Rect2,
+		obstacle: Rect2 = Rect2()) -> PackedVector2Array:
 	var n: int = sizes.size()
 	var out := PackedVector2Array()
 	out.resize(n)
@@ -37,7 +41,36 @@ static func place(anchor: Vector2, sizes: Array[Vector2], rises: PackedFloat32Ar
 		var drop: float = bounds.position.y - out[0].y
 		for i: int in n:
 			out[i].y += drop
+	if n > 0 and obstacle.has_area() and hits(out, sizes, obstacle.grow(gap)):
+		var dx: float = sidestep(out, sizes, obstacle, anchor.x, gap, bounds)
+		for i: int in n:
+			out[i].x += dx
 	return out
+
+
+## How far (whole px) to move a column at [param positions] with
+## [param sizes] sideways so it clears [param obstacle] by [param gap]:
+## towards the side nearest [param anchor_x], or the other side when the
+## near one would leave [param bounds]; 0 when neither side fits.
+static func sidestep(positions: PackedVector2Array, sizes: Array[Vector2], obstacle: Rect2, anchor_x: float,
+		gap: float, bounds: Rect2) -> float:
+	var col := Rect2(positions[0], sizes[0])
+	for i: int in range(1, positions.size()):
+		col = col.merge(Rect2(positions[i], sizes[i]))
+	var to_left: float = floorf(obstacle.position.x - gap - col.end.x)
+	var to_right: float = ceilf(obstacle.end.x + gap - col.position.x)
+	var left_fits: bool = col.position.x + to_left >= bounds.position.x
+	var right_fits: bool = col.end.x + to_right <= bounds.end.x
+	var prefer_left: bool = anchor_x < obstacle.get_center().x
+	if prefer_left and left_fits:
+		return to_left
+	if not prefer_left and right_fits:
+		return to_right
+	if left_fits:
+		return to_left
+	if right_fits:
+		return to_right
+	return 0.0
 
 
 ## True when any two of the rects ([param positions] with [param sizes])

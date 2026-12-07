@@ -2,8 +2,13 @@ class_name ShotAction
 extends EnemyAction
 ## Projectiles (projectile) and ground waves (shockwave). The archer's aim
 ## line brightens over the tell (prototype); on release the shots spawn from
-## the muzzle aimed at the target (or forward), fanned by
-## [code]spread_deg[/code]; waves hug the floor and are jumped.
+## the muzzle (on the facing side, at the drawn bow; [EnemyAim]) aimed at the
+## target's body centre (or forward), fanned by [code]spread_deg[/code]; waves
+## hug the floor surface under the shooter and are jumped. Every shot stops on
+## solid terrain ([EnemyProjectile]).
+
+## How far below the shooter to look for the floor a wave or barrel runs on.
+const GROUND_PROBE_PX: float = 2000.0
 
 
 func _on_tell() -> void:
@@ -17,21 +22,39 @@ func _on_release() -> void:
 		spawn_waves(body, attack, attack.params, body.global_position)
 		return
 	var f: float = float(body.facing)
-	var muzzle: Vector2 = attack.pv("muzzle", Vector2(16, -28))
-	var from: Vector2 = body.global_position + Vector2(muzzle.x * f, muzzle.y)
+	var muzzle: Vector2 = attack.pv("muzzle", EnemyAim.DEFAULT_MUZZLE)
+	var from: Vector2 = EnemyAim.muzzle_point(body.global_position, muzzle, body.facing)
 	var aim: Vector2 = Vector2(f, 0.0)
-	var target: Vector2 = body.target_feet() + Vector2(0, -24)
-	if String(attack.params.get("aim", "target")) == "target" and not bool(attack.params.get("floor", false)):
+	var target: Vector2 = EnemyAim.body_centre(body.target_feet(), attack.pf("aim_dy", EnemyAim.DEFAULT_AIM_DY))
+	var on_floor: bool = bool(attack.params.get("floor", false))
+	if String(attack.params.get("aim", "target")) == "target" and not on_floor:
 		aim = (target - from).normalized()
+	var floor_y: float = floor_under(body, body.global_position.x) if on_floor else NAN
 	var count: int = maxi(1, attack.pi("count", 1))
 	var spread: float = deg_to_rad(attack.pf("spread_deg", 0.0))
 	for i: int in count:
 		var off: float = (float(i) - float(count - 1) * 0.5) * spread
 		var p: EnemyProjectile = EnemyProjectile.make(body, attack, from, aim.rotated(off) * attack.pf("speed", 400.0))
-		if bool(attack.params.get("floor", false)):
-			p.floor_y = ctx.arena.end.y
-			p.global_position = Vector2(from.x, ctx.arena.end.y - attack.pf("radius", 16.0))
+		# Swept from the shooter's centre line: a muzzle pressed into a wall
+		# still meets the wall instead of starting beyond it.
+		p.sweep_from = EnemyAim.sight_from(body.global_position, muzzle)
+		if on_floor:
+			p.floor_y = floor_y
+			p.global_position = Vector2(from.x, floor_y - attack.pf("radius", 16.0))
+			p.sweep_from = Vector2(body.global_position.x, p.global_position.y)
 		body.spawn_world(p)
+
+
+## The floor surface under [param owner_body] at [param x]: the first solid
+## terrain below its chest (one-way planks are skipped), else the arena floor.
+## Rooms put bedrock rows under the floor, so the arena's bottom edge is not
+## the surface the player stands on.
+static func floor_under(owner_body: EnemyBody, x: float) -> float:
+	var fallback: float = owner_body.ctx.arena.end.y
+	if not owner_body.is_inside_tree():
+		return fallback
+	var from := Vector2(x, owner_body.global_position.y - owner_body.def.body_size.y * 0.5)
+	return EnemyAim.ground_y(owner_body.get_world_2d().direct_space_state, from, GROUND_PROBE_PX, fallback)
 
 
 ## Spawns ground waves for [param a] with wave parameters [param w] at [param at].
@@ -52,12 +75,13 @@ static func spawn_waves(owner_body: EnemyBody, a: EnemyAttack, w: Dictionary, at
 			start_x = ctx_.arena.position.x + 8.0 if from_left else ctx_.arena.end.x - 8.0
 		_:
 			list = [-1.0, 1.0]
+	var floor_y: float = floor_under(owner_body, owner_body.global_position.x)
 	for d: float in list:
-		var p: EnemyProjectile = EnemyProjectile.make(owner_body, a, Vector2(start_x, ctx_.arena.end.y - height * 0.5), Vector2(d * speed, 0.0))
+		var p: EnemyProjectile = EnemyProjectile.make(owner_body, a, Vector2(start_x, floor_y - height * 0.5), Vector2(d * speed, 0.0))
 		p.wave_height = height
 		p.style = StringName(String(w.get("style", a.params.get("style", "wave"))))
 		p.life = range_px / speed
-		p.floor_y = ctx_.arena.end.y
+		p.floor_y = floor_y
 		p.damage = int(w.get("damage", a.damage))
 		owner_body.spawn_world(p)
 
@@ -69,10 +93,10 @@ func _draw() -> void:
 	if line_len <= 0.0:
 		return
 	global_position = body.global_position
-	var f: float = float(body.facing)
-	var muzzle: Vector2 = attack.pv("muzzle", Vector2(16, -28))
-	var start := Vector2(muzzle.x * f, muzzle.y)
-	var dir: Vector2 = (body.target_feet() + Vector2(0, -24) - (global_position + start)).normalized()
+	var muzzle: Vector2 = attack.pv("muzzle", EnemyAim.DEFAULT_MUZZLE)
+	var start: Vector2 = EnemyAim.muzzle_point(Vector2.ZERO, muzzle, body.facing)
+	var aim_at: Vector2 = EnemyAim.body_centre(body.target_feet(), attack.pf("aim_dy", EnemyAim.DEFAULT_AIM_DY))
+	var dir: Vector2 = (aim_at - (global_position + start)).normalized()
 	var k: float = tell_k()
 	draw_line(start, start + dir * line_len, Color(P.TELL, 0.15 + 0.6 * k), 1.0 if k < 0.6 else 2.0)
 	draw_circle(start, 2.0 + 2.0 * k, Color(P.TELL, 0.6 + 0.4 * k))

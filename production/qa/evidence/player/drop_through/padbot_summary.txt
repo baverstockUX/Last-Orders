@@ -1,0 +1,6 @@
+run 1: PADBOT FAIL screen=tavern Up at the cellar door did not go down (missing ["tobin", "ysolde"])
+run 1: PADBOT t= 136.7 done (target runs finished): runs_finished=1 scenes={ "title": 1, "tavern": 2, "run_map": 5, "combat_room": 3, "event": 1, "treasure": 1, "run_results": 1 } fails=1 rescues=0 recovers=0 warnings=0
+run 1: PADBOT t= 136.7 summary run 1: death act 1 row 5 level 3 kills 11 killed_by 'cellar_grunt'
+run 1: PADBOT t= 136.7 summary PADBOT FAIL screen=tavern Up at the cellar door did not go down (missing ["tobin", "ysolde"])
+run 2: PADBOT t= 192.6 done (target runs finished): runs_finished=1 scenes={ "title": 1, "tavern": 2, "run_map": 8, "combat_room": 3, "event": 2, "hearth": 2, "boss_room": 1, "run_results": 1 } fails=0 rescues=0 recovers=0 warnings=0
+run 2: PADBOT t= 192.6 summary run 1: death act 1 row 8 level 3 kills 15 killed_by 'cellar_warden'

@@ -1,0 +1,39 @@
+<!doctype html><html><body><script>
+window.result = null;
+async function run(load_ms) {
+  const ctx = new AudioContext({sampleRate: 48000});
+  await ctx.resume();
+  const sr = ctx.sampleRate;
+  const len = Math.floor(sr * 0.25);
+  const buf = ctx.createBuffer(1, len, sr);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = 0.25 * Math.sin(2 * Math.PI * 220 * i / sr) + 0.5; // DC offset so never ~0
+  const rec = ctx.createScriptProcessor(4096, 1, 1);
+  const chunks = [];
+  rec.onaudioprocess = e => { chunks.push(new Float32Array(e.inputBuffer.getChannelData(0))); e.outputBuffer.getChannelData(0).fill(0); };
+  rec.connect(ctx.destination);
+  let n = 0;
+  function startOne() {
+    const s = ctx.createBufferSource(); s.buffer = buf; s.connect(rec);
+    s.addEventListener('ended', () => { if (++n < 24) startOne(); });
+    s.start(0, 0);
+  }
+  let busy = true;
+  function frame() { if (!busy) return; const t = performance.now(); while (performance.now() - t < load_ms) {} requestAnimationFrame(frame); }
+  requestAnimationFrame(frame);
+  startOne();
+  await new Promise(r => setTimeout(r, 7500));
+  busy = false;
+  const all = new Float32Array(chunks.reduce((a, c) => a + c.length, 0));
+  let o = 0; for (const c of chunks) { all.set(c, o); o += c.length; }
+  // gaps: runs of |x| < 1e-6 after the first non-zero sample
+  let first = all.findIndex(v => Math.abs(v) > 1e-6);
+  const gaps = []; let run0 = 0;
+  for (let i = first; i < all.length; i++) {
+    if (Math.abs(all[i]) < 1e-6) run0++; else { if (run0 > 0) gaps.push(run0 / sr * 1000); run0 = 0; }
+  }
+  await ctx.close();
+  return gaps.map(g => +g.toFixed(2));
+}
+window.go = async () => { const r = {}; for (const l of [0, 8, 14]) r['load_' + l + 'ms'] = await run(l); window.result = r; };
+</script></body></html>
