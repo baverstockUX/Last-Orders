@@ -182,9 +182,11 @@ func _build() -> void:
 	_hint_row.add_child(_hint_icon)
 	_hint = _ink_label("", &"micro", HORIZONTAL_ALIGNMENT_CENTER)
 	_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	UiFonts.use_compact(_hint, &"micro", UiThemeBuilder.live_text_pct())
 	_hint_row.add_child(_hint)
 	_hint_more = _ink_label("", &"micro", HORIZONTAL_ALIGNMENT_CENTER)
 	_hint_more.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	UiFonts.use_compact(_hint_more, &"micro", UiThemeBuilder.live_text_pct())
 	_hint_more.position = Vector2(PLATE_POS.x, cap_y + CAPTION_LINE_H)
 	_hint_more.size = Vector2(_plate.size.x, CAPTION_LINE_H * 2.0)
 	_page.add_child(_hint_more)

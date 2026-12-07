@@ -21,6 +21,8 @@ var key_text: String = ""
 var font_size: int = 10
 ## Colour of the name or arrow.
 var colour: Color = UiPalette.BONE
+## The font for the key name; the theme's Label font when null.
+var font_override: Font = null
 
 ## Face pixels either side of the name, inside the Ink outline.
 const PAD_X: int = 3
@@ -37,8 +39,9 @@ static var _box: StyleBoxTexture
 
 
 ## A cap reading [param text] at [param size] px in [param p_colour].
-static func make(text: String, size: int, p_colour: Color) -> KeyCap:
+static func make(text: String, size: int, p_colour: Color, p_font: Font = null) -> KeyCap:
 	var cap := KeyCap.new()
+	cap.font_override = p_font
 	cap.key_text = text
 	cap.font_size = size
 	cap.colour = p_colour
@@ -116,5 +119,7 @@ func _draw_arrow(s: Vector2, cap: int) -> void:
 
 
 func _font() -> Font:
+	if font_override != null:
+		return font_override
 	var f: Font = get_theme_font(&"font", &"Label") if is_inside_tree() else null
 	return f if f != null else ThemeDB.fallback_font

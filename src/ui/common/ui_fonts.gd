@@ -7,6 +7,11 @@ extends RefCounted
 ##   named fallback for monogram, rebuilt on a whole-pixel grid by
 ##   assets/art/ui/_source/prep_pixel_fonts.py); short titles in Jacquard 12
 ##   at 12 px or 24 px.
+## [br]- [code]"jersey"[/code]: the pixel style with a chunkier, taller
+##   pixel face for everyday text: micro, body, HUD and subheading text in
+##   Jersey 10 Grid (cap height 10 px against Pixelify's 7, two pixel stems;
+##   by the designer of Jacquard 12), big counters stay in Pixelify Sans Grid
+##   at 2x and titles in Jacquard 12.
 ## [br]- [code]"mixed"[/code]: Jacquard 12 titles and pixel numbers (HUD text
 ##   and counters), with the smooth font for body text.
 ## [br]- [code]"smooth"[/code]: exactly the look before the switch existed:
@@ -41,31 +46,34 @@ extends RefCounted
 ## [/codeblock]
 
 const PIXEL: StringName = &"pixel"
+const JERSEY_STYLE: StringName = &"jersey"
 const MIXED: StringName = &"mixed"
 const SMOOTH: StringName = &"smooth"
 ## Every style, in the order a comparison sheet shows them.
-const STYLES: Array[StringName] = [PIXEL, MIXED, SMOOTH]
+const STYLES: Array[StringName] = [PIXEL, JERSEY_STYLE, MIXED, SMOOTH]
 ## The style when ui.json does not name one (the bible's recommendation).
 const DEFAULT_STYLE: StringName = PIXEL
 
 ## Font families a role can use.
 const BODY: StringName = &"body_font"
 const TITLE: StringName = &"title_font"
+const JERSEY: StringName = &"jersey_font"
 const SMOOTH_FAMILY: StringName = &"smooth_font"
 
 const BODY_PATH: String = "res://assets/art/ui/fonts/pixelify_sans/PixelifySans-Grid.ttf"
 const TITLE_PATH: String = "res://assets/art/ui/fonts/jacquard12/Jacquard12-Regular.ttf"
+const JERSEY_PATH: String = "res://assets/art/ui/fonts/jersey10/Jersey10-Grid.ttf"
 
 ## Native size (one font pixel = one game pixel) and cap height in game px.
-const NATIVE: Dictionary[StringName, int] = {BODY: 11, TITLE: 21}
-const CAP_PX: Dictionary[StringName, int] = {BODY: 7, TITLE: 12}
+const NATIVE: Dictionary[StringName, int] = {BODY: 11, TITLE: 21, JERSEY: 19}
+const CAP_PX: Dictionary[StringName, int] = {BODY: 7, TITLE: 12, JERSEY: 10}
 ## Largest multiple per family (bible: Jacquard 12 at 12 px or 24 px only).
-const MAX_MULTIPLE: Dictionary[StringName, int] = {BODY: 4, TITLE: 2}
+const MAX_MULTIPLE: Dictionary[StringName, int] = {BODY: 4, TITLE: 2, JERSEY: 2}
 ## Cap height of the smooth default font (Open Sans) as a share of its size.
 const SMOOTH_CAP_RATIO: float = 0.714
 ## How far descenders (p, g, y) reach below the baseline: game px per
 ## multiple for the pixel fonts, a share of the size for the smooth font.
-const DESC_PX: Dictionary[StringName, int] = {BODY: 2, TITLE: 3}
+const DESC_PX: Dictionary[StringName, int] = {BODY: 2, TITLE: 3, JERSEY: 2}
 const SMOOTH_DESC_RATIO: float = 0.24
 
 ## The family each text role uses, per style. Roles are those of
@@ -74,6 +82,7 @@ const SMOOTH_DESC_RATIO: float = 0.24
 ## (card names, ledger entries), which stay in the readable body font.
 const FAMILIES: Dictionary = {
 	PIXEL: {&"micro": BODY, &"body": BODY, &"hud": BODY, &"number": BODY, &"subheading": BODY, &"heading": TITLE, &"title": TITLE},
+	JERSEY_STYLE: {&"micro": JERSEY, &"body": JERSEY, &"hud": JERSEY, &"number": BODY, &"subheading": JERSEY, &"heading": TITLE, &"title": TITLE},
 	MIXED: {&"micro": SMOOTH_FAMILY, &"body": SMOOTH_FAMILY, &"hud": BODY, &"number": BODY, &"subheading": SMOOTH_FAMILY, &"heading": TITLE, &"title": TITLE},
 	SMOOTH: {&"micro": SMOOTH_FAMILY, &"body": SMOOTH_FAMILY, &"hud": SMOOTH_FAMILY, &"number": SMOOTH_FAMILY, &"subheading": SMOOTH_FAMILY, &"heading": SMOOTH_FAMILY, &"title": SMOOTH_FAMILY},
 }
@@ -121,6 +130,26 @@ static func family(role: StringName, style: StringName) -> StringName:
 	return table.get(role, table[&"body"])
 
 
+## The style for compact text under [param style]: text in a space sized
+## for the small face, such as the key hint strip (a dozen hints on one row
+## above the floor) and the event page's odds caption (two lines under the
+## plate). The jersey style keeps the pixel style's narrower Pixelify Sans
+## Grid there; every other style is its own compact style.
+static func compact_style(style: StringName) -> StringName:
+	return PIXEL if style == JERSEY_STYLE else style
+
+
+## Sets [param label] in the compact face of the live style for [param role]
+## (see [method compact_style]); does nothing when that is the theme's own.
+static func use_compact(label: Control, role: StringName, pct: int = 100) -> void:
+	var style: StringName = live_style()
+	var c: StringName = compact_style(style)
+	if c == style:
+		return
+	label.add_theme_font_override(&"font", font_for(role, c))
+	label.add_theme_font_size_override(&"font_size", UiThemeBuilder.role_size(role, pct, c))
+
+
 ## True when [param role] is set in a pixel font in [param style].
 static func is_pixel(role: StringName, style: StringName) -> bool:
 	return family(role, style) != SMOOTH_FAMILY
@@ -141,6 +170,8 @@ static func family_font(fam: StringName) -> Font:
 			return _pixel_font(BODY, BODY_PATH)
 		TITLE:
 			return _pixel_font(TITLE, TITLE_PATH)
+		JERSEY:
+			return _pixel_font(JERSEY, JERSEY_PATH)
 	return smooth_font()
 
 
@@ -228,7 +259,10 @@ static func font_cap(font: Font, px: int) -> float:
 	if not is_pixel_font(font):
 		return px * SMOOTH_CAP_RATIO
 	var native: int = (font as FontFile).fixed_size
-	var fam: StringName = TITLE if native == NATIVE[TITLE] else BODY
+	var fam: StringName = BODY
+	for k: StringName in NATIVE:
+		if NATIVE[k] == native:
+			fam = k
 	return float(CAP_PX[fam] * floori(float(crisp_size(font, px)) / native))
 
 

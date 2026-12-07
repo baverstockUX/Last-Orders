@@ -31,6 +31,9 @@ var model: KeyHintModel = KeyHintModel.new()
 var _root: Control
 ## The rows of hints (one, or more when they do not fit one row).
 var _row: VBoxContainer
+## The strip's own face when the style sets it apart from body text (null:
+## the theme's Label font).
+var _strip_font: Font = null
 ## The faint backing band behind [member _row].
 var _band: Control
 var _context: String = "\u0000"
@@ -247,6 +250,17 @@ func _build(ctx: String, sid: StringName) -> void:
 	var font: Font = _root.get_theme_font(&"font", &"Label")
 	if font == null:
 		font = ThemeDB.fallback_font
+	# A style may set the strip in a narrower face than its body text, so
+	# every hint keeps fitting one row (UiFonts.compact_style).
+	var strip_style: StringName = UiFonts.compact_style(style)
+	var strip_font: Font = null
+	_strip_font = null
+	if strip_style != style:
+		strip_font = UiFonts.font_for(&"micro", strip_style)
+		font = strip_font
+		_strip_font = strip_font
+		word_px = UiThemeBuilder.role_size(&"micro", _text_pct, strip_style)
+		style = strip_style
 	# Key names one step under the words; a pixel font snaps to its own size.
 	var cap_px: int = UiFonts.crisp_size(font, maxi(UiThemeBuilder.MIN_FONT_SIZE, word_px - 1))
 	var cap_gap: int = int(model.cfg.get("cap_gap_px", 3))
@@ -270,13 +284,15 @@ func _build(ctx: String, sid: StringName) -> void:
 			w += _add_pad_caps(keys, h["pad"], cap_px, font)
 		else:
 			for k: String in h["keys"]:
-				keys.add_child(KeyCap.make(k, cap_px, UiPalette.BONE))
+				keys.add_child(KeyCap.make(k, cap_px, UiPalette.BONE, strip_font))
 				w += KeyCap.cap_size(k, cap_px, font).x + 1.0
 		w = maxf(w - 1.0, 0.0) + float(cap_gap)
 		var label := Label.new()
 		label.text = tr(str(h["text"]))
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		label.add_theme_font_size_override(&"font_size", word_px)
+		if strip_font != null:
+			label.add_theme_font_override(&"font", strip_font)
 		label.add_theme_color_override(&"font_color", UiPalette.BONE)
 		# The smooth font keeps its thin Ink outline; a pixel font sits on the
 		# band without one (an engine outline on a pixel font is drawn off-grid).
@@ -317,7 +333,7 @@ func _add_pad_caps(item: HBoxContainer, positions: Array, cap_px: int, font: Fon
 		var cap: Dictionary = KeyHintModel.pad_cap(str(pos), family)
 		var tex: Texture2D = InputPrompts.texture(str(cap["glyph"]))
 		if tex == null:
-			var text_cap: KeyCap = KeyCap.make(str(cap["label"]), cap_px, UiPalette.BONE)
+			var text_cap: KeyCap = KeyCap.make(str(cap["label"]), cap_px, UiPalette.BONE, _strip_font)
 			text_cap.set_meta(&"pad_glyph", "")
 			item.add_child(text_cap)
 			w += KeyCap.cap_size(str(cap["label"]), cap_px, font).x + 1.0

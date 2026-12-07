@@ -109,3 +109,28 @@ func test_cap_and_descender_heights_are_whole_pixels_for_pixel_fonts() -> void:
 	assert_float(UiFonts.cap_px(&"heading", UiFonts.PIXEL, 150)).is_equal(24.0)
 	assert_float(UiFonts.descender_px(&"heading", UiFonts.PIXEL, 100)).is_equal(3.0)
 	assert_float(UiFonts.cap_px(&"body", UiFonts.PIXEL, 125)).is_equal(14.0)
+
+
+func test_jersey_style_sets_everyday_text_in_jersey_and_keeps_titles_and_counters() -> void:
+	assert_str(String(UiFonts.style_from({"style": "jersey"}))).is_equal("jersey")
+	for role: StringName in [&"micro", &"body", &"hud", &"subheading"]:
+		assert_str(String(UiFonts.family(role, UiFonts.JERSEY_STYLE))).is_equal(String(UiFonts.JERSEY))
+	assert_str(String(UiFonts.family(&"number", UiFonts.JERSEY_STYLE))).is_equal(String(UiFonts.BODY))
+	assert_str(String(UiFonts.family(&"heading", UiFonts.JERSEY_STYLE))).is_equal(String(UiFonts.TITLE))
+	assert_str(String(UiFonts.family(&"title", UiFonts.JERSEY_STYLE))).is_equal(String(UiFonts.TITLE))
+
+
+func test_jersey_body_is_one_crisp_multiple_with_a_ten_pixel_cap() -> void:
+	# Boundary values: Jersey 10 Grid's native size is 19, cap height 10 px.
+	var f: Font = UiFonts.family_font(UiFonts.JERSEY)
+	assert_bool(UiFonts.is_pixel_font(f)).is_true()
+	assert_int((f as FontFile).fixed_size).is_equal(19)
+	assert_int(UiFonts.size_for(&"body", UiFonts.JERSEY_STYLE, 100)).is_equal(19)
+	assert_float(UiFonts.cap_px(&"body", UiFonts.JERSEY_STYLE, 100)).is_equal(10.0)
+	assert_float(UiFonts.font_cap(f, 19)).is_equal(10.0)
+
+
+func test_compact_style_keeps_the_narrow_face_only_for_jersey() -> void:
+	assert_str(String(UiFonts.compact_style(UiFonts.JERSEY_STYLE))).is_equal(String(UiFonts.PIXEL))
+	for s: StringName in [UiFonts.PIXEL, UiFonts.MIXED, UiFonts.SMOOTH]:
+		assert_str(String(UiFonts.compact_style(s))).is_equal(String(s))
