@@ -50,6 +50,13 @@ const POOL_COLOUR := Color("#B8B254")
 var threat: TitleThreat
 ## The rain, for the sky's colour behind the swinging sign during lightning.
 var rain: RainLayer
+## True on the "threat" painting, where the cellar is painted in and
+## [TitleBreachLayer] animates it: set before [method configure]. Only the
+## pieces that belong to the unchanged inn are then drawn (the downstairs
+## windows burning green and the swinging sign); the cellar windows, pools,
+## streaks, tendrils, wall shadow and puddle rings of the calm painting
+## are left out.
+var painted: bool = false
 ## The pool under a source, an ellipse from the sill down to the road:
 ## its half width (art px), how far past the road's edge it reaches, its
 ## alpha at underglow level 0 to 5, and its rings from the rim inwards as
@@ -105,9 +112,10 @@ func configure(p_threat: TitleThreat, art: Texture2D, under: Dictionary = {}, te
 	for s: Sprite2D in _lights:
 		s.queue_free()
 	_lights.clear()
-	_build_lights()
+	if not painted:
+		_build_lights()
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	if threat != null:
+	if threat != null and not painted:
 		threat.ripple_rings = TitleUnderglowArt.RING_COUNT
 		var spans: PackedInt32Array = []
 		for r: Rect2 in TitleUnderglowArt.GRILLES_INNER:
@@ -237,6 +245,10 @@ func _state_signature() -> String:
 func _draw() -> void:
 	if threat == null or not threat.enabled:
 		return
+	if painted:
+		_draw_green()
+		_draw_sign()
+		return
 	for i: int in TitleUnderglowArt.SOURCES.size():
 		var level: int = _source_level(i)
 		if level > 0:
@@ -277,7 +289,10 @@ func _draw_green() -> void:
 			continue
 		var m := Color(1, 1, 1, a)
 		draw_texture(_panes[i], TitleUnderglowArt.PANES_AT[i], m)
-		draw_texture(_panes[n + i], TitleUnderglowArt.PANES_AT[n + i], m)
+		# On the threat painting the cellar's own light lies where one of
+		# the reflections was: a green window shows none there.
+		if not (painted and TitleBreachArt.REPAINTED_REFLECTIONS.has(i)):
+			draw_texture(_panes[n + i], TitleUnderglowArt.PANES_AT[n + i], m)
 
 
 # Stepped rings on the puddles: the newest ring bright, the one before dim.

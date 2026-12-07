@@ -219,6 +219,13 @@ var lantern_step_s: float = 0.14
 ## The glimpse: its length on a flash, the chance a storm strike shows it,
 ## and the stepped fade used under Reduce flashing.
 var peek_flash_s: float = 0.34
+## The least a flash's glimpse is held (peek.flash_min_s): the risen pose
+## is never shorter than this, whatever [member peek_flash_s] says.
+var peek_flash_min_s: float = 0.3
+## True when the downstairs windows turn green on the big beat's second
+## jolt (the painted threat keeps them warm: its light falls round the
+## arch only).
+var big_green_windows: bool = true
 var peek_storm_chance: float = 0.35
 var peek_fade_in_s: float = 0.9
 var peek_hold_s: float = 1.4
@@ -376,7 +383,8 @@ func configure(cfg: Dictionary, p_reduced: bool, p_flashes: bool) -> void:
 	dust_s = maxf(0.1, float(jolt.get("dust_s", dust_s)))
 	lantern_step_s = maxf(0.04, float(jolt.get("lantern_step_s", lantern_step_s)))
 	var peek: Dictionary = _dict(cfg.get("peek"))
-	peek_flash_s = maxf(0.05, float(peek.get("flash_s", peek_flash_s)))
+	peek_flash_min_s = maxf(0.0, float(peek.get("flash_min_s", peek_flash_min_s)))
+	peek_flash_s = maxf(maxf(0.05, peek_flash_min_s), float(peek.get("flash_s", peek_flash_s)))
 	peek_storm_chance = clampf(float(peek.get("storm_chance", peek_storm_chance)), 0.0, 1.0)
 	peek_fade_in_s = maxf(0.1, float(peek.get("fade_in_s", peek_fade_in_s)))
 	peek_hold_s = maxf(0.0, float(peek.get("hold_s", peek_hold_s)))
@@ -1044,8 +1052,9 @@ func _step_big(delta: float) -> void:
 		if not reduced:
 			_tendril_t = 0.0
 		# The downstairs windows turn, the one nearest the cellar first.
-		for i: int in _green.size():
-			_green[i] = -0.15 * float(_green.size() - 1 - i)
+		if big_green_windows:
+			for i: int in _green.size():
+				_green[i] = -0.15 * float(_green.size() - 1 - i)
 	if _big_stage == 3 and _beat_t >= strike_s:
 		_big_stage = 4
 		if flashes:

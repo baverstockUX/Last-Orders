@@ -152,6 +152,16 @@ The Newcomer, weapons, pickups, shared VFX and the d20 use the master palette on
 the same in every act. Runtime lighting and tints may produce off-palette colours on screen; the
 lock applies to source files. Palette files live in `assets/art/palettes/` (Section 8.5).
 
+**Exception: the title painting (2026-12-07).** `assets/art/title/threat.png` and the three patches
+cut from its lightning frame (`threat_light.png`, `threat_creature.png`, `threat_roots.png`) may
+carry two accent ramps, Hearthlight H and Cellar Mould M, because the title is the one image that
+shows the warm tavern and the cellar's threat together. Limits: H stays on the tavern's windows,
+door and lanterns and their reflections; M stays within the cellar arch, its voussoirs, the thing
+in it and the light it throws (gone from the wall about 70 px from the arch mouth); the painting
+adds nothing to the old title's colours but the six M steps (35 colours in all, under the 38 cap);
+no third ramp. The exception covers these four files only and is not a precedent for any other
+asset.
+
 ### 4.3 Semantic colours
 
 | Meaning | Colour | Shape, motion or sound backup (colourblind safety) |
