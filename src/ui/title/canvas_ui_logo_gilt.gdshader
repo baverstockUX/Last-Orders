@@ -11,9 +11,8 @@
 // with lightning; 3 is white hot (flat Candle), 2 and 1 the afterglow (the
 // gilt one step hotter, then half a step), 0 the usual gilt. Whole steps
 // only, no blend over time.
-// under (TitleThreat.logo_under): the cellar's light from below on the big
-// beat; 1 turns the letters' bottom edge Cellar Mould, 2 a deeper band
-// with the edge one step brighter. Whole bands, no blend.
+// The cellar's light never reaches the letters: they stay gold through the
+// big beat (only the glow sprite behind them gutters).
 shader_type canvas_item;
 
 group_uniforms palette;
@@ -25,9 +24,6 @@ uniform vec4 bottom_colour : source_color = vec4(0.969, 0.631, 0.231, 1.0);
 uniform vec4 hot_colour : source_color = vec4(0.957, 0.929, 0.882, 1.0);
 uniform vec4 glow_colour : source_color = vec4(1.0, 0.910, 0.690, 1.0);
 uniform int heat = 0;
-uniform vec4 under_colour : source_color = vec4(0.722, 0.698, 0.329, 1.0);
-uniform vec4 under_edge_colour : source_color = vec4(0.863, 0.851, 0.557, 1.0);
-uniform int under = 0;
 group_uniforms layout;
 // The letters' top and baseline in the Label's own px (cap height band).
 uniform float top_y = 12.0;
@@ -53,11 +49,6 @@ void fragment() {
 			g = k < 0.5 ? hot_colour.rgb : glow_colour.rgb;
 		} else if (heat == 1) {
 			g = k < 0.34 ? glow_colour.rgb : (k < 0.67 ? top_colour.rgb : mid_colour.rgb);
-		}
-		if (under >= 2 && k > 0.62) {
-			g = k > 0.8 ? under_edge_colour.rgb : under_colour.rgb;
-		} else if (under == 1 && k > 0.8) {
-			g = under_colour.rgb;
 		}
 		COLOR.rgb = g;
 	}

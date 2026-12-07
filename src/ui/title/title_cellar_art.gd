@@ -1,52 +1,46 @@
 class_name TitleCellarArt
 extends RefCounted
 ## The pixels of the title's cellar threat as character maps on the art's
-## own 640 x 360 grid: the bulkhead doors beside the outbuilding, their
-## stone side wall, the barred cellar window, the light that leaks out,
-## what looks out, eyes and rats. Master palette plus the Cellar Mould ramp
-## (art bible 4.1, 4.2). Written by
+## own 640 x 360 grid: the bulkhead doors beside the outbuilding (a plank
+## broken out of the left one), their stone side wall, the light that leaks
+## through them, what looks out, eyes and rats. Master palette plus the
+## Cellar Mould ramp (art bible 4.1, 4.2). Written by
 ## assets/art/title/_source/paint_cellar_threat.py: change the art there and
 ## run it again. [TitleCellarLayer] bakes the maps into textures.
 ## [codeblock]
-## var tex: ImageTexture = TitleCellarArt.texture(TitleCellarArt.GRATE, 3)
+## var tex: ImageTexture = TitleCellarArt.texture(TitleCellarArt.HATCH_FRAME, 3)
 ## [/codeblock]
 
 ## Palette character to colour ('.' is transparent).
 const PALETTE: Dictionary[String, Color] = {
-	"1": Color("#25381F"),  # Moss dark
-	"2": Color("#4F6B2E"),  # Moss
-	"3": Color("#94B04A"),  # Lichen
 	"4": Color("#B8B254"),  # Cellar Mould 5
 	"5": Color("#DCD98E"),  # Cellar Mould 6
 	"A": Color("#6A5E6E"),  # Ash
 	"B": Color("#CBBFB8"),  # Bone
 	"C": Color("#3A1F1A"),  # Char
 	"D": Color("#463B4F"),  # Dusk
-	"F": Color("#E0602F"),  # Flame
 	"K": Color("#0E0A12"),  # Ink
+	"M": Color("#5C5A2A"),  # Cellar Mould 3
+	"N": Color("#F4EDE1"),  # Candle
 	"O": Color("#5C3324"),  # Dark oak
 	"P": Color("#988C94"),  # Pewter
 	"R": Color("#B3322F"),  # Ember red
 	"S": Color("#1C1622"),  # Soot
 	"T": Color("#B07444"),  # Tan
 	"U": Color("#2E2536"),  # Umbra
-	"V": Color("#4A1420"),  # Wine
 	"W": Color("#85502F"),  # Oak
 	"Z": Color("#FFE27A"),  # Spark
+	"m": Color("#36341C"),  # Cellar Mould 2
+	"n": Color("#8A8638"),  # Cellar Mould 4
+	"q": Color("#1B1A10"),  # Cellar Mould 1
 }
 ## Glow character to the palette character it takes at glow level 0 to
-## [constant MAX_GLOW] ('.' unlit): g the seam and sill gap, b the plank
-## gaps, i the cellar window, G the cellar behind the doors, w x y z the
-## light on the ground (w lights first).
+## [constant MAX_GLOW]: g the seam and sill gap, b the plank gaps, G the
+## cellar behind the doors.
 const GLOW: Dictionary[String, String] = {
-	"g": "K1234",
-	"b": "KKK12",
-	"i": "KK112",
-	"G": "12345",
-	"w": ".2345",
-	"x": "..123",
-	"y": "...12",
-	"z": "....1",
+	"g": "KmMn4",
+	"b": "KKqmM",
+	"G": "mMn45",
 }
 ## The brightest glow level.
 const MAX_GLOW: int = 4
@@ -94,13 +88,13 @@ const HATCH_FRAME: PackedStringArray = [
 ]
 ## The left door. 13 x 31.
 const LEAF_LEFT: PackedStringArray = [
-	"OOOObOOOObOOO",
-	"SCCCbCCCCbCCC",
-	"SCCCbCCCCbCSC",
-	"SCCCbCCCCbCSC",
-	"SCCCbCCCCbCCC",
-	"SCCCbCCCCbCCC",
-	"SCCCbCCCSbSCC",
+	"OOOObWOOObOOO",
+	"SOKKKKKKKOCCC",
+	"OKKKKKKKKKOSC",
+	"OKKKKKKKKKOSC",
+	"SOKKKKKKKOCCC",
+	"SOKKKKKKOWCCC",
+	"SCCObCOCSbSCC",
 	"DADDDDADDDDAD",
 	"UUUUUUUUUUUUU",
 	"KKKKKKKKKKKKK",
@@ -162,13 +156,13 @@ const LEAF_RIGHT: PackedStringArray = [
 ]
 ## The left door swung ajar (its outer planks). 7 x 31.
 const PEEK_LEFT: PackedStringArray = [
-	"OOOObOO",
-	"SCCCbCC",
-	"SCCCbCC",
-	"SCCCbCC",
-	"SCCCbCC",
-	"SCCCbCC",
-	"SCCCbCC",
+	"OOOObWO",
+	"SOKKKKK",
+	"OKKKKKK",
+	"OKKKKKK",
+	"SOKKKKK",
+	"SOKKKKK",
+	"SCCObCO",
 	"DADDDDA",
 	"UUUUUUU",
 	"KKKKKKK",
@@ -238,10 +232,10 @@ const LURKER: PackedStringArray = [
 	".KKKKKKKKKKKKK.",
 	".KKKKKKKKKKKKK.",
 	".KKKKKKKKKKKKK.",
-	".KKKKRRRRRKKK..",
-	".KKKRFZKZFRKKK.",
-	"..KKRFFKFFRKKK.",
-	".KKKKRRRRRKKKK.",
+	".KKKK44444KKK..",
+	".KKK4ZNKNZ4KKK.",
+	"..KK4ZZKZZ4KKK.",
+	".KKKK44444KKKK.",
 	".KKKKKKKKKKKKK.",
 	".KKKKKKKKKKKKK.",
 	".KKKKKKKKKKKKK.",
@@ -335,61 +329,15 @@ const CHEEK: PackedStringArray = [
 	".KUUUUU",
 	"KUUUUUU",
 ]
-## Cellar light spilled on the grass under the doors. 44 x 8.
-const POOL: PackedStringArray = [
-	"......wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww......",
-	".....wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww.....",
-	"....w.w.wwwwwwwwwwwwwwwwwwwwwwwwwwwww.w.....",
-	"...x.x.x.w.w.wwwwwwwwwwwwwwwwwww.w.x.x.x....",
-	"....y.y.x.x.x.x.x.x.x.x.x.x.x.x.x.x.y.y.....",
-	".......y.y.y.x.x.x.x.x.x.x.x.x.x.y.y.y......",
-	"..........z.z.y.y.y.y.y.y.y.y.z.z.z.........",
-	".............z.z.z.z.z.z.z.z.z..............",
-]
-## The same light on the wet road. 24 x 16.
-const REFLECTION: PackedStringArray = [
-	"....wwwwwwwwwwwwwwww....",
-	"......wwwwwwwwwwww......",
-	"........................",
-	"..xxxxxxxxxxxxxxxxxx....",
-	".......wwwwwwwwww.......",
-	"........................",
-	".....xxxxxxxxxxxxxx.....",
-	"........xxxxxxxx........",
-	"........................",
-	"...yyyyyyyyyyyyyyyy.....",
-	".........xxxxxxx........",
-	"........................",
-	"......yyyyyyyyyyy.......",
-	"........................",
-	"........zzzzzzzz........",
-	"..........zzzz..........",
-]
-## The barred cellar window in the footing. 20 x 13.
-const GRATE: PackedStringArray = [
-	"...KKKKKKKKKKKKKK...",
-	".KKDDADDDDADDDADDKK.",
-	"KUDDDDDDDDDDDDDDDDUK",
-	"KDUKKKKKKKKKKKKKKUUK",
-	"KDUKKiDiiDiiDiiKKUUK",
-	"KDUKiiAiiAiiAiiiKUUK",
-	"KDUKiiDiiDiiDiiiKUUK",
-	"KDUKiiDiiDiiDiiiKUUK",
-	"KDUKiiDiiDiiDiiiKUUK",
-	"KDUKiiDiiDiiDiiiKUUK",
-	"KDUKiiDiiDiiDiiiKUUK",
-	"KUSSiiDiiDiiDiiiSSUK",
-	"KKKKKKKKKKKKKKKKKKKK",
-]
-## A pair of eyes half open. 5 x 2.
+## A pair of eyes half open. 7 x 2.
 const EYES_HALF: PackedStringArray = [
-	"RR.RR",
-	"V...V",
+	"KKKKKKK",
+	"K44K44K",
 ]
-## A pair of eyes. 5 x 2.
+## A pair of eyes. 7 x 2.
 const EYES_OPEN: PackedStringArray = [
-	"FZ.ZF",
-	"RF.FR",
+	"4ZKKKZ4",
+	"K4NKN4K",
 ]
 ## A rat running left, frame 1. 10 x 4.
 const RAT_A: PackedStringArray = [

@@ -1,6 +1,7 @@
 # paint_cellar_threat.py: technical-artist, Last Orders (2026-12-07).
-# Paints the title screen's cellar threat (the bulkhead doors, their side wall, the
-# barred cellar window, the light that leaks out, what looks out, eyes and rats) as
+# Paints the close detail of the title screen's cellar threat (the bulkhead doors with
+# a plank broken out of the left one, their side wall, the light that leaks through
+# them, what looks out, eyes and rats) as
 # character maps on the art's own 640 x 360 grid and writes them to
 # src/ui/title/title_cellar_art.gd, where TitleCellarLayer bakes them into textures.
 # Master palette plus the Cellar Mould ramp (art bible 4.1, 4.2); hard pixels only.
@@ -13,13 +14,13 @@ PAL={'K':'#0E0A12','S':'#1C1622','U':'#2E2536','D':'#463B4F','A':'#6A5E6E','P':'
 'C':'#3A1F1A','O':'#5C3324','W':'#85502F','T':'#B07444','Y':'#D9A066',
 'R':'#B3322F','F':'#E0602F','Z':'#FFE27A','V':'#4A1420',
 
-'1':'#25381F','2':'#4F6B2E','3':'#94B04A','4':'#B8B254','5':'#DCD98E','m':'#36341C','M':'#5C5A2A','q':'#1B1A10',
+'4':'#B8B254','5':'#DCD98E','m':'#36341C','M':'#5C5A2A','n':'#8A8638','q':'#1B1A10',
 'e':'#142033','s':'#1F3550'}
 # glow chars -> colour char per level 0..4
 # Glow characters: the palette character each takes at glow level 0 to 4 ('.' unlit).
-# g the seam and sill gap, b the plank gaps, i the cellar window, G the cellar behind the
-# doors, w x y z the light on the ground (w lights first).
-GLOW={'g':'K1234','b':'KKK12','i':'KK112','G':'12345','w':'.2345','x':'..123','y':'...12','z':'....1'}
+# g the seam and sill gap, b the plank gaps, G the cellar behind the doors. Cellar Mould
+# ramp, as the cellar windows (paint_underglow.py).
+GLOW={'g':'KmMn4','b':'KKqmM','G':'mMn45'}
 def grid(w,h,c='.'): return [[c]*w for _ in range(h)]
 def rect(g,x,y,w,h,c):
     for yy in range(y,y+h):
@@ -68,35 +69,13 @@ def leaf(right):
     # ring handle near the seam
     hx=9 if not right else 1
     rect(g,hx,14,3,4,'A'); g[15][hx+1]='K'; g[16][hx+1]='K'; rect(g,hx,18,3,1,'K')
-    return rows(g)
-def grate():
-    g=grid(20,13)
-    rect(g,3,0,14,1,'K'); rect(g,1,1,18,1,'K'); rect(g,0,2,20,11,'K')
-    rect(g,3,1,14,1,'D'); rect(g,1,2,18,10,'U'); rect(g,2,2,16,1,'D'); rect(g,1,3,1,8,'D')
-    for x in (5,10,14): g[1][x]='A'
-    rect(g,3,3,14,9,'K'); rect(g,4,4,12,8,'i')
-    g[4][4]='K'; g[4][15]='K'
-    for x in (6,9,12): rect(g,x,4,1,8,'D'); g[5][x]='A'; rect(g,x+1,4,1,8,'K') if False else None
-    rect(g,1,12,18,1,'K'); rect(g,2,11,16,1,'S') ; rect(g,4,11,12,1,'i')
-    for x in (6,9,12): g[11][x]='D'
-    return rows(g)
-
-def pool():
-    # light spilled on the grass under the doors: 'w' lights first (level 2), then b, c, d
-    spec=[ # y, x from, x to, char, dither
-        (0,6,37,'w',0),(1,5,38,'w',0),(2,4,39,'w',1),(2,8,35,'w',0),(3,3,40,'x',1),(3,9,34,'w',1),(3,13,30,'w',0),
-        (4,4,39,'y',1),(4,8,35,'x',1),(5,6,37,'y',1),(5,12,31,'x',1),(6,9,34,'z',1),(6,14,29,'y',1),(7,13,30,'z',1)]
-    g=grid(44,8)
-    for y,x0,x1,c,d in spec:
-        for x in range(x0,x1+1):
-            if d and (x+y)%2: continue
-            g[y][x]=c
-    return rows(g)
-def refl():
-    # reflection dashes on the wet road, like the window reflections
-    w,h=24,16; g=grid(w,h)
-    spec=[(0,4,16,'w'),(1,6,12,'w'),(3,2,18,'x'),(4,7,10,'w'),(6,5,14,'x'),(7,8,8,'x'),(9,3,16,'y'),(10,9,7,'x'),(12,6,11,'y'),(14,8,8,'z'),(15,10,4,'z')]
-    for y,x,ww,c in spec: rect(g,x,y,ww,1,c)
+    if not right:
+        # A plank end broken out near the top: Ink behind it (where eyes open), its
+        # splintered edge in Dark oak with one Oak splinter.
+        rect(g,1,1,9,4,'K'); rect(g,2,5,6,1,'K')
+        for x,y in ((1,1),(9,1),(1,4),(9,4)): g[y][x]='O'
+        for x,y in ((0,2),(0,3),(10,2),(10,3),(3,6),(6,6),(8,5),(1,5)): g[y][x]='O'
+        g[0][5]='W'; g[5][9]='W'
     return rows(g)
 def cheek():
     # the bulkhead's stone side wall, left of the doors: a wedge that widens to the ground
@@ -121,7 +100,7 @@ def lurker():
     for y in range(31):
         rect(g,edge_l[y],y,15-edge_l[y]-edge_r[y],1,'K')
     g[0][4]='K'; g[0][3]='K'; g[1][3]='K'      # a horn stub against the light
-    eye=[".RRRRR.","RFZKZFR","RFFKFFR",".RRRRR."]
+    eye=[".44444.","4ZNKNZ4","4ZZKZZ4",".44444."]
     for y,r in enumerate(eye):
         for x,c in enumerate(r):
             if c!='.': g[8+y][4+x]=c
@@ -136,20 +115,19 @@ def claws(right):
         g[y+3 if y+3<14 else y][tip]='K'
     return rows(g)
 
-EYES_HALF=["RR.RR","V...V"]
-EYES_OPEN=["FZ.ZF","RF.FR"]
+# Eyes in the dark: slanted, Spark and Candle cores with a Cellar Mould 5 rim, on Ink.
+EYES_HALF=["KKKKKKK","K44K44K"]
+EYES_OPEN=["4ZKKKZ4","K4NKN4K"]
 RAT_A=["...AAAA...","PAAAAAAA..","RADDDDDDTT","K..K...K.."]
 RAT_B=["...AAAA...","PAAAAAAAT.","RADDDDDD.T",".K..K.K..."]
 NAMES={'K':'Ink','S':'Soot','U':'Umbra','D':'Dusk','A':'Ash','P':'Pewter','B':'Bone','N':'Candle','C':'Char','O':'Dark oak','W':'Oak','T':'Tan','Y':'Honey',
-'R':'Ember red','F':'Flame','Z':'Spark','V':'Wine','1':'Moss dark','2':'Moss','3':'Lichen','4':'Cellar Mould 5','5':'Cellar Mould 6'}
+'R':'Ember red','F':'Flame','Z':'Spark','V':'Wine','q':'Cellar Mould 1','m':'Cellar Mould 2','M':'Cellar Mould 3','n':'Cellar Mould 4','4':'Cellar Mould 5','5':'Cellar Mould 6'}
 SPRITES=[('HATCH_FRAME',hatch_frame(),'The bulkhead: lintel, posts, the lit cellar behind the doors and the sill.'),
 ('LEAF_LEFT',leaf(False),'The left door.'),('LEAF_RIGHT',leaf(True),'The right door, nearer the lantern.'),
 ('PEEK_LEFT',peek_leaf(False),'The left door swung ajar (its outer planks).'),('PEEK_RIGHT',peek_leaf(True),'The right door swung ajar.'),
 ('LURKER',lurker(),'What looks out between the parted doors.'),
 ('CLAWS_LEFT',claws(False),'Fingers hooked round the left door.'),('CLAWS_RIGHT',claws(True),'Fingers hooked round the right door.'),
 ('CHEEK',cheek(),"The bulkhead's stone side wall."),
-('POOL',pool(),'Cellar light spilled on the grass under the doors.'),('REFLECTION',refl(),'The same light on the wet road.'),
-('GRATE',grate(),'The barred cellar window in the footing.'),
 ('EYES_HALF',EYES_HALF,'A pair of eyes half open.'),('EYES_OPEN',EYES_OPEN,'A pair of eyes.'),
 ('RAT_A',RAT_A,'A rat running left, frame 1.'),('RAT_B',RAT_B,'A rat running left, frame 2.')]
 GD_TAIL = """
@@ -186,14 +164,14 @@ def write_gd():
     used=set(c for _,r,_ in SPRITES for row in r for c in row)|set(c for v in GLOW.values() for c in v)
     out=['class_name TitleCellarArt','extends RefCounted',
     "## The pixels of the title's cellar threat as character maps on the art's",
-    "## own 640 x 360 grid: the bulkhead doors beside the outbuilding, their",
-    "## stone side wall, the barred cellar window, the light that leaks out,",
-    "## what looks out, eyes and rats. Master palette plus the Cellar Mould ramp",
-    "## (art bible 4.1, 4.2). Written by",
+    "## own 640 x 360 grid: the bulkhead doors beside the outbuilding (a plank",
+    "## broken out of the left one), their stone side wall, the light that leaks",
+    "## through them, what looks out, eyes and rats. Master palette plus the",
+    "## Cellar Mould ramp (art bible 4.1, 4.2). Written by",
     "## assets/art/title/_source/paint_cellar_threat.py: change the art there and",
     "## run it again. [TitleCellarLayer] bakes the maps into textures.",
     "## [codeblock]",
-    "## var tex: ImageTexture = TitleCellarArt.texture(TitleCellarArt.GRATE, 3)",
+    "## var tex: ImageTexture = TitleCellarArt.texture(TitleCellarArt.HATCH_FRAME, 3)",
     "## [/codeblock]","",
     "## Palette character to colour ('.' is transparent).",
     "const PALETTE: Dictionary[String, Color] = {"]
@@ -201,9 +179,8 @@ def write_gd():
         out.append('\t"%s": Color("%s"),  # %s'%(k,PAL[k],NAMES.get(k,'')))
     out+=["}",
     "## Glow character to the palette character it takes at glow level 0 to",
-    "## [constant MAX_GLOW] ('.' unlit): g the seam and sill gap, b the plank",
-    "## gaps, i the cellar window, G the cellar behind the doors, w x y z the",
-    "## light on the ground (w lights first).",
+    "## [constant MAX_GLOW]: g the seam and sill gap, b the plank gaps, G the",
+    "## cellar behind the doors.",
     "const GLOW: Dictionary[String, String] = {"]
     for k,v in GLOW.items(): out.append('\t"%s": "%s",'%(k,v))
     out+=["}","## The brightest glow level.","const MAX_GLOW: int = 4",""]
@@ -225,14 +202,14 @@ def preview(path):
     out=Image.new('RGBA',(640*2,360*2))
     for i,(level,peek) in enumerate(((1,False),(2,False),(3,False),(4,True))):
         im=Image.open(os.path.join(ROOT,'assets/art/backgrounds/title/far.png')).convert('RGBA')
-        blit(im,refl(),411,312,level); blit(im,hatch_frame(),404,261,level)
+        blit(im,hatch_frame(),404,261,level)
         if peek:
             blit(im,peek_leaf(False),408,265,level); blit(im,peek_leaf(True),430,265,level); blit(im,lurker(),415,265,level)
             blit(im,claws(False),412,281,level); blit(im,claws(True),427,273,level)
         else:
             blit(im,leaf(False),408,265,level); blit(im,leaf(True),423,265,level)
-        blit(im,pool(),400,299,level); blit(im,cheek(),398,263,level); blit(im,grate(),320,270,level)
-        blit(im,EYES_OPEN,327,275,level); blit(im,RAT_A,385,296,level)
+        blit(im,cheek(),398,263,level)
+        blit(im,EYES_OPEN,409,267,level); blit(im,RAT_A,385,296,level)
         out.paste(im,((i%2)*640,(i//2)*360))
     out.save(path)
 if __name__=='__main__':

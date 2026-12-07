@@ -7,15 +7,17 @@ extends Control
 ## lightning ([RainLayer]), chimney smoke ([SmokeLayer]), windows and lamps
 ## flickering like firelight with someone now and then walking past
 ## downstairs ([TitleLightsLayer]), and under it all the cellar: a sickly
-## light through the bulkhead doors, the cellar windows and the mortar of
-## the whole footing, lying green in the wet road beside the warm
-## reflections; cracks of light in the ground, eyes, rats, tendrils, the
-## doors jolting, and on a lightning flash something looking out while long
-## clawed fingers are thrown up the walls ([TitleUnderglowLayer],
-## [TitleCellarLayer], [TitleThreat]). When the doors thump the lantern and
-## the inn sign swing, the windows gutter in a wave from the cellar end,
-## the chimney coughs, the logo's glow gutters with green under its
-## letters, and whoever is at a window stops to listen.
+## light behind the bars of three cellar windows and through the bulkhead
+## doors, pooled under each and mirrored in the wet road beside the warm
+## reflections; a shape crossing behind the bars, a feeler out of the
+## broken window, eyes in the dark, rats, tendrils, the doors straining and
+## jolting, and on a lightning flash something looking out while the wall
+## is lit from its foot and three hooked claws reach up it
+## ([TitleUnderglowLayer], [TitleCellarLayer], [TitleThreat]). The first of
+## it shows while the painting still plays alone. When the doors thump the
+## lantern and the inn sign swing, the windows gutter in a wave from the
+## cellar end, the chimney coughs, the logo's glow gutters (its letters
+## stay gold), and whoever is at a window stops to listen.
 ##
 ## The opening ([TitleSequence]): the painting alone, then lightning strikes
 ## the Last Orders logo in (a stepped fade under Reduce flashing), the
@@ -70,8 +72,9 @@ var _ui: Dictionary = {}
 var _new_story: Button
 var _logo_flicker: FireFlicker
 var _logo_glow_alpha: Vector2 = Vector2(0.55, 0.5)
-var _logo_under: int = 0
 var _cfg: Dictionary = {}
+var _prompt_dim: Color = UiPalette.HONEY
+var _prompt_colour: Color = Color.TRANSPARENT
 var _seq: TitleSequence
 var _idle: TitleIdle
 var _pad_hint: Label
@@ -109,8 +112,7 @@ func _ready() -> void:
 	_cellar.configure(_sub(cfg, "threat"), reduced_motion(settings), flashes_allowed(settings), rng, _art.texture)
 	_cellar.beat_event.connect(_on_threat_event)
 	_underglow.rain = _rain
-	var halo_alpha: Variant = _sub(_sub(cfg, "threat"), "under").get("halo_alpha", [])
-	_underglow.configure(_cellar.threat, _art.texture, halo_alpha if halo_alpha is Array else [])
+	_underglow.configure(_cellar.threat, _art.texture, _sub(_sub(cfg, "threat"), "under"), _sub(_sub(cfg, "threat"), "tendrils"))
 	_build_logo_glow(cfg, reduced_motion(settings))
 	_menu_panel.configure(_sub(cfg, "menu"), reduced_motion(settings))
 	_build_new_story()
@@ -127,6 +129,8 @@ func _ready() -> void:
 	_continue.visible = shown.has(TitleMenuModel.CONTINUE)
 	_quit.visible = shown.has(TitleMenuModel.QUIT)
 	_menu_panel.set_card(_continue_card() if has_run else {})
+	_dress_version(_sub(cfg, "version"))
+	_dress_prompt(_sub(cfg, "prompt"))
 	_version.text = TitleMenuModel.version_text(str(ProjectSettings.get_setting("application/config/version", "")),
 		str(_sub(cfg, "version").get("text", "")), str(_sub(cfg, "version").get("prefix", "v")))
 	var errors: int = GameData.error_count()
@@ -222,13 +226,9 @@ func _process(delta: float) -> void:
 	_apply_sequence()
 	# The candle behind the sign: a slow, soft flicker, hotter in the afterglow.
 	var glow: float = _logo_glow_alpha.x + _logo_glow_alpha.y * (_logo_flicker.step(delta) - 1.0) + 0.15 * float(_seq.logo_heat())
-	# The cellar's thud gutters it for a moment and puts green under the letters.
+	# The cellar's thud gutters it for a moment; the letters stay gold.
 	var threat: TitleThreat = _cellar.threat
 	_logo_glow.modulate.a = clampf(glow, 0.0, 1.0) * _seq.logo_alpha() * (threat.logo_gutter() if threat != null else 1.0)
-	var under: int = threat.logo_under() if threat != null else 0
-	if under != _logo_under:
-		_logo_under = under
-		(_logo.material as ShaderMaterial).set_shader_parameter("under", under)
 
 
 ## Starts the opening: at the menu when it has already played this session
@@ -268,7 +268,13 @@ func _apply_sequence() -> void:
 	_tagline.visible_characters = _seq.tagline_chars()
 	var ui: float = _idle.ui_alpha()
 	_prompt.visible = _seq.prompt_visible()
-	_prompt.modulate.a = _seq.prompt_alpha() * ui
+	# The tag holds steady; its lettering pulses slowly between Candle and
+	# the dim colour (steady under reduced motion).
+	_prompt.modulate.a = ui
+	var prompt_colour: Color = UiPalette.CANDLE if _seq.prompt_alpha() >= 1.0 else _prompt_dim
+	if prompt_colour != _prompt_colour:
+		_prompt_colour = prompt_colour
+		_prompt.add_theme_color_override(&"font_color", prompt_colour)
 	_menu_panel.modulate.a = ui
 	_version.modulate.a = ui if _seq.state >= TitleSequence.State.PROMPT else 0.0
 	if _pad_hint != null:
@@ -355,6 +361,50 @@ func _on_threat_event(event: StringName) -> void:
 			AudioDirector.play_sfx(&"title_rats")
 		TitleThreat.EV_STRIKE:
 			_rain.strike_now()
+
+
+# The version: Jersey 10 at its native size in Ash, inset_px in from the
+# bottom right corner of the screen, under the sign post's foot and clear
+# of the signs (balance.ui.title.version).
+func _dress_version(cfg: Dictionary) -> void:
+	var inset: float = float(cfg.get("inset_px", 4))
+	_version.add_theme_font_override(&"font", UiFonts.family_font(UiFonts.JERSEY))
+	_version.add_theme_font_size_override(&"font_size", UiFonts.NATIVE[UiFonts.JERSEY])
+	_version.add_theme_color_override(&"font_color", UiPalette.ASH)
+	_version.offset_right = -inset
+	# The line box ends a descender below the baseline: the digits sit inset_px up.
+	_version.offset_bottom = -inset + float(cfg.get("descender_px", 2))
+	_version.offset_top = _version.offset_bottom - 14.0
+
+
+# "Press any button" on a small oak tag (the menu's plank, chamfered), so
+# it does not float over the puddle: tag_pad_px of oak either side of the
+# lettering, which pulses to dim_colour (balance.ui.title.prompt).
+func _dress_prompt(cfg: Dictionary) -> void:
+	var pad := Vector2(float(cfg.get("tag_pad_x_px", 8)), float(cfg.get("tag_pad_y_px", 3)))
+	_prompt_dim = Color(str(cfg.get("dim_colour", "#D9A066")))
+	_prompt.anchor_left = 0.5
+	_prompt.anchor_right = 0.5
+	_prompt.offset_left = 0.0
+	_prompt.offset_right = 0.0
+	_prompt.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	var tag := Control.new()
+	tag.name = "Tag"
+	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tag.show_behind_parent = true
+	tag.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	tag.set_anchors_preset(Control.PRESET_FULL_RECT)
+	tag.draw.connect(func() -> void:
+		var r := Rect2(-pad, tag.size + pad * 2.0)
+		TitleMenu.draw_plank(tag, Rect2(r.position.floor(), r.size.ceil()), UiPalette.DARK_OAK, UiPalette.OAK, UiPalette.CHAR)
+		# One brass stud at each end, as on the signs.
+		for sx: float in [r.position.x + 3.0, r.end.x - 6.0]:
+			var sy: float = floorf(r.position.y + r.size.y * 0.5) - 1.0
+			tag.draw_rect(Rect2(sx, sy, 3, 3), UiPalette.INK)
+			tag.draw_rect(Rect2(sx, sy, 2, 2), UiPalette.GOLD)
+			tag.draw_rect(Rect2(sx, sy, 1, 1), UiPalette.SPARK))
+	_prompt.add_child(tag)
+	_prompt.resized.connect(tag.queue_redraw)
 
 
 # The Continue card's contents from the saved run.

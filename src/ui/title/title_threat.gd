@@ -4,31 +4,39 @@ extends RefCounted
 ## of the threat beats and the state [TitleCellarLayer] and
 ## [TitleUnderglowLayer] draw from. Calm, a hint, calm, the big beat, and
 ## round again:
-## [br]- always: a sickly light breathing through the cellar doors, the
-##   barred cellar windows and the mortar of the whole footing, in whole
-##   levels ([method glow_level] 0 to 4 at the doors, [method under_level]
-##   0 to 5 along the wall and in the wet road), with short cracks of light
-##   in the ground. In the seconds before a beat it swells;
-## [br]- a hint: many pairs of eyes opening along the foot of the wall,
-##   tendrils feeling their way out over the road and drawing back, a
-##   downstairs window burning green for a moment, or rats along the wall;
+## [br]- always: a sickly light breathing behind the bars of three cellar
+##   windows and through the bulkhead doors, in whole levels
+##   ([method glow_level] 0 to 4 at the doors, [method under_level] 0 to 5
+##   at the windows, their pools and their streaks in the wet road). In the
+##   seconds before a beat it swells;
+## [br]- in the calm, a few small things that say something is down there: a
+##   shape crossing behind the bars of one window and blocking its light for
+##   a moment ([method passer]), a feeler curling slowly out of the broken
+##   window and drawing back ([method feeler_reach]), one pair of eyes
+##   opening in the dark, glancing about and closing ([method eye_state],
+##   [method eye_look]; the first within a second of the title appearing),
+##   and the bulkhead doors straining a pixel against their bar
+##   ([method leaf_offsets]);
+## [br]- a hint: two or three pairs of eyes behind the bars and the broken
+##   door plank, tendrils feeling their way out over the road and drawing
+##   back, a downstairs window burning green for a moment, or rats along
+##   the wall;
 ## [br]- the big beat: the doors jolt from below (a thud, dust, the lantern
-##   and the inn sign swinging, puddles ringing, a pulse of light running
-##   out along the cracks, rats fleeing, a growl), jolt again (tendrils,
-##   green windows), then lightning strikes and for the length of the flash
-##   the doors stand ajar with something looking out and the walls are lit
-##   from below with long clawed fingers thrown up them. When the flash
-##   ends the doors are shut.
+##   and the inn sign swinging, puddles ringing, rats fleeing, a growl),
+##   jolt again (tendrils, green windows), then lightning strikes and for
+##   the length of the flash the doors stand ajar with something looking
+##   out and the ground-floor wall is lit from its foot with three long
+##   hooked claws across it. When the flash ends the doors are shut.
 ## [br]Lightning from the storm puts the eyes out and may show the same
 ## glimpse. Pure arithmetic with an injected [RandomNumberGenerator]
 ## (ADR-0004): the same seed gives the same night; unit-tested without a
 ## scene.
 ##
-## Reduced motion: no jolts, no swinging lantern or sign, no dust, no rats,
-## no tendrils, no puddle rings and no running pulse (the cracks fill
-## slowly); a slower glow. Reduce flashing: no lightning is asked for; the
-## glimpse and the fingers' shadow rise and sink slowly instead, and a
-## green window fades in steps instead of flickering.
+## Reduced motion: no jolts or straining, no swinging lantern or sign, no
+## dust, no rats, no tendrils or feeler, no passing shape and no puddle
+## rings; a slower glow. Reduce flashing: no lightning is asked for; the
+## glimpse and the claws rise and sink slowly instead, and a green window
+## fades in steps instead of flickering.
 ## [codeblock]
 ## var threat := TitleThreat.new(rng)
 ## threat.configure(cfg.get("threat", {}), reduced_motion, flashes_allowed)
@@ -59,7 +67,7 @@ const MAX_UNDER: int = 5
 ## The inn sign's sideways swing after a thud of the big beat, whole px.
 const SIGN_SWING: PackedInt32Array = [2, 2, 1, 0, -1, -2, -1, 0, 1, 1, 0, -1, 0]
 ## The logo's candle glow guttering after a thud: its brightness per step
-## (two dips, well under three flashes a second).
+## (two dips, well under three flashes a second). The letters stay gold.
 const LOGO_GUTTER: PackedFloat32Array = [0.3, 0.3, 1.0, 1.0, 0.5, 0.2, 0.2, 0.7]
 ## The doors' lift per jolt frame: left door, right door (px, up is negative).
 const JOLT_FRAMES: Array[Vector2i] = [
@@ -69,6 +77,11 @@ const JOLT_FRAMES: Array[Vector2i] = [
 const LANTERN_SWING: PackedInt32Array = [1, 1, 0, -1, -1, 0, 1, 0, -1, 0]
 ## Eye states.
 enum Eye { SHUT, HALF, OPEN }
+## Where a pair of eyes looks over its time open: whole px sideways, a step
+## every [member eyes_look_s] (mirrored for every other pair).
+const EYE_LOOK: PackedInt32Array = [0, 0, 1, 1, 0, -1, -1, 0]
+## [method passer] when no shape is crossing that window.
+const PASS_NONE: int = -1000
 ## Where a rat comes out (behind the bulkhead's side wall) and where it is
 ## gone (behind the barrel), and the row its sprite sits on (art px).
 const RAT_FROM_X: float = 404.0
@@ -95,14 +108,6 @@ var under_build_s: float = 3.5
 var under_build_hint: int = 3
 var under_build_big: int = 4
 var under_surge_step_s: float = 0.5
-## Cracks: the share of their length lit at rest and at the top of the
-## swell, the seconds a pulse takes to run their length, the seconds they
-## take to go dark again, and the slow fill under reduced motion.
-var crack_rest: float = 0.12
-var crack_build: float = 0.4
-var crack_pulse_s: float = 0.55
-var crack_fade_s: float = 2.5
-var crack_slow_fill_s: float = 2.0
 ## Puddle rings: seconds per ring, and how many rings a thud sends out.
 var ripple_step_s: float = 0.09
 var ripple_rings: int = 5
@@ -119,11 +124,9 @@ var window_fade_s: float = 0.9
 var window_fade_steps: int = 4
 ## How many windows can turn ([constant TitleUnderglowLayer.PANES]).
 var window_count: int = 2
-## The inn sign's swing step, the logo glow's gutter step and how long the
-## green stays under the logo's letters after a thud.
+## The inn sign's swing step and the logo glow's gutter step.
 var sign_step_s: float = 0.12
 var logo_gutter_step_s: float = 0.08
-var logo_under_s: float = 2.2
 ## Rats fleeing at the start of the big beat [min, max] and their gap.
 var rat_pour: Vector2i = Vector2i(4, 6)
 var rat_pour_gap_s: float = 0.16
@@ -142,6 +145,38 @@ var eyes_pairs: Vector2i = Vector2i(1, 2)
 var eyes_stagger_s: float = 0.35
 ## How many places eyes can open ([constant TitleCellarLayer.EYE_SPOTS]).
 var eye_spots: int = 4
+## In the calm one pair opens by itself: the first after
+## [member eyes_first_s] seconds, then every [member eyes_ambient_s] [min,
+## max]. Seconds per glance step, and how many pairs a held "eyes" pose shows.
+var eyes_first_s: float = 0.8
+var eyes_ambient_s: Vector2 = Vector2(4.0, 7.0)
+var eyes_look_s: float = 0.45
+var eyes_hold_pairs: int = 3
+## A shape crossing behind a cellar window's bars: the first after
+## [member pass_first_s], then every [member pass_gap_s] [min, max]; a px
+## every [member pass_step_s]; its width; and how many levels that window's
+## light drops while the shape stands in front of it.
+var pass_first_s: float = 1.4
+var pass_gap_s: Vector2 = Vector2(3.5, 6.5)
+var pass_step_s: float = 0.12
+var pass_width_px: int = 5
+var pass_dim: int = 2
+## The width of each cellar window's opening in px
+## ([constant TitleUnderglowArt.GRILLES_INNER]).
+var grille_span_px: PackedInt32Array = [16, 16, 12]
+## The slow feeler out of the broken window: the first after
+## [member feeler_first_s], then every [member feeler_gap_s] [min, max];
+## seconds out, held and back, and the whole steps of the way.
+var feeler_first_s: float = 2.2
+var feeler_gap_s: Vector2 = Vector2(5.0, 9.0)
+var feeler_out_s: float = 1.8
+var feeler_hold_s: float = 1.6
+var feeler_back_s: float = 1.2
+var feeler_steps: int = 14
+## The doors straining against their bar: every [member strain_gap_s] [min,
+## max], lifted a px for [member strain_s].
+var strain_gap_s: Vector2 = Vector2(5.0, 9.0)
+var strain_s: float = 0.3
 ## Rats: pace, run frame time, gap between two rats, the sniff, how many.
 var rat_px_s: float = 44.0
 var rat_frame_s: float = 0.08
@@ -195,8 +230,15 @@ var _hold: StringName = &""
 var _hint_i: int = 0
 var _under_surge: float = 0.0
 var _force_under: int = -1
-var _crack_lit: float = 0.0
-var _crack_t: float = -1.0
+var _eye_wait: float = 0.0
+var _pass_wait: float = 0.0
+var _pass_t: float = -1.0
+var _pass_i: int = 0
+var _pass_dir: int = 1
+var _feeler_wait: float = 0.0
+var _feeler_t: float = -1.0
+var _strain_wait: float = 0.0
+var _strain_t: float = -1.0
 var _ripple_t: float = -1.0
 var _sign_t: float = -1.0
 var _tendril_t: float = -1.0
@@ -232,12 +274,6 @@ func configure(cfg: Dictionary, p_reduced: bool, p_flashes: bool) -> void:
 	under_build_hint = clampi(int(under.get("build_hint", under_build_hint)), 0, MAX_UNDER)
 	under_build_big = clampi(int(under.get("build_big", under_build_big)), 0, MAX_UNDER)
 	under_surge_step_s = maxf(0.05, float(under.get("surge_step_s", under_surge_step_s)))
-	var cracks: Dictionary = _dict(cfg.get("cracks"))
-	crack_rest = clampf(float(cracks.get("rest", crack_rest)), 0.0, 1.0)
-	crack_build = clampf(float(cracks.get("build", crack_build)), crack_rest, 1.0)
-	crack_pulse_s = maxf(0.1, float(cracks.get("pulse_s", crack_pulse_s)))
-	crack_fade_s = maxf(0.1, float(cracks.get("fade_s", crack_fade_s)))
-	crack_slow_fill_s = maxf(0.1, float(cracks.get("slow_fill_s", crack_slow_fill_s)))
 	ripple_step_s = maxf(0.03, float(_dict(cfg.get("ripples")).get("step_s", ripple_step_s)))
 	var tendrils: Dictionary = _dict(cfg.get("tendrils"))
 	tendril_grow_s = maxf(0.1, float(tendrils.get("grow_s", tendril_grow_s)))
@@ -252,7 +288,6 @@ func configure(cfg: Dictionary, p_reduced: bool, p_flashes: bool) -> void:
 	var react: Dictionary = _dict(cfg.get("react"))
 	sign_step_s = maxf(0.04, float(react.get("sign_step_s", sign_step_s)))
 	logo_gutter_step_s = maxf(0.04, float(react.get("logo_gutter_step_s", logo_gutter_step_s)))
-	logo_under_s = maxf(0.0, float(react.get("logo_under_s", logo_under_s)))
 	var glow: Dictionary = _dict(cfg.get("glow"))
 	var pattern: Variant = glow.get("pattern")
 	if pattern is Array and not (pattern as Array).is_empty():
@@ -269,6 +304,26 @@ func configure(cfg: Dictionary, p_reduced: bool, p_flashes: bool) -> void:
 	var pairs: Vector2 = _pair(eyes.get("pairs"), Vector2(eyes_pairs))
 	eyes_pairs = Vector2i(maxi(1, int(pairs.x)), maxi(1, int(pairs.y)))
 	eyes_stagger_s = maxf(0.0, float(eyes.get("stagger_s", eyes_stagger_s)))
+	eyes_first_s = maxf(0.0, float(eyes.get("first_s", eyes_first_s)))
+	eyes_ambient_s = _pair(eyes.get("ambient_s"), eyes_ambient_s)
+	eyes_look_s = maxf(0.1, float(eyes.get("look_s", eyes_look_s)))
+	eyes_hold_pairs = maxi(1, int(eyes.get("hold_pairs", eyes_hold_pairs)))
+	var passing: Dictionary = _dict(cfg.get("passer"))
+	pass_first_s = maxf(0.0, float(passing.get("first_s", pass_first_s)))
+	pass_gap_s = _pair(passing.get("gap_s"), pass_gap_s)
+	pass_step_s = maxf(0.03, float(passing.get("step_s", pass_step_s)))
+	pass_width_px = maxi(2, int(passing.get("width_px", pass_width_px)))
+	pass_dim = clampi(int(passing.get("dim_levels", pass_dim)), 0, MAX_UNDER)
+	var feeler: Dictionary = _dict(cfg.get("feeler"))
+	feeler_first_s = maxf(0.0, float(feeler.get("first_s", feeler_first_s)))
+	feeler_gap_s = _pair(feeler.get("gap_s"), feeler_gap_s)
+	feeler_out_s = maxf(0.1, float(feeler.get("out_s", feeler_out_s)))
+	feeler_hold_s = maxf(0.0, float(feeler.get("hold_s", feeler_hold_s)))
+	feeler_back_s = maxf(0.1, float(feeler.get("back_s", feeler_back_s)))
+	feeler_steps = maxi(2, int(feeler.get("steps", feeler_steps)))
+	var strain: Dictionary = _dict(cfg.get("strain"))
+	strain_gap_s = _pair(strain.get("gap_s"), strain_gap_s)
+	strain_s = maxf(0.05, float(strain.get("hold_s", strain_s)))
 	var rats: Dictionary = _dict(cfg.get("rats"))
 	rat_px_s = maxf(4.0, float(rats.get("speed_px_s", rat_px_s)))
 	rat_frame_s = maxf(0.02, float(rats.get("frame_s", rat_frame_s)))
@@ -309,6 +364,7 @@ func step(delta: float) -> void:
 	_under_surge = maxf(0.0, _under_surge - delta / under_surge_step_s)
 	_step_eyes(delta)
 	_step_rats(delta)
+	_step_ambient(delta)
 	_step_large(delta)
 	_jolt_t = _advance(_jolt_t, delta, jolt_frame_s * float(JOLT_FRAMES.size()))
 	_dust_t = _advance(_dust_t, delta, dust_s)
@@ -364,6 +420,9 @@ func glow_level() -> int:
 	if _peek_t >= 0.0:
 		return TitleCellarArt.MAX_GLOW
 	var base: int = glow_base(_t, glow_pattern, glow_period_s * (glow_reduced_scale if reduced else 1.0))
+	if _strain_t >= 0.0:
+		# The seam opens a hair as the doors strain.
+		base += 1
 	return clampi(maxi(base, ceili(_surge)), 0, TitleCellarArt.MAX_GLOW)
 
 
@@ -376,10 +435,10 @@ static func glow_base(t: float, pattern: PackedInt32Array, period: float) -> int
 	return pattern[clampi(i, 0, pattern.size() - 1)]
 
 
-## The light along the whole foot of the wall and in the wet road now (0
-## to [constant MAX_UNDER]): the calm breath (1 and 2 by default), swelling
-## in the seconds before a beat, at the top after a jolt and while the
-## doors stand ajar.
+## The light behind the cellar windows, in their pools and in the wet road
+## now (0 to [constant MAX_UNDER]): the calm breath (1 and 2 by default),
+## swelling in the seconds before a beat, at the top after a jolt and while
+## the doors stand ajar.
 func under_level() -> int:
 	if not enabled:
 		return 0
@@ -409,29 +468,42 @@ func next_is_big() -> bool:
 	return _small_since_big >= 1
 
 
-## The share of each crack's length that is lit now (0 to 1): a stub at
-## rest, longer as the light swells, the whole crack once a pulse has run
-## along it.
-func crack_reach() -> float:
-	if not enabled:
+## Where the shape crossing behind cellar window [param grille] is now: the
+## x of its left edge in px from the left of the opening (it enters from
+## outside, so this starts negative), or [constant PASS_NONE].
+func passer(grille: int) -> int:
+	if not enabled or reduced or _pass_t < 0.0 or grille != _pass_i:
+		return PASS_NONE
+	return pass_x(_pass_t, pass_step_s, pass_width_px, _span(grille), _pass_dir)
+
+
+## The left edge of a shape [param width] px wide, [param t] seconds into
+## crossing an opening of [param span] px a px every [param step_s]:
+## [param dir] 1 left to right, -1 right to left.
+static func pass_x(t: float, step_s: float, width: int, span: int, dir: int) -> int:
+	var k: int = int(t / maxf(step_s, 0.001))
+	return -width + k if dir >= 0 else span - k
+
+
+## The light of cellar window [param grille] now: [method under_level],
+## less [member pass_dim] while the passing shape stands in front of its
+## middle (never under 0).
+func grille_level(grille: int) -> int:
+	var level: int = under_level()
+	var x: int = passer(grille)
+	if x == PASS_NONE:
+		return level
+	@warning_ignore("integer_division")
+	var mid: int = _span(grille) / 2
+	return maxi(level - pass_dim, 0) if x <= mid and x + pass_width_px > mid else level
+
+
+## How far the slow feeler is out of the broken window now (0 to 1, in
+## whole steps). Nothing under reduced motion.
+func feeler_reach() -> float:
+	if not enabled or reduced or _feeler_t < 0.0:
 		return 0.0
-	return clampf(maxf(crack_rest_for(under_level(), crack_rest, crack_build), _crack_lit), 0.0, 1.0)
-
-
-## The resting share for underglow [param level]: [param rest] up to level
-## 2, [param build] from level 4, half way between at 3.
-static func crack_rest_for(level: int, rest: float, build: float) -> float:
-	if level <= 0:
-		return 0.0
-	return lerpf(rest, build, clampf(float(level - 2) / 2.0, 0.0, 1.0))
-
-
-## Where the bright head of a pulse is along the cracks (0 to 1), or -1
-## when none is running.
-func crack_head() -> float:
-	if _crack_t < 0.0 or reduced:
-		return -1.0
-	return clampf(_crack_t / crack_pulse_s, 0.0, 1.0)
+	return tendril_at(_feeler_t, feeler_out_s, feeler_hold_s, feeler_back_s, feeler_steps)
 
 
 ## The puddle ring showing now (0 the innermost), or -1.
@@ -532,19 +604,10 @@ func sign_dx() -> int:
 	return SIGN_SWING[clampi(int(_sign_t / sign_step_s), 0, SIGN_SWING.size() - 1)]
 
 
-## How much of the cellar's green lies under the logo's letters now (0
-## none, 1 the bottom edge, 2 a deeper band while the doors stand ajar).
-func logo_under() -> int:
-	if not enabled or _logo_t < 0.0:
-		return 0
-	if _peek_t >= 0.0 and peek_alpha() >= 1.0:
-		return 2
-	return 1
-
-
 ## The brightness of the logo's candle glow now (1 as usual): it gutters
-## for a moment after a thud of the big beat. Always 1 under Reduce
-## flashing and reduced motion.
+## for a moment after a thud of the big beat (the letters keep their gold;
+## the cellar's light never reaches them). Always 1 under Reduce flashing
+## and reduced motion.
 func logo_gutter() -> float:
 	if _logo_t < 0.0 or reduced or not flashes:
 		return 1.0
@@ -553,10 +616,13 @@ func logo_gutter() -> float:
 
 
 ## How far each door is lifted now: x the left door, y the right (px, up
-## is negative). Zero under reduced motion.
+## is negative): the frames of a jolt, or the right door a px up while the
+## doors strain in the calm. Zero under reduced motion.
 func leaf_offsets() -> Vector2i:
-	if _jolt_t < 0.0 or reduced:
+	if reduced:
 		return Vector2i.ZERO
+	if _jolt_t < 0.0:
+		return Vector2i(0, -1) if _strain_t >= 0.0 else Vector2i.ZERO
 	return JOLT_FRAMES[clampi(int(_jolt_t / jolt_frame_s), 0, JOLT_FRAMES.size() - 1)]
 
 
@@ -593,6 +659,22 @@ func eye_state(spot: int) -> Eye:
 		if int(e["spot"]) == spot:
 			return eye_at(float(e["t"]), float(e["open_s"]), float(e["blink_at"]), eyes_half_s, eyes_blink_s)
 	return Eye.SHUT
+
+
+## Where the eyes at [param spot] look now: whole px sideways (-1, 0 or 1).
+func eye_look(spot: int) -> int:
+	for e: Dictionary in _eyes:
+		if int(e["spot"]) == spot:
+			return look_at(float(e["t"]) - eyes_half_s, eyes_look_s) * int(e.get("dir", 1))
+	return 0
+
+
+## The glance of a pair open for [param o] seconds, a step of
+## [constant EYE_LOOK] every [param step_s].
+static func look_at(o: float, step_s: float) -> int:
+	if o < 0.0 or step_s <= 0.0:
+		return 0
+	return EYE_LOOK[int(o / step_s) % EYE_LOOK.size()]
 
 
 ## An eye pair's state [param t] seconds after it woke: a half-lid frame,
@@ -664,10 +746,22 @@ func force(what: StringName, hold: bool = false) -> bool:
 	_jolt_t = -1.0
 	_force_under = -1
 	_tendril_t = -1.0
+	_pass_t = -1.0
+	_feeler_t = -1.0
+	_strain_t = -1.0
 	_clear_green()
 	match what:
 		&"calm":
-			_force_under = 2 if hold else -1
+			if hold:
+				# The key pose: a moment the calm really passes through. A
+				# shape coming across the first window, the feeler out, one
+				# pair of eyes.
+				_force_under = 2
+				_pass_i = 0
+				_pass_dir = 1
+				_pass_t = pass_step_s * (float(pass_width_px) + 2.5)
+				_feeler_t = feeler_out_s + 0.01
+				_eyes.append({"spot": 0, "t": eyes_half_s + 0.01, "open_s": 99.0, "blink_at": 99.0, "dir": 1})
 		&"build":
 			_beat = Beat.CALM
 			_small_since_big = 1
@@ -692,9 +786,9 @@ func force(what: StringName, hold: bool = false) -> bool:
 				e["t"] = eyes_half_s + 0.01
 				e["blink_at"] = 99.0
 			if hold:
-				for s: int in eye_spots:
-					if not _eyes.any(func(e: Dictionary) -> bool: return int(e["spot"]) == s):
-						_eyes.append({"spot": s, "t": eyes_half_s + 0.01, "open_s": 99.0, "blink_at": 99.0})
+				_eyes.clear()
+				for s: int in mini(eyes_hold_pairs, eye_spots):
+					_eyes.append({"spot": s, "t": eyes_half_s + 0.01, "open_s": 99.0, "blink_at": 99.0, "dir": 1})
 		&"rats":
 			_begin(Beat.RATS)
 			if hold:
@@ -712,8 +806,6 @@ func force(what: StringName, hold: bool = false) -> bool:
 				_peek_len = INF
 				if _peek_slow:
 					_peek_t = peek_fade_in_s + 0.01
-				_crack_lit = 1.0
-				_crack_t = -1.0
 				_ripple_t = ripple_step_s * 2.5
 				_sign_t = 0.0
 				_dust_t = -1.0 if reduced else dust_s * 0.3
@@ -753,12 +845,17 @@ func _restart() -> void:
 	_hint_i = 0
 	_under_surge = 0.0
 	_force_under = -1
-	_crack_lit = 0.0
-	_crack_t = -1.0
 	_ripple_t = -1.0
 	_sign_t = -1.0
 	_tendril_t = -1.0
 	_logo_t = -1.0
+	_pass_t = -1.0
+	_feeler_t = -1.0
+	_strain_t = -1.0
+	_eye_wait = eyes_first_s
+	_pass_wait = pass_first_s
+	_feeler_wait = feeler_first_s
+	_strain_wait = _between(strain_gap_s)
 	_clear_green()
 
 
@@ -790,7 +887,7 @@ func _begin(b: Beat) -> void:
 				var open_s: float = _rng.randf_range(eyes_open_s.x, maxf(eyes_open_s.x, eyes_open_s.y))
 				_eyes.append({
 					"spot": (first + i) % maxi(eye_spots, 1), "t": -float(i) * eyes_stagger_s,
-					"open_s": open_s, "blink_at": _rng.randf_range(0.35, 0.7) * open_s,
+					"open_s": open_s, "blink_at": _rng.randf_range(0.35, 0.7) * open_s, "dir": 1 if i % 2 == 0 else -1,
 				})
 			events.append(EV_EYES)
 		Beat.RATS:
@@ -831,8 +928,6 @@ func _step_big(delta: float) -> void:
 	if _big_stage < 4:
 		# The light holds at the top until the strike.
 		_under_surge = float(MAX_UNDER)
-	if reduced:
-		_crack_lit = minf(1.0, _crack_lit + delta / crack_slow_fill_s)
 	if _big_stage == 2 and _beat_t >= second_jolt_s:
 		_big_stage = 3
 		_jolt()
@@ -864,9 +959,11 @@ func _calm() -> void:
 
 
 # A bump from below: the doors lift, dust falls, the lantern swings, the
-# glow leaps and the eyes go out.
+# glow leaps, the eyes go out and the feeler is snatched back.
 func _jolt() -> void:
 	events.append(EV_THUD)
+	_feeler_t = -1.0
+	_strain_t = -1.0
 	_surge = float(TitleCellarArt.MAX_GLOW)
 	_under_surge = float(MAX_UNDER)
 	_eyes.clear()
@@ -876,13 +973,12 @@ func _jolt() -> void:
 		_ripple_t = 0.0
 
 
-# A thud of the big beat reaches the whole picture: a pulse runs out along
-# the cracks, the inn sign swings and the logo's glow gutters.
+# A thud of the big beat reaches the whole picture: the inn sign swings
+# and the logo's glow gutters.
 func _quake() -> void:
 	_logo_t = 0.0
 	if reduced:
 		return
-	_crack_t = 0.0
 	_sign_t = 0.0
 
 
@@ -918,21 +1014,57 @@ func _step_rats(delta: float) -> void:
 		return t < 0.0 or rat_x(t, rat_px_s, rat_pause_s if bool(r["pause"]) else 0.0) > RAT_TO_X)
 
 
-# The large-scale pieces: the pulse along the cracks, the puddle rings, the
-# sign, the tendrils, the green windows and the green under the logo.
+# The small things of the calm: a pair of eyes, a shape behind the bars,
+# the feeler and the straining doors. Each waits its own seeded time and
+# starts only in the calm; one already out plays to its end.
+func _step_ambient(delta: float) -> void:
+	_pass_t = _advance(_pass_t, delta, pass_step_s * float(pass_width_px + _span(_pass_i) + 1))
+	_feeler_t = _advance(_feeler_t, delta, feeler_out_s + feeler_hold_s + feeler_back_s)
+	_strain_t = _advance(_strain_t, delta, strain_s)
+	if _beat != Beat.CALM or _peek_t >= 0.0:
+		return
+	_eye_wait -= delta
+	if _eye_wait <= 0.0:
+		_eye_wait = _between(eyes_ambient_s)
+		if _eyes.is_empty() and eye_spots > 0:
+			var open_s: float = _rng.randf_range(eyes_open_s.x, maxf(eyes_open_s.x, eyes_open_s.y))
+			_eyes.append({
+				"spot": _rng.randi_range(0, eye_spots - 1), "t": 0.0, "open_s": open_s,
+				"blink_at": _rng.randf_range(0.35, 0.7) * open_s, "dir": 1 if _rng.randf() < 0.5 else -1,
+			})
+	if reduced:
+		return
+	_pass_wait -= delta
+	if _pass_wait <= 0.0 and _pass_t < 0.0:
+		_pass_wait = _between(pass_gap_s)
+		_pass_i = _rng.randi_range(0, maxi(grille_span_px.size() - 1, 0))
+		_pass_dir = 1 if _rng.randf() < 0.5 else -1
+		_pass_t = 0.0
+	_feeler_wait -= delta
+	if _feeler_wait <= 0.0 and _feeler_t < 0.0:
+		_feeler_wait = _between(feeler_gap_s) + feeler_out_s + feeler_hold_s + feeler_back_s
+		_feeler_t = 0.0
+	_strain_wait -= delta
+	if _strain_wait <= 0.0 and _strain_t < 0.0:
+		_strain_wait = _between(strain_gap_s)
+		_strain_t = 0.0
+
+
+func _span(grille: int) -> int:
+	return grille_span_px[grille] if grille >= 0 and grille < grille_span_px.size() else 0
+
+
+func _between(pair: Vector2) -> float:
+	return _rng.randf_range(pair.x, maxf(pair.x, pair.y))
+
+
+# The large-scale pieces: the puddle rings, the sign, the tendrils, the
+# green windows and the logo glow's gutter.
 func _step_large(delta: float) -> void:
-	if _crack_t >= 0.0:
-		_crack_t += delta
-		_crack_lit = maxf(_crack_lit, clampf(_crack_t / crack_pulse_s, 0.0, 1.0))
-		if _crack_t >= crack_pulse_s:
-			_crack_t = -1.0
-	elif _beat != Beat.BIG:
-		_crack_lit = maxf(0.0, _crack_lit - delta / crack_fade_s)
 	_ripple_t = _advance(_ripple_t, delta, ripple_step_s * float(ripple_rings))
 	_sign_t = _advance(_sign_t, delta, sign_step_s * float(SIGN_SWING.size()))
 	_tendril_t = _advance(_tendril_t, delta, tendril_grow_s + tendril_hold_s + tendril_back_s)
-	if _peek_t < 0.0:
-		_logo_t = _advance(_logo_t, delta, logo_under_s)
+	_logo_t = _advance(_logo_t, delta, logo_gutter_step_s * float(LOGO_GUTTER.size()))
 	var green_len: float = window_on_s if flashes and not reduced else window_fade_s + maxf(window_on_s, window_fade_s)
 	for i: int in _green.size():
 		if not is_inf(_green[i]):

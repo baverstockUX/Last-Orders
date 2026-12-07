@@ -3,9 +3,12 @@ extends GdUnitTestSuite
 ## same night; calm, a hint, calm, the big beat; reduced motion never
 ## rattles; Reduce flashing asks for no lightning and fades the glimpse.
 ## The large-scale threat: the underglow never goes dark and swells before
-## a beat, the first big beat comes early, a pulse runs the cracks, puddles
-## ring, tendrils come out and go back in whole steps, windows turn green,
-## the sign swings and the logo takes the green.
+## a beat, the first big beat comes early, puddles ring, tendrils come out
+## and go back in whole steps, windows turn green, the sign swings and the
+## logo's glow gutters (its letters stay gold). The calm's own small cues:
+## a pair of eyes within the first seconds, only behind bars or the broken
+## door plank, glancing by whole pixels; a shape crossing behind a cellar
+## window and dimming it; the slow feeler; the doors straining a pixel.
 
 const STEP: float = 1.0 / 30.0
 const CFG: Dictionary = {"first_s": 2.0, "calm_s": [3.0, 5.0]}
@@ -123,7 +126,9 @@ func test_reduced_motion_never_rattles() -> void:
 		assert_int(t.sign_dx()).is_equal(0)
 		assert_int(t.ripple_ring()).is_equal(-1)
 		assert_float(t.tendril_reach()).is_equal(0.0)
-		assert_float(t.crack_head()).is_equal(-1.0)
+		assert_float(t.feeler_reach()).is_equal(0.0)
+		for g: int in t.grille_span_px.size():
+			assert_int(t.passer(g)).is_equal(TitleThreat.PASS_NONE)
 		assert_float(t.logo_gutter()).is_equal(1.0)
 	assert_bool(t.history.has(TitleThreat.Beat.RATS)).is_false()
 	assert_bool(t.history.has(TitleThreat.Beat.TENDRILS)).is_false()
@@ -172,9 +177,14 @@ func test_rats_run_left_on_whole_pixels_and_are_gone() -> void:
 	var t: TitleThreat = _threat(2)
 	t.force(&"rats")
 	var last_x: int = 9999
+	var last_count: int = 0
 	var seen: bool = false
 	for i: int in int(4.0 / STEP):
 		t.step(STEP)
+		# When the leader is gone the next rat takes its place in the list.
+		if t.rats().size() < last_count:
+			last_x = 9999
+		last_count = t.rats().size()
 		for r: Vector3i in t.rats().slice(0, 1):
 			seen = true
 			assert_int(r.x).is_less_equal(last_x)
@@ -216,17 +226,22 @@ func test_disabled_does_nothing() -> void:
 func test_art_maps_are_rectangular_and_use_known_characters() -> void:
 	for map: PackedStringArray in [TitleCellarArt.HATCH_FRAME, TitleCellarArt.LEAF_LEFT, TitleCellarArt.LEAF_RIGHT,
 			TitleCellarArt.PEEK_LEFT, TitleCellarArt.PEEK_RIGHT, TitleCellarArt.LURKER, TitleCellarArt.CLAWS_LEFT,
-			TitleCellarArt.CLAWS_RIGHT, TitleCellarArt.CHEEK, TitleCellarArt.POOL, TitleCellarArt.REFLECTION,
-			TitleCellarArt.GRATE, TitleCellarArt.EYES_HALF, TitleCellarArt.EYES_OPEN, TitleCellarArt.RAT_A, TitleCellarArt.RAT_B]:
+			TitleCellarArt.CLAWS_RIGHT, TitleCellarArt.CHEEK, TitleCellarArt.EYES_HALF, TitleCellarArt.EYES_OPEN,
+			TitleCellarArt.RAT_A, TitleCellarArt.RAT_B]:
 		for row: String in map:
 			assert_int(row.length()).is_equal(map[0].length())
 			for i: int in row.length():
 				assert_bool(row[i] == "." or TitleCellarArt.PALETTE.has(row[i]) or TitleCellarArt.GLOW.has(row[i])).is_true()
 	for k: String in TitleCellarArt.GLOW:
 		assert_int(TitleCellarArt.GLOW[k].length()).is_equal(TitleCellarArt.MAX_GLOW + 1)
-	var img: Image = TitleCellarArt.image(TitleCellarArt.GRATE, 3)
-	assert_that(img.get_size()).is_equal(Vector2i(20, 13))
-	assert_bool(TitleCellarArt.glows(TitleCellarArt.GRATE)).is_true()
+	var img: Image = TitleCellarArt.image(TitleCellarArt.HATCH_FRAME, 3)
+	assert_that(img.get_size()).is_equal(Vector2i(36, 38))
+	assert_bool(TitleCellarArt.glows(TitleCellarArt.HATCH_FRAME)).is_true()
+	# Eyes: Spark and Candle cores with a Cellar Mould 5 rim on Ink, no red.
+	for row: String in TitleCellarArt.EYES_OPEN:
+		for i: int in row.length():
+			assert_bool(row[i] in ["K", "4", "Z", "N"]).is_true()
+	assert_int(TitleCellarArt.EYES_OPEN[0].length()).is_equal(TitleCellarArt.EYES_HALF[0].length())
 	assert_bool(TitleCellarArt.glows(TitleCellarArt.RAT_A)).is_false()
 
 
@@ -333,45 +348,128 @@ func test_big_beat_holds_the_underglow_at_the_top_until_the_strike() -> void:
 	assert_bool(seen.has(4) and seen.has(3)).is_true()
 
 
-func test_a_pulse_runs_out_along_the_cracks_then_they_fade() -> void:
-	var t: TitleThreat = _threat(5)
-	assert_float(t.crack_reach()).is_equal_approx(t.crack_rest, 0.001)
-	assert_float(t.crack_head()).is_equal(-1.0)
-	t.force(&"big")
-	var last: float = 0.0
-	for i: int in int(t.crack_pulse_s / STEP) - 1:
+func test_first_eyes_open_while_the_painting_still_plays_alone() -> void:
+	# The hook must not arrive late: a pair of eyes within the first two
+	# seconds on every seed, before the first hint, with no beat begun.
+	for seed_value: int in [1, 2, 3, 40417, 99]:
+		var t: TitleThreat = _night(seed_value)
+		var first_s: float = -1.0
+		for i: int in int(2.5 / STEP):
+			t.step(STEP)
+			if first_s < 0.0 and _open_pairs(t) > 0:
+				first_s = float(i) * STEP
+		assert_float(first_s).is_between(0.5, 2.0)
+		assert_array(t.history).is_empty()
+		assert_int(t.under_level()).is_greater_equal(1)
+
+
+func _open_pairs(t: TitleThreat) -> int:
+	var n: int = 0
+	for s: int in t.eye_spots:
+		if t.eye_state(s) != TitleThreat.Eye.SHUT:
+			n += 1
+	return n
+
+
+func test_never_more_than_four_pairs_of_eyes() -> void:
+	var t: TitleThreat = _night(11)
+	t.configure({"first_s": 3.0, "calm_s": [6.0, 11.0], "eyes": {"pairs": [2, 3]}}, false, true)
+	var most: int = 0
+	for i: int in int(120.0 / STEP):
 		t.step(STEP)
-		assert_float(t.crack_head()).is_greater_equal(last)
-		last = t.crack_head()
-	assert_float(last).is_greater(0.8)
-	t.step(STEP * 3.0)
-	assert_float(t.crack_head()).is_equal(-1.0)
-	assert_float(t.crack_reach()).is_equal(1.0)
-	# Long after the beat only the stub is left.
-	t.peek_storm_chance = 0.0
+		for e: StringName in t.events.duplicate():
+			if e == TitleThreat.EV_STRIKE:
+				t.on_lightning()
+		most = maxi(most, _open_pairs(t))
+	assert_int(most).is_between(2, 4)
+	# The held evidence pose shows hold_pairs of them, no more.
+	t.force(&"eyes", true)
+	assert_int(_open_pairs(t)).is_equal(t.eyes_hold_pairs)
+	assert_int(TitleUnderglowArt.EYE_SPOTS.size()).is_equal(4)
+
+
+func test_eyes_glance_by_whole_pixels() -> void:
+	assert_int(TitleThreat.look_at(-0.1, 0.4)).is_equal(0)
+	assert_int(TitleThreat.look_at(0.1, 0.4)).is_equal(0)
+	var seen: Dictionary = {}
+	for i: int in 40:
+		seen[TitleThreat.look_at(float(i) * 0.1, 0.4)] = true
+	assert_array(seen.keys()).contains_exactly_in_any_order([-1, 0, 1])
+	var t: TitleThreat = _threat(1)
+	t.force(&"eyes")
+	var looks: Dictionary = {}
+	for i: int in int(1.6 / STEP):
+		t.step(STEP)
+		for s: int in t.eye_spots:
+			looks[t.eye_look(s)] = true
+	assert_bool(looks.has(1) or looks.has(-1)).is_true()
+
+
+func test_a_shape_crosses_behind_the_bars_and_dims_that_window() -> void:
+	assert_int(TitleThreat.pass_x(0.0, 0.1, 5, 16, 1)).is_equal(-5)
+	assert_int(TitleThreat.pass_x(1.0, 0.1, 5, 16, 1)).is_equal(5)
+	assert_int(TitleThreat.pass_x(0.0, 0.1, 5, 16, -1)).is_equal(16)
+	assert_int(TitleThreat.pass_x(2.1, 0.1, 5, 16, -1)).is_equal(-5)
+	var t: TitleThreat = _night(4)
+	var crossed: bool = false
+	var dimmed: bool = false
+	var last: Dictionary = {}
+	for i: int in int(6.0 / STEP):
+		t.step(STEP)
+		var out: int = 0
+		for g: int in t.grille_span_px.size():
+			var x: int = t.passer(g)
+			if x == TitleThreat.PASS_NONE:
+				last.erase(g)
+				continue
+			out += 1
+			crossed = true
+			# One px at a time, never a jump.
+			if last.has(g):
+				assert_int(absi(x - int(last[g]))).is_less_equal(1)
+			last[g] = x
+			if t.grille_level(g) < t.under_level():
+				dimmed = true
+			assert_int(t.grille_level(g)).is_greater_equal(0)
+		assert_int(out).is_less_equal(1)
+	assert_bool(crossed).is_true()
+	assert_bool(dimmed).is_true()
+
+
+func test_feeler_curls_out_slowly_and_is_snatched_back_by_a_jolt() -> void:
+	var t: TitleThreat = _night(4)
 	t.calm_s = Vector2(60.0, 60.0)
-	_run(t, 14.0)
-	assert_int(t.beat()).is_equal(TitleThreat.Beat.CALM)
-	assert_float(t.crack_reach()).is_less(0.3)
-
-
-func test_crack_rest_grows_with_the_underglow() -> void:
-	assert_float(TitleThreat.crack_rest_for(0, 0.1, 0.4)).is_equal(0.0)
-	assert_float(TitleThreat.crack_rest_for(1, 0.1, 0.4)).is_equal_approx(0.1, 0.001)
-	assert_float(TitleThreat.crack_rest_for(2, 0.1, 0.4)).is_equal_approx(0.1, 0.001)
-	assert_float(TitleThreat.crack_rest_for(3, 0.1, 0.4)).is_equal_approx(0.25, 0.001)
-	assert_float(TitleThreat.crack_rest_for(5, 0.1, 0.4)).is_equal_approx(0.4, 0.001)
-
-
-func test_reduced_motion_fills_the_cracks_slowly_with_no_pulse() -> void:
-	var t: TitleThreat = _threat(5, true, true)
-	t.force(&"big")
-	t.step(STEP)
-	assert_float(t.crack_head()).is_equal(-1.0)
-	assert_float(t.crack_reach()).is_less(0.5)
-	for i: int in int(1.5 / STEP):
+	t.first_s = 60.0
+	t.configure({"first_s": 60.0, "calm_s": [60.0, 60.0], "first_big_by_s": 0.0}, false, true)
+	var seen: Dictionary = {}
+	for i: int in int((t.feeler_first_s + t.feeler_out_s + t.feeler_hold_s + t.feeler_back_s + 0.5) / STEP):
 		t.step(STEP)
-	assert_float(t.crack_reach()).is_greater(0.7)
+		seen[snappedf(t.feeler_reach(), 0.001)] = true
+		# Whole steps only.
+		assert_float(fmod(t.feeler_reach() * float(t.feeler_steps) + 0.0001, 1.0)).is_less(0.001)
+	assert_bool(seen.has(1.0)).is_true()
+	assert_int(seen.size()).is_greater(6)
+	assert_float(t.feeler_reach()).is_equal(0.0)
+	_run(t, t.feeler_gap_s.y + 1.0)
+	t.force(&"calm", true)
+	assert_float(t.feeler_reach()).is_equal(1.0)
+	t.force(&"jolt")
+	assert_float(t.feeler_reach()).is_equal(0.0)
+
+
+func test_doors_strain_a_pixel_in_the_calm() -> void:
+	var t: TitleThreat = _night(4)
+	t.configure({"first_s": 60.0, "calm_s": [60.0, 60.0], "first_big_by_s": 0.0}, false, true)
+	var strained: int = 0
+	for i: int in int(20.0 / STEP):
+		t.step(STEP)
+		var lift: Vector2i = t.leaf_offsets()
+		assert_bool(lift == Vector2i.ZERO or lift == Vector2i(0, -1)).is_true()
+		if lift != Vector2i.ZERO:
+			strained += 1
+		assert_array(t.events).is_empty()
+	assert_int(strained).is_greater(0)
+	assert_int(strained).is_less(int(20.0 / STEP) / 4)
 
 
 func test_puddles_ring_on_a_thud() -> void:
@@ -514,23 +612,12 @@ func test_sign_swings_by_whole_pixels_and_settles() -> void:
 	assert_int(j.sign_dx()).is_equal(0)
 
 
-func test_logo_takes_the_green_and_its_glow_gutters() -> void:
+func test_logo_glow_gutters_and_recovers() -> void:
 	var t: TitleThreat = _threat(5)
-	assert_int(t.logo_under()).is_equal(0)
 	assert_float(t.logo_gutter()).is_equal(1.0)
 	t.force(&"big")
-	assert_int(t.logo_under()).is_equal(1)
 	assert_float(t.logo_gutter()).is_less(1.0)
-	var deepest: int = 0
-	for i: int in int(3.0 / STEP):
-		t.step(STEP)
-		for e: StringName in t.events.duplicate():
-			if e == TitleThreat.EV_STRIKE:
-				t.on_lightning()
-		deepest = maxi(deepest, t.logo_under())
-	assert_int(deepest).is_equal(2)
-	_run(t, t.logo_under_s + 1.0)
-	assert_int(t.logo_under()).is_equal(0)
+	_run(t, 6.0)
 	assert_float(t.logo_gutter()).is_equal(1.0)
 	# The gutter pattern never flashes more than three times a second.
 	var dips: int = 0
@@ -553,46 +640,100 @@ func test_held_poses_freeze() -> void:
 	t.force(&"build", true)
 	assert_int(t.under_level()).is_equal(t.under_build_big)
 	t.force(&"big", true)
-	var before: Array = [t.under_level(), t.crack_reach(), t.tendril_reach(), t.shadow_amount(), t.window_green(0)]
+	var before: Array = [t.under_level(), t.tendril_reach(), t.shadow_amount(), t.window_green(0)]
 	t.step(5.0)
-	assert_array([t.under_level(), t.crack_reach(), t.tendril_reach(), t.shadow_amount(), t.window_green(0)]).is_equal(before)
+	assert_array([t.under_level(), t.tendril_reach(), t.shadow_amount(), t.window_green(0)]).is_equal(before)
 	assert_int(t.under_level()).is_equal(TitleThreat.MAX_UNDER)
 	assert_float(t.shadow_amount()).is_equal(1.0)
+	# The held calm is a moment the calm passes through: a shape behind the
+	# bars, the feeler out, one pair of eyes.
+	t.force(&"calm", true)
+	var calm: Array = [t.passer(0), t.feeler_reach(), _open_pairs(t), t.under_level()]
+	t.step(5.0)
+	assert_array([t.passer(0), t.feeler_reach(), _open_pairs(t), t.under_level()]).is_equal(calm)
+	assert_int(t.passer(0)).is_not_equal(TitleThreat.PASS_NONE)
+	assert_int(_open_pairs(t)).is_equal(1)
 	assert_bool(t.force(&"nonsense")).is_false()
 
 
 func test_underglow_art_maps_are_sound() -> void:
-	for map: PackedStringArray in [TitleUnderglowArt.FOUND, TitleUnderglowArt.ROAD, TitleUnderglowArt.WINDOW,
-			TitleUnderglowArt.SHADOW, TitleUnderglowArt.PANE_MIDDLE, TitleUnderglowArt.PANE_RIGHT,
-			TitleUnderglowArt.REFLECTION_MIDDLE, TitleUnderglowArt.REFLECTION_RIGHT]:
+	var grilles: Array[PackedStringArray] = [TitleUnderglowArt.GRILLE_A, TitleUnderglowArt.GRILLE_B, TitleUnderglowArt.GRILLE_C]
+	var bars: Array[PackedStringArray] = [TitleUnderglowArt.GRILLE_A_BARS, TitleUnderglowArt.GRILLE_B_BARS, TitleUnderglowArt.GRILLE_C_BARS]
+	var spills: Array[PackedStringArray] = [TitleUnderglowArt.SPILL_0, TitleUnderglowArt.SPILL_1, TitleUnderglowArt.SPILL_2, TitleUnderglowArt.SPILL_3]
+	var streaks: Array[PackedStringArray] = [TitleUnderglowArt.STREAK_0, TitleUnderglowArt.STREAK_1, TitleUnderglowArt.STREAK_2, TitleUnderglowArt.STREAK_3]
+	var all: Array[PackedStringArray] = [TitleUnderglowArt.SHADOW, TitleUnderglowArt.PANE_MIDDLE, TitleUnderglowArt.PANE_RIGHT,
+			TitleUnderglowArt.REFLECTION_MIDDLE, TitleUnderglowArt.REFLECTION_RIGHT]
+	all.append_array(grilles)
+	all.append_array(bars)
+	all.append_array(spills)
+	all.append_array(streaks)
+	for map: PackedStringArray in all:
 		assert_int(map.size()).is_greater(0)
 		for row: String in map:
 			assert_int(row.length()).is_equal(map[0].length())
-	for row: String in TitleUnderglowArt.WINDOW:
-		for i: int in row.length():
-			assert_bool(row[i] == "." or TitleUnderglowArt.PALETTE.has(row[i]) or TitleUnderglowArt.GLOW.has(row[i])).is_true()
+			for i: int in row.length():
+				assert_bool(row[i] == "." or TitleUnderglowArt.PALETTE.has(row[i]) or TitleUnderglowArt.GLOW.has(row[i])).is_true()
 	for k: String in TitleUnderglowArt.GLOW:
 		var ramp: String = TitleUnderglowArt.GLOW[k]
 		assert_int(ramp.length()).is_equal(TitleUnderglowArt.MAX_LEVEL + 1)
-		assert_str(ramp[0]).is_equal(".")
+		# Unlit is nothing at all, or the dark of a cellar window.
+		assert_bool(ramp[0] in [".", "K", "S", "U"]).is_true()
 		for i: int in ramp.length():
 			assert_bool(ramp[i] == "." or TitleUnderglowArt.PALETTE.has(ramp[i])).is_true()
 	assert_int(TitleUnderglowArt.MAX_LEVEL).is_equal(TitleThreat.MAX_UNDER)
-	assert_int(TitleUnderglowArt.CRACKS.size() % 3).is_equal(0)
-	assert_int(TitleUnderglowArt.TENDRILS.size() % 4).is_equal(0)
+	assert_int(TitleUnderglowArt.TENDRILS.size() % 5).is_equal(0)
 	assert_int(TitleUnderglowArt.RIPPLES.size() % 4).is_equal(0)
-	assert_int(TitleUnderglowArt.EYE_SPOTS.size()).is_greater_equal(12)
+	assert_int(TitleUnderglowArt.SOURCES.size()).is_equal(4)
+	assert_int(TitleUnderglowArt.GRILLES_AT.size()).is_equal(3)
 	# Nothing of the threat sits under the menu's signs or the key hints.
-	for i: int in range(0, TitleUnderglowArt.CRACKS.size(), 3):
-		assert_int(TitleUnderglowArt.CRACKS[i]).is_between(100, 484)
-		assert_int(TitleUnderglowArt.CRACKS[i + 1]).is_less(352)
-	for i: int in range(0, TitleUnderglowArt.TENDRILS.size(), 4):
+	for i: int in range(0, TitleUnderglowArt.TENDRILS.size(), 5):
 		assert_int(TitleUnderglowArt.TENDRILS[i]).is_between(100, 484)
-	# The calm level already lights something: a still shows the threat.
-	var calm: Image = TitleUnderglowArt.image(TitleUnderglowArt.FOUND, 1)
-	var swell: Image = TitleUnderglowArt.image(TitleUnderglowArt.FOUND, TitleUnderglowArt.MAX_LEVEL)
-	assert_int(_lit(calm)).is_greater(200)
-	assert_int(_lit(swell)).is_greater(_lit(calm) * 2)
+		assert_int(TitleUnderglowArt.TENDRILS[i + 1]).is_less(352)
+	# The three cellar windows are three different drawings, same ironwork nowhere.
+	assert_bool(grilles[0] != grilles[1] and grilles[1] != grilles[2] and grilles[0] != grilles[2]).is_true()
+	assert_bool(bars[0] != bars[1] and bars[1] != bars[2] and bars[0] != bars[2]).is_true()
+	for g: int in grilles.size():
+		# Dark inside: at the calm level most of the opening is Ink, and the
+		# light is at its foot, not a flat fill.
+		var img: Image = TitleUnderglowArt.image(grilles[g], 2)
+		var inner: Rect2 = TitleUnderglowArt.GRILLES_INNER[g]
+		var at: Vector2 = TitleUnderglowArt.GRILLES_AT[g]
+		var ink: int = 0
+		var top_lit: int = 0
+		var foot_lit: int = 0
+		for y: int in int(inner.size.y):
+			for x: int in int(inner.size.x):
+				var c: Color = img.get_pixel(int(inner.position.x - at.x) + x, int(inner.position.y - at.y) + y)
+				var dark: bool = c.is_equal_approx(UiPalette.INK) or c.get_luminance() < 0.1
+				if dark:
+					ink += 1
+				elif y < int(inner.size.y) / 2:
+					top_lit += 1
+				else:
+					foot_lit += 1
+		assert_int(ink).is_greater(int(inner.size.x * inner.size.y) / 2)
+		assert_int(foot_lit).is_greater(8)
+		assert_int(top_lit).is_equal(0)
+		# Every eye spot is inside an opening or behind the door's plank.
+	for i: int in TitleUnderglowArt.EYE_SPOTS.size():
+		var gi: int = TitleUnderglowArt.EYE_GRILLE[i]
+		if gi < 0:
+			assert_int(i).is_equal(TitleUnderglowArt.DOOR_SPOT)
+			continue
+		var eyes := Rect2(TitleUnderglowArt.EYE_SPOTS[i], Vector2(TitleCellarArt.EYES_OPEN[0].length(), TitleCellarArt.EYES_OPEN.size()))
+		assert_bool(TitleUnderglowArt.GRILLES_INNER[gi].grow_individual(1, 0, 1, 0).encloses(eyes)).is_true()
+	# The calm level already lights something under every source, and the
+	# streaks mirror only those four sources: nothing else is lit.
+	for i: int in streaks.size():
+		assert_int(_lit(TitleUnderglowArt.image(streaks[i], 1))).is_greater(20)
+		assert_int(_lit(TitleUnderglowArt.image(streaks[i], TitleUnderglowArt.MAX_LEVEL))).is_greater(_lit(TitleUnderglowArt.image(streaks[i], 1)))
+		assert_int(_lit(TitleUnderglowArt.image(spills[i], 2))).is_between(3, 40)
+		assert_float(absf(TitleUnderglowArt.STREAKS_AT[i].x + 8.0 - TitleUnderglowArt.SOURCES[i].x)).is_less(1.0)
+	# The flash lights the ground storey only: nothing above the rail.
+	var top_rows: int = int(219.0 - TitleUnderglowArt.SHADOW_AT.y)
+	for y: int in top_rows:
+		var row: String = TitleUnderglowArt.SHADOW[y]
+		assert_bool(row.contains("4") or row.contains("n")).is_false()
 
 
 func _lit(img: Image) -> int:

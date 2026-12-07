@@ -1,12 +1,15 @@
 class_name TitleMenu
 extends Control
-## The title's menu as a ladder of hanging signs: a wrought-iron arm from
-## the right edge of the screen, and under it one oak board per item, each
+## The title's menu as a ladder of hanging signs: an oak post planted in
+## the verge at the right of the picture, a wrought-iron arm out from it
+## with a stay rod above, and under the arm one oak board per item, each
 ## chained to the one above, over the dark road to the right of the tavern
-## (clear of the tavern, the cellar doors and the logo). The focused board
-## is lit (Oak with a Honey edge, Spark lettering), sits [member focus_shift]
-## px to the left and has a small lit lantern beside it; a hovered board is
-## edged in Candle; a pressed one drops a pixel. The Continue board carries a
+## (clear of the tavern, the cellar doors and the logo). The boards are
+## only as wide as their lettering plus [member pad_px] either side and
+## have chamfered corners (art bible 7). The focused board is lit (Oak with
+## a Honey edge, Spark lettering), sits [member focus_shift] px to the left
+## and has a small lit lantern beside it; a hovered board is edged in
+## Candle; a pressed one drops a pixel. The Continue board carries a
 ## parchment tag with who is down there, where, and their health.
 ##
 ## The buttons are ordinary [Button]s (children of this node, in order), so
@@ -21,13 +24,23 @@ extends Control
 ## menu.open()
 ## [/codeblock]
 
-## Board size, the chain between boards, and the list's margins from the
-## right and bottom of the screen (px; balance.ui.title.menu).
+## The widest a board may be, its height, the chain between boards, and the
+## list's margins from the right and bottom of the screen (px;
+## balance.ui.title.menu).
 var board_w: int = 132
 var board_h: int = 20
 var gap_px: int = 5
-var right_px: int = 14
-var bottom_px: int = 18
+var right_px: int = 16
+var bottom_px: int = 26
+## The narrowest a board may be, and the clear oak either side of the
+## longest lettering.
+var min_board_w: int = 56
+var pad_px: int = 8
+## The post the arm hangs from: its width, how far it stands above the arm,
+## and how far above the bottom of the screen its foot is planted.
+var post_w: int = 6
+var post_rise_px: int = 14
+var post_foot_px: int = 16
 ## How far the focused board moves left.
 var focus_shift: int = 2
 ## Minimum board height (the title raises it for touch).
@@ -48,6 +61,7 @@ var _hp: Label
 var _t: float = 0.0
 var _open_t: float = -1.0
 var _rects: Dictionary = {}
+var _w: int = 132
 var _empty := StyleBoxEmpty.new()
 
 
@@ -58,6 +72,11 @@ func configure(cfg: Dictionary, p_reduced: bool) -> void:
 	gap_px = clampi(int(cfg.get("gap_px", gap_px)), 2, 16)
 	right_px = maxi(0, int(cfg.get("right_px", right_px)))
 	bottom_px = maxi(0, int(cfg.get("bottom_px", bottom_px)))
+	min_board_w = clampi(int(cfg.get("min_board_w", min_board_w)), 40, board_w)
+	pad_px = clampi(int(cfg.get("pad_px", pad_px)), 4, 24)
+	post_w = clampi(int(cfg.get("post_w", post_w)), 4, 10)
+	post_rise_px = clampi(int(cfg.get("post_rise_px", post_rise_px)), 6, 40)
+	post_foot_px = maxi(0, int(cfg.get("post_foot_px", post_foot_px)))
 	focus_shift = clampi(int(cfg.get("focus_shift_px", focus_shift)), 0, 4)
 	flame_fps = maxf(1.0, float(cfg.get("flame_fps", flame_fps)))
 	stagger_s = maxf(0.0, float(cfg.get("stagger_s", stagger_s)))
@@ -165,18 +184,33 @@ func row_height() -> int:
 	return h
 
 
+## Width of every board now: the longest lettering plus [member pad_px]
+## either side, an even number of px between [member min_board_w] and
+## [member board_w] (the Continue card needs the full width).
+func board_width() -> int:
+	var widest: float = 0.0
+	for b: Button in buttons():
+		var font: Font = b.get_theme_font(&"font")
+		widest = maxf(widest, font.get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, b.get_theme_font_size(&"font_size")).x)
+		if b.name == &"Continue" and _card_box != null and _card_box.visible:
+			return board_w
+	var w: int = int(ceilf(widest)) + pad_px * 2
+	return clampi(w + (w % 2), min_board_w, board_w)
+
+
 ## Places every visible board, bottom up from the corner, and repaints.
 func arrange() -> void:
 	if not is_inside_tree():
 		return
 	var list: Array[Button] = buttons()
 	var h: int = row_height()
+	_w = board_width()
 	var card_h: int = card_height()
 	var total: int = list.size() * h + maxi(list.size() - 1, 0) * gap_px
 	var has_card: bool = _card_box != null and _card_box.visible and not list.is_empty() and list[0].name == &"Continue"
 	if has_card:
 		total += card_h + 2
-	var x: float = size.x - float(right_px + board_w)
+	var x: float = size.x - float(right_px + _w)
 	# Never above the screen: a tall list (touch, large text) closes its chains.
 	var gap: int = gap_px
 	var top: float = size.y - float(bottom_px + total)
@@ -190,15 +224,15 @@ func arrange() -> void:
 		var b: Button = list[i]
 		var shift: float = float(-focus_shift) if b.has_focus() else 0.0
 		var drop: float = _drop(i)
-		b.custom_minimum_size = Vector2(board_w, h)
-		b.size = Vector2(board_w, h)
+		b.custom_minimum_size = Vector2(_w, h)
+		b.size = Vector2(_w, h)
 		b.position = Vector2(x + shift, y + drop + (1.0 if b.button_pressed else 0.0))
 		b.modulate.a = 0.0 if drop <= -100.0 else 1.0
-		_rects[b] = Rect2(Vector2(x + shift, y + maxf(drop, -99.0)), Vector2(board_w, h))
+		_rects[b] = Rect2(Vector2(x + shift, y + maxf(drop, -99.0)), Vector2(_w, h))
 		y += float(h)
 		if i == 0 and has_card:
 			_card_box.position = Vector2(x + 3.0 + shift, y + 2.0 + maxf(drop, -99.0))
-			_card_box.size = Vector2(board_w - 6, card_h)
+			_card_box.size = Vector2(_w - 6, card_h)
 			_card_box.modulate.a = b.modulate.a
 			_place_card()
 			y += float(card_h + 2)
@@ -271,8 +305,8 @@ func _draw() -> void:
 	if list.is_empty() or not _rects.has(list[0]) or list[0].modulate.a <= 0.0:
 		return
 	var first: Rect2 = _rects[list[0]]
-	var base_x: float = size.x - float(right_px + board_w)
-	_draw_arm(Vector2(base_x, first.position.y - float(gap_px) - 4.0))
+	var base_x: float = size.x - float(right_px + _w)
+	_draw_post(Vector2(base_x, first.position.y - float(gap_px) - 4.0))
 	var prev_bottom: float = first.position.y - float(gap_px)
 	for i: int in list.size():
 		var b: Button = list[i]
@@ -280,7 +314,7 @@ func _draw() -> void:
 			break
 		var r: Rect2 = _rects[b]
 		# Chains from whatever hangs above (the arm, a board or the card).
-		for cx: float in [base_x + 12.0, base_x + float(board_w) - 14.0]:
+		for cx: float in [base_x + 12.0, base_x + float(_w) - 14.0]:
 			_draw_chain(cx, prev_bottom, r.position.y)
 		_draw_board(r.grow_individual(0, 0, 0, 0), b, i)
 		prev_bottom = r.end.y
@@ -291,23 +325,49 @@ func _draw() -> void:
 			_draw_lantern(Vector2(r.position.x - 12.0, r.position.y + floorf((r.size.y - 13.0) * 0.5)))
 
 
-# The wrought-iron arm the signs hang from: a bar in from the right edge of
-# the screen with a curled end.
-func _draw_arm(at: Vector2) -> void:
-	var x0: float = at.x - 6.0
-	var w: float = size.x - x0
+# What the signs hang from: an oak post planted in the verge to the right
+# of the boards, a wrought-iron arm out from it over them (curled at its
+# free end) and a stay rod from the post's head down to the arm.
+# [param at]: the arm's top left over the first board.
+func _draw_post(at: Vector2) -> void:
+	var px: float = at.x + float(_w) + 3.0
+	var top: float = at.y - float(post_rise_px)
+	var foot: float = maxf(size.y - float(post_foot_px), at.y + 12.0)
+	# The post: Ink edge, Dark oak with an Oak lit side and a Char shade side.
+	draw_rect(Rect2(px, top + 1.0, post_w, foot - top - 1.0), UiPalette.INK)
+	draw_rect(Rect2(px + 1.0, top + 2.0, post_w - 2, foot - top - 2.0), UiPalette.DARK_OAK)
+	draw_rect(Rect2(px + 1.0, top + 2.0, 1, foot - top - 2.0), UiPalette.OAK)
+	draw_rect(Rect2(px + float(post_w) - 2.0, top + 2.0, 1, foot - top - 2.0), UiPalette.CHAR)
+	# Its cap, a px proud either side, lit on top.
+	draw_rect(Rect2(px - 1.0, top, post_w + 2, 3), UiPalette.INK)
+	draw_rect(Rect2(px, top + 1.0, post_w, 1), UiPalette.TAN)
+	# Its foot in the verge: a dark mound with two tufts.
+	draw_rect(Rect2(px - 3.0, foot - 1.0, post_w + 6, 2), UiPalette.INK)
+	draw_rect(Rect2(px - 2.0, foot - 2.0, 2, 1), UiPalette.MOSS_DARK)
+	draw_rect(Rect2(px + float(post_w) + 1.0, foot - 2.0, 1, 1), UiPalette.MOSS_DARK)
+	# The arm, from the post out over the boards.
+	var x0: float = at.x - 4.0
+	var w: float = px - x0
 	draw_rect(Rect2(x0, at.y, w, 4), UiPalette.INK)
-	draw_rect(Rect2(x0 + 1, at.y + 1, w - 1, 1), UiPalette.ASH)
-	draw_rect(Rect2(x0 + 1, at.y + 2, w - 1, 1), UiPalette.DUSK)
-	# The curl.
-	draw_rect(Rect2(x0 - 3, at.y - 3, 5, 7), UiPalette.INK)
-	draw_rect(Rect2(x0 - 2, at.y - 2, 3, 5), UiPalette.DUSK)
-	draw_rect(Rect2(x0 - 1, at.y - 1, 1, 3), UiPalette.INK)
-	draw_rect(Rect2(x0 - 2, at.y - 2, 3, 1), UiPalette.ASH)
-	# A brace up to the edge.
-	for i: int in 6:
-		draw_rect(Rect2(size.x - 4.0 - float(i) * 3.0, at.y - 2.0 - float(5 - i) * 2.0, 4, 2), UiPalette.INK)
-		draw_rect(Rect2(size.x - 4.0 - float(i) * 3.0, at.y - 2.0 - float(5 - i) * 2.0, 3, 1), UiPalette.DUSK)
+	draw_rect(Rect2(x0 + 1.0, at.y + 1.0, w - 1.0, 1), UiPalette.ASH)
+	draw_rect(Rect2(x0 + 1.0, at.y + 2.0, w - 1.0, 1), UiPalette.DUSK)
+	# The curl at its free end.
+	draw_rect(Rect2(x0 - 3.0, at.y - 3.0, 5, 7), UiPalette.INK)
+	draw_rect(Rect2(x0 - 2.0, at.y - 2.0, 3, 5), UiPalette.DUSK)
+	draw_rect(Rect2(x0 - 1.0, at.y - 1.0, 1, 3), UiPalette.INK)
+	draw_rect(Rect2(x0 - 2.0, at.y - 2.0, 3, 1), UiPalette.ASH)
+	# An iron band where the arm meets the post.
+	draw_rect(Rect2(px - 1.0, at.y - 1.0, post_w + 2, 6), UiPalette.INK)
+	draw_rect(Rect2(px, at.y, post_w, 1), UiPalette.ASH)
+	draw_rect(Rect2(px, at.y + 1.0, post_w, 3), UiPalette.DUSK)
+	# The stay rod: from under the cap down to the arm, a px lower each run.
+	var drop: int = post_rise_px - 5
+	var span: float = minf(w - 10.0, float(drop) * 5.0)
+	var run: float = floorf(span / float(maxi(drop, 1)))
+	for i: int in drop:
+		var rx: float = px - float(i + 1) * run
+		draw_rect(Rect2(rx, top + 4.0 + float(i), run + 1.0, 2), UiPalette.INK)
+		draw_rect(Rect2(rx, top + 4.0 + float(i), run, 1), UiPalette.DUSK)
 
 
 func _draw_chain(x: float, from_y: float, to_y: float) -> void:
@@ -329,21 +389,16 @@ func _draw_board(r: Rect2, b: Button, index: int) -> void:
 	var fill: Color = UiPalette.OAK if lit else UiPalette.DARK_OAK
 	var top: Color = UiPalette.TAN if lit else UiPalette.OAK
 	var shade: Color = UiPalette.DARK_OAK if lit else UiPalette.CHAR
-	# A soft Ink plate keeps the board off the painting's bright reflections.
-	draw_rect(Rect2(r.position + Vector2(1, 2), r.size), Color(UiPalette.INK, 0.45))
-	draw_rect(r, UiPalette.INK)
-	draw_rect(r.grow(-1), fill)
-	draw_rect(Rect2(r.position.x + 1, r.position.y + 1, r.size.x - 2, 1), top)
-	draw_rect(Rect2(r.position.x + 1, r.end.y - 3, r.size.x - 2, 2), shade)
+	draw_plank(self, r, fill, top, shade)
 	# Grain: a few short strokes, different on every board.
 	var seed_i: int = index * 7 + 3
 	for g: int in 5:
-		var gx: float = r.position.x + 18.0 + float((seed_i * (g + 3) * 13) % int(r.size.x - 44.0))
+		var gx: float = r.position.x + 12.0 + float((seed_i * (g + 3) * 13) % int(maxf(r.size.x - 32.0, 1.0)))
 		var gy: float = r.position.y + 4.0 + float((seed_i + g * 5) % int(maxf(r.size.y - 9.0, 1.0)))
 		draw_rect(Rect2(gx, gy, 5 + (g % 3) * 2, 1), shade)
 	# Brass studs where the chains bite.
-	for sx: float in [r.position.x + 3.0, r.end.x - 6.0]:
-		for sy: float in [r.position.y + 3.0, r.end.y - 7.0]:
+	for sx: float in [r.position.x + 4.0, r.end.x - 7.0]:
+		for sy: float in [r.position.y + 4.0, r.end.y - 8.0]:
 			draw_rect(Rect2(sx, sy, 3, 3), UiPalette.INK)
 			draw_rect(Rect2(sx, sy, 2, 2), UiPalette.GOLD)
 			draw_rect(Rect2(sx, sy, 1, 1), UiPalette.SPARK)
@@ -351,6 +406,27 @@ func _draw_board(r: Rect2, b: Button, index: int) -> void:
 		_outline(r.grow(-2), UiPalette.HONEY)
 	elif b.is_hovered():
 		_outline(r.grow(-2), UiPalette.CANDLE)
+
+
+## An oak plank with chamfered corners (art bible 7) on [param ci]: a 1 px
+## Ink edge with each corner cut by two px, [param fill] inside, a 1 px
+## [param top] highlight along the top and a 2 px [param shade] foot, over a
+## soft Ink plate that keeps it off the painting's bright reflections.
+static func draw_plank(ci: CanvasItem, r: Rect2, fill: Color, top: Color, shade: Color) -> void:
+	ci.draw_rect(Rect2(r.position + Vector2(2, 2), r.size - Vector2(2, 0)), Color(UiPalette.INK, 0.45))
+	_chamfered(ci, r, UiPalette.INK)
+	_chamfered(ci, r.grow(-1), fill)
+	ci.draw_rect(Rect2(r.position.x + 3.0, r.position.y + 1.0, r.size.x - 6.0, 1), top)
+	ci.draw_rect(Rect2(r.position.x + 2.0, r.position.y + 2.0, 1, 1), top)
+	ci.draw_rect(Rect2(r.position.x + 3.0, r.end.y - 2.0, r.size.x - 6.0, 1), shade)
+	ci.draw_rect(Rect2(r.position.x + 2.0, r.end.y - 3.0, r.size.x - 4.0, 1), shade)
+
+
+# [param r] filled with [param c], each corner cut back in a 2, 1 step.
+static func _chamfered(ci: CanvasItem, r: Rect2, c: Color) -> void:
+	ci.draw_rect(Rect2(r.position.x + 2.0, r.position.y, r.size.x - 4.0, r.size.y), c)
+	ci.draw_rect(Rect2(r.position.x + 1.0, r.position.y + 1.0, r.size.x - 2.0, r.size.y - 2.0), c)
+	ci.draw_rect(Rect2(r.position.x, r.position.y + 2.0, r.size.x, r.size.y - 4.0), c)
 
 
 func _outline(r: Rect2, c: Color) -> void:

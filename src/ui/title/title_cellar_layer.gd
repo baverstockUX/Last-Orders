@@ -1,16 +1,18 @@
 class_name TitleCellarLayer
 extends Node2D
-## The threat under the title's tavern, drawn over the painting on its own
-## 640 x 360 grid: the bulkhead doors beside the outbuilding with a sickly
-## light breathing through their seam, the light spilled on the grass and
-## the wet road under them, eyes that open
-## in the dark, rats along the wall, the doors jolting with dust and a
-## swinging lantern, and on a lightning flash the doors ajar with something
-## looking out. [TitleThreat] decides what and when; [TitleCellarArt] holds
-## the pixels; this node bakes them into textures once and redraws only
-## when the picture changes. Hard pixels, whole-pixel motion, stepped time.
-## This is the close detail; [TitleUnderglowLayer], under it, draws the
-## threat at the size of the whole picture from the same [member threat].
+## The close detail of the threat under the title's tavern, drawn over the
+## painting on its own 640 x 360 grid: the bulkhead doors beside the
+## outbuilding with a sickly light breathing through their seam (they
+## strain a pixel now and then), eyes that open in the dark behind the
+## cellar windows' bars and the doors' broken plank and glance about, rats
+## along the wall, the doors jolting with dust and a swinging lantern, and
+## on a lightning flash the doors ajar with something looking out.
+## [TitleThreat] decides what and when; [TitleCellarArt] holds the pixels;
+## this node bakes them into textures once and redraws only when the
+## picture changes. Hard pixels, whole-pixel motion, stepped time.
+## [TitleUnderglowLayer], under it, draws the cellar windows, their light
+## and the large pieces from the same [member threat]; this node draws
+## their ironwork last, so the eyes are behind bars.
 ##
 ## Debug builds take
 ## [code]--title-threat=<calm|build|glow|eyes|rats|tendrils|window|jolt|big|peek|shadow>[/code]
@@ -37,11 +39,14 @@ const LURKER_AT := Vector2(415, 265)
 const CLAWS_LEFT_AT := Vector2(412, 281)
 const CLAWS_RIGHT_AT := Vector2(427, 273)
 const CHEEK_AT := Vector2(398, 263)
-const POOL_AT := Vector2(400, 299)
-const REFLECTION_AT := Vector2(411, 312)
-## Where eyes can open: behind the cellar windows' bars, under the bench
-## and in the dark all along the foot of the wall.
+## Where eyes can open: behind the cellar windows' bars and behind the left
+## door's broken plank. Nowhere else.
 const EYE_SPOTS: Array[Vector2] = TitleUnderglowArt.EYE_SPOTS
+## The ironwork of the three cellar windows, in the order of
+## [constant TitleUnderglowArt.GRILLES_AT].
+const BARS: Array[PackedStringArray] = [
+	TitleUnderglowArt.GRILLE_A_BARS, TitleUnderglowArt.GRILLE_B_BARS, TitleUnderglowArt.GRILLE_C_BARS,
+]
 ## The painted lantern (it swings after a jolt).
 const LANTERN := Rect2(445, 261, 16, 20)
 ## The barrel the rats run behind: nothing of a rat is drawn left of this x.
@@ -126,7 +131,7 @@ func _process(delta: float) -> void:
 func _state_signature() -> String:
 	var eyes: String = ""
 	for i: int in EYE_SPOTS.size():
-		eyes += str(int(threat.eye_state(i)))
+		eyes += "%d%d" % [int(threat.eye_state(i)), threat.eye_look(i) + 1]
 	var dust: int = int(threat.dust_age() / 0.05) if threat.dust_age() >= 0.0 else -1
 	return "%d|%s|%.2f|%s|%s|%d|%d" % [
 		threat.glow_level(), threat.leaf_offsets(), threat.peek_alpha(), eyes, threat.rats(), threat.lantern_dx(), dust]
@@ -137,8 +142,6 @@ func _draw() -> void:
 		return
 	var glow: int = threat.glow_level()
 	var peek: float = threat.peek_alpha()
-	_blit(TitleCellarArt.REFLECTION, REFLECTION_AT, glow)
-	_blit(TitleCellarArt.POOL, POOL_AT, glow)
 	_draw_rats()
 	_blit(TitleCellarArt.CHEEK, CHEEK_AT, 0)
 	_blit(TitleCellarArt.HATCH_FRAME, HATCH_AT, glow)
@@ -158,15 +161,29 @@ func _draw() -> void:
 		_blit(TitleCellarArt.CLAWS_LEFT, CLAWS_LEFT_AT, glow, m)
 		_blit(TitleCellarArt.CLAWS_RIGHT, CLAWS_RIGHT_AT, glow, m)
 	for i: int in EYE_SPOTS.size():
-		match threat.eye_state(i):
-			TitleThreat.Eye.HALF:
-				_blit(TitleCellarArt.EYES_HALF, EYE_SPOTS[i], 0)
-			TitleThreat.Eye.OPEN:
-				_blit(TitleCellarArt.EYES_OPEN, EYE_SPOTS[i], 0)
+		var state: TitleThreat.Eye = threat.eye_state(i)
+		if state == TitleThreat.Eye.SHUT or (i == TitleUnderglowArt.DOOR_SPOT and peek > 0.0):
+			continue
+		_blit(TitleCellarArt.EYES_HALF if state == TitleThreat.Eye.HALF else TitleCellarArt.EYES_OPEN, _eyes_at(i, lift.x), 0)
+	# The cellar windows' ironwork goes over the eyes and whatever passes.
+	for i: int in BARS.size():
+		_blit(BARS[i], TitleUnderglowArt.GRILLES_AT[i], 0)
 	_draw_dust()
 	var dx: int = threat.lantern_dx()
 	if dx != 0 and _art != null:
 		draw_texture_rect_region(_art, Rect2(LANTERN.position + Vector2(dx, 0), LANTERN.size), LANTERN)
+
+
+# Where the eyes at spot [param i] are drawn: glancing a px either way but
+# never out of their window's opening; the door's pair rides with the door.
+func _eyes_at(i: int, door_lift: int) -> Vector2:
+	var at: Vector2 = EYE_SPOTS[i] + Vector2(threat.eye_look(i), 0)
+	var grille: int = TitleUnderglowArt.EYE_GRILLE[i]
+	if grille < 0:
+		return EYE_SPOTS[i] + Vector2(0, door_lift)
+	var inner: Rect2 = TitleUnderglowArt.GRILLES_INNER[grille]
+	at.x = clampf(at.x, inner.position.x, inner.end.x - float(TitleCellarArt.EYES_OPEN[0].length()))
+	return at
 
 
 func _draw_rats() -> void:
