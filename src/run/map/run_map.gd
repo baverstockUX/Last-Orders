@@ -14,7 +14,9 @@ extends Control
 ## [code]--demo_go=<s>[/code] pick the act, the depth and an automatic Go;
 ## [code]--demo_final=1[/code] opens the Final Hand, [code]--demo_lair=1[/code]
 ## steps into the boss lair and [code]--demo=bottom[/code] looks at the
-## bottom of the cutaway.
+## bottom of the cutaway; [code]--demo_toast=<text>[/code] raises a toast
+## ([code]--demo_toast_at=<s>[/code] after a wait) and
+## [code]--map_text=<pct>[/code] sets the Text size (map-routes evidence).
 
 const LEVEL_UP_PANEL: PackedScene = preload("res://src/run/progression/level_up_panel.tscn")
 ## The shared UI kit (theme type variations PanelParchment, LabelInk, LabelMicro, Button).
@@ -33,6 +35,10 @@ var _routing: bool = false
 
 func _ready() -> void:
 	_flow = RunState.flow
+	if OS.is_debug_build() and RunShot.arg("map_text") != "" and Profile.data != null:
+		# --map_text=<pct>: the Text size setting for evidence captures.
+		Profile.data.set_setting("text_scale_pct", RunShot.arg("map_text").to_int())
+		AccessibilityApplier.new(load(UiKit.THEME_PATH) as Theme).apply(Profile.data.effective_settings())
 	if not RunState.has_run():
 		if OS.is_debug_build():
 			_start_demo()
@@ -95,6 +101,9 @@ func _start_demo() -> void:
 	RunState.data.hp = roundi(RunState.data.max_hp * 0.72)
 	if RunShot.arg("demo") == "levelup":
 		_flow.grant_xp(20)
+	if RunShot.arg("demo_no_intro") != "":
+		# --demo_no_intro=1: skip the act title card (evidence of the map itself).
+		_flow.acknowledge_act_intro()
 
 
 func _build() -> void:
@@ -134,6 +143,7 @@ func _build() -> void:
 	_intro.theme = UI_THEME
 	add_child(_intro)
 	var graph: MapGraph = _flow.current_graph()
+	_card.graph = graph
 	var boss: MapNode = graph.boss()
 	# The boss goes by its name only once the profile records a fight with it.
 	var teaser_cfg: Variant = db.balance_value("ui", "map.boss_teaser", {})
@@ -160,6 +170,7 @@ func _build() -> void:
 		"lantern_lift": db.balance_float("ui", "map.lantern_lift", 0.5),
 		"lantern_glow_px": db.balance_float("ui", "map.lantern_glow_px", 44.0),
 		"hint_clear_px": db.balance_float("ui", "map.hint_clear_px", 20.0),
+		"toast_s": db.balance_float("ui", "toast_s", 2.5),
 		"hero_entity": PlayerClasses.sprite_entity(db, run.class_id),
 	}
 	_view.theme = UI_THEME
@@ -176,6 +187,24 @@ func _build() -> void:
 	_strip.refresh(run, db)
 	if Bus.has_signal(&"input_scheme_changed"):
 		Bus.input_scheme_changed.connect(_on_scheme)
+	_lane_toasts(run, db)
+
+
+## The greedy lane's purse, paid as the last room was cleared, is announced
+## once on the way back to the map (map-routes.md). Debug evidence:
+## [code]--demo_toast=<text>[/code] raises a toast as well, to check it
+## against the boss teaser at any text size ([code]--map_text=<pct>[/code]).
+func _lane_toasts(run: RunData, db: GameDb) -> void:
+	var tpl: String = str(db.balance_value("progression", "map.lanes.copy.paid_toast", ""))
+	var text: String = RouteLanes.take_paid_toast(run, tpl)
+	if text != "":
+		Bus.toast_requested.emit(text)
+	if OS.is_debug_build() and RunShot.arg("demo_toast") != "":
+		# --demo_toast_at=<s>: raise it that long after the map opens.
+		var wait: float = RunShot.arg("demo_toast_at").to_float()
+		if wait > 0.0:
+			await get_tree().create_timer(wait).timeout
+		Bus.toast_requested.emit(RunShot.arg("demo_toast"))
 
 
 ## Fills the legend (playtest 2026-12-06: the map showed "a lot"). By
@@ -196,6 +225,10 @@ func _refresh_legend() -> void:
 	for n: MapNode in _flow.current_graph().all_nodes():
 		if n.row > run.row and not run.visited.has(n.id()) and _view.is_known(n) and not kinds.has(n.type):
 			kinds.append(n.type)
+		# The lane pennants, while a lane chamber is still below the hero.
+		var lane: StringName = RouteLanes.lane_of(n)
+		if lane != &"" and n.row > run.row and not kinds.has(StringName("lane_" + String(lane))):
+			kinds.append(StringName("lane_" + String(lane)))
 	_card.set_legend_kinds(kinds)
 
 
@@ -266,6 +299,8 @@ class _Strip:
 	extends Control
 
 	var _run: RunData
+	## The carried keepsake, placed just left of the act and row words.
+	var _keepsake: KeepsakeBadge
 	var _xp_frac: float = 0.0
 	var _xp_max: bool = false
 	var _luck_max: int = 3
@@ -280,6 +315,8 @@ class _Strip:
 	## [param db] for the caps) and redraws the strip.
 	func refresh(run: RunData, db: GameDb) -> void:
 		_run = run
+		if _keepsake == null:
+			_keepsake = KeepsakeBadge.attach_free(self, Vector2(size.x - 120.0, 3.0))
 		var prog := Progression.new(db)
 		_xp_max = run.level >= prog.level_cap()
 		_xp_frac = 1.0 if _xp_max else clampf(float(run.xp) / float(maxi(prog.xp_to_next(run.level), 1)), 0.0, 1.0)
@@ -333,8 +370,13 @@ class _Strip:
 			where = "Act %s, %s" % [MapView._roman(_run.act), "the cellar door" if _run.act == 1 else "the stairs"]
 		var wx: float = size.x - 8.0 - font.get_string_size(where, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		_t(where, wx, P2.W6)
+		# The carried keepsake (Honey frame) stands just left of the act and row.
+		var right: float = wx
+		if not Keepsakes.held(_run).is_empty() and _keepsake != null:
+			right = wx - GAP * 0.5 - KeepsakeBadge.SLOT
+			_keepsake.position = Vector2(roundf(right), roundf((size.y - 2.0 - KeepsakeBadge.SLOT) * 0.5))
 		var relics: String = "Relics %d" % _run.relics.size()
-		if not _run.relics.is_empty() and x + font.get_string_size(relics, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x < wx - GAP:
+		if not _run.relics.is_empty() and x + font.get_string_size(relics, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x < right - GAP:
 			_t(relics, x, P2.N7)
 
 	## Draws [param text] from [param x] on the strip's baseline in the theme
@@ -354,6 +396,7 @@ class _Strip:
 ## button (touch and mouse; keyboard and pad confirm on the map itself), then
 ## a legend of the chamber icons ahead (and the seed, when switched on). Text uses the theme's type
 ## variations so the shared UI kit applies.
+
 class _InfoCard:
 	extends Control
 
@@ -364,7 +407,9 @@ class _InfoCard:
 		&"ladder": "Down the ladder", &"rope": "Down the rope",
 		&"stairs": "Down the stairs", &"tunnel": "Through the tunnel",
 	}
-	const LEGEND: Array[StringName] = [&"fight", &"elite", &"event", &"merchant", &"hearth", &"treasure", &"boss", &"final"]
+	const LEGEND: Array[StringName] = [&"fight", &"elite", &"event", &"merchant", &"hearth", &"treasure", &"boss", &"final", &"lane_greedy", &"lane_safe"]
+	## Legend entries for the lane pennants (map-routes.md): kind -> lane id.
+	const LANE_LEGEND: Dictionary = {&"lane_greedy": "greedy", &"lane_safe": "safe"}
 	## Pixels between legend rows (16 px icons, so an 18 px pitch).
 	const LEGEND_GAP: int = 2
 
@@ -382,6 +427,8 @@ class _InfoCard:
 				_seed.visible = v
 	var act: int = 1
 	var db: GameDb
+	## The act's map (lane summaries for lane chambers).
+	var graph: MapGraph
 	## Debug evidence only: show this chamber type instead of the selection.
 	var debug_type: StringName = &""
 	## What the act boss is called for now ([method BossTeaser.label]).
@@ -436,7 +483,11 @@ class _InfoCard:
 		_go = Button.new()
 		_go.text = "Go"
 		_go.custom_minimum_size = Vector2(110, 0)
-		_go.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		_go.size_flags_horizontal = Control.SIZE_FILL
+		# At large Text sizes "Down the ladder" wraps inside the slip instead of
+		# pushing the card past the screen edge (map-routes, 150% check); the
+		# button spans the slip so it wraps as little as it can.
+		_go.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_go.focus_mode = Control.FOCUS_NONE
 		_go.pressed.connect(func() -> void: go_pressed.emit())
 		_go.visible = false
@@ -493,7 +544,9 @@ class _InfoCard:
 	## With none, the legend and its heading hide.
 	func set_legend_kinds(kinds: Array) -> void:
 		for ch: Node in _legend.get_children():
+			_legend.remove_child(ch)
 			ch.queue_free()
+		_legend.columns = 2
 		_legend.visible = not kinds.is_empty()
 		_legend_head.visible = not kinds.is_empty()
 		for kind: StringName in LEGEND:
@@ -503,19 +556,29 @@ class _InfoCard:
 			row.custom_minimum_size = Vector2(80, 16)
 			row.add_theme_constant_override(&"separation", 3)
 			row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			var icon := TextureRect.new()
-			icon.texture = MapArt.icon_texture(kind)
-			icon.custom_minimum_size = Vector2(MapArt.ICON_SIZE)
-			icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-			icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			row.add_child(icon)
+			if LANE_LEGEND.has(kind):
+				row.add_child(_LanePennant.new(StringName(LANE_LEGEND[kind])))
+			else:
+				var icon := TextureRect.new()
+				icon.texture = MapArt.icon_texture(kind)
+				icon.custom_minimum_size = Vector2(MapArt.ICON_SIZE)
+				icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+				icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				row.add_child(icon)
 			var l := Label.new()
 			l.text = ChamberCopy.title(kind) if kind != &"final" else "Final Hand"
+			if LANE_LEGEND.has(kind):
+				l.text = str(_lane_copy().get("legend_" + str(LANE_LEGEND[kind]), str(LANE_LEGEND[kind]).capitalize()))
 			l.theme_type_variation = &"LabelMicro"
 			l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			row.add_child(l)
 			_legend.add_child(row)
+		# At large Text sizes two columns are wider than the card and would push
+		# the slip past the screen edge (map-routes, 150% check): stack them.
+		var room: float = (_legend.get_parent() as Control).size.x
+		if room > 0.0 and _legend.get_combined_minimum_size().x > room:
+			_legend.columns = 1
 
 	## Shows [param node] on the card: its vignette, name, line and rewards when
 	## [param known], and the way down by [param route] when [param reachable].
@@ -528,7 +591,9 @@ class _InfoCard:
 			if route == &"":
 				route = &"stairs"
 		for ch: Node in _rewards.get_children():
+			_rewards.remove_child(ch)
 			ch.queue_free()
+		_fit.call_deferred()
 		if type == &"":
 			_vignette.texture = MapArt.vignette_texture(&"unknown", act)
 			_title.text = "The way down"
@@ -556,8 +621,16 @@ class _InfoCard:
 				_title.text = boss_name
 		elif node != null and node.content.get("tale_pin", false):
 			blurb = "A beat of tonight's Tale. " + blurb
+		# A lane chamber says what its whole lane pays (map-routes.md).
+		var lane_copy: Dictionary = _lane_copy()
+		var tokens: Array[Dictionary] = ChamberCopy.rewards(type, act, db)
+		if node != null and graph != null and RouteLanes.lane_of(node) != &"":
+			var line: String = ChamberCopy.lane_line(RouteLanes.lane_of(node), RouteLanes.summary(graph, RouteLanes.lane_of(node)), lane_copy)
+			if line != "":
+				blurb = line
+			tokens = ChamberCopy.with_purse(tokens, int(node.content.get(RouteLanes.KEY_PURSE, 0)), lane_copy)
 		_blurb.text = blurb
-		for tok: Dictionary in ChamberCopy.rewards(type, act, db):
+		for tok: Dictionary in tokens:
 			var pip := TextureRect.new()
 			pip.texture = MapArt.reward_texture(tok["icon"])
 			pip.custom_minimum_size = Vector2(MapArt.REWARD_SIZE)
@@ -579,12 +652,26 @@ class _InfoCard:
 		_go.text = str(ROUTES.get(route, "Go"))
 		_go.visible = reachable
 
+	## Drops the vignette while the slip is taller than the card (a long line at
+	## large Text sizes), so the words and the Go button stay on the card.
+	func _fit() -> void:
+		_vignette.visible = true
+		var room: float = size.y - 8.0
+		if room > 0.0 and _slip.get_combined_minimum_size().y > room:
+			_vignette.visible = false
+
+	func _lane_copy() -> Dictionary:
+		var v: Variant = db.balance_value("progression", "map.lanes.copy", {}) if db != null else {}
+		return v if v is Dictionary else {}
+
 	## Shows the boss teaser on the card: [param title] (the boss's name, or
 	## what stands in for it), [param line] under it, and the boss vignette
 	## once [param is_met] (the unlit one before).
 	func show_teaser(title: String, line: String, is_met: bool) -> void:
 		for ch: Node in _rewards.get_children():
+			_rewards.remove_child(ch)
 			ch.queue_free()
+		_fit.call_deferred()
 		_vignette.texture = MapArt.vignette_texture(&"boss" if is_met else &"unknown", act)
 		_title.text = title
 		_blurb.text = line
@@ -703,3 +790,18 @@ class _ActIntro:
 		draw_string(font, p + Vector2(0, 1), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, RunPalette.W1)
 		draw_string(font, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 
+
+## A lane pennant at 1x for the legend ([LaneMarks.draw_pennant]).
+class _LanePennant:
+	extends Control
+
+	var _lane: StringName
+
+	func _init(lane: StringName) -> void:
+		_lane = lane
+		custom_minimum_size = Vector2(MapArt.ICON_SIZE)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var at := Vector2(roundf((size.x - float(LaneMarks.PENNANT.x)) * 0.5), roundf((size.y - float(LaneMarks.PENNANT.y)) * 0.5) + 1.0)
+		LaneMarks.draw_pennant(self, _lane, at)

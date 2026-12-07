@@ -36,7 +36,7 @@
         },
         {
           "id": "brenna_act1_boss",
-          "text": "Warden's down? Then the cistern's next. Hal used to say that's where the real work starts. He said that about everything.",
+          "text": "Warden's down? Then the cistern's next. Hal used to say that's where the real work starts. He said it about everything.",
           "priority": 4,
           "conditions": [
             {
@@ -120,7 +120,7 @@
         },
         {
           "id": "brenna_found",
-          "text": "He's here. He's sitting by my forge like he never left, complaining about my tongs. I'll never thank you enough. Don't make me try.",
+          "text": "He's here, by my forge, complaining about my tongs like he never left. I'll never thank you enough. Don't make me try.",
           "priority": 4,
           "conditions": [
             {
@@ -176,7 +176,7 @@
         },
         {
           "id": "brenna_night_three",
-          "text": "Embers you bring up keep their heat. I've been feeding them to the forge. Bring more and I'll make you something worth dying for.",
+          "text": "Keep bringing Embers up. They hold their heat. Feed my forge enough and I'll make you something worth dying for.",
           "priority": 3,
           "conditions": [
             {
@@ -485,6 +485,1338 @@
           ],
           "once": false,
           "effects": []
+        },
+        {
+          "id": "brenna_death_cellar_grunt",
+          "text": "A Grunt. The club comes up slow. Hit it while the arm's raised and the lunge never comes. Simple as a nail.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "cellar_grunt"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_death_rat_swarm",
+          "text": "Rats. Your heavy swing is wide enough for a whole pack. Use it. That's what the weight is for.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "rat_swarm"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_death_cellar_archer",
+          "text": "Arrows are cheap iron. Cut them out of the air with the edge. I didn't sharpen it for ornament.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "cellar_archer"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_death_cellar_warden",
+          "text": "The Warden's keys are Coalhand work. Old work. Get up on a platform when the lanes glow; the bars come from below.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "cellar_warden"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_death_rat_king",
+          "text": "The Rat King's crown comes back like a boomerang. Cut it on the way out. Crowns are soft. Gold always is.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "rat_king"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_death_eel_lurker",
+          "text": "An eel. Fight from a platform; it can't reach you up high. Strike when it's out of the water and gasping.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "eel_lurker"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_death_drowned_choirmaster",
+          "text": "The Choirmaster. In the last verse, get into a bell alcove. Tobin calls them silent bells. I call them cover.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "drowned_choirmaster"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_death_siren_matron",
+          "text": "The Siren pulls you in with her song. Put stone between you and the pull breaks. Sound doesn't go through rock.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "siren_matron"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_death_dice_imp",
+          "text": "Imps. Read the die, then leave the blast. Six pips means run further. Even I know that much about dice.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "dice_imp"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_death_chip_golem",
+          "text": "A Chip Stack. Heavy and slow. Wait for the slam, jump the shockwave, then hit it hard while it's open.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "chip_golem"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_death_loan_shark",
+          "text": "A Loan Shark. When the hook comes, roll through. You can't out-pull a chain. I'd know. I've made enough.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "loan_shark"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_death_debt_collector",
+          "text": "The Collector's chain is good iron. Who forged it, I'd like to know. Heavy blows stagger him; stay out of his cone.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "debt_collector"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_death_lantern_keeper",
+          "text": "Hal beat you. Good. Means he's still strong enough to come home. Go back and break the next chain.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "lantern_keeper"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_death_croupiers_champion",
+          "text": "The Champion. You were one fight from a hand. Sleep. I'll have your edge right by the bell.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "croupiers_champion"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_death_croupier",
+          "text": "You lost to the House itself, at its own table. I'll forge you something that doesn't care whose table it is.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "croupier"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_death_bell_ringer",
+          "text": "The Bellringer. A bell rings in a ring. Step out of it before the clapper falls. That's all bells are.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "bell_ringer"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_death_hollow_cantor",
+          "text": "The Cantor. When its ring spreads out, jump the edge. Rings are thin at the edge, like a badly forged hoop.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "hollow_cantor"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_death_cinder_guest",
+          "text": "Burned, were you? Those guests drop fire when they die. Step back after the killing blow. Any smith knows to.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "cinder_guest"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_death_barrel_brute_again",
+          "text": "The Brute again. Jump the shockwave when the barrel goes up. When he stamps twice, he's charging. Let a wall stop him.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "barrel_brute"
+            },
+            {
+              "flag": "deaths_by_enemy.barrel_brute",
+              "op": ">=",
+              "value": 3
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_death_card_knight_again",
+          "text": "Card Knights, three times. Go over the top and hit the back. Paper's only armour on the side that faces you.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "card_knight"
+            },
+            {
+              "flag": "deaths_by_enemy.card_knight",
+              "op": ">=",
+              "value": 3
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_death_drowned_thrall_again",
+          "text": "Thralls again. A heavy blow while they're down. Never turn your back on a puddle that's still glowing.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "drowned_thrall"
+            },
+            {
+              "flag": "deaths_by_enemy.drowned_thrall",
+              "op": ">=",
+              "value": 3
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_death_ten",
+          "text": "Ten deaths. The sword's come back ten times. The edge is better than it was. So are you, a little.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "deaths_total",
+              "op": ">=",
+              "value": 10
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_death_any_a",
+          "text": "Show me the edge. Hm. {killer_a} left a mark on it. I'll take it out. Don't make me do it twice.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            }
+          ],
+          "once": false,
+          "effects": []
+        },
+        {
+          "id": "brenna_death_any_b",
+          "text": "Back on the stool. Rest your arm. Swinging tired is how a blade breaks, and how a smith does.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            }
+          ],
+          "once": false,
+          "effects": []
+        },
+        {
+          "id": "brenna_abandon",
+          "text": "Came back early? Good. A blade walked off the field gets sharpened. One left on it gets buried.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "abandon"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_weapon_warhammer",
+          "text": "The warhammer. Let the weight do the work. It staggers the big ones. Swing from the hips, not the shoulder.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "last_run.weapon",
+              "op": "==",
+              "value": "warhammer"
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_weapon_daggers",
+          "text": "Two blades, five cuts. Quick hands crit more often. Don't parry with them; they're for in and out, like Pip.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "last_run.weapon",
+              "op": "==",
+              "value": "twin_daggers"
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_weapon_spear",
+          "text": "A spear. Reach is armour. Strike down off a jump and the point bounces you back up. I made it that way.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "last_run.weapon",
+              "op": "==",
+              "value": "spear"
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_weapon_staff",
+          "text": "A staff. Every blow you land with it feeds your spells. I banded the head so you can hit harder.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "last_run.weapon",
+              "op": "==",
+              "value": "oak_staff"
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_weapon_flail",
+          "text": "The flail's heavy spins round and hits both sides. Use it when they've got you surrounded. Mind your own head.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "last_run.weapon",
+              "op": "==",
+              "value": "chain_flail"
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_weapon_rapier",
+          "text": "A rapier. Land a crit and your dodge comes back quicker. Thrust, step away, thrust. You're not chopping wood.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "last_run.weapon",
+              "op": "==",
+              "value": "rapier"
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_weapon_cleaver",
+          "text": "Every third chop on the same foe bites deepest. Count to three, like a butcher. Don't switch targets.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "last_run.weapon",
+              "op": "==",
+              "value": "cleaver"
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_win_warhammer",
+          "text": "A hand won with the hammer. Our dad would have liked you. He said anything worth doing wants weight behind it.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "victory"
+            },
+            {
+              "flag": "last_run.weapon",
+              "op": "==",
+              "value": "warhammer"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_win_shortsword",
+          "text": "Hal's old sword won you a hand. He'd be proud. He'd also say the grip's worn. It is. I'll rewrap it.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "victory"
+            },
+            {
+              "flag": "last_run.weapon",
+              "op": "==",
+              "value": "shortsword"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_win_lantern",
+          "text": "You won the hand and broke his chains in one night. I don't have a word for that. I'll forge one.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "victory"
+            },
+            {
+              "flag": "last_run.tale",
+              "op": "==",
+              "value": "coalhand_lantern"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_win_long_road",
+          "text": "All those deaths and then a hand. That's tempering. Heat, quench, heat, quench. Then it holds.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "victory"
+            },
+            {
+              "flag": "deaths_total",
+              "op": ">=",
+              "value": 15
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_sys_gentle",
+          "text": "Easier nights? Sensible. I'd sooner you came back whole and learned the work than broke yourself proving something.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "assist_on",
+              "op": "==",
+              "value": true
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_sys_quick",
+          "text": "Back down before I'd cooled the last blade. Fine. Iron likes a quick return. So does the smith.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "quick_restarted_last",
+              "op": "==",
+              "value": true
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_sys_stakes_win",
+          "text": "You gave the House harder terms and won anyway. That's how you test a blade: past what it's meant for.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "victory"
+            },
+            {
+              "flag": "stakes_points",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_sys_bruiser",
+          "text": "You hit like a hammer last night. Good. The House respects weight, whatever else it cheats.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "build_family",
+              "op": "==",
+              "value": "bruiser"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_sys_bulwark",
+          "text": "More armour than sword last night. Fine. A smith makes shields too. Nobody ever thanks us for them.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "build_family",
+              "op": "==",
+              "value": "bulwark"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_sys_whetstone",
+          "text": "You carried Hal's whetstone down. Did you use it? It does no good in a pocket.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "keepsake_held",
+              "op": "==",
+              "value": "brennas_whetstone"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_sys_mitt",
+          "text": "Hal's mitt on your hand. He'd never let me wear it. Don't tell him it fits you.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "keepsake_held",
+              "op": "==",
+              "value": "hals_cinder_mitt"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_bg_brawler",
+          "text": "A brawler. I can tell. You still swing with your fists a bit. Let the blade do the punching.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "background",
+              "op": "==",
+              "value": "brawler"
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 2
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_bg_cutpurse",
+          "text": "A cutpurse. Quick hands. Keep them off my tools and I'll teach them to hold a blade instead of a purse.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "background",
+              "op": "==",
+              "value": "cutpurse"
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 2
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_witch_death",
+          "text": "Your staff came back cracked at the band. I'll fix it. Hit with it more. It wants to be swung.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "hero_class",
+              "op": "==",
+              "value": "hedge_witch"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_about_tobin",
+          "text": "Tobin talks too much. I listen to every word. He's the only one who remembers how Hal laughed.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 7
+            },
+            {
+              "flag": "deaths_total",
+              "op": ">=",
+              "value": 3
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_about_pip",
+          "text": "I give Pip jobs at the forge to keep him off the stairs. He's been trying to sneak down for sixty years.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 9
+            },
+            {
+              "flag": "deaths_total",
+              "op": ">=",
+              "value": 4
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_about_ysolde",
+          "text": "Watch Ysolde's hands when she throws. Quicker than mine. I've never caught her at it, whatever it is.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 11
+            },
+            {
+              "flag": "pity_triggered_total",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_about_mara",
+          "text": "I owe Mara sixty years of board. She's never asked for a penny. That's the worst kind of debt.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 13
+            },
+            {
+              "flag": "deaths_total",
+              "op": ">=",
+              "value": 5
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_about_hal",
+          "text": "Hal says I hold the hammer like our mother. That's not a compliment. It's the best thing he's ever said.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "brenna_brother_found",
+              "op": "==",
+              "value": true
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_thread_1",
+          "text": "Don't look at the anvil. It's nothing. A side job. Smiths have side jobs. Go on, go and die somewhere.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "patron_thread.brenna",
+              "op": "==",
+              "value": 0
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 5
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "patron_thread.brenna",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "id": "brenna_thread_2",
+          "text": "Fine. It's tongs. A new pair. Don't ask who for.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "patron_thread.brenna",
+              "op": "==",
+              "value": 1
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 7
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "patron_thread.brenna",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "id": "brenna_thread_3",
+          "text": "They're right-handed. I've never made right-handed tongs. My hands keep trying to do it backwards.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "patron_thread.brenna",
+              "op": "==",
+              "value": 2
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 9
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "patron_thread.brenna",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "id": "brenna_thread_4",
+          "text": "Finished. Right-handed tongs, good iron, nobody's mark on them yet. They'll hang there until he comes for them.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "patron_thread.brenna",
+              "op": "==",
+              "value": 3
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 12
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "patron_thread.brenna",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "id": "brenna_thread_5",
+          "text": "Every night I take the new tongs down and oil them. Iron left alone rusts. So does hoping.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "patron_thread.brenna",
+              "op": "==",
+              "value": 4
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 15
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "patron_thread.brenna",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "id": "brenna_thread_6",
+          "text": "I gave Hal the tongs. He put them down and picked mine up instead. Said he'd got used to backwards. Idiot.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "patron_thread.brenna",
+              "op": "==",
+              "value": 5
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 15
+            },
+            {
+              "flag": "brenna_brother_found",
+              "op": "==",
+              "value": true
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "patron_thread.brenna",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "id": "brenna_lore_chains",
+          "text": "His mark on the House's chains. He made them. Of course he did. He was always the best smith down there.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "event_seen.a3_smiths_mark",
+              "op": ">=",
+              "value": 1
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_idle_quench",
+          "text": "Quench it too fast and it cracks. Too slow and it's soft. Most of life is that, if you ask me. Nobody does.",
+          "priority": 1,
+          "conditions": [],
+          "once": false,
+          "effects": []
+        },
+        {
+          "id": "brenna_round_first",
+          "text": "A round for the smith? I'll drink it once I've quenched this. Ale and steam. Best smell there is.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "bond_rounds.brenna",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_round_third",
+          "text": "Third round. You're buying either my good opinion or my good iron. Both are working.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "bond_rounds.brenna",
+              "op": ">=",
+              "value": 3
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_round_sixth",
+          "text": "You keep buying, I keep drinking, and somehow the forge runs hotter. Don't ask me how.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "bond_rounds.brenna",
+              "op": ">=",
+              "value": 6
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_hal_mark",
+          "text": "Hal saw your mark on the anvil. He said two beats and a rest. That means he likes you. It took him years with me.",
+          "priority": 4,
+          "conditions": [
+            {
+              "flag": "bond.brenna",
+              "op": ">=",
+              "value": 4
+            },
+            {
+              "flag": "brenna_brother_found",
+              "op": "==",
+              "value": true
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "brenna_bond_1",
+          "text": "Here. Work the bellows. Slow, then fast. No, slower. There.",
+          "priority": 5,
+          "conditions": [
+            {
+              "flag": "bond.brenna",
+              "op": ">=",
+              "value": 1
+            },
+            {
+              "flag": "bond_heard.brenna",
+              "op": "==",
+              "value": 0
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "bond_heard.brenna",
+              "amount": 1
+            }
+          ],
+          "next": "brenna_bond_1_b"
+        },
+        {
+          "id": "brenna_bond_1_b",
+          "text": "Now you know more about smithing than Pip, and he's been watching for sixty years.",
+          "priority": 5,
+          "conditions": [],
+          "once": true,
+          "effects": [],
+          "chain": true
+        },
+        {
+          "id": "brenna_bond_2",
+          "text": "This was Hal's whetstone. He'd want it used, not kept on a shelf for sixty years.",
+          "priority": 5,
+          "conditions": [
+            {
+              "flag": "bond.brenna",
+              "op": ">=",
+              "value": 2
+            },
+            {
+              "flag": "bond_heard.brenna",
+              "op": "==",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "bond_heard.brenna",
+              "amount": 1
+            }
+          ],
+          "next": "brenna_bond_2_b"
+        },
+        {
+          "id": "brenna_bond_2_b",
+          "text": "Take it down with you. A dull edge gets you killed, and a sharp one gets me my sword back.",
+          "priority": 5,
+          "conditions": [],
+          "once": true,
+          "effects": [
+            {
+              "type": "give_keepsake",
+              "keepsake": "brennas_whetstone"
+            }
+          ],
+          "chain": true
+        },
+        {
+          "id": "brenna_bond_3",
+          "text": "Want to know why Hal went down? I said I hated it here. Once. Over supper. He went to win me a way out.",
+          "priority": 5,
+          "conditions": [
+            {
+              "flag": "bond.brenna",
+              "op": ">=",
+              "value": 3
+            },
+            {
+              "flag": "bond_heard.brenna",
+              "op": "==",
+              "value": 2
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "bond_heard.brenna",
+              "amount": 1
+            }
+          ],
+          "next": "brenna_bond_3_b"
+        },
+        {
+          "id": "brenna_bond_3_b",
+          "text": "I never said it again. Not once in sixty years. Don't you go down for anyone's sake but your own.",
+          "priority": 5,
+          "conditions": [],
+          "once": true,
+          "effects": [],
+          "chain": true
+        },
+        {
+          "id": "brenna_bond_4",
+          "text": "I've put your mark on the anvil. Next to mine and Hal's. Smiths don't do that for customers.",
+          "priority": 5,
+          "conditions": [
+            {
+              "flag": "bond.brenna",
+              "op": ">=",
+              "value": 4
+            },
+            {
+              "flag": "bond_heard.brenna",
+              "op": "==",
+              "value": 3
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "bond_heard.brenna",
+              "amount": 1
+            }
+          ],
+          "next": "brenna_bond_4_b"
+        },
+        {
+          "id": "brenna_bond_4_b",
+          "text": "Whatever happens with my brother, you did the work. I'll keep the lantern lit either way. You keep coming back.",
+          "priority": 5,
+          "conditions": [],
+          "once": true,
+          "effects": [],
+          "chain": true
         }
       ]
     }

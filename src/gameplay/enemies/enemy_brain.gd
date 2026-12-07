@@ -292,7 +292,7 @@ func _try_begin(a: EnemyAttack, s: EnemySenses) -> bool:
 		_retry_left = tune.f("token_retry_s")
 		return false
 	current = a
-	current_tell = EnemyScaling.tell_time(a.telegraph_s, tell_mult, def.tell_floor(a, tune))
+	current_tell = EnemyScaling.tell_time(a.telegraph_s, tell_mult, def.tell_floor(a, tune)) * Assist.current().telegraph_mult()  # [lane:gentle-nights]
 	_enter(State.WINDUP, current_tell)
 	_on_windup(a, s)
 	attack_started.emit(a, current_tell)

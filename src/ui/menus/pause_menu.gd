@@ -79,6 +79,7 @@ func open() -> void:
 	_abandon.visible = RunState.has_run()
 	_quit.text = tr("Save and quit") if RunState.has_run() else tr("Quit to title")
 	_where.text = _where_text()
+	KeepsakeBadge.pause_row(_menu, _where)  # [lane:bonds-keepsakes]
 	UiFocus.chain([_resume, _settings, _abandon, _quit])
 	visible = true
 	_panel.visible = true

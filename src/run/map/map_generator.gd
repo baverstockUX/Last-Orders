@@ -29,6 +29,10 @@ const ROOM_PICKER_PATH: String = "res://src/gameplay/rooms/room_picker.gd"
 
 var _rng: RngStreams
 var _fixed: Dictionary = {}
+## House Stakes "fewer hearths" rank of the map being built (0 = off).
+var _hearth_rank: int = 0
+## The lane rules (map.lanes); lanes are drawn when the data enables them.
+var _lanes: RouteLanes
 
 
 ## [param flag_lookup] (func(flag: String) -> Variant) evaluates event
@@ -51,10 +55,15 @@ func act_entry(act: int) -> Dictionary:
 ## the Final Hand above the Act 3 boss), [code]used_events[/code] (event ids
 ## already met this run, excluded when [code]once_per_run[/code]),
 ## [code]veteran[/code] (bool, Veteran Nights: boss pool and boss forms, see
-## [method apply_veteran]).
+## [method apply_veteran]), [code]fewer_hearths[/code] (int House Stakes
+## rank: from 1 no Hearth above the last row, from 2 the last row keeps only
+## map.lanes.fewer_hearths.row7_keep Hearths; read defensively).
 func generate(map_seed: int, act: int, tale: Dictionary = {}, options: Dictionary = {}) -> MapGraph:
 	_rng = RngStreams.new()
 	_rng.begin_run(StableHash.fnv1a64("%d:act%d" % [map_seed, act]))
+	var rank: Variant = options.get("fewer_hearths", 0)
+	_hearth_rank = maxi(0, int(rank)) if (rank is int or rank is float) else 0
+	_lanes = RouteLanes.new(_db)
 	var entry: Dictionary = act_entry(act)
 	var pins: Array[Dictionary] = tale_pins(tale, act)
 	var max_attempts: int = _db.balance_int("progression", "map.max_attempts", 50)
@@ -72,6 +81,7 @@ func generate(map_seed: int, act: int, tale: Dictionary = {}, options: Dictionar
 		graph.used_fallback = true
 		push_warning("MapGenerator: act %d seed %d used the fallback map after %d attempts" % [act, map_seed, attempt])
 	graph.attempts = attempt
+	graph.hearth_rank = _hearth_rank
 	_apply_overrides(graph, act, entry, tale, bool(options.get("final_hand", false)))
 	if bool(options.get("veteran", false)):
 		apply_veteran(graph, map_seed, act, entry, tale)
@@ -129,7 +139,8 @@ func validate(graph: MapGraph) -> PackedStringArray:
 			if n.type == t:
 				count += 1
 		if str(f["rule"]) == "all" and count != nodes.size():
-			bad.append("V1/V3 row %d not all %s" % [row, t])
+			if not (t == MapNode.HEARTH and graph.hearth_rank >= 2 and count >= mini(_hearth_keep(), nodes.size())):
+				bad.append("V1/V3 row %d not all %s" % [row, t])
 		elif str(f["rule"]) == "at_least_one" and count == 0:
 			bad.append("V2 row %d has no %s" % [row, t])
 	var boss_row: Array = graph.row_nodes(rows + 1)
@@ -208,7 +219,42 @@ func validate(graph: MapGraph) -> PackedStringArray:
 		bad.append("V8 %d merchants" % merchants)
 	if extra_hearths > _db.balance_int("progression", "map.max_extra_hearths", 1):
 		bad.append("V8 %d extra hearths" % extra_hearths)
+	if graph.hearth_rank >= 1 and extra_hearths > 0:
+		bad.append("V8 fewer hearths: %d hearths above the last row" % extra_hearths)
+	bad.append_array(validate_lanes(graph))
 	return bad
+
+
+## V10 (map-routes.md): when the map has lanes, each lane is one chamber per
+## lane row joined by passages; the greedy lane holds at least one Elite and
+## ends in its end chamber; the safe lane holds no Elite. [] when valid or
+## when the map has no lanes.
+func validate_lanes(graph: MapGraph) -> PackedStringArray:
+	var bad: PackedStringArray = []
+	for lane: StringName in [RouteLanes.GREEDY, RouteLanes.SAFE]:
+		var nodes: Array[MapNode] = RouteLanes.lane_nodes(graph, lane)
+		for i: int in range(1, nodes.size()):
+			var a: MapNode = nodes[i - 1]
+			var b: MapNode = nodes[i]
+			if b.row != a.row + 1 or not a.children.has(b.index):
+				bad.append("V10 %s lane broken at %s" % [lane, b.id()])
+		if nodes.is_empty():
+			continue
+		var sum: Dictionary = RouteLanes.summary(graph, lane)
+		if lane == RouteLanes.GREEDY:
+			if int(sum["elites"]) < 1:
+				bad.append("V10 greedy lane has no elite")
+			if not bool(nodes[nodes.size() - 1].content.get(RouteLanes.KEY_LANE_END, false)):
+				bad.append("V10 greedy lane has no end chamber")
+		elif int(sum["elites"]) > 0:
+			bad.append("V10 safe lane has an elite")
+	return bad
+
+
+## Hearths kept on the last row from fewer-hearths rank 2
+## (map.lanes.fewer_hearths.row7_keep, default 1).
+func _hearth_keep() -> int:
+	return maxi(1, _db.balance_int("progression", "map.lanes.fewer_hearths.row7_keep", 1))
 
 
 func _has_distinct_pair(seqs: Array, min_rows: int) -> bool:
@@ -240,6 +286,7 @@ func _build(act: int, entry: Dictionary, pins: Array[Dictionary]) -> MapGraph:
 	_fixed.clear()
 	var graph := MapGraph.new()
 	graph.act = act
+	graph.hearth_rank = _hearth_rank
 	var rows: int = int(entry.get("rows", 7))
 	var npr: Array = entry.get("nodes_per_row", [2, 4])
 	var size_w: Dictionary = _db.balance_value("progression", "map.row_size_weights", {"3": 1})
@@ -250,16 +297,22 @@ func _build(act: int, entry: Dictionary, pins: Array[Dictionary]) -> MapGraph:
 		if s >= int(npr[0]) and s <= int(npr[1]):
 			sizes.append(s)
 			size_w_list.append(float(size_w[k]))
-	# 1. Row sizes.
+	# 1. Row sizes: a whole-map shape from map.row_shapes when the data has
+	# one for this row count (map-routes.md: the cellars open out going
+	# down), else one weighted draw per row.
+	var shape: Array[int] = _draw_shape(rows, npr)
 	for r: int in range(1, rows + 1):
-		var n: int = sizes[maxi(_rng.pick_weighted(&"map", size_w_list), 0)]
+		var n: int = shape[r - 1] if not shape.is_empty() else sizes[maxi(_rng.pick_weighted(&"map", size_w_list), 0)]
 		var row: Array = []
 		for i: int in n:
 			row.append(MapNode.new(act, r, i))
 		graph.rows.append(row)
-	# 2. Staircase edges.
+	# 2. Edges: the branching lattice (map.edge_mode "lattice") or the
+	# run-map.md staircase.
+	var lattice: bool = _db.balance_string("progression", "map.edge_mode", "staircase") == "lattice"
 	for r: int in range(1, rows):
-		_staircase(graph.row_nodes(r), graph.row_nodes(r + 1))
+		if not lattice or not _lattice(graph.row_nodes(r), graph.row_nodes(r + 1)):
+			_staircase(graph.row_nodes(r), graph.row_nodes(r + 1))
 	# 3. Boss.
 	var boss := MapNode.new(act, rows + 1, 0)
 	boss.type = MapNode.BOSS
@@ -267,6 +320,11 @@ func _build(act: int, entry: Dictionary, pins: Array[Dictionary]) -> MapGraph:
 	for n: MapNode in graph.row_nodes(rows):
 		n.children = [0]
 		boss.parents.append(n.index)
+	# 3b. Lanes (map-routes.md): mark the greedy and safe columns first so
+	# the fixed Treasure of its row lands off them.
+	var lanes: Dictionary = {}
+	if _lanes.enabled() and _lanes.fits(graph):
+		lanes = _lanes.mark(graph, _rng.range_int(&"map", 0, 1) == 1)
 	# 4. Fixed types.
 	for f: Variant in entry.get("fixed_rows", []):
 		var nodes: Array = graph.row_nodes(int(f["row"]))
@@ -277,17 +335,145 @@ func _build(act: int, entry: Dictionary, pins: Array[Dictionary]) -> MapGraph:
 			for n: MapNode in nodes:
 				_set_fixed(n, t)
 		else:
-			_set_fixed(nodes[_rng.range_int(&"map", 0, nodes.size() - 1)], t)
-	# 5. Weighted types.
+			var open: Array = nodes.filter(func(n: MapNode) -> bool: return RouteLanes.lane_of(n) == &"")
+			var from: Array = open if not open.is_empty() else nodes
+			_set_fixed(from[_rng.range_int(&"map", 0, from.size() - 1)], t)
+	# 4b. Lane chambers take their lane's types and are locked like fixed rows.
+	if not lanes.is_empty():
+		_lanes.type_lanes(lanes, act, _rng, &"map", _hearth_rank)
+		for key: StringName in [RouteLanes.GREEDY, RouteLanes.SAFE]:
+			for n: MapNode in lanes[key]:
+				_fixed[n.id()] = true
+	# 5. Weighted types (the middle chambers lean away from what the lanes
+	# carry: map.lanes.middle_weight_mult).
+	var mults: Dictionary = {}
+	if not lanes.is_empty():
+		for t: StringName in MapNode.TYPES:
+			mults[t] = _lanes.middle_mult(t)
+	if _hearth_rank >= 1:
+		mults[MapNode.HEARTH] = 0.0
 	for r: int in range(1, rows + 1):
 		for n: MapNode in graph.row_nodes(r):
 			if not _fixed.has(n.id()):
-				n.type = _draw_type(act, entry, r, [])
+				n.type = _draw_type(act, entry, r, [], mults)
+	# 5b. House Stakes fewer hearths, rank 2: the last row keeps row7_keep Hearths.
+	if _hearth_rank >= 2:
+		_thin_last_row(graph.row_nodes(rows))
 	# 6. Tale pins.
 	_apply_pins(graph, pins)
 	# 7. Repair.
-	_repair(graph, act, entry, rows)
+	_repair(graph, act, entry, rows, mults)
 	return graph
+
+
+## A whole-map row-size shape from map.row_shapes ([{"sizes": [..], "weight"}])
+## whose length is [param rows] and whose sizes fit [param npr]; [] when
+## the data has none (then sizes are drawn per row).
+func _draw_shape(rows: int, npr: Array) -> Array[int]:
+	var shapes: Variant = _db.balance_value("progression", "map.row_shapes", [])
+	var fit: Array = []
+	var w: Array = []
+	if shapes is Array:
+		for s: Variant in shapes:
+			if not (s is Dictionary) or not ((s as Dictionary).get("sizes") is Array):
+				continue
+			var sizes: Array = s["sizes"]
+			if sizes.size() != rows:
+				continue
+			var ok: bool = true
+			for v: Variant in sizes:
+				ok = ok and int(v) >= int(npr[0]) and int(v) <= int(npr[1])
+			if ok:
+				fit.append(sizes)
+				w.append(float(s.get("weight", 1.0)))
+	var out: Array[int] = []
+	if fit.is_empty():
+		return out
+	var i: int = _rng.pick_weighted(&"map", w)
+	for v: Variant in fit[maxi(i, 0)]:
+		out.append(int(v))
+	return out
+
+
+## The branching lattice between rows [param top] and [param bottom]
+## (map-routes.md F1): a non-crossing staircase in which every step advances
+## exactly one side, so the pair gets the most edges a non-crossing pair can
+## hold (n + m - 1). The m - 1 child steps are spread so that as many
+## parents as possible get two ways down; which parent keeps one is drawn.
+## Returns false (no edges added) when the fan caps cannot be met.
+func _lattice(top: Array, bottom: Array) -> bool:
+	var n: int = top.size()
+	var m: int = bottom.size()
+	var max_fan: int = _db.balance_int("progression", "map.max_fan", 3)
+	for attempt: int in 4:
+		var extra: Array[int] = lattice_split(n, m, max_fan, _rng)
+		if extra.is_empty() and n > 0:
+			return false
+		var plan: Array = lattice_edges(extra, m)
+		var fan_in: Dictionary = {}
+		var ok: bool = true
+		for e: Variant in plan:
+			fan_in[int(e[1])] = int(fan_in.get(int(e[1]), 0)) + 1
+			ok = ok and int(fan_in[int(e[1])]) <= max_fan
+		if not ok:
+			continue
+		for e: Variant in plan:
+			_link(top[int(e[0])], bottom[int(e[1])])
+		return true
+	return false
+
+
+## How many extra children (child steps) each of [param n] parents gets out
+## of the [param m] - 1 child steps: everyone gets one while they last
+## (chosen at random when there are fewer steps than parents), the rest go to
+## random parents below the fan cap. [] when the steps cannot be placed.
+static func lattice_split(n: int, m: int, max_fan: int, rng: RngStreams) -> Array[int]:
+	var out: Array[int] = []
+	out.resize(n)
+	out.fill(0)
+	var steps: int = m - 1
+	var order: Array = []
+	for i: int in n:
+		order.append(i)
+	order = RouteLanes.shuffle(order, rng, &"map")
+	for i: int in mini(steps, n):
+		out[int(order[i])] = 1
+	steps -= mini(steps, n)
+	var guard: int = 0
+	while steps > 0:
+		var room: Array = []
+		for i: int in n:
+			if out[i] + 1 < max_fan:
+				room.append(i)
+		if room.is_empty() or guard > 64:
+			return [] as Array[int]
+		out[int(room[rng.range_int(&"map", 0, room.size() - 1)])] += 1
+		steps -= 1
+		guard += 1
+	return out
+
+
+## The edges [parent, child] of a single-step staircase where parent i
+## takes [param extra][i] child steps before the walk moves to parent i + 1.
+static func lattice_edges(extra: Array[int], m: int) -> Array:
+	var out: Array = [[0, 0]]
+	var j: int = 0
+	for i: int in extra.size():
+		if i > 0:
+			out.append([i, j])
+		for k: int in extra[i]:
+			j = mini(j + 1, m - 1)
+			out.append([i, j])
+	return out
+
+
+func _thin_last_row(nodes: Array) -> void:
+	var keep: int = mini(_hearth_keep(), nodes.size())
+	var replacement := StringName(_db.balance_string("progression", "map.lanes.fewer_hearths.row7_replacement", "event"))
+	var order: Array = RouteLanes.shuffle(range(nodes.size()), _rng, &"map")
+	for i: int in range(keep, order.size()):
+		var n: MapNode = nodes[int(order[i])]
+		n.type = replacement
 
 
 func _set_fixed(n: MapNode, t: StringName) -> void:
@@ -332,7 +518,7 @@ func _link(a: MapNode, b: MapNode) -> void:
 		b.parents.append(a.index)
 
 
-func _draw_type(act: int, entry: Dictionary, row: int, exclude: Array) -> StringName:
+func _draw_type(act: int, entry: Dictionary, row: int, exclude: Array, mults: Dictionary = {}) -> StringName:
 	var weights: Dictionary = entry.get("node_weights", {})
 	var type_rows: Dictionary = _db.balance_value("progression", "map.type_rows", {})
 	var types: Array[StringName] = []
@@ -344,8 +530,11 @@ func _draw_type(act: int, entry: Dictionary, row: int, exclude: Array) -> String
 		var rr: Variant = type_rows.get(str(t), null)
 		if not (rr is Array) or row < int(rr[0]) or row > int(rr[1]):
 			continue
+		var wt: float = float(weights[t]) * float(mults.get(tn, 1.0))
+		if wt <= 0.0:
+			continue
 		types.append(tn)
-		w.append(float(weights[t]))
+		w.append(wt)
 	var pick: int = _rng.pick_weighted(&"map", w)
 	return types[pick] if pick >= 0 else MapNode.FIGHT
 
@@ -377,19 +566,23 @@ func _find_pin_target(graph: MapGraph, row_min: int, row_max: int, rows: int) ->
 	return null
 
 
-func _repair(graph: MapGraph, act: int, entry: Dictionary, rows: int) -> void:
+func _repair(graph: MapGraph, act: int, entry: Dictionary, rows: int, mults: Dictionary = {}) -> void:
 	var redraws: int = _db.balance_int("progression", "map.repair_redraws", 5)
 	for r: int in range(1, rows):
 		for n: MapNode in graph.row_nodes(r):
 			for c: int in n.children:
 				var child: MapNode = graph.node_at(r + 1, c)
 				if child.pinned or _fixed.has(child.id()):
+					# A locked child (a lane chamber): redraw the free parent instead.
+					if n.type == child.type and (n.type == MapNode.ELITE or n.type == MapNode.MERCHANT) \
+							and not n.pinned and not _fixed.has(n.id()):
+						n.type = _draw_type(act, entry, r, [child.type], mults)
 					continue
 				if n.type == child.type and (n.type == MapNode.ELITE or n.type == MapNode.MERCHANT):
 					var bad_t: StringName = n.type
 					var tries: int = 0
 					while child.type == bad_t and tries < redraws:
-						child.type = _draw_type(act, entry, r + 1, [bad_t])
+						child.type = _draw_type(act, entry, r + 1, [bad_t], mults)
 						tries += 1
 					if child.type == bad_t:
 						child.type = MapNode.FIGHT
@@ -412,10 +605,10 @@ func _repair(graph: MapGraph, act: int, entry: Dictionary, rows: int) -> void:
 			if free.is_empty():
 				continue
 			var k: MapNode = free[_rng.range_int(&"map", 0, free.size() - 1)]
-			k.type = _draw_type(act, entry, k.row, [kids[0].type])
+			k.type = _draw_type(act, entry, k.row, [kids[0].type], mults)
 
 
-func _fallback(act: int, entry: Dictionary) -> MapGraph:
+func _fallback(act: int, _entry: Dictionary) -> MapGraph:
 	_fixed.clear()
 	var graph := MapGraph.new()
 	graph.act = act

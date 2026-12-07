@@ -55,8 +55,11 @@ func weights(run: RunData, source: String, act: int) -> Array[int]:
 
 ## Draws one relic id, or "" when no relic is left (the caller then gives
 ## gold, see [method exhausted_gold]). [param exclude] holds ids already
-## offered in the same screen.
-func draw(run: RunData, source: String, act: int, exclude: Array = []) -> String:
+## offered in the same screen. Build families (design/gdd/scorecard/builds.md):
+## relics of [param prefer_family] weigh lead_bias times more, and relics of
+## a family in [param avoid_families] are left out while any other relic of
+## the rarity remains.
+func draw(run: RunData, source: String, act: int, exclude: Array = [], prefer_family: String = "", avoid_families: Array = []) -> String:
 	var w: Array[int] = weights(run, source, act)
 	var rarity_i: int = _rng.pick_weighted(_stream, w)
 	if rarity_i < 0:
@@ -70,9 +73,20 @@ func draw(run: RunData, source: String, act: int, exclude: Array = []) -> String
 		var pool: Array[Dictionary] = pool_for(run, RARITIES[ri], exclude)
 		if pool.is_empty():
 			continue
+		if not avoid_families.is_empty():
+			var kept: Array[Dictionary] = []
+			for e: Dictionary in pool:
+				if not avoid_families.has(BuildIdentity.family_of(e)):
+					kept.append(e)
+			if not kept.is_empty():
+				pool = kept
+		var bias: float = _db.balance_float(BuildIdentity.SECTION, "offer.lead_bias", 1.0) if BuildIdentity.enabled(_db) else 1.0
 		var pw: Array = []
 		for e: Dictionary in pool:
-			pw.append(float(e.get("pool_weight", 0.0)))
+			var pool_w: float = float(e.get("pool_weight", 0.0))
+			if prefer_family != "" and BuildIdentity.family_of(e) == prefer_family:
+				pool_w *= bias
+			pw.append(pool_w)
 		var pick: int = _rng.pick_weighted(_stream, pw)
 		if pick < 0:
 			continue

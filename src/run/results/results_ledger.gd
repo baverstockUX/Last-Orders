@@ -60,16 +60,21 @@ static func outcome_of(result: Dictionary) -> String:
 	return outcome if OUTCOMES.has(outcome) else "death"
 
 
-## The Embers breakdown line for [param result]: rooms, gold, Mara's tip and
-## any bonus (the rest of the total).
+## The Embers breakdown line for [param result]: rooms, gold, Mara's tip,
+## any bonus (the rest of the total) and the House Stakes bonus
+## ([code]result.stakes.bonus_embers[/code], design/gdd/scorecard/house-stakes.md).
 static func embers_parts(result: Dictionary, words: Dictionary) -> String:
 	var rooms_e: int = int(result.get("embers_rooms", 0))
 	var gold_e: int = int(result.get("embers_gold", 0))
 	var tip_e: int = int(result.get("embers_tip", 0))
-	var bonus_e: int = maxi(0, int(result.get("embers", 0)) - rooms_e - gold_e - tip_e)
+	var stakes_block: Variant = result.get("stakes")
+	var stakes_e: int = maxi(0, int((stakes_block as Dictionary).get("bonus_embers", 0))) if stakes_block is Dictionary else 0
+	var bonus_e: int = maxi(0, int(result.get("embers", 0)) - rooms_e - gold_e - tip_e - stakes_e)
 	var parts: String = str(words.get("embers_parts", "")).format({"rooms": rooms_e, "gold": gold_e, "tip": tip_e})
 	if bonus_e > 0:
 		parts += str(words.get("embers_bonus", "")).format({"bonus": bonus_e})
+	if stakes_e > 0:
+		parts += str(words.get("embers_stakes", "   House Stakes {stakes}")).format({"stakes": stakes_e})
 	return parts
 
 

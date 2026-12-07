@@ -1,0 +1,165 @@
+{
+  "schema_version": 1,
+  "builds": {
+    "_comment": "Owner: lane builds (design/gdd/scorecard/builds.md). Six build families. Every perk and relic names one in its family field; owning items of a family (relics plus distinct perks) switches on its set bonuses at 2 and 3 items. Set bonus effects use the build_modifier and build_hook vocabulary (src/run/build/build_effects.gd). Colours are art bible 4.1 palette hex values.",
+    "badge_min_items": 2,
+    "family_order": ["gambler", "bruiser", "spellwright", "fumbler", "purse", "bulwark"],
+    "offer": {
+      "_comment": "Level-up shortlists and elite spoils: the last slot leans towards the leading family by lead_bias, and every offer of 3 holds at least min_families families when the pool allows it.",
+      "lead_bias": 3.0,
+      "min_families": 2
+    },
+    "elite_spoils": {
+      "_comment": "An elite pays one relic from a choice of `choices`; skip_gold_mult x the exhausted-pool gold is paid for leaving them all.",
+      "choices": 3,
+      "skip_gold_mult": 1.0
+    },
+    "hook_stats": {
+      "_comment": "Stat colour marks for build hooks (StatTags, hud-and-menus.md rule 16): a hook action that buffs a stat, by action.",
+      "damage_pct": "might",
+      "burst": "might",
+      "mana": "wits",
+      "gold": "charm",
+      "interest": "charm"
+    },
+    "flat_stat_keys": {
+      "_comment": "Modifier keys that are plain stat bumps (data shape test: no perk and no common relic may be only these, all positive). price_pct is lower-is-better.",
+      "higher_is_better": ["damage_pct", "melee_damage_pct", "heavy_damage_pct", "spell_power", "crit_range", "crit_damage_bonus",
+        "damage_reduction", "max_hp", "max_hp_pct", "max_mana", "spell_cost_pct", "dash_speed_pct", "gold_pct", "gold_enemy_pct",
+        "xp_pct", "haggle_bonus", "check_bonus", "check_advantage", "save_bonus", "save_advantage", "kill_mana", "stat"],
+      "lower_is_better": ["price_pct", "dash_cooldown_s", "damage_taken_pct"]
+    },
+    "families": {
+      "gambler": {
+        "name": "The Gambler",
+        "short": "Gambler",
+        "fantasy": "Every swing is a wager, and the house is about to lose.",
+        "colour": "#FFE27A",
+        "emblem": "die",
+        "sets": {
+          "2": {
+            "text": "Your first attack in each room is a guaranteed crit.",
+            "effects": [
+              {"type": "build_hook", "on": "on_attack_roll", "action": "force_crit", "limit": "room"}
+            ]
+          },
+          "3": {
+            "text": "Hot streak: each crit makes your next swing deal 20% more damage.",
+            "effects": [
+              {"type": "build_hook", "on": "on_crit", "action": "charge", "cap": 1, "group": "streak"},
+              {"type": "build_hook", "on": "on_attack_roll", "action": "damage_pct", "amount": 0.2, "per_charge": true, "group": "streak"}
+            ]
+          }
+        }
+      },
+      "bruiser": {
+        "name": "The Bruiser",
+        "short": "Bruiser",
+        "fantasy": "Hit once, hit hard, and let them pick up the pieces.",
+        "colour": "#B3322F",
+        "emblem": "fist",
+        "sets": {
+          "2": {
+            "text": "Heavy attacks never fumble.",
+            "effects": [
+              {"type": "build_hook", "on": "on_attack_roll", "action": "no_fumble", "moves": ["heavy"]}
+            ]
+          },
+          "3": {
+            "text": "A heavy crit throws a shockwave: 15 + 2 per level damage within 80 px.",
+            "effects": [
+              {"type": "build_hook", "on": "on_attack_roll", "action": "burst", "amount": 15, "per_level": 2, "radius": 80, "moves": ["heavy"], "if_crit": true}
+            ]
+          }
+        }
+      },
+      "spellwright": {
+        "name": "The Spellwright",
+        "short": "Spellwright",
+        "fantasy": "Steel is for people who never learnt to read.",
+        "colour": "#A574C9",
+        "emblem": "book",
+        "sets": {
+          "2": {
+            "text": "Every kill restores 6 mana.",
+            "effects": [
+              {"type": "build_modifier", "key": "kill_mana", "value": 6}
+            ]
+          },
+          "3": {
+            "text": "Melee hits restore 2 mana, and spells hit 20% harder.",
+            "effects": [
+              {"type": "build_hook", "on": "on_hit", "action": "mana", "amount": 2, "moves": ["light", "heavy", "pogo"]},
+              {"type": "build_modifier", "key": "spell_power", "value": 0.2}
+            ]
+          }
+        }
+      },
+      "fumbler": {
+        "name": "The Fumbler",
+        "short": "Fumbler",
+        "fantasy": "Every slip is a set-up. Trip, laugh, and come up swinging.",
+        "colour": "#94B04A",
+        "emblem": "boot",
+        "sets": {
+          "2": {
+            "text": "Fumbles deal full damage and refund 15 mana.",
+            "effects": [
+              {"type": "build_modifier", "key": "fumble_full_damage", "value": 1},
+              {"type": "build_hook", "on": "on_fumble", "action": "mana", "amount": 15}
+            ]
+          },
+          "3": {
+            "text": "After a fumble, your next attack is a guaranteed crit.",
+            "effects": [
+              {"type": "build_hook", "on": "on_fumble", "action": "charge", "cap": 1, "group": "primed"},
+              {"type": "build_hook", "on": "on_attack_roll", "action": "force_crit", "needs_charge": true, "group": "primed"}
+            ]
+          }
+        }
+      },
+      "purse": {
+        "name": "The Purse",
+        "short": "Purse",
+        "fantasy": "Everything has a price, and you can always pay it.",
+        "colour": "#D9A066",
+        "emblem": "coin",
+        "sets": {
+          "2": {
+            "text": "Interest: clearing a room pays 5% of your gold (up to 10).",
+            "effects": [
+              {"type": "build_hook", "on": "on_room_cleared", "action": "interest", "amount": 0.05, "cap": 10}
+            ]
+          },
+          "3": {
+            "text": "Once per act, a killing blow costs you 50 gold instead of your life.",
+            "effects": [
+              {"type": "build_hook", "on": "on_lethal", "action": "survive", "amount": 1, "gold_cost": 50, "invuln_s": 1.0, "limit": "act"}
+            ]
+          }
+        }
+      },
+      "bulwark": {
+        "name": "The Bulwark",
+        "short": "Bulwark",
+        "fantasy": "Stand in the doorway and let them come to you.",
+        "colour": "#7FB3B8",
+        "emblem": "shield",
+        "sets": {
+          "2": {
+            "text": "When you are hit, you retaliate for 8 + 1 per level damage within 64 px.",
+            "effects": [
+              {"type": "build_hook", "on": "on_damaged", "action": "burst", "amount": 8, "per_level": 1, "radius": 64}
+            ]
+          },
+          "3": {
+            "text": "Once per act, a killing blow leaves you at 1 HP and heals 20% of max HP.",
+            "effects": [
+              {"type": "build_hook", "on": "on_lethal", "action": "survive", "amount": 1, "heal_pct": 0.2, "invuln_s": 1.5, "limit": "act"}
+            ]
+          }
+        }
+      }
+    }
+  }
+}

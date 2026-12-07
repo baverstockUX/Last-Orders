@@ -179,6 +179,22 @@ func tick(delta: float) -> void:
 		material_fx.set_shader_parameter(&"outline_amount", 0.55 + 0.45 * sin(_t * TAU))
 
 
+## The tell rim (scorecard readability, [TellRim]): [param colour] at
+## [param width_px] art pixels around the sprite; width 0 clears it.
+## Procedural art (no texture edge to trace) gets a partial body tint in the
+## rim colour instead, [param fill] of the way.
+func set_tell_rim(colour: Color, width_px: int, fill: float = 0.45) -> void:
+	if material_fx == null:
+		return
+	var on: bool = width_px > 0 and colour.a > 0.0
+	material_fx.set_shader_parameter(&"tell_color", colour)
+	if sprite != null:
+		material_fx.set_shader_parameter(&"tell_amount", 1.0 if on else 0.0)
+		material_fx.set_shader_parameter(&"tell_px", maxi(width_px, 1))
+	else:
+		material_fx.set_shader_parameter(&"tell_fill", fill if on else 0.0)
+
+
 func _apply_tint() -> void:
 	if _status_tint_amount > 0.0:
 		material_fx.set_shader_parameter(&"tint_color", _status_tint)

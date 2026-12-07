@@ -17,6 +17,12 @@ var _boss_health: Health
 ## Tracked targets: Node2D -> {"until": float (seconds left, < 0 for forever), "colour": Color}
 var _tracked: Dictionary = {}
 var _camera: Camera2D
+## Live enemies that get an edge pip while off screen, and a full arrow with
+## their tell's colour and shape while they telegraph (scorecard readability).
+var _threats: Array[Node2D] = []
+## Size of the tell arrow relative to the tracked arrow, and the idle pip alpha.
+var tell_arrow_scale: float = 1.5
+var idle_pip_alpha: float = 0.6
 
 
 func _ready() -> void:
@@ -64,6 +70,33 @@ func track(target: Node2D, seconds: float, colour: Color) -> void:
 
 func untrack(target: Node2D) -> void:
 	_tracked.erase(target)
+	_threats.erase(target)
+
+
+## Keeps an edge mark for [param body] while it lives: a small pip when it
+## is off screen, and while its [Telegraph] is active a larger arrow in the
+## tell's colour with its threat shape. The body's own telegraph arrow is
+## switched off so only one shows.
+func watch_threat(body: Node2D) -> void:
+	if body == null or _threats.has(body):
+		return
+	_threats.append(body)
+	var tel: Variant = body.get(&"telegraph")
+	if tel is Telegraph:
+		(tel as Telegraph).show_edge_arrow = false
+
+
+## Where an edge mark for a world point goes: the view position of
+## [param world] relative to the view centre [param centre] at camera
+## [param zoom], pushed to the edge inset by [param margin] in a view of
+## [param view] px. Returns {"on_screen": bool, "pos": Vector2, "dir": Vector2}.
+static func edge_point(world: Vector2, centre: Vector2, zoom: Vector2, view: Vector2, margin: float) -> Dictionary:
+	var rel: Vector2 = (world - centre) * zoom
+	if absf(rel.x) < view.x * 0.5 and absf(rel.y) < view.y * 0.5:
+		return {"on_screen": true, "pos": view * 0.5 + rel, "dir": Vector2.ZERO}
+	var half: Vector2 = view * 0.5 - Vector2(margin, margin)
+	var k: float = minf(half.x / maxf(absf(rel.x), 0.001), half.y / maxf(absf(rel.y), 0.001))
+	return {"on_screen": false, "pos": view * 0.5 + rel * k, "dir": rel.normalized()}
 
 
 ## Fallback boss bar (only when no HUD is present).
@@ -100,6 +133,9 @@ func hide_boss() -> void:
 func _process(delta: float) -> void:
 	if _boss_health != null and _boss_fill != null:
 		_boss_fill.size.x = 316.0 * clampf(float(_boss_health.hp) / maxf(float(_boss_health.max_hp), 1.0), 0.0, 1.0)
+	for i: int in range(_threats.size() - 1, -1, -1):
+		if not is_instance_valid(_threats[i]):
+			_threats.remove_at(i)
 	for t: Variant in _tracked.keys():
 		if not is_instance_valid(t):
 			_tracked.erase(t)
@@ -117,23 +153,40 @@ func _draw() -> void:
 		return
 	var view: Vector2 = get_viewport_rect().size
 	var centre: Vector2 = _camera.get_screen_center_position()
+	var zoom: Vector2 = _camera.zoom
+	var telling: Dictionary = {}
+	for body: Node2D in _threats:
+		var tel: Telegraph = body.get(&"telegraph") as Telegraph
+		var active: bool = tel != null and tel.is_active()
+		var e: Dictionary = edge_point(body.global_position + Vector2(0, -20), centre, zoom, view, ARROW_MARGIN + (6.0 if active else 0.0))
+		if bool(e["on_screen"]):
+			continue
+		if active:
+			telling[body] = true
+			_arrow(e["pos"], e["dir"], tel.tell_colour(), tell_arrow_scale)
+			var glyph_at: Vector2 = Vector2(e["pos"]) - Vector2(e["dir"]) * 16.0 + Vector2(0, 6)
+			if tel.styled():
+				Telegraph.draw_glyph(self, tel.threat, glyph_at, tel.tell_colour(), 1.0)
+		elif not _tracked.has(body):
+			var p: Vector2 = e["pos"]
+			draw_circle(p, 3.0, Color(RoomPalette.INK, idle_pip_alpha))
+			draw_circle(p, 2.0, Color(RoomPalette.EMBER_RED, idle_pip_alpha))
 	for t: Variant in _tracked:
-		if not is_instance_valid(t):
+		if not is_instance_valid(t) or telling.has(t):
 			continue
 		var node: Node2D = t
-		var rel: Vector2 = node.global_position + Vector2(0, -20) - centre
-		if absf(rel.x) < view.x * 0.5 and absf(rel.y) < view.y * 0.5:
+		var e: Dictionary = edge_point(node.global_position + Vector2(0, -20), centre, zoom, view, ARROW_MARGIN)
+		if bool(e["on_screen"]):
 			continue
-		var half: Vector2 = view * 0.5 - Vector2(ARROW_MARGIN, ARROW_MARGIN)
-		var k: float = minf(half.x / maxf(absf(rel.x), 0.001), half.y / maxf(absf(rel.y), 0.001))
-		var pos: Vector2 = view * 0.5 + rel * k
-		var dir: Vector2 = rel.normalized()
-		var side: Vector2 = dir.orthogonal()
-		var c: Color = _tracked[t]["colour"]
-		var pts := PackedVector2Array([pos + dir * 8.0, pos - dir * 5.0 + side * 6.0, pos - dir * 5.0 - side * 6.0])
-		draw_colored_polygon(pts, RoomPalette.INK)
-		var inner := PackedVector2Array([pos + dir * 5.0, pos - dir * 3.0 + side * 3.5, pos - dir * 3.0 - side * 3.5])
-		draw_colored_polygon(inner, c)
+		_arrow(e["pos"], e["dir"], _tracked[t]["colour"], 1.0)
+
+
+func _arrow(pos: Vector2, dir: Vector2, c: Color, s: float) -> void:
+	var side: Vector2 = dir.orthogonal()
+	var pts := PackedVector2Array([pos + dir * 8.0 * s, pos - dir * 5.0 * s + side * 6.0 * s, pos - dir * 5.0 * s - side * 6.0 * s])
+	draw_colored_polygon(pts, RoomPalette.INK)
+	var inner := PackedVector2Array([pos + dir * 5.0 * s, pos - dir * 3.0 * s + side * 3.5 * s, pos - dir * 3.0 * s - side * 3.5 * s])
+	draw_colored_polygon(inner, c)
 
 
 ## Anchors [param c] by [param preset] and places it at [param r] relative to

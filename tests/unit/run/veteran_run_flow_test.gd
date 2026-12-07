@@ -1,8 +1,11 @@
 extends GdUnitTestSuite
 ## RunFlow and Veteran Nights (veterans-and-classes.md rule 2 and Edge
-## Cases): the gate is read once at run start into run_flags.veteran, the
-## veteran_open story flag is written, boss forms reach node_state and the
-## map, and Gilded Embers are banked.
+## Cases): the gate is read once at run start and opens the House Stakes
+## board (design/gdd/scorecard/house-stakes.md); run_flags.veteran follows
+## the Veteran wagers, the veteran_open story flag is written, boss forms
+## reach node_state and the map, and Gilded Embers are banked.
+## Updated 2026-12-07 for House Stakes: an open gate alone no longer makes
+## a Veteran night; the wagers do.
 
 
 class FakeEnv:
@@ -70,11 +73,18 @@ func test_fresh_profile_starts_a_normal_night() -> void:
 	assert_that(env.profile().get_flag(VeteranGate.STORY_FLAG, null)).is_null()
 
 
-func test_fifth_night_is_veteran_and_sets_the_story_flag() -> void:
+func test_fifth_night_opens_the_board_and_sets_the_story_flag() -> void:
 	var s: Array = _start(4)
 	var env: FakeEnv = s[1]
-	assert_bool(bool(env.run().run_flags[VeteranGate.RUN_FLAG])).is_true()
+	assert_bool(bool(env.run().run_flags[VeteranGate.RUN_FLAG])).is_false()
 	assert_bool(env.profile().get_flag(VeteranGate.STORY_FLAG, false)).is_true()
+
+
+func test_fifth_night_with_the_veteran_wagers_is_veteran() -> void:
+	var s: Array = _start(4, {"stakes": {"champions": 1, "boss_forms": 1}})
+	var env: FakeEnv = s[1]
+	assert_bool(bool(env.run().run_flags[VeteranGate.RUN_FLAG])).is_true()
+	assert_bool(VeteranGate.run_is_veteran(env.run(), false)).is_true()
 
 
 func test_resumed_run_keeps_its_flag_when_the_profile_changes() -> void:
@@ -87,7 +97,7 @@ func test_resumed_run_keeps_its_flag_when_the_profile_changes() -> void:
 func test_veteran_map_shows_forms_and_snapshots_them() -> void:
 	var found: bool = false
 	for i: int in 30:
-		var s: Array = _start(4, {"seed": 1000 + i})
+		var s: Array = _start(4, {"seed": 1000 + i, "stakes": {"boss_forms": 1}})
 		var flow: RunFlow = s[0]
 		var env: FakeEnv = s[1]
 		var boss: MapNode = flow.current_graph().boss()

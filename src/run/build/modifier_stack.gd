@@ -27,7 +27,7 @@ const KEYS: PackedStringArray = [
 	"gold_pct", "gold_enemy_pct", "xp_pct", "price_pct", "haggle_bonus",
 	"check_bonus", "check_advantage", "save_bonus", "save_advantage", "save_disadvantage",
 	"trap_telegraph_s", "deflect_damage_mult", "deflect_speed_mult",
-	"hearth_rest_pct", "hearth_rest_luck", "act_transition_heal_pct", "stat",
+	"hearth_rest_pct", "hearth_rest_luck", "act_transition_heal_pct", "stat", "kill_mana",
 ]
 ## Keys combined by maximum instead of sum.
 const OVERRIDE_KEYS: PackedStringArray = ["hearth_rest_pct", "act_transition_heal_pct", "deflect_damage_mult", "deflect_speed_mult"]
@@ -91,8 +91,8 @@ func to_dict() -> Dictionary:
 	return _values.duplicate()
 
 
-## Builds the stack for [param run]: active relics, perk stacks and the Tale's
-## run effects, plus [param extra] effects.
+## Builds the stack for [param run]: active relics, perk stacks, the Tale's
+## run effects, set bonuses and the carried keepsake, plus [param extra] effects.
 static func from_run(run: RunData, db: GameDb, extra: Array = []) -> ModifierStack:
 	var stack := ModifierStack.new()
 	for r: Dictionary in run.relics:
@@ -105,6 +105,10 @@ static func from_run(run: RunData, db: GameDb, extra: Array = []) -> ModifierSta
 	if run.tale_id != "":
 		stack.add_effects(db.tale(run.tale_id).get("run_effects", []))
 	stack.add_effects(RunModifiers.build_effects(run))
+	# Build family set bonuses (design/gdd/scorecard/builds.md).
+	stack.add_effects(BuildIdentity.set_effects(run, db))
+	# The carried keepsake's passive build effects (design/gdd/scorecard/bonds-keepsakes.md).
+	stack.add_effects(Keepsakes.build_effects(run, db))
 	stack.add_effects(extra)
 	return stack
 
@@ -146,6 +150,9 @@ static func combat_mods(run: RunData, db: GameDb) -> Dictionary:
 	out["crit_damage_mult"] = db.balance_float("progression", "crit_damage_base", 2.0) + s.value("crit_damage_bonus")
 	out["fumble_max"] = 1 + int(s.value("fumble_range"))
 	out["fumble_full_damage"] = s.value("fumble_full_damage") > 0.0
+	if out["fumble_full_damage"]:
+		# The name DamageCalc.roll_factor reads (combat.md F1 R): full damage.
+		out["fumble_damage_mult"] = 1.0
 	out["natural_19_success"] = s.value("natural_19_success") > 0.0
 	out["damage_mult"] = 1.0 + s.value("damage_pct") + s.value("melee_damage_pct")
 	out["heavy_damage_mult"] = 1.0 + s.value("heavy_damage_pct")
@@ -160,6 +167,10 @@ static func combat_mods(run: RunData, db: GameDb) -> Dictionary:
 	out["max_hp"] = run.max_hp
 	out["max_hp_bonus"] = 0
 	out["max_mana_bonus"] = int(s.value("max_mana"))
+	# The names SpellCaster and PlayerParams read (mana_max, spell_cost F3, dash F2).
+	out["mana_max_bonus"] = int(s.value("max_mana"))
+	out["spell_cost_reduction"] = s.value("spell_cost_pct")
+	out["dash_speed_bonus"] = s.value("dash_speed_pct")
 	out["spell_cost_mult"] = maxf(db.balance_float("progression", "spell_cost_floor", 0.5), 1.0 - s.value("spell_cost_pct"))
 	out["dash_speed_mult"] = 1.0 + s.value("dash_speed_pct")
 	out["dash_cooldown_delta_s"] = s.value("dash_cooldown_s")
@@ -180,7 +191,7 @@ static func combat_mods(run: RunData, db: GameDb) -> Dictionary:
 	out["hearth_rest_luck"] = int(s.value("hearth_rest_luck"))
 	out["act_transition_heal_pct"] = s.value("act_transition_heal_pct")
 	# Hedgecraft (veterans-and-classes.md rule 8), granted as run_modifier effects.
-	out["kill_mana"] = maxi(0, RunModifiers.value(run, "kill_mana"))
+	out["kill_mana"] = maxi(0, RunModifiers.value(run, "kill_mana") + int(s.value("kill_mana")))
 	out["class_spell_cost_pct"] = RunModifiers.value(run, "spell_cost_pct")
 	out["level"] = run.level
 	out["luck_max"] = db.balance_int("progression", "luck_max", 3)

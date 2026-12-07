@@ -65,3 +65,35 @@ static func _xp(db: GameDb, key: String, act: int) -> Dictionary:
 
 static func _t(icon: StringName, text: String) -> Dictionary:
 	return {"icon": icon, "text": text}
+
+
+## The card line for a lane chamber (design/gdd/scorecard/map-routes.md):
+## what the whole lane pays, from [method RouteLanes.summary] [param sum] and
+## the wording in [param copy] (balance.progression.map.lanes.copy). "" when
+## [param lane] is not a lane or the summary is empty.
+static func lane_line(lane: StringName, sum: Dictionary, copy: Dictionary) -> String:
+	if sum.is_empty():
+		return ""
+	if lane == RouteLanes.GREEDY:
+		var n: int = int(sum.get("elites", 0))
+		var elites: String = str(copy.get("elite_one", "1 elite")) if n == 1 else str(copy.get("elite_many", "{n} elites")).replace("{n}", str(n))
+		return str(copy.get("greedy", "")).replace("{elites}", elites).replace("{gold}", str(int(sum.get("purse", 0))))
+	if lane == RouteLanes.SAFE:
+		var rest: String = str(copy.get("rest_both", "")) if int(sum.get("hearth", 0)) > 0 else str(copy.get("rest_merchant", ""))
+		return str(copy.get("safe", "")).replace("{rest}", rest)
+	return ""
+
+
+## [param tokens] (from [method rewards]) with the chamber's purse: the
+## "Purse" word becomes the amount, or a gold token is added in front.
+static func with_purse(tokens: Array[Dictionary], purse: int, copy: Dictionary) -> Array[Dictionary]:
+	if purse <= 0:
+		return tokens
+	var text: String = str(copy.get("purse_token", "+{gold} gold")).replace("{gold}", str(purse))
+	var out: Array[Dictionary] = tokens.duplicate(true)
+	for t: Dictionary in out:
+		if t["icon"] == &"gold":
+			t["text"] = text
+			return out
+	out.push_front(_t(&"gold", text))
+	return out

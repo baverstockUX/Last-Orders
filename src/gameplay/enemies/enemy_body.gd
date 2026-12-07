@@ -253,6 +253,8 @@ func _build_nodes() -> void:
 	telegraph.name = "TelegraphMarker"
 	telegraph.glint = _vec_param("glint", Vector2(0, -size.y - 6.0))
 	telegraph.edge_margin = tune.f("edge_arrow_margin_px")
+	telegraph.visual = visual
+	telegraph.style = null if is_boss else TellStyle.from_tuning(tune.section("tells"), Profile.data.effective_settings() if Profile.data != null else {})  # [lane:room-readability]
 	add_child(telegraph)
 
 	overlay = EnemyOverlay.new()
@@ -621,7 +623,7 @@ func _on_attack_started(a: EnemyAttack, tell_s: float) -> void:
 	# The brain turned to the target this tick; show it before the tell draws.
 	set_facing(brain.facing)
 	visual.flash_frames(P.CANDLE, tune.i("tell_flash_frames"))
-	telegraph.begin(tell_s, a.save_stat)
+	telegraph.begin(tell_s, a.save_stat, a.kind)  # [lane:room-readability]
 	ctx.play_cue(StringName(String(a.params.get("tell_cue", "tell_" + enemy_id + "_" + a.id))))
 	if bool(ctx.flags.get("pip_ally", false)) and bool(def.param("final_hand", false)) and a.is_save():
 		var lead: float = tell_s - def.pf("assist_chime_s", 0.3)

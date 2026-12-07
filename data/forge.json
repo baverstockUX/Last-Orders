@@ -262,6 +262,31 @@
       ]
     },
     {
+      "id": "house_marker",
+      "name": "The House's Marker",
+      "max_level": 1,
+      "cost_embers": [
+        200
+      ],
+      "effects_per_level": [
+        {
+          "type": "start_gold",
+          "amount": 30
+        }
+      ],
+      "category": "prize",
+      "kind": "Option",
+      "desc": "The house owes you now: every night starts with 30 more gold.",
+      "vendor": "brenna",
+      "unlock": [
+        {
+          "flag": "stakes_best_won",
+          "op": ">=",
+          "value": 12
+        }
+      ]
+    },
+    {
       "id": "warhammer",
       "name": "Warhammer",
       "max_level": 1,

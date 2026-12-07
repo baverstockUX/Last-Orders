@@ -4,5 +4,28 @@
     "reload_poll_s": 1.0,
     "max_errors_shown": 50,
     "unknown_field": "warning"
+  },
+  "bot_policies": {
+    "_lane": "proof-kit: batch bot policies (src/debug/batch/bot_policy.gd)",
+    "novice": {
+      "read_chance": 0.3, "reaction_s": 0.35, "roll_share": 0.25, "attack_cd_s": 0.32,
+      "heavy_share": 0.0, "cast_share": 0.0, "use_luck": false, "item_hp_frac": 0.2, "roll_lead_s": 0.22,
+      "target": "nearest", "default_route": "safe"
+    },
+    "average": {
+      "read_chance": 0.75, "reaction_s": 0.15, "roll_share": 0.6, "attack_cd_s": 0.2,
+      "heavy_share": 0.2, "cast_share": 0.1, "use_luck": true, "item_hp_frac": 0.35, "roll_lead_s": 0.14,
+      "target": "nearest", "default_route": "mixed"
+    },
+    "skilled": {
+      "read_chance": 0.95, "reaction_s": 0.06, "roll_share": 0.8, "attack_cd_s": 0.16,
+      "heavy_share": 0.25, "cast_share": 0.15, "use_luck": true, "item_hp_frac": 0.4, "roll_lead_s": 0.09,
+      "target": "threat", "default_route": "greedy"
+    },
+    "routes": {
+      "mixed_greedy_hp_frac": 0.6,
+      "greedy_heal_hp_frac": 0.3,
+      "safe_heal_hp_frac": 0.5
+    }
   }
 }

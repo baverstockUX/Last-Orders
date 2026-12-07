@@ -73,6 +73,35 @@ var cobweb_alpha: float = 0.5
 ## Reduce flashing holds every light steady; Reduce motion drops motes and drips.
 var reduce_flashing: bool = false
 var reduce_motion: bool = false
+## Scorecard readability lift (lighting.backdrop, lighting.characters).
+## Act -> brightness multiplier of the far and mid backdrop layers, on top of
+## balance.rooms.parallax far_shade and mid_shade.
+var far_gain: Dictionary = {}
+var mid_gain: Dictionary = {}
+## Act -> how far the room tint (ambience modulate) is lifted towards white.
+var gloom_lift: Dictionary = {}
+## Act -> energy of the character light, a [DirectionalLight2D] that lights
+## only the hero and the enemies, so figures sit a clear value step above
+## the lifted wall (art bible 4.5 figure and ground).
+var character_energy: Dictionary = {}
+var character_colour: Color = Color("#F4EDE1")
+## Multiplier on the character light in boss rooms (the boss arena keeps its
+## darker edges, art bible section 2).
+var character_boss_scale: float = 1.0
+## The figure halo: a stepped dark pool on the wall right behind each
+## figure (drawn under the tiles, over the candle pools), so the lit figure
+## sits on its own patch of shadow (a value gap, art bible 4.5 "3:1 against
+## the background directly behind them"). Alpha 0 turns it off.
+var halo_colour: Color = Color("#0E0A12")
+var halo_alpha: float = 0.0
+var halo_radius_px: int = 40
+var halo_bands: Array[float] = [0.55, 0.8, 1.0]
+var halo_band_alpha: Array[float] = [1.0, 0.6, 0.3]
+## The light mask bit (1 to 20) the character light and the figures share.
+var character_layer: int = 10
+## Debug (--readability-legacy): the pass before the scorecard lift, for
+## before and after evidence on the same seed. Every lift reads as neutral.
+var legacy: bool = false
 
 
 ## [param block]: balance.rooms.lighting (may be empty or partial).
@@ -118,6 +147,28 @@ func _init(block: Dictionary = {}, settings: Dictionary = {}) -> void:
 	cobweb_alpha = clampf(_num(atmos, "cobweb_alpha", 0.5), 0.0, 1.0)
 	reduce_flashing = bool(settings.get("reduce_flashing", false)) or bool(settings.get("photosensitivity", false))
 	reduce_motion = bool(settings.get("reduce_motion", false))
+	legacy = bool(settings.get("readability_legacy", false))
+	var bd: Dictionary = _dict(block, "backdrop")
+	far_gain = _dict(bd, "far_gain")
+	mid_gain = _dict(bd, "mid_gain")
+	gloom_lift = _dict(bd, "gloom_lift")
+	var ch: Dictionary = _dict(block, "characters")
+	character_energy = _dict(ch, "light_energy")
+	character_colour = _colour(ch, "light_colour", character_colour)
+	character_boss_scale = clampf(_num(ch, "boss_scale", 1.0), 0.0, 2.0)
+	character_layer = clampi(int(_num(ch, "light_layer", 10.0)), 2, 20)
+	var halo: Dictionary = _dict(ch, "halo")
+	halo_colour = _colour(halo, "colour", halo_colour)
+	halo_alpha = clampf(_num(halo, "alpha", 0.0), 0.0, 1.0)
+	halo_radius_px = clampi(int(_num(halo, "radius_px", 40.0)), 8, 128)
+	var hb: Variant = halo.get("bands", null)
+	var ha: Variant = halo.get("band_alpha", null)
+	if hb is Array and ha is Array and (hb as Array).size() == (ha as Array).size() and not (hb as Array).is_empty():
+		halo_bands.clear()
+		halo_band_alpha.clear()
+		for i: int in (hb as Array).size():
+			halo_bands.append(clampf(float(hb[i]), 0.0, 1.0))
+			halo_band_alpha.append(clampf(float(ha[i]), 0.0, 1.0))
 
 
 ## True when lights may flicker (off under Reduce flashing, or when the
@@ -208,6 +259,53 @@ func plane_tones(act: int, ramp_id: String, wall_shade: float) -> Dictionary:
 	var wall: Color = RoomPalette.DUSK * clampf(wall_shade, 0.0, 1.0)
 	var face: Color = RoomPalette.surface_face(ramp_id) * plane_gain
 	return {"wall": wall, "face": face, "edge": edge_colours(act)[1]}
+
+
+## Brightness multiplier of the far backdrop layer in [param act] (0.5 to 3;
+## 1 under [member legacy]).
+func far_gain_for(act: int) -> float:
+	return 1.0 if legacy else clampf(_num(far_gain, str(act), 1.0), 0.5, 3.0)
+
+
+## Brightness multiplier of the mid backdrop layer in [param act].
+func mid_gain_for(act: int) -> float:
+	return 1.0 if legacy else clampf(_num(mid_gain, str(act), 1.0), 0.5, 3.0)
+
+
+## Share (0 to 0.8) by which the room tint is lifted towards white in [param act].
+func gloom_lift_for(act: int) -> float:
+	return 0.0 if legacy else clampf(_num(gloom_lift, str(act), 0.0), 0.0, 0.8)
+
+
+## [param tint] (the act's ambience modulate) lifted by [method gloom_lift_for].
+func lifted_tint(tint: Color, act: int) -> Color:
+	var out: Color = tint.lerp(Color.WHITE, gloom_lift_for(act))
+	out.a = 1.0
+	return out
+
+
+## Energy (0 to 2) of the character light in [param act]; [param boss]
+## applies [member character_boss_scale]. 0 under [member legacy].
+func character_energy_for(act: int, boss: bool = false) -> float:
+	if legacy:
+		return 0.0
+	var e: float = clampf(_num(character_energy, str(act), 0.0), 0.0, 2.0)
+	return e * character_boss_scale if boss else e
+
+
+## Opacity of the figure halo (0 under [member legacy]).
+func halo_alpha_for() -> float:
+	return 0.0 if legacy else halo_alpha
+
+
+## Outer radii in pixels of the figure halo's bands.
+func halo_band_radii() -> PackedInt32Array:
+	return band_radii(halo_radius_px, halo_bands)
+
+
+## The light mask value of [member character_layer].
+func character_mask() -> int:
+	return 1 << (character_layer - 1)
 
 
 ## Drips per 640 px of room width in [param act].

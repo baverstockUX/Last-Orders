@@ -610,6 +610,7 @@ func _show_info(slot: int) -> void:
 		parts.append("Surcharge +%d%%" % roundi(float(b["surcharge"]) * 100.0))
 	if bool(b["capped"]):
 		parts.append("capped at -%d%%" % roundi(float(b["d_total"]) * 100.0))
+	parts.append_array(Stakes.price_note(_run, _db))  # [lane:house-stakes]
 	_info_price.text = "%s  =  %d gold" % ["  ".join(parts), _shop.price_of(slot)]
 
 

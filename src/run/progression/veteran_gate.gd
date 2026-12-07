@@ -1,29 +1,33 @@
 class_name VeteranGate
 extends RefCounted
-## The Veteran Nights gate (design/gdd/veterans-and-classes.md rule 2). Open
-## when the story flag [code]runs_started[/code] has reached
+## The Veteran Nights gate, which since House Stakes is the board's unlock
+## (design/gdd/veterans-and-classes.md rule 2, design/gdd/scorecard/house-stakes.md).
+## Open when the story flag [code]runs_started[/code] has reached
 ## [code]balance.veteran.runs_required[/code] (5) or
 ## [code]profile.legacy.stories_completed[/code] has reached
 ## [code]balance.veteran.stories_required[/code] (1). It never closes: a new
 ## story keeps it open through the legacy block.
 ##
-## The gate is read once at run start ([method RunFlow.start_run]) and stored
-## as [code]run.run_flags["veteran"][/code]; everything during a run reads
-## [method run_is_veteran], so a resumed run never changes. [method refresh]
-## also writes the story flag [code]veteran_open[/code] so forge unlock
-## conditions can say [code]{"flag": "veteran_open", "op": "==", "value": true}[/code].
+## An open gate no longer switches Veteran Nights on by itself: it opens the
+## House Stakes board ([StakesBoard]), and champions and boss forms are two
+## of its wagers. At run start [method Stakes.begin_run] stores the night's
+## wagers and sets [code]run.run_flags["veteran"][/code] when either Veteran
+## wager is on, so [method run_is_veteran] still answers "was this a Veteran
+## night" and a resumed run never changes. [method refresh] also writes the
+## story flag [code]veteran_open[/code] so forge unlock conditions can say
+## [code]{"flag": "veteran_open", "op": "==", "value": true}[/code].
 ##
 ## Debug builds accept the user arg [code]--veteran[/code], which forces the
-## gate open.
+## gate open and puts the Veteran wagers on (a shortcut; see [Stakes]).
 ##
 ## Usage:
 ## [codeblock]
-## VeteranGate.refresh(db, profile)                       # after runs_started is counted
-## run.run_flags[VeteranGate.RUN_FLAG] = VeteranGate.is_open(db, profile)
+## var open: bool = VeteranGate.refresh(db, profile)       # after runs_started is counted
+## Stakes.begin_run(run, db, options, open)                # writes run_flags.veteran
 ## if VeteranGate.run_is_veteran(RunState.data): ...
 ## [/codeblock]
 
-## run_flags key holding the gate as read at run start.
+## run_flags key: true when the night has a Veteran wager on (champions or boss forms).
 const RUN_FLAG: String = "veteran"
 ## Story flag set to true once the gate is open.
 const STORY_FLAG: String = "veteran_open"
@@ -61,8 +65,10 @@ static func refresh(db: GameDb, profile: ProfileData, flags: Variant = null, set
 	return open
 
 
-## True when [param run] was started with the gate open (or the debug
-## argument is given). Null runs are never veteran.
+## True when [param run] was started with a Veteran wager on (champions or
+## boss forms; before House Stakes, with the gate open), or the debug
+## argument is given. Null runs are never veteran. For the single rules use
+## [method Stakes.champions_on] and [method Stakes.boss_forms_on].
 static func run_is_veteran(run: RunData, force: bool = debug_forced()) -> bool:
 	if force:
 		return true

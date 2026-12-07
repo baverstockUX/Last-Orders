@@ -67,11 +67,22 @@ var ledger: Dictionary = {}
 ## story: [method reset] keeps it; only [method wipe_all] clears it. Absent
 ## in older saves, where it loads as {}.
 var bests: Dictionary = {}
+## Patron bonds and keepsakes (design/gdd/scorecard/bonds-keepsakes.md), owned by
+## [BondBook]: "points", "present", "talked", "rounds", "round_visit",
+## "keepsakes" (owned ids), "last_keepsake_id". [method reset] keeps only the
+## owned keepsakes and the last choice; old saves load it as {}.
+var bonds: Dictionary = {}  # [lane:bonds-keepsakes]
 ## Mara's tab (design/gdd/feats.md): "done" and "claimed" (Arrays of feat
 ## ids) and "progress" (feat id to an int or an Array of values seen). Owned
 ## by [FeatBook]. Like [member legacy] it outlives a new story: [method reset]
 ## keeps it, only [method wipe_all] clears it. Old saves load it empty.
 var feats: Dictionary = {}
+## Gentle Nights record (design/gdd/scorecard/gentle-nights.md), owned by
+## [GentleNights]: "steadying_falls" (int), "death_streak" (int, early deaths
+## in a row with no help on) and "offer" ("" never offered, "accepted" or
+## "declined"). Like [member settings], [method reset] clears it. Old saves
+## without it load as {}.
+var assist: Dictionary = {}  # [lane:gentle-nights]
 ## Settings: key to value. Missing keys fall back to [member setting_defaults].
 var settings: Dictionary = {}
 ## Defaults for settings, set at boot from balance.settings.defaults.
@@ -95,8 +106,10 @@ func reset() -> void:
 	dialogue_history = {}
 	onboarding = {}
 	settings = {}
+	assist = {}  # [lane:gentle-nights]
 	last_concluded_run_id = 0
 	modified_outside_game = false
+	bonds = {"keepsakes": (bonds.get("keepsakes", []) as Array).duplicate(), "last_keepsake_id": str(bonds.get("last_keepsake_id", ""))} if bonds.get("keepsakes") is Array else {}  # [lane:bonds-keepsakes]
 
 
 ## [method reset] plus the [member legacy] block: a truly blank profile.
@@ -106,6 +119,7 @@ func wipe_all() -> void:
 	feats = {}
 	ledger = {}
 	bests = {}
+	bonds = {}  # [lane:bonds-keepsakes]
 
 
 # ---------------------------------------------------------------- embers
@@ -242,11 +256,13 @@ func to_dict() -> Dictionary:
 		"dialogue_history": dialogue_history.duplicate(true),
 		"onboarding": onboarding.duplicate(true),
 		"settings": settings.duplicate(true),
+		"assist": assist.duplicate(true),  # [lane:gentle-nights]
 		"last_concluded_run_id": last_concluded_run_id,
 		"legacy": legacy.duplicate(true),
 		"feats": feats.duplicate(true),
 		"ledger": ledger.duplicate(true),
 		"bests": bests.duplicate(true),
+		"bonds": bonds.duplicate(true),  # [lane:bonds-keepsakes]
 	}
 
 
@@ -267,11 +283,13 @@ func from_dict(d: Dictionary) -> void:
 	dialogue_history = _dict(d.get("dialogue_history"))
 	onboarding = _dict(d.get("onboarding"))
 	settings = _dict(d.get("settings"))
+	assist = _dict(d.get("assist"))  # [lane:gentle-nights]
 	last_concluded_run_id = _int(d.get("last_concluded_run_id"))
 	legacy = _dict(d.get("legacy"))
 	feats = _dict(d.get("feats"))
 	ledger = _dict(d.get("ledger"))
 	bests = _dict(d.get("bests"))
+	bonds = _dict(d.get("bonds"))  # [lane:bonds-keepsakes]
 
 
 static func _int(v: Variant) -> int:

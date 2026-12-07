@@ -10,6 +10,8 @@ static func schema() -> Dictionary:
 			"id": {"type": "id"},
 			"name": {"type": "string"},
 			"rarity": {"type": "enum", "values": ["common", "uncommon", "rare", "boss"]},
+			"family": {"type": "enum", "values": ["gambler", "bruiser", "spellwright", "fumbler", "purse", "bulwark"], "optional": true},  # [lane:builds]
+			"cost": {"type": "string", "optional": true},  # [lane:builds]
 			"description": {"type": "string"},
 			"effects": {"type": "effects"},
 			"tags": {"type": "array", "of": {"type": "string"}},

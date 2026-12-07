@@ -67,6 +67,42 @@ static func resolve_advantage(sources: Array, category: String) -> int:
 	return 1 if adv else (-1 if dis else 0)
 
 
+## The situational bonus to a real-time save on [param stat] from the combat
+## mods. [code]save_bonus[/code] is a dictionary keyed by stat, "all" or
+## "trap" ([method ModifierStack.combat_mods]); a plain number (old callers)
+## counts as it is. "trap" entries count only when [param vs_trap].
+static func save_bonus(combat_mods: Dictionary, stat: StringName, vs_trap: bool = false) -> int:
+	var v: Variant = combat_mods.get("save_bonus", 0)
+	if v is int or v is float:
+		return int(v)
+	if not (v is Dictionary):
+		return 0
+	var total: int = 0
+	var d: Dictionary = v
+	for key: Variant in d:
+		var k: String = str(key)
+		if k == String(stat) or k == "all" or k == "any" or (vs_trap and k == "trap"):
+			total += int(d[key])
+	return total
+
+
+## R7 for a real-time save on [param stat]: the save advantage sources plus
+## the [code]save_advantage[/code] and [code]save_disadvantage[/code] maps of
+## the combat mods (keyed like [method save_bonus]). +1, 0 or -1; one of each
+## cancels.
+static func save_advantage(combat_mods: Dictionary, stat: StringName, vs_trap: bool = false) -> int:
+	var sources: Array = (combat_mods.get("advantage_sources", []) as Array).duplicate() if combat_mods.get("advantage_sources") is Array else []
+	for pair: Array in [["save_advantage", 1], ["save_disadvantage", -1]]:
+		var m: Variant = combat_mods.get(pair[0], {})
+		if not (m is Dictionary):
+			continue
+		for key: Variant in m:
+			var k: String = str(key)
+			if bool(m[key]) and (k == String(stat) or k == "all" or k == "any" or (vs_trap and k == "trap")):
+				sources.append({"category": CAT_SAVE, "value": pair[1]})
+	return resolve_advantage(sources, CAT_SAVE)
+
+
 ## Labels of the sources that apply to [param category], for roll display.
 static func source_labels(sources: Array, category: String) -> PackedStringArray:
 	var out: PackedStringArray = []
@@ -92,4 +128,6 @@ static func attack_mods(combat_mods: Dictionary, weapon_widening: int, cfg: Dict
 	var flat: int = int(combat_mods.get("attack_advantage", 0))
 	if flat != 0:
 		adv = 0 if (adv != 0 and signi(flat) != adv) else signi(flat)
-	return {"crit_min": crit_min, "advantage": adv, "sources": source_labels(sources, CAT_ATTACK)}
+	# The Loaded Die (fumble_range): fumble_max 2 fumbles on a 1 or a 2.
+	var fumble_max: int = clampi(int(combat_mods.get("fumble_max", cfg.get("fumble_natural", 1))), 1, crit_min - 1)
+	return {"crit_min": crit_min, "advantage": adv, "sources": source_labels(sources, CAT_ATTACK), "fumble_max": fumble_max}

@@ -16,6 +16,13 @@ extends Camera2D
 ## window resolution and a zoom such as 1.08 only resizes art pixels for the
 ## length of the push; the focus stays rounded to whole pixels throughout.
 ## [method punch] is the small version for a crit or a heavy hit landing.
+##
+## Framing (scorecard readability, [CameraFraming]): the room is seen at a
+## closer base zoom and pulled back towards zoom 1 while a nearby threat (or
+## one mid-tell) would leave the view; boss rooms sit at the boss zoom.
+## Pushes multiply the framing zoom. [member threats] is the room's live
+## enemy list; a body exposing [code]telegraph.is_active()[/code] counts as
+## telling.
 
 ## The node followed (the player).
 var target: Node2D = null
@@ -30,6 +37,10 @@ var follow_speed: float = 8.0
 var vertical_bias_px: float = -24.0
 var shake_frequency: float = 30.0
 var max_shake_px: float = 10.0
+## The framing state (base zoom, fit, crisp snapping, easing).
+var framing: CameraFraming = CameraFraming.new()
+## The live enemies to keep in frame (shared with the room, may hold freed nodes).
+var threats: Array = []
 
 var _look: float = 0.0
 var _focus: Vector2 = Vector2.ZERO
@@ -63,6 +74,19 @@ func configure(tuning: Dictionary, bounds: Rect2, top_band_px: int) -> void:
 	limit_bottom = int(bounds.end.y)
 	position_smoothing_enabled = false
 	ignore_rotation = true
+	framing = CameraFraming.new(tuning)
+
+
+## Reduce motion: the framing zoom holds still (see [CameraFraming]).
+func set_reduce_motion(on: bool) -> void:
+	framing.set_reduce_motion(on)
+	_apply_zoom(1.0)
+
+
+## Boss room framing on or off (jumps to the boss zoom).
+func set_boss(boss: bool) -> void:
+	framing.set_boss(boss)
+	_apply_zoom(1.0)
 
 
 ## Jumps to the target with no easing (room start).
@@ -72,7 +96,32 @@ func snap_to_target() -> void:
 	_last_target_x = target.global_position.x
 	_focus = target.global_position + Vector2(0, vertical_bias_px)
 	global_position = _focus.round()
+	framing.snap(framing.crisp(framing.rest_zoom(), stretch_scale()))
+	_apply_zoom(1.0)
 	reset_smoothing()
+
+
+## Screen pixels per view pixel right now (2 in a 1280 x 720 window), or 0
+## when unknown (outside a tree).
+func stretch_scale() -> float:
+	if not is_inside_tree():
+		return 0.0
+	var vp: Viewport = get_viewport()
+	var s: float = vp.get_final_transform().get_scale().x
+	if s <= 0.0:
+		var view: Vector2 = vp.get_visible_rect().size
+		s = float(get_window().size.y) / maxf(view.y, 1.0) if get_window() != null else 0.0
+	return s
+
+
+## The zoom the camera rests at for framing alone (no push).
+func framing_zoom() -> float:
+	return framing.current
+
+
+func _apply_zoom(push_zoom: float) -> void:
+	var z: float = framing.current * push_zoom
+	zoom = Vector2(z, z)
 
 
 ## Starts a shake of [param amplitude] pixels for [param duration_s], scaled
@@ -141,7 +190,7 @@ static func can_punch(push_active: bool, punching: bool) -> bool:
 func cancel_push() -> void:
 	_punching = false
 	_push.cancel()
-	zoom = Vector2.ONE
+	_apply_zoom(1.0)
 
 
 ## 0 to 1: how far the camera is pushed in right now.
@@ -164,6 +213,7 @@ func _physics_process(delta: float) -> void:
 	var want: float = clampf(vx / maxf(look_ahead_full_speed, 1.0), -1.0, 1.0) * look_ahead_px
 	_look = lerpf(_look, want, 1.0 - exp(-look_ahead_speed * delta))
 	var goal := Vector2(tx + _look, target.global_position.y + vertical_bias_px)
+	goal = _frame(goal, delta)
 	_focus = _focus.lerp(goal, 1.0 - exp(-follow_speed * delta))
 	var offset_px := Vector2.ZERO
 	if _shake_time > 0.0:
@@ -177,8 +227,32 @@ func _physics_process(delta: float) -> void:
 		if _push_node != null and is_instance_valid(_push_node):
 			_push_point = _push_node.global_position + _push_offset
 		focus = pushed_focus(_focus, _push_point, k, _push_lean)
-		var z: float = _push.zoom()
-		zoom = Vector2(z, z)
+		_apply_zoom(_push.zoom())
 		if not _push.is_active():
 			_punching = false
+	else:
+		_apply_zoom(1.0)
 	global_position = (focus + offset_px).round()
+
+
+## Frames the hero and the threats that matter: returns the follow goal
+## leaning towards them, and advances the framing zoom.
+func _frame(goal: Vector2, delta: float) -> Vector2:
+	var hero: Vector2 = target.global_position
+	var box := Rect2(hero + Vector2(-16, -56), Vector2(32, 56))
+	var any: bool = false
+	for t: Variant in threats:
+		if not is_instance_valid(t) or not (t is Node2D):
+			continue
+		var n: Node2D = t
+		var tel: Variant = n.get(&"telegraph")
+		var telling: bool = tel is Object and (tel as Object).has_method(&"is_active") and bool((tel as Object).call(&"is_active"))
+		if framing.frames(hero, n.global_position, telling):
+			box = box.expand(n.global_position).expand(n.global_position + Vector2(0, -40))
+			any = true
+	var want: float = framing.rest_zoom()
+	if any:
+		goal = framing.framed_focus(goal, box)
+		want = framing.fit_zoom(goal, box, get_viewport_rect().size if is_inside_tree() else Vector2(640, 360))
+	framing.update(delta, framing.crisp(want, stretch_scale()))
+	return goal

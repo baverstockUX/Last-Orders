@@ -97,7 +97,7 @@ func price_of(slot: int) -> int:
 	if str(it["kind"]) == KIND_DEBT:
 		return debt_price()
 	var b: Dictionary = price_breakdown(slot)
-	return EconomyRules.price(_db, int(it["base"]), int(state.get("act", _run.act)), float(b["d_total"]), float(b["s_total"]))
+	return Stakes.merchant_price(_run, _db, EconomyRules.price(_db, int(it["base"]), int(state.get("act", _run.act)), float(b["d_total"]), float(b["s_total"])))  # [lane:house-stakes]
 
 
 ## Discount lines for the tooltip: {"charm", "relic", "haggle", "d_total",

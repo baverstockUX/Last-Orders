@@ -171,8 +171,9 @@ func _load_balance(file: String, section: String, root: Variant, result: Diction
 	if not (root.get(section) is Dictionary):
 		errors.append(DataError.make_error(file, "", "", "", "missing \"%s\" object" % section))
 		return
+	var extra: Array = schemas.balance_extra_keys(section)
 	for key: String in root:
-		if key != "schema_version" and key != section and not key.begins_with("_"):
+		if key != "schema_version" and key != section and not extra.has(key) and not key.begins_with("_"):
 			errors.append(DataError.make_warning(file, "", "", "", "unknown envelope key \"%s\"" % key))
 	result["balance"][section] = root[section]
 

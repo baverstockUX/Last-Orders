@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "assist": {
+    "_comment": "Gentle Nights (design/gdd/scorecard/gentle-nights.md): optional help for players who want an easier night. Every option is a setting (settings.json defaults, assist_* keys) read live, so a change from the pause menu applies at once; extra starting Luck applies from the next night. Nothing is locked behind skill: a Gentle Night counts in full for hands, the ending, the Hedge Witch, the Ledger, Embers and feats (feats only note that they were earned on a Gentle Night). Each options list is [value, label]; the first entry is the neutral value. British English, no em dashes.",
+    "options": {
+      "assist_damage_pct": [[100, "100%"], [80, "80%"], [60, "60%"], [40, "40%"]],
+      "assist_tell_pct": [[100, "Normal"], [125, "+25%"], [150, "+50%"]],
+      "assist_luck": [[0, "None"], [1, "+1"], [2, "+2"]]
+    },
+    "labels": {
+      "assist_gentle": "Gentle Nights",
+      "assist_damage_pct": "Damage taken",
+      "assist_tell_pct": "Longer enemy tells",
+      "assist_luck": "Extra starting Luck",
+      "assist_steadying": "Steadying"
+    },
+    "preset": {
+      "_comment": "What the Gentle Nights switch sets when turned on. Turning it off puts every option back to its neutral value.",
+      "assist_damage_pct": 60,
+      "assist_tell_pct": 125,
+      "assist_luck": 1,
+      "assist_steadying": true
+    },
+    "steadying": {
+      "_comment": "Each fall while Steadying is on adds per_fall_pct damage resistance for later nights, up to cap_pct. Resettable from the Assist tab.",
+      "per_fall_pct": 2,
+      "cap_pct": 20
+    },
+    "offer": {
+      "_comment": "After deaths_in_a_row deaths at or before max_act with no help on, Mara offers Gentle Nights once in the tavern. Not now is remembered. delay_s waits (real time) after the tavern appears, and behind any tip card. card_width_px is the card width (viewport px) at 100% text; each Text size percent above 100 adds card_width_per_text_pct px.",
+      "deaths_in_a_row": 3,
+      "max_act": 1,
+      "delay_s": 1.4,
+      "card_width_px": 380,
+      "card_width_per_text_pct": 1.6
+    },
+    "text": {
+      "tab_note": "Wins still count in full: hands, the ending, the Hedge Witch, the Ledger and Embers.",
+      "steadying_reset": "Reset Steadying ({pct}% now)",
+      "steadying_reset_empty": "Steadying is at 0%",
+      "steadying_reset_toast": "Steadying starts afresh.",
+      "offer_tag": "From Mara",
+      "offer_title": "Fancy a gentler night?",
+      "offer_text": "The cellars have been hard on you, love. Nobody here keeps score of how a night was won. Gentle Nights means softer hits, longer warnings and a little extra Luck. Every win still counts in full. Change it any time in Settings, Assist.",
+      "offer_yes": "Gentle Nights, please",
+      "offer_no": "Not now",
+      "offer_yes_toast": "Gentle Nights on. Change it any time in Settings, Assist.",
+      "offer_no_toast": "Right you are. It lives in Settings, Assist if you want it.",
+      "results_label": "Gentle Night",
+      "results_value": "Counted in full",
+      "feat_mark": "Earned on a Gentle Night"
+    }
+  }
+}

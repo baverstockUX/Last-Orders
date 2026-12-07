@@ -10,6 +10,9 @@ extends EnemyAction
 ## How far below the shooter to look for the floor a wave or barrel runs on.
 const GROUND_PROBE_PX: float = 2000.0
 
+## Styled aim line length this tick (clipped at the first solid tile), px.
+var _aim_len: float = -1.0
+
 
 func _on_tell() -> void:
 	global_position = body.global_position
@@ -86,6 +89,21 @@ static func spawn_waves(owner_body: EnemyBody, a: EnemyAttack, w: Dictionary, at
 		owner_body.spawn_world(p)
 
 
+## Styled tells (scorecard readability): the aim line stops at the first
+## solid tile, probed in the physics step (never from _draw).
+func _tick(_d: float) -> void:
+	if released or attack.kind != &"projectile" or not _body_ok() or not body.telegraph.styled() or not body.is_inside_tree():
+		return
+	var line_len: float = attack.pf("aim_line", 0.0)
+	var muzzle: Vector2 = attack.pv("muzzle", EnemyAim.DEFAULT_MUZZLE)
+	var from: Vector2 = EnemyAim.muzzle_point(body.global_position, muzzle, body.facing)
+	var aim_at: Vector2 = EnemyAim.body_centre(body.target_feet(), attack.pf("aim_dy", EnemyAim.DEFAULT_AIM_DY))
+	var to: Vector2 = from + (aim_at - from).normalized() * line_len
+	var q := PhysicsRayQueryParameters2D.create(from, to, PhysicsLayers.WORLD_SOLID)
+	var hit: Dictionary = body.get_world_2d().direct_space_state.intersect_ray(q)
+	_aim_len = from.distance_to(hit["position"]) if not hit.is_empty() else line_len
+
+
 func _draw() -> void:
 	if released or attack.kind != &"projectile" or not _body_ok():
 		return
@@ -98,5 +116,9 @@ func _draw() -> void:
 	var aim_at: Vector2 = EnemyAim.body_centre(body.target_feet(), attack.pf("aim_dy", EnemyAim.DEFAULT_AIM_DY))
 	var dir: Vector2 = (aim_at - (global_position + start)).normalized()
 	var k: float = tell_k()
+	if body.telegraph.styled():
+		var mark: Vector2 = aim_at - global_position
+		TellMarks.draw_aim(self, start, dir, _aim_len if _aim_len >= 0.0 else line_len, mark, k, body.telegraph.tell_colour(), body.telegraph.style, t)
+		return
 	draw_line(start, start + dir * line_len, Color(P.TELL, 0.15 + 0.6 * k), 1.0 if k < 0.6 else 2.0)
 	draw_circle(start, 2.0 + 2.0 * k, Color(P.TELL, 0.6 + 0.4 * k))

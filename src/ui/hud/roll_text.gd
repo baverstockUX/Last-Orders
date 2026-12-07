@@ -84,11 +84,15 @@ static func natural_tag(r: RollResult) -> String:
 	return ""
 
 
-## Floating attack text: "NAT 20! CRIT", "CRIT (18)", "FUMBLE", or "" for a
-## plain hit. With [param show_all] a plain hit shows its natural ("12").
-static func attack_popup(r: RollResult, show_all: bool = false) -> String:
+## Floating attack text: "NAT 20! CRIT", "CRIT (18)", "GLANCE" (a fumble
+## that lands as a glancing blow under [param d20_cfg], the d20 balance
+## section), "FUMBLE", or "" for a plain hit. With [param show_all] a plain
+## hit shows its natural ("12").
+static func attack_popup(r: RollResult, show_all: bool = false, d20_cfg: Dictionary = {}) -> String:
 	if r.is_crit:
 		return "NAT 20! CRIT" if r.natural == 20 else "CRIT (%d)" % r.natural
+	if FumbleRules.is_glance(r, d20_cfg):
+		return "GLANCE"
 	if r.is_fumble:
 		return "FUMBLE"
 	return str(r.natural) if show_all else ""

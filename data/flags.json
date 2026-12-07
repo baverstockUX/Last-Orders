@@ -279,6 +279,12 @@
       "description": "Veteran Nights are open (veterans-and-classes.md rule 2); written at run start or a new story."
     },
     {
+      "id": "stakes_best_won",
+      "type": "int",
+      "default": 0,
+      "description": "[lane:house-stakes] Best House Stakes points of a won night, any class (design/gdd/scorecard/house-stakes.md); written at run end."
+    },
+    {
       "id": "story_counted",
       "type": "bool",
       "default": false,
@@ -289,6 +295,78 @@
       "type": "string",
       "default": "",
       "description": "Class chosen for the coming night (data/classes.json id); empty means the default class. Written by the tavern's class row and a new story."
+    },
+    {
+      "id": "bond.*",
+      "type": "int",
+      "default": 0,
+      "description": "Derived, read only [lane:bonds-keepsakes]: the patron's bond step 0 to 4 (BondService)."
+    },
+    {
+      "id": "bond_rounds.*",
+      "type": "int",
+      "default": 0,
+      "description": "Derived, read only [lane:bonds-keepsakes]: rounds ever bought for the patron."
+    },
+    {
+      "id": "keepsake_owned.*",
+      "type": "bool",
+      "default": false,
+      "description": "Derived, read only [lane:bonds-keepsakes]: the player owns that keepsake (data/keepsakes.json id)."
+    },
+    {
+      "id": "keepsake_held",
+      "type": "string",
+      "default": "",
+      "description": "Derived, read only [lane:bonds-keepsakes]: keepsake carried on the current or last night, empty for none."
+    },
+    {
+      "id": "stakes_points",
+      "type": "int",
+      "default": 0,
+      "description": "Derived, read only [lane:bonds-keepsakes]: House Stakes points of the current or last night; 0 when the system is absent."
+    },
+    {
+      "id": "stakes_has.*",
+      "type": "bool",
+      "default": false,
+      "description": "Derived, read only [lane:bonds-keepsakes]: that House Stake was on for the current or last night."
+    },
+    {
+      "id": "assist_on",
+      "type": "bool",
+      "default": false,
+      "description": "Derived, read only [lane:bonds-keepsakes]: Gentle Nights is on."
+    },
+    {
+      "id": "build_family",
+      "type": "string",
+      "default": "",
+      "description": "Derived, read only [lane:bonds-keepsakes]: leading build family of the current or last night, empty for none."
+    },
+    {
+      "id": "quick_restarted_last",
+      "type": "bool",
+      "default": false,
+      "description": "Derived, read only [lane:bonds-keepsakes]: the last night began with Straight Back Down."
+    },
+    {
+      "id": "last_relic.*",
+      "type": "bool",
+      "default": false,
+      "description": "Derived, read only: that relic (data/relics.json id) was carried at the end of the last finished night."
+    },
+    {
+      "id": "patron_thread.*",
+      "type": "int",
+      "default": 0,
+      "description": "[lane:patron-writer] Steps heard of a patron's small thread (speaker id key); each thread line adds 1 (design/narrative/patron-voices.md)."
+    },
+    {
+      "id": "bond_heard.*",
+      "type": "int",
+      "default": 0,
+      "description": "[lane:patron-writer] Bond scenes heard per patron; each scene opener adds 1 so steps play in order (design/gdd/scorecard/patron-writer.md)."
     }
   ]
 }

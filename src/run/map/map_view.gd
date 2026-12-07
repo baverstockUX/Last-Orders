@@ -75,6 +75,10 @@ var _max_dark: float = 0.86
 var _teaser: Dictionary = {}
 ## Band at the bottom of the view kept clear of chamber floors (key hints).
 var _hint_clear: float = 20.0
+## Seconds a toast stays up (balance.ui.toast_s) and the teaser label's fade.
+var _toast_s: float = 2.5
+var _toast_left: float = 0.0
+var _teaser_alpha: float = 1.0
 var _world: Control
 var _terrain: CutawayTerrain
 var _fx: Control
@@ -128,6 +132,9 @@ func setup(p_graph: MapGraph, p_visited: Array[String], p_current: String, p_rea
 	_max_dark = clampf(float(info.get("max_dark", _max_dark)), 0.0, 1.0)
 	var teaser: Variant = info.get("boss_teaser", {})
 	_teaser = teaser if teaser is Dictionary else {}
+	_toast_s = float(info.get("toast_s", _toast_s))
+	if not Bus.toast_requested.is_connected(_on_toast):
+		Bus.toast_requested.connect(_on_toast)
 	clip_contents = true
 	focus_mode = Control.FOCUS_ALL
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -298,6 +305,8 @@ func _emit_selection() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	_toast_left = maxf(0.0, _toast_left - delta)
+	_teaser_alpha = BossTeaser.label_alpha(_teaser_alpha, _toast_left, delta, float(_teaser.get("toast_fade_s", 0.2)))
 	if not input_locked:
 		var stick: float = Input.get_axis(&"ui_up", &"ui_down")
 		if absf(stick) > 0.5:
@@ -749,11 +758,25 @@ func _draw_marks() -> void:
 			var ps: Vector2i = MapArt.prop_size(c.node.type)
 			var po: Vector2 = MapArt.prop_origin(CutawayTerrain.vignette_base(c), ps)
 			MapArt.draw_mark(_marks, &"quill", po + Vector2(ps.x - qs.x, -2.0))
+	# The greedy and safe lanes: pennants, purses and the lane tallies.
+	LaneMarks.draw(_marks, plan, graph, is_known, _tfont(&"LabelMicro"), _tsize(&"LabelMicro"))
 	_marks.draw_set_transform(Vector2.ZERO)
 	_draw_boss_teaser()
 
 
 # --- The boss teaser (pinned to the bottom of the view) -----------------------------
+
+# A toast is going up (bottom centre, over the teaser's label): the label
+# steps aside for its stay and fade (map-routes.md, toast fix).
+func _on_toast(text: String) -> void:
+	if not text.is_empty():
+		_toast_left = _toast_s + float(_teaser.get("toast_fade_s", 0.2))
+
+
+## The teaser label's opacity now (1 shown, 0 hidden under a toast).
+func teaser_label_alpha() -> float:
+	return _teaser_alpha
+
 
 ## The lair's chamber, or null when the act has none.
 func _lair() -> CutawayLayout.Chamber:
@@ -808,13 +831,13 @@ func _draw_boss_teaser() -> void:
 		var on: bool = fmod(_time * 1.3 + float(b.x) * 0.07, 1.0) < 0.6
 		_marks.draw_rect(Rect2(r.position + Vector2(b) + Vector2(-1.0, -5.0), Vector2(2, 2)), RunPalette.F3 if on else RunPalette.F2)
 	var text: String = str(_info.get("boss_label", ""))
-	if text.is_empty():
+	if text.is_empty() or _teaser_alpha <= 0.01:
 		return
 	var font: Font = _tfont(&"LabelMicro")
 	var fs: int = _tsize(&"LabelMicro")
 	var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var cx: float = clampf(r.get_center().x, w * 0.5 + 4.0, size.x - w * 0.5 - 4.0)
-	_glyph(text, Vector2(cx, r.position.y - 4.0), &"LabelMicro", RunPalette.F3.lerp(RunPalette.N8, 0.35))
+	_glyph(text, Vector2(cx, r.position.y - 4.0), &"LabelMicro", Color(RunPalette.F3.lerp(RunPalette.N8, 0.35), _teaser_alpha), true, _teaser_alpha)
 
 
 ## Gold footprints along the way to the selected chamber: on the floor
@@ -960,13 +983,13 @@ func _plaque(text: String, centre: Vector2) -> void:
 	_marks.draw_string(font, Vector2(roundf(centre.x - tw * 0.5), r.position.y + 1.0 + asc), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, RunPalette.W6)
 
 
-func _glyph(t: String, centre: Vector2, variation: StringName, col: Color, outline: bool = true) -> void:
+func _glyph(t: String, centre: Vector2, variation: StringName, col: Color, outline: bool = true, alpha: float = 1.0) -> void:
 	var font: Font = _tfont(variation)
 	var fs: int = _tsize(variation)
 	var w: float = font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var p := Vector2(roundf(centre.x - w * 0.5), roundf(centre.y))
 	if outline:
-		_marks.draw_string_outline(font, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 3, Color(RunPalette.N1, 0.9))
+		_marks.draw_string_outline(font, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 3, Color(RunPalette.N1, 0.9 * alpha))
 	_marks.draw_string(font, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 
 

@@ -22,10 +22,26 @@ extends Control
 ## the run's music. After the ending, the class reveal card shows first and
 ## the page writes itself once the card is closed.
 ##
+## After a death with a damage log, the killer card gives way to "What got
+## you" ([ResultsRecapCard], [DeathRecap]): the killing hit, the last hits,
+## the night's worst source and ONE advice line. Other systems add short
+## lines under the ledger through [ResultsExtras]. Beside "Back to the
+## tavern" sits "Straight back down" ([StraightBackDown]): the next night at
+## once, with last night's Tale and a quick Fortune Roll shown inline. The
+## tavern button has focus only when something new waits there
+## ([TavernNews]); otherwise Straight back down has it. While the page
+## writes itself any key, button or tap shows it whole.
+##
 ## Debug builds routed here with no result show a sample night:
 ## [code]--demo=[/code] death (default), victory, abandon, reveal (the class
 ## card), boss, elite, hazard, unknown, first (died in the first room);
 ## [code]--results-killer=<enemy id>[/code] names the killer;
+## [code]--recap=<kind>[/code] gives the sample death a damage log: melee
+## (mid-swing into a wind-up), ranged (an archer off screen), hazard
+## (spikes), boss, potion (died with a draught on the belt), none;
+## [code]--quick-shot[/code] presses Straight back down on the sample night
+## (no run starts) to show the inline Fortune Roll;
+## [code]--tavern-news[/code] makes the tavern the default button;
 ## [code]--results-best[/code] stages a night that beats old bests;
 ## [code]--results-at=<seconds>[/code] holds the reveal at that moment;
 ## [code]--text=<pct>[/code], [code]--reduce-motion[/code] and
@@ -74,6 +90,20 @@ var _embers_label: Label
 var _embers_best: Control
 var _seal: ResultsSeal
 var _killer_card: ResultsKillerCard
+var _recap_card: ResultsRecapCard
+var _recap: Dictionary = {}
+var _recap_cfg: Dictionary = {}
+var _quick: Button
+var _news: Label
+var _tavern_first: bool = false
+var _quick_panel: PanelContainer
+var _quick_label: Label
+var _quick_sub: Label
+var _quick_night: Dictionary = {}
+var _quick_t: float = -1.0
+var _quick_hold: float = 0.0
+var _quick_spin: float = 0.0
+var _quick_routed: bool = false
 var _mara: Control
 var _verdict_label: Label
 var _button: Button
@@ -93,6 +123,10 @@ func _ready() -> void:
 		_demo = true
 		_debug_settings()
 		_result = _demo_result(RunShot.arg("demo"))
+		if OS.get_cmdline_user_args().has(StakesResults.DEBUG_SAMPLE):
+			# --stakes-sample: the night was played at stakes (the bonus joins the Embers).
+			_result["stakes"] = StakesResults.sample_block(str(_result.get("outcome", "")) == "victory")
+			_result["embers"] = int(_result.get("embers", 0)) + int(_result["stakes"]["bonus_embers"])
 	var block: Variant = GameData.db.balance_value(SEC, BLOCK, {})
 	_cfg = block if block is Dictionary else {}
 	_words = _sub(_cfg, "words")
@@ -120,6 +154,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if _quick_t >= 0.0:
+		_tick_quick(delta)
 	if not _running:
 		return
 	var began: Array[String] = _reveal.advance(delta) if _hold_at < 0.0 else _reveal.seek(_hold_at)
@@ -173,7 +209,47 @@ func _demo_result(kind: String) -> Dictionary:
 		"embers_gold": 18 if won else (3 if first else 7), "embers_tip": 5, "seed_code": "4F2A9C1E", "tale_id": "missing_brewer",
 		"tale_completed": won, "first_tale_completion": false, "killed_by": "" if outcome != "death" else killer,
 		"relic_ids": [] if first else ["weighted_die", "tavern_tankard", "gamblers_thumb_ring"], "bosses": 3 if won else (0 if first or kind == "boss" else 1),
-		"bosses_beaten": ["cellar_warden", "drowned_choirmaster", "croupier"] if won else []}
+		"bosses_beaten": ["cellar_warden", "drowned_choirmaster", "croupier"] if won else [],
+		"recap": _demo_recap(RunShot.arg("recap") if RunShot.arg("recap") != "" else ("none" if outcome != "death" else kind_recap(kind)))}
+
+
+# The sample night's damage log for --recap=<kind> (see the header).
+static func kind_recap(kind: String) -> String:
+	return {"boss": "boss", "hazard": "hazard", "first": "melee", "unknown": "none"}.get(kind, "melee")
+
+
+func _demo_recap(kind: String) -> Dictionary:
+	var hits: Array = []
+	var belt: Array = []
+	match kind:
+		"melee":
+			hits = [{"src": "cellar_archer", "atk": "arrow", "dmg": 10, "hp": 62, "t": 14.0}, {"src": "drowned_thrall", "atk": "swipe", "dmg": 19, "hp": 52, "t": 16.2},
+				{"src": "drowned_thrall", "atk": "swipe", "dmg": 19, "hp": 33, "t": 18.9, "st": ["stagger"]}, {"src": "rat_swarm", "atk": "leap", "dmg": 5, "hp": 14, "t": 21.0},
+				{"src": "drowned_thrall", "atk": "swipe", "dmg": 19, "hp": 9, "t": 22.4, "st": ["swing"]}]
+		"ranged":
+			hits = [{"src": "cellar_grunt", "atk": "club_lunge", "dmg": 15, "hp": 48, "t": 6.0}, {"src": "cellar_archer", "atk": "arrow", "dmg": 10, "hp": 33, "t": 9.5, "on": false},
+				{"src": "keg_hound", "atk": "bite", "dmg": 11, "hp": 23, "t": 11.0}, {"src": "cellar_archer", "atk": "arrow", "dmg": 10, "hp": 12, "t": 13.2, "on": false},
+				{"src": "cellar_archer", "atk": "arrow", "dmg": 10, "hp": 2, "t": 15.8, "on": false, "st": ["air"]}]
+		"hazard":
+			hits = [{"src": "mould_caster", "atk": "spores", "dmg": 12, "hp": 40, "t": 8.0}, {"src": "spikes", "kind": "hazard", "dmg": 12, "hp": 28, "t": 12.0},
+				{"src": "cellar_grunt", "atk": "club_lunge", "dmg": 15, "hp": 16, "t": 14.5}, {"src": "spikes", "kind": "hazard", "dmg": 12, "hp": 1, "t": 17.1}]
+		"boss":
+			hits = [{"src": "cellar_warden", "atk": "keg_toss", "dmg": 16, "hp": 70, "t": 20.0}, {"src": "cellar_warden", "atk": "key_sweep", "dmg": 18, "hp": 54, "t": 31.0},
+				{"src": "cellar_grunt", "atk": "club_lunge", "dmg": 15, "hp": 36, "t": 35.0}, {"src": "cellar_warden", "atk": "shoulder_charge", "dmg": 22, "hp": 21, "t": 41.0, "st": ["swing"]}]
+		"potion":
+			belt = ["healing_draught"]
+			hits = [{"src": "keg_hound", "atk": "bite", "dmg": 11, "hp": 30, "t": 10.0}, {"src": "keg_hound", "atk": "bowl_over", "dmg": 14, "hp": 19, "t": 12.0},
+				{"src": "keg_hound", "atk": "bite", "dmg": 11, "hp": 5, "t": 14.0}]
+		_:
+			return {}
+	var run := RunData.new()
+	run.max_hp = 110
+	run.consumables = belt
+	for h: Dictionary in hits:
+		var with_max: Dictionary = h.duplicate()
+		with_max["max_hp"] = 110
+		DamageLog.push(run, DamageLog.make(with_max), 8)
+	return DamageLog.snapshot(run, 8)
 
 
 # The New best marks for this night, and the profile's bests brought up to
@@ -207,6 +283,8 @@ func _compose() -> void:
 	if hero_id == "" or not SpriteLibrary.has_art(hero_id):
 		hero_id = "newcomer"
 	_who = ResultsKiller.describe(_result, enemy, _words, hero_id)
+	_recap_cfg = db.balance("recap") if db.balance_sections().has("recap") else {}
+	_recap = DeathRecap.build(_result, db, _recap_cfg)
 	var night: Dictionary = {
 		"outcome": ResultsLedger.outcome_of(_result), "nodes": int(_result.get("nodes", 0)), "kills": int(_result.get("kills", 0)),
 		"act": act, "killer_id": killer_id, "killer_kind": str(_who["kind"]), "new_best": not _marks.is_empty(),
@@ -248,7 +326,9 @@ func _build() -> void:
 	var rows := VBoxContainer.new()
 	rows.add_theme_constant_override(&"separation", ROW_SEP)
 	col.add_child(rows)
-	for r: Dictionary in _page_text["rows"]:
+	var ledger_rows: Array = (_page_text["rows"] as Array).duplicate()
+	ledger_rows.append_array(_extra_rows())
+	for r: Dictionary in ledger_rows:
 		rows.add_child(_row(r))
 	# The payout follows the ledger straight away; the page's spare height
 	# goes above the seal, like the space left for a signature.
@@ -256,27 +336,155 @@ func _build() -> void:
 	_footer_row = _footer(outcome)
 	_footer_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(_footer_row)
-	_killer_card = ResultsKillerCard.new()
-	_killer_card.setup(_who, layout)
-	_place(_killer_card, _rect(layout, "killer_card", Rect2(352, 12, 276, 170)))
-	_killer_card.gui_input.connect(_on_tap)
-	add_child(_killer_card)
-	_mara = _mara_card(_rect(layout, "mara_card", Rect2(352, 188, 276, 126)))
+	if _recap.get("has", false) == true:
+		_recap_card = ResultsRecapCard.new()
+		_recap_card.setup(_recap, _recap_cfg)
+		_place(_recap_card, _rect(_recap_layout(), "card", Rect2(352, 12, 276, 202)))
+		_recap_card.gui_input.connect(_on_tap)
+		add_child(_recap_card)
+	else:
+		_killer_card = ResultsKillerCard.new()
+		_killer_card.setup(_who, layout)
+		_place(_killer_card, _rect(layout, "killer_card", Rect2(352, 12, 276, 170)))
+		_killer_card.gui_input.connect(_on_tap)
+		add_child(_killer_card)
+	_mara = _mara_card(_mara_rect())
 	add_child(_mara)
+	_build_buttons(layout)
+
+
+# The ledger rows other systems add through [ResultsExtras], at most
+# balance.recap.extras.max_lines, written like the night's own rows.
+func _extra_rows() -> Array:
+	var out: Array = []
+	var cap: int = int((_recap_cfg.get("extras", {}) as Dictionary).get("max_lines", 3)) if _recap_cfg.get("extras") is Dictionary else 3
+	var lines: Array[Dictionary] = ResultsExtras.collect(_result, GameData.db, Profile.data)
+	for i: int in mini(cap, lines.size()):
+		var l: Dictionary = lines[i]
+		out.append({"key": "extra%d" % i, "label": str(l["label"]), "value": str(l["value"]), "count": -1,
+			"tone": str(l.get("tone", ResultsExtras.TONE_PLAIN)), "icon": str(l.get("icon", ""))})
+	return out
+
+
+# The two ways on: back to the tavern, or straight back down. Which one has
+# focus follows what waits in the tavern.
+func _build_buttons(layout: Dictionary) -> void:
+	var quick_words: Dictionary = _quick_words()
+	var can_quick: bool = _quick_available()
 	_button = Button.new()
 	_button.theme_type_variation = &"ButtonPrimary"
 	_button.text = str(_words.get("button", ""))
 	_button.accessibility_name = _button.text
-	_place(_button, _rect(layout, "button", Rect2(235, 322, 170, 26)))
-	for side: StringName in [&"focus_neighbor_left", &"focus_neighbor_right", &"focus_neighbor_top", &"focus_neighbor_bottom"]:
-		_button.set(side, _button.get_path_to(_button))
+	var single: Rect2 = _rect(layout, "button", Rect2(235, 322, 170, 26))
+	if not can_quick:
+		_place(_button, single)
+	else:
+		_quick = Button.new()
+		_quick.text = str(quick_words.get("button", ""))
+		_quick.theme_type_variation = &"ButtonPrimary"
+		_place_pair()
+		var tale_name: String = str(GameData.db.tale(str(_result.get("tale_id", ""))).get("name", ""))
+		_quick.accessibility_name = str(quick_words.get("a11y", _quick.text)).format({"tale": tale_name})
+		_quick.pressed.connect(_on_quick)
+		add_child(_quick)
+		_tavern_first = _tavern_waits()
+		_button.theme_type_variation = &"ButtonPrimary" if _tavern_first else &""
+		if _tavern_first:
+			_news = _label(str(quick_words.get("waits", "")), &"LabelMicro")
+			_news.add_theme_color_override(&"font_color", UiPalette.readable_on(UiPalette.SPARK, UiKit.surface(&"oak")))
+			_news.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			_news.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			add_child(_news)
+			_place_pair()
+			_button.accessibility_name = "%s, %s" % [_button.text, _news.text]
 	_button.pressed.connect(_on_confirm)
 	# Corner close button on the ledger page, cancel and the back gesture
 	# all act as confirm; a tap beside the page does nothing (the night's
 	# tally is worth reading).
 	ModalCloser.attach(self, _page, _on_confirm, CloseRules.new(true, CloseRules.Outside.PASS))
 	add_child(_button)
-	_button.grab_focus()
+	var pair: Array[Button] = [_button]
+	if _quick != null:
+		pair.append(_quick)
+	for b: Button in pair:
+		var left: Button = pair[0]
+		var right: Button = pair[pair.size() - 1]
+		b.focus_neighbor_left = b.get_path_to(left)
+		b.focus_neighbor_right = b.get_path_to(right)
+		b.focus_neighbor_top = b.get_path_to(b)
+		b.focus_neighbor_bottom = b.get_path_to(b)
+	_default_button().grab_focus()
+
+
+# Places the tavern and quick buttons side by side, centred, each at least
+# its words' width (big text grows them), and clear of the key hint in the
+# bottom right corner. The "New in the tavern" note sits over the tavern one.
+func _place_pair() -> void:
+	if _quick == null:
+		return
+	var rl: Dictionary = _recap_layout()
+	var single: Rect2 = _rect(_sub(_cfg, "layout"), "button", Rect2(235, 322, 170, 26))
+	var view: Vector2 = get_viewport_rect().size
+	var gap: float = float(rl.get("button_gap", 10))
+	var tw: float = maxf(float(rl.get("tavern_w", 150)), _button_need(_button).x)
+	var qw: float = maxf(float(rl.get("quick_w", 170)), _button_need(_quick).x)
+	var h: float = maxf(float(rl.get("button_h", single.size.y)), maxf(_button_need(_button).y, _button_need(_quick).y))
+	var y: float = minf(float(rl.get("buttons_y", single.position.y)), view.y - h - 4.0)
+	var x0: float = floorf((view.x - tw - gap - qw) * 0.5)
+	# The hint strip's words grow with the Text size, so its clearance does too.
+	var pct: float = float(AccessibilityApplier.text_scale_pct(UiThemeBuilder.live_settings())) / 100.0
+	var right: float = view.x - float(rl.get("hint_clear_px", 0)) * maxf(1.0, pct)
+	x0 = maxf(float(rl.get("buttons_min_x", 8)), minf(x0, right - tw - gap - qw))
+	_place(_button, Rect2(x0, y, tw, h))
+	_place(_quick, Rect2(x0 + tw + gap, y, qw, h))
+	if _news != null:
+		var nh: float = _news.get_combined_minimum_size().y
+		_place(_news, Rect2(x0, y - nh - 1.0, tw, nh))
+
+
+# The size a button's words need, measured from its font (its own minimum
+# size is cached until the next layout pass, so it lags a Text size change).
+static func _button_need(b: Button) -> Vector2:
+	var font: Font = b.get_theme_font(&"font")
+	var fs: int = b.get_theme_font_size(&"font_size")
+	var frame: Vector2 = b.get_theme_stylebox(&"normal").get_minimum_size()
+	return Vector2(ceilf(font.get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + frame.x), ceilf(font.get_height(fs) + frame.y))
+
+
+# The button that starts with focus.
+func _default_button() -> Button:
+	return _quick if _quick != null and not _tavern_first else _button
+
+
+func _recap_layout() -> Dictionary:
+	return _sub(_recap_cfg, "layout")
+
+
+func _quick_words() -> Dictionary:
+	return _sub(_sub(_recap_cfg, "quick"), "words")
+
+
+# Mara's card: below the recap card when there is one.
+func _mara_rect() -> Rect2:
+	if _recap_card != null:
+		return _rect(_recap_layout(), "mara_card", Rect2(352, 220, 276, 94))
+	return _rect(_sub(_cfg, "layout"), "mara_card", Rect2(352, 188, 276, 126))
+
+
+# Straight back down is offered for a real ended night it can start (the
+# sample night shows it too, so its look can be checked).
+func _quick_available() -> bool:
+	if _recap_cfg.is_empty():
+		return false
+	if _demo:
+		return true
+	return StraightBackDown.new(GameData.db, Profile.data, GameData.effects).available(RunState.data)
+
+
+func _tavern_waits() -> bool:
+	if _demo:
+		return OS.get_cmdline_user_args().has("--tavern-news")
+	return not TavernNews.what_waits(GameData.db, Profile.data, RunState.data, GameData.effects, _recap_cfg).is_empty()
 
 
 func _place(c: Control, r: Rect2) -> void:
@@ -311,11 +519,24 @@ func _row(r: Dictionary) -> HBoxContainer:
 		row.add_child(best)
 		row.accessibility_name = str(_words.get("new_best_a11y", "")).format({"label": str(r["label"]), "value": str(r["value"])})
 	var v: Label = _label(str(r["value"]), &"LabelMicro")
-	v.add_theme_color_override(&"font_color", UiPalette.SOOT)
+	v.add_theme_color_override(&"font_color", _tone_colour(str(r.get("tone", ""))))
 	v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	row.add_child(v)
 	_row_views.append({"row": r, "node": row, "value": v, "best": best, "leader": leader})
 	return row
+
+
+# The ink a ledger value is written in: Soot, or an extra line's tone.
+static func _tone_colour(tone: String) -> Color:
+	var paper: Color = UiKit.surface(&"parchment_burnt")
+	match tone:
+		ResultsExtras.TONE_GOOD:
+			return UiPalette.readable_on(UiPalette.MOSS_DARK, paper)
+		ResultsExtras.TONE_BAD:
+			return UiPalette.readable_on(UiPalette.BLOOD, paper)
+		ResultsExtras.TONE_GOLD:
+			return UiPalette.readable_on(UiPalette.DARK_OAK, paper)
+	return UiPalette.SOOT
 
 
 # The "New best" mark: a star and the words, in a colour that reads on
@@ -461,7 +682,11 @@ func _fit() -> void:
 	if _embers_best != null and _page.get_combined_minimum_size().x > r.size.x:
 		(_embers_best.get_child(1) as Control).visible = false
 	_place(_page, r)
-	_fit_mara(_rect(layout, "mara_card", Rect2(352, 208, 276, 106)), _rect(layout, "killer_card", Rect2(352, 12, 276, 190)))
+	if _recap_card != null:
+		_fit_mara(_mara_rect(), _rect(_recap_layout(), "card", Rect2(352, 12, 276, 202)))
+		_place_pair()
+	else:
+		_fit_mara(_rect(layout, "mara_card", Rect2(352, 208, 276, 106)), _rect(layout, "killer_card", Rect2(352, 12, 276, 190)))
 
 
 # No room for the footer: the seed line goes and the seal is stamped over
@@ -491,7 +716,12 @@ func _fit_mara(r: Rect2, killer: Rect2) -> void:
 	var portrait_w: float = float(_mara_portrait.texture.get_width() + MARA_GAP) if _mara_portrait.texture != null else 0.0
 	var plate_h: float = _mara_plate.get_combined_minimum_size().y + 1.0
 	var height: float = 0.0
-	for mode: Array in [[true, &"LabelInk"], [false, &"LabelInk"], [false, &"LabelInkMicro"]]:
+	# Beside the recap card Mara keeps her portrait and drops to the small
+	# ink first: the recap needs the height more than her line needs the size.
+	var modes: Array = [[true, &"LabelInk"], [false, &"LabelInk"], [false, &"LabelInkMicro"]]
+	if _recap_card != null:
+		modes = [[true, &"LabelInk"], [true, &"LabelInkMicro"], [false, &"LabelInkMicro"]]
+	for mode: Array in modes:
 		var with_portrait: bool = mode[0] and _mara_portrait.texture != null
 		_mara_portrait.visible = with_portrait
 		_verdict_label.theme_type_variation = mode[1]
@@ -510,13 +740,30 @@ func _fit_mara(r: Rect2, killer: Rect2) -> void:
 	_mara.position = Vector2(r.position.x, r.end.y - height)
 	_mara.size = Vector2(r.size.x, height)
 	var card_bottom: float = minf(killer.end.y, _mara.position.y - (r.position.y - killer.end.y))
-	_place(_killer_card, Rect2(killer.position, Vector2(killer.size.x, card_bottom - killer.position.y)))
+	var card_rect := Rect2(killer.position, Vector2(killer.size.x, card_bottom - killer.position.y))
+	if _recap_card != null:
+		# The recap sheds its strip and then its top line to keep the
+		# killing hit and the lesson whole; Mara gives way if it still lacks room.
+		var room: float = r.end.y - killer.position.y
+		if not _recap_card.fit(card_rect.size.y, card_rect.size.x):
+			# The lesson outranks Mara's line: the card takes what it needs
+			# and Mara steps aside when her note no longer fits below it.
+			_recap_card.fit(room, card_rect.size.x)
+			card_rect.size.y = minf(room, _recap_card.needed_height())
+			_mara.visible = card_rect.end.y + (r.position.y - killer.end.y) + height <= r.end.y
+		_place(_recap_card, card_rect)
+	else:
+		_place(_killer_card, card_rect)
 
 
 # Starts the reveal (after the class card, when there is one).
 func _begin() -> void:
 	if is_instance_valid(_button):
 		_button.grab_focus()
+	if _demo and OS.get_cmdline_user_args().has("--quick-shot"):
+		_skip()
+		_on_quick.call_deferred()
+		return
 	if _reveal.is_done():
 		_write()
 		_settled()
@@ -535,7 +782,10 @@ func _settled() -> void:
 func _write() -> void:
 	var cfg: Dictionary = _sub(_cfg, "reveal")
 	var pop_s: float = maxf(0.01, float(cfg.get("best_pop_s", 0.3)))
-	_killer_card.reveal = _reveal.progress("killer")
+	if _killer_card != null:
+		_killer_card.reveal = _reveal.progress("killer")
+	if _recap_card != null:
+		_recap_card.reveal = _reveal.progress("killer")
 	for i: int in _row_views.size():
 		var view: Dictionary = _row_views[i]
 		var id: String = "row%d" % i
@@ -625,8 +875,131 @@ func _on_confirm() -> void:
 	if _running:
 		_skip()
 		return
+	if _quick_t >= 0.0:
+		_finish_quick()
+		return
 	_button.disabled = true
+	if _quick != null:
+		_quick.disabled = true
 	SceneRouter.go(&"tavern")
+
+
+# Any key, button or tap shows the whole page at once while it writes
+# itself (the press is used up: it never also presses a button).
+func _input(event: InputEvent) -> void:
+	if not _running or _hold_at >= 0.0:
+		if _quick_t >= 0.0 and _is_press(event):
+			get_viewport().set_input_as_handled()
+			_finish_quick()
+		return
+	if _is_press(event):
+		get_viewport().set_input_as_handled()
+		_skip()
+
+
+static func _is_press(event: InputEvent) -> bool:
+	return StraightBackDown.is_press(event)
+
+
+# Straight back down: the next night starts now (the same calls the
+# tavern's cellar door makes), the die lands inline, then the map.
+func _on_quick() -> void:
+	if _quick == null or _quick.disabled:
+		return
+	if _running:
+		_skip()
+		return
+	_quick.disabled = true
+	_button.disabled = true
+	if _demo:
+		_quick_night = {"plate": "d20 (14) = 14", "label": "Coin and Charm", "tale_id": str(_result.get("tale_id", ""))}
+	else:
+		var sbd := StraightBackDown.new(GameData.db, Profile.data, GameData.effects)
+		_quick_night = sbd.start(RunState.flow, RunState.data, Rng.streams.cosmetic(), Rng.streams)
+		if _quick_night.is_empty():
+			SceneRouter.go(&"tavern")
+			return
+		SaveService.request_save(&"run_start")
+	_show_quick()
+
+
+func _show_quick() -> void:
+	var q: Dictionary = _sub(_recap_cfg, "quick")
+	var words: Dictionary = _quick_words()
+	_quick_hold = float(q.get("reduced_hold_s" if _reduced else "roll_hold_s", 1.6))
+	_quick_spin = 0.0 if _reduced else float(q.get("roll_spin_s", 0.5))
+	_quick_panel = PanelContainer.new()
+	_quick_panel.theme_type_variation = &"PanelInset"
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override(&"separation", 0)
+	_quick_panel.add_child(col)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override(&"separation", 4)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_child(row)
+	var die := PixelIcon.new()
+	die.icon = &"coin"
+	die.custom_minimum_size = Vector2(12, 12)
+	die.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(die)
+	var who: Label = _label(str(words.get("fortune", "")), &"LabelMicro")
+	row.add_child(who)
+	_quick_label = _label("", &"Label")
+	_quick_label.add_theme_color_override(&"font_color", UiPalette.readable_on(UiPalette.GOLD, UiKit.surface(&"inset")))
+	row.add_child(_quick_label)
+	var tale_name: String = str(GameData.db.tale(str(_quick_night.get("tale_id", ""))).get("name", ""))
+	_quick_sub = _label(str(words.get("tale", "")).format({"tale": tale_name}) if tale_name != "" else "", &"LabelMicro")
+	_quick_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_quick_sub.visible = tale_name != ""
+	col.add_child(_quick_sub)
+	_button.visible = false
+	_quick.visible = false
+	if _news != null:
+		_news.visible = false
+	add_child(_quick_panel)
+	var rl: Dictionary = _recap_layout()
+	var w: float = float(rl.get("tavern_w", 150)) + float(rl.get("button_gap", 10)) + float(rl.get("quick_w", 170))
+	var min_size: Vector2 = _quick_panel.get_combined_minimum_size()
+	w = maxf(w, min_size.x)
+	_place(_quick_panel, Rect2(floorf((get_viewport_rect().size.x - w) * 0.5), float(rl.get("buttons_y", 322)) - maxf(0.0, min_size.y - float(rl.get("button_h", 26))), w, maxf(min_size.y, float(rl.get("button_h", 26)))))
+	_quick_t = 0.0
+	_tick_quick(0.0)
+	AudioDirector.play_sfx(&"dice_roll")
+
+
+func _tick_quick(delta: float) -> void:
+	if _quick_routed:
+		return
+	if OS.get_cmdline_user_args().has("--quick-shot") and _quick_t >= _quick_spin:
+		_quick_t = _quick_spin
+	else:
+		_quick_t += delta
+	var words: Dictionary = _quick_words()
+	if _quick_t < _quick_spin:
+		# The die tumbles: faces flick past, slowing, before it lands.
+		var face: int = 1 + int(floorf(_quick_t * 37.0 + pow(_quick_t, 0.5) * 11.0)) % 20
+		_quick_label.text = str(face)
+		return
+	var landed: String = str(words.get("result", "{plate}")).format({"plate": str(_quick_night.get("plate", "")), "label": str(_quick_night.get("label", ""))})
+	if _quick_label.text != landed:
+		_quick_label.text = landed
+		AudioDirector.play_sfx(&"dice_land")
+		_quick_panel.accessibility_name = "%s %s. %s" % [str(words.get("fortune", "")), landed, _quick_sub.text]
+	if _quick_t >= _quick_spin + _quick_hold and not OS.get_cmdline_user_args().has("--quick-shot"):
+		_finish_quick()
+
+
+# On to the map (any press during the hold gets there sooner).
+func _finish_quick() -> void:
+	if _quick_routed:
+		return
+	if _demo:
+		if not OS.get_cmdline_user_args().has("--quick-shot"):
+			_quick_routed = true
+			SceneRouter.go(&"tavern")
+		return
+	_quick_routed = true
+	SceneRouter.go(&"run_map")
 
 
 static func _sub(d: Dictionary, key: String) -> Dictionary:

@@ -30,6 +30,10 @@ var advantage: int = 0
 var crit_min: int = 0
 ## True when fumble pity (R5) redrew this attack roll.
 var pity_redrawn: bool = false
+## True when an attack roll's first die came from the dice tray ([DiceTray]).
+var from_tray: bool = false
+## The face the tray showed for this roll (0 when it did not come from the tray).
+var tray_natural: int = 0
 ## Names of the advantage or disadvantage sources that applied (R10 display).
 var advantage_sources: PackedStringArray = []
 

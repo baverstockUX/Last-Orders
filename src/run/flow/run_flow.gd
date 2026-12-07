@@ -123,7 +123,8 @@ func start_run(options: Dictionary) -> void:
 	# Veteran Nights (veterans-and-classes.md rule 2): read once, after this
 	# night is counted, and kept on the run so a resume never changes it.
 	var veteran: bool = VeteranGate.refresh(db, profile, null, _set_flag, VeteranGate.debug_forced() or bool(options.get("veteran", false)))
-	run.run_flags[VeteranGate.RUN_FLAG] = veteran
+	Stakes.begin_run(run, db, options, veteran)  # [lane:house-stakes]
+	GentleNights.on_run_start(run, profile, db)  # [lane:gentle-nights]
 	var streams: RngStreams = e.streams()
 	streams.begin_run(run.run_seed)
 	e.begin(run)
@@ -133,10 +134,12 @@ func start_run(options: Dictionary) -> void:
 	# Fortune Roll result.
 	var fortune_effects: Array = options["fortune_effects"] if options.get("fortune_effects") is Array else _fortune_band_effects(db, run.fortune_value)
 	_apply_effects(fortune_effects, "fortune:" + run.fortune_result_id)
+	Keepsakes.apply_at_start(run, db, e.effects(), streams, profile, str(options.get("keepsake_id", "")), Keepsakes.debug_forced())  # [lane:bonds-keepsakes]
 	if options.get("relic_ids") is Array:
 		for id: Variant in options["relic_ids"]:
 			add_relic(str(id))
 	_sync_build(run)
+	StraightBackDown.stamp_start(profile, options)  # [lane:recap-restart]
 	run.rng = streams.get_state()
 	e.emit(&"run_started", [run.run_id])
 	e.save(&"run_start")
@@ -188,7 +191,7 @@ func current_graph() -> MapGraph:
 ## the same contents even if story flags changed since.
 func graph_for(run: RunData, act: int) -> MapGraph:
 	var final_hand: bool = _final_hand_available(run)
-	var veteran: bool = VeteranGate.run_is_veteran(run)
+	var veteran: bool = Stakes.boss_forms_on(run)  # [lane:house-stakes]
 	var key: String = "%d:%d:%s:%s:%s:%s" % [run.run_id, run.map_seed, act, run.tale_id, final_hand, veteran]
 	if _graph != null and _graph_key == key:
 		return _graph
@@ -201,7 +204,7 @@ func graph_for(run: RunData, act: int) -> MapGraph:
 		used.append_array(by_act.get(str(a), []))
 	var gen := MapGenerator.new(db, func(f: String) -> Variant: return profile.get_flag(f))
 	var tale: Dictionary = db.tale(run.tale_id) if run.tale_id != "" else {}
-	var graph: MapGraph = gen.generate(run.map_seed, act, tale, {"final_hand": final_hand, "used_events": used, "veteran": veteran})
+	var graph: MapGraph = gen.generate(run.map_seed, act, tale, {"final_hand": final_hand, "used_events": used, "veteran": veteran}.merged(Stakes.map_options(run, db)))  # [lane:house-stakes]
 	if not (run.run_flags.get(FLAG_MAP_CONTENT) is Dictionary):
 		run.run_flags[FLAG_MAP_CONTENT] = {}
 	var stored: Dictionary = run.run_flags[FLAG_MAP_CONTENT]
@@ -262,6 +265,7 @@ func choose_node(node_id: String) -> void:
 	run.visited.append(node_id)
 	run.phase = RunData.PHASE_NODE_ENTERED
 	run.node_state = _node_state(run, node)
+	DamageLog.mark_room_start(run, Time.get_ticks_msec())  # [lane:recap-restart]
 	run.run_flags.erase(FLAG_FREE_ROW)
 	run.run_stats["nodes"] = int(run.run_stats.get("nodes", 0)) + 1
 	_tracker(run).on_node_entered(node.type, run.act, node.row)
@@ -316,6 +320,8 @@ func _node_state(run: RunData, node: MapNode) -> Dictionary:
 		state["relic_id"] = relic_id
 		if relic_id == "":
 			state["relic_gold"] = offer.exhausted_gold(run.act)
+		if node.type == MapNode.ELITE: EliteSpoils.roll(state, run, db, _e().streams())  # [lane:builds]
+	RouteLanes.node_state_extras(node, state)  # [lane:map-routes]
 	return state
 
 
@@ -369,6 +375,7 @@ func complete_node(result: Dictionary = {}) -> void:
 			_grant_xp(run, prog.source_xp("room_clear_xp", run.act, xp_bonus))
 		elif kind == "elite":
 			_grant_xp(run, prog.source_xp("elite_clear_xp", run.act, xp_bonus))
+		if kind == "elite": EliteSpoils.grant(run, db, run.node_state)  # [lane:builds]
 		if not bool(result.get("notified_room_cleared", false)) \
 				and not run.node_state.has(STATE_ROOM_CLEARED):
 			var hooks := RelicHooks.new(run, db)
@@ -378,6 +385,7 @@ func complete_node(result: Dictionary = {}) -> void:
 	if int(result.get("xp", 0)) > 0:
 		_grant_xp(run, int(result["xp"]))
 	_spend_modifiers(run, kind, result)
+	RouteLanes.pay_purse(self, run, result)  # [lane:map-routes]
 	run.embers_pending = EmberTally.accrued(run, db)
 	FeatService.on_node_completed(e, kind, result)
 	if kind == "event" and result.get("start_fight") is Dictionary and not (result["start_fight"] as Dictionary).is_empty():
@@ -500,6 +508,7 @@ func _begin_act(run: RunData, new_act: int) -> void:
 	run.row = 0
 	run.node_id = ""
 	run.hp = mini(run.max_hp, run.hp + roundi(pct * run.max_hp))
+	Stakes.house_cut(run, db, _e().emit)  # [lane:house-stakes]
 	var profile: ProfileData = _e().profile()
 	_set_flag("act_reached_max", maxi(int(profile.get_flag("act_reached_max", 0)), new_act))
 	_set_flag("last_run.act", new_act)
@@ -534,7 +543,7 @@ func on_enemy_killed(enemy_id: String, xp: int, gold: int) -> void:
 	var mods: Dictionary = combat_mods()
 	var prog := Progression.new(db)
 	_grant_xp(run, prog.kill_xp(xp, run.act, float(mods.get("xp_mult", 1.0)) - 1.0))
-	var g: int = roundi(float(maxi(gold, 0)) * float(mods.get("gold_enemy_mult", 1.0)))
+	var g: int = Stakes.enemy_gold(run, db, roundi(float(maxi(gold, 0)) * float(mods.get("gold_enemy_mult", 1.0))))  # [lane:house-stakes]
 	run.gold += g
 	run.run_stats["gold_earned"] = int(run.run_stats.get("gold_earned", 0)) + g
 	if enemy_id != "":
@@ -691,6 +700,7 @@ func _end_run(outcome: StringName) -> void:
 	var tale_done: bool = run.tale_id != "" and tracker.is_complete()
 	var first_tale: bool = tale_done and int(profile.get_flag("tale_completed." + run.tale_id, 0)) == 0
 	var embers: int = EmberTally.final(run, db, won, first_tale)
+	embers = Stakes.scale_embers(run, db, embers)  # [lane:house-stakes]
 	run.embers_pending = embers
 	var result: Dictionary = {
 		"outcome": String(outcome), "run_id": run.run_id, "seed_code": seed_code(run.run_seed),
@@ -707,13 +717,19 @@ func _end_run(outcome: StringName) -> void:
 		"class_id": run.class_id,
 		"nat20s": int(run.run_stats.get("nat20s", 0)), "nat1s": int(run.run_stats.get("nat1s", 0)),
 	}
+	# --- result hooks start: lanes stamp their own keys on `result` here, one
+	# marked line each (design/gdd/scorecard/recap-restart.md "Extension points") ---
+	result[GentleNights.RESULT_KEY] = GentleNights.on_run_end(run, profile, db, outcome)  # [lane:gentle-nights]
+	result["recap"] = DamageLog.snapshot(run, DamageLog.max_hits(db))  # [lane:recap-restart]
+	result["stakes"] = StakesResults.stamp(run, db, profile, won, _set_flag)  # [lane:house-stakes]
+	# --- result hooks end ---
 	FeatService.on_run_ended(e, outcome, result)
 	e.end(result)
 	LedgerLog.record_run_end(profile, db, run, result)
 	profile.add_embers(embers)
 	profile.last_concluded_run_id = run.run_id
 	if won:
-		_set_flag("hands_won", mini(int(profile.get_flag("hands_won", 0)) + 1, db.balance_int("progression", "hands_won_max", 3)))
+		_set_flag("hands_won", mini(int(profile.get_flag("hands_won", 0)) + Stakes.hands_for_win(run, db), db.balance_int("progression", "hands_won_max", 3)))  # [lane:house-stakes]
 	if tale_done:
 		_set_flag("tale_completed." + run.tale_id, int(profile.get_flag("tale_completed." + run.tale_id, 0)) + 1)
 	_set_flag("last_run.act", run.act)
@@ -833,6 +849,7 @@ func pending_choice() -> Dictionary:
 		return {}
 	var db: GameDb = _e().db()
 	_promote_start_choices(run, db)
+	EliteSpoils.promote(run)  # [lane:builds]
 	var prog := Progression.new(db)
 	if prog.has_pending(run):
 		var level: int = prog.next_pending_level(run)

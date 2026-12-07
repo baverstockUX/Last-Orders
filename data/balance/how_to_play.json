@@ -42,7 +42,11 @@
           },
           {
             "heading": "Falling is part of it",
-            "text": "When your health runs out the bell tolls and the night ends. Levels, gold, relics and scrolls are lost, but Embers and everything you unlocked stay with you, so every night leaves you a little better off."
+            "text": "When your health runs out the bell tolls and the night ends. Levels, gold, relics and scrolls are lost, but Embers and everything you unlocked stay with you, so every night leaves you a little better off. After a death, Straight back down starts the next night at once with the same Tale."
+          },
+          {
+            "heading": "Gentle Nights",
+            "text": "Want an easier night? Settings, Assist has softer hits, longer enemy tells, extra starting Luck and Steadying, which grows a little each time you fall. Turn on Gentle Nights for all of them at once. Every win still counts in full."
           }
         ]
       },
@@ -64,7 +68,7 @@
           },
           {
             "heading": "Read the tell",
-            "text": "Every enemy winds up before it strikes: a crouch, a flash or a ring on the floor. Watch for it, then roll or step out of reach. Enemy attacks never roll dice, so a foe always hits as hard as it looks."
+            "text": "Every enemy winds up before it strikes, outlined in its threat colour with a sign above it: ! for a blow, a crosshair for a shot (with an aim line), arrows down for something falling (with a ring where it lands). Watch for it, then roll or step out of reach. A foe off screen shows an arrow at the edge. Enemy attacks never roll dice, so a foe always hits as hard as it looks."
           },
           {
             "heading": "Spells and items",
@@ -90,7 +94,7 @@
               ],
               [
                 "1",
-                "Fumble: half damage and no knockback. You can never fumble twice in a row."
+                "Glancing blow: half damage and no knockback, but the foe still flinches. You can never roll 1 twice in a row."
               ]
             ]
           },
@@ -108,7 +112,7 @@
           },
           {
             "heading": "Advantage and Luck",
-            "text": "With advantage you roll two dice and keep the higher; with disadvantage, the lower. A Luck token rerolls a failed check or save in a roll panel. You start each night with one and can hold three."
+            "text": "With advantage you roll two dice and keep the higher; with disadvantage, the lower. A Luck token rerolls a failed check or save in a roll panel. You start each night with one and can hold three. In a fight, the die under your level is your next roll: press {push_luck} to spend a Luck token and roll it again."
           },
           {
             "heading": "Your four stats",
@@ -169,6 +173,14 @@
           {
             "heading": "The cellar door",
             "text": "At the far right. It stays shut until you have a Background, a Tale and a Fortune Roll; whoever you have not seen yet will call out."
+          },
+          {
+            "heading": "Bonds and keepsakes",
+            "text": "Every patron warms to you night by night, faster when you stop to talk, and a round bought with Embers helps too. The tankards beside a name show how close you are, and each new step of trust brings a scene. Once a patron counts you a friend they hand you a keepsake. At the cellar door choose one keepsake to carry down: each leans towards a build family, with a gain and a stated cost."
+          },
+          {
+            "heading": "House Stakes",
+            "text": "After your fifth night, or once a story is finished, Mara chalks the House Stakes board by the hearth. Wager on champions, stronger bosses and harder terms; every point you stake makes the house pay more Embers. A night won at 8 points or more counts as two hands. The board starts clean, so nothing is forced."
           }
         ]
       },
@@ -181,6 +193,10 @@
             "text": "Each act is a cutaway of chambers joined by ladders, stairs and tunnels. Pick your route one row at a time; your lantern only lights the next two rows. Press {map} to look at it during a fight."
           },
           {
+            "heading": "Lanes and purses",
+            "text": "Most chambers lead to two below, and each act marks two lanes: the greedy lane, with elites, a purse of gold on every chamber and a relic at the bottom, and the safe lane, with a Hearth, a merchant and no elites. A purse pays out once, when you clear its chamber; your lantern shows what each lane pays before you commit."
+          },
+          {
             "heading": "Chambers",
             "items": [
               [
@@ -189,7 +205,7 @@
               ],
               [
                 "Elite",
-                "A tougher fight led by an elite foe. Beat it for a relic."
+                "A tougher fight led by an elite foe. Beat it to choose one of three relics."
               ],
               [
                 "Event",
@@ -229,11 +245,15 @@
           },
           {
             "heading": "Weapons",
-            "text": "You start with the Shortsword. Brenna can forge the Warhammer, Twin Daggers, Spear and Oak Staff, and once Veteran Nights begin the Chain Flail, Rapier and Butcher's Cleaver, for you to take down instead. Each has its own combo, reach and heavy attack. Hearths upgrade your weapon during a night."
+            "text": "You start with the Shortsword. Brenna can forge the Warhammer, Twin Daggers, Spear and Oak Staff, and once the House Stakes board opens the Chain Flail, Rapier and Butcher's Cleaver, for you to take down instead. Each has its own combo, reach and heavy attack. Hearths upgrade your weapon during a night."
           },
           {
             "heading": "Relics",
             "text": "Passive treasures from elites, chests, merchants, events and bosses. Many bend the dice: wider crits, advantage, rerolls."
+          },
+          {
+            "heading": "Builds",
+            "text": "Elites offer a choice of three relics; two or three items of one family switch on set bonuses. The six families are the Gambler, the Bruiser, the Spellwright, the Fumbler, the Purse and the Bulwark, and every perk and relic card names its family."
           },
           {
             "heading": "Magic",
@@ -255,7 +275,7 @@
         "sections": [
           {
             "heading": "Elites",
-            "text": "Tougher versions of the enemies you know. They are braced, so light hits stagger them less, and their wind-ups are longer and easier to read. Every elite you beat drops a relic."
+            "text": "Tougher versions of the enemies you know. They are braced, so light hits stagger them less, and their wind-ups are longer and easier to read. Every elite you beat offers a choice of three relics."
           },
           {
             "heading": "Bosses",
@@ -267,11 +287,11 @@
           },
           {
             "heading": "Champions",
-            "text": "After your fifth night, or once a story is finished, Veteran Nights begin and some foes come as champions, their mark written over their health bar: Ironhide shrugs off hits, Quick moves and recovers faster, Embered leaves fire where it falls, Bloated carries far more health and Gilded drops extra gold and an Ember. There is at most one a wave, never in your first room, and each is worth half again the XP. Their wind-ups are never shorter."
+            "text": "Once the House Stakes board opens, champions are a wager: some foes come as champions, their mark written over their health bar: Ironhide shrugs off hits, Quick moves and recovers faster, Embered leaves fire where it falls, Bloated carries far more health and Gilded drops extra gold and an Ember. There is at most one a wave, never in your first room, and each is worth half again the XP. Their wind-ups are never shorter."
           },
           {
             "heading": "Boss forms",
-            "text": "On Veteran Nights a boss may come in a stronger form, named on the map and on its health bar: the Iron Warden or the Ratcatcher Warden, the Plague King or the Gilded King, the Tidal Choirmaster or the Bellwether, the High Roller or the Loan Champion. Each hits, moves or summons differently, so read the name before you go in."
+            "text": "With the Boss Forms wager a boss may come in a stronger form, named on the map and on its health bar: the Iron Warden or the Ratcatcher Warden, the Plague King or the Gilded King, the Tidal Choirmaster or the Bellwether, the High Roller or the Loan Champion. Each hits, moves or summons differently, so read the name before you go in."
           },
           {
             "heading": "Tips",
@@ -376,6 +396,14 @@
         ],
         "pad": "LB / L1",
         "touch": "Item button"
+      },
+      {
+        "label": "Reroll next die",
+        "actions": [
+          "push_luck"
+        ],
+        "pad": "LT / L2",
+        "touch": "LUCK"
       },
       {
         "label": "Talk / use",

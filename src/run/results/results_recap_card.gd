@@ -1,0 +1,401 @@
+class_name ResultsRecapCard
+extends PanelContainer
+## "What got you": the death recap card of the night-ends page, in the
+## killer card's place when the night left a damage log
+## (design/gdd/scorecard/recap-restart.md). Draws a [DeathRecap]
+## description, top to bottom:
+## [br]- the killer in its wind-up pose in the killer card's cold light, and
+## beside it the killing hit: its name, the attack and its damage, the HP
+## the player had, and what the player was doing (mid-swing, in the air,
+## off screen);
+## [br]- the ONE advice line on a parchment strip, the line the page exists
+## to teach;
+## [br]- the last hits as a line of numbers, oldest first, the killing one
+## in red (under the killing hit);
+## [br]- the source of most of the night's damage.
+## [member reveal] runs 0 to 1 as the card comes out of the dark, as on
+## [ResultsKillerCard]; the advice and the strip land last. [method fit]
+## sheds the strip and then the top source line when big text leaves no
+## room, never the killing hit or the advice.
+## [codeblock]
+## var card := ResultsRecapCard.new()
+## card.setup(DeathRecap.build(result, db, cfg), cfg)
+## add_child(card)
+## card.reveal = 1.0
+## [/codeblock]
+
+## Share of [member reveal] by which the card itself has faded in.
+const CARD_IN: float = 0.35
+## Feet line above the stage's bottom edge, px.
+const FLOOR_PX: int = 8
+## Gap between the parts of the card, px.
+const SEP: int = 2
+
+## How far out of the dark the card is, 0 to 1.
+var reveal: float = 0.0:
+	set(v):
+		reveal = clampf(v, 0.0, 1.0)
+		_apply()
+
+var _recap: Dictionary = {}
+var _cfg: Dictionary = {}
+var _words: Dictionary = {}
+var _stage: ResultsKillerCard.Stage
+var _figure: Node2D
+var _art: ProceduralEnemyArt
+var _drawn: Vector2 = Vector2.ZERO
+var _facts: VBoxContainer
+var _states: Label
+var _advice: PanelContainer
+var _advice_label: Label
+var _strip_caption: Label
+var _strip: HBoxContainer
+var _top: Label
+## The spare parts that had something to show when built (fit restores
+## these before it hides any, so a second, roomier fit can bring them back).
+var _spare: Array[Control] = []
+
+
+## Sets what the card shows: [param recap] from [method DeathRecap.build],
+## [param cfg] is [code]balance.recap[/code].
+func setup(recap: Dictionary, cfg: Dictionary) -> void:
+	_recap = recap
+	_cfg = cfg
+	_words = cfg.get("words", {}) if cfg.get("words") is Dictionary else {}
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_PASS
+	var k: Dictionary = _recap.get("killing", {}) if _recap.get("killing") is Dictionary else {}
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override(&"separation", SEP)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(col)
+	var caption: Label = _label(str(_words.get("title", "")), &"LabelMicro")
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(caption)
+	col.add_child(_killing_row(k))
+	col.add_child(_advice_strip())
+	var top: Dictionary = _recap.get("top", {}) if _recap.get("top") is Dictionary else {}
+	_top = _label(str(_words.get("top_source", "")).format({"name": str(top.get("name", "")), "pct": int(top.get("pct", 0))}) if not top.is_empty() else "", &"LabelMicro")
+	_top.visible = not top.is_empty()
+	_top.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_top.clip_text = true
+	col.add_child(_top)
+	accessibility_name = _a11y(caption.text, k)
+	for part: Control in [_top, _strip, _states]:
+		if part.visible:
+			_spare.append(part)
+	_stage.resized.connect(_place)
+	_place()
+	_apply()
+
+
+## Hides what the card can spare, in order (the top source line, the last
+## hits, then the state words), until it fits [param max_h] px.
+## [param width] is the card's width on the page (its own size may still be
+## stale before layout). Returns true when it fits.
+func fit(max_h: float, width: float = -1.0) -> bool:
+	for part: Control in _spare:
+		part.visible = true
+	_wrap_to(width if width > 0.0 else size.x)
+	for part: Control in [_top, _strip, _states]:
+		if needed_height() <= max_h:
+			return true
+		part.visible = false
+	# A later, smaller part may have freed enough room for an earlier one:
+	# give back what fits, the last hits before the top line.
+	for part: Control in [_states, _strip, _top]:
+		if part.visible or not _spare.has(part):
+			continue
+		part.visible = true
+		if needed_height() > max_h:
+			part.visible = false
+	return needed_height() <= max_h
+
+
+## The height the card needs with what is shown now, worked out from its
+## leaves (the containers' own size caches only refresh on the next layout
+## pass, so they cannot be asked while fitting).
+func needed_height() -> float:
+	var facts_h: float = 0.0
+	for c: Node in _facts.get_children():
+		if c is Control and (c as Control).visible:
+			facts_h += _leaf_h(c as Control)
+	var row_h: float = maxf(_stage.custom_minimum_size.y if _stage.visible else 0.0, facts_h)
+	var advice_h: float = 0.0
+	if _advice.visible:
+		advice_h = _advice.get_theme_stylebox(&"panel").get_minimum_size().y + maxf(10.0, _advice_label.custom_minimum_size.y)
+	var col: VBoxContainer = _advice.get_parent() as VBoxContainer
+	var parts: Array[float] = []
+	for c: Node in col.get_children():
+		if not (c is Control and (c as Control).visible):
+			continue
+		if c == _advice:
+			parts.append(advice_h)
+		elif c == _stage.get_parent():
+			parts.append(row_h)
+		else:
+			parts.append(_leaf_h(c as Control))
+	var total: float = get_theme_stylebox(&"panel").get_minimum_size().y + float(SEP) * float(maxi(0, parts.size() - 1))
+	for h: float in parts:
+		total += h
+	return total
+
+
+# A label's height, or the tallest label of a row of labels.
+static func _leaf_h(c: Control) -> float:
+	if c is Label:
+		return maxf((c as Label).custom_minimum_size.y, (c as Label).get_minimum_size().y)
+	var h: float = 0.0
+	for k: Node in c.get_children():
+		if k is Control and (k as Control).visible:
+			h = maxf(h, _leaf_h(k as Control))
+	return h
+
+
+# Gives every wrapping label its width and the height its words need at
+# that width (a wrapping label cannot know its height before layout), for a
+# card [param card_w] px wide.
+func _wrap_to(card_w: float) -> void:
+	var inner: float = card_w - get_theme_stylebox(&"panel").get_minimum_size().x
+	var facts_w: float = floorf(inner - _stage.custom_minimum_size.x - 4.0)
+	# Big text: when the facts cannot fit beside the figure, the figure goes
+	# and the facts take the card's whole width.
+	var name_label: Label = _facts.get_child(0) as Label
+	var name_w: float = name_label.get_theme_font(&"font").get_string_size(name_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, name_label.get_theme_font_size(&"font_size")).x
+	if _strip.get_combined_minimum_size().x > facts_w or name_w > facts_w * 1.4:
+		_stage.visible = false
+		facts_w = floorf(inner)
+	# A name or a hit too long for one line steps down a size rather than
+	# wrap: the facts column keeps room for the states and the last hits.
+	_one_line_or_smaller(_facts.get_child(0) as Label, facts_w, &"Label")
+	_one_line_or_smaller(_facts.get_child(1) as Label, facts_w, &"LabelMicro")
+	for l: Label in [_facts.get_child(0) as Label, _facts.get_child(1) as Label, _states]:
+		_wrap(l, facts_w)
+	# The numbers of the last hits stay a space apart at any Text size.
+	var micro: Font = _strip_caption.get_theme_font(&"font")
+	_strip.add_theme_constant_override(&"separation", maxi(3, ceili(micro.get_string_size(" ", HORIZONTAL_ALIGNMENT_LEFT, -1, _strip_caption.get_theme_font_size(&"font_size")).x)))
+	var advice_w: float = floorf(inner - _advice.get_theme_stylebox(&"panel").get_minimum_size().x - 14.0)
+	_wrap(_advice_label, advice_w)
+
+
+static func _one_line_or_smaller(l: Label, width: float, smaller: StringName) -> void:
+	var font: Font = l.get_theme_font(&"font")
+	if font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size(&"font_size")).x > width:
+		l.theme_type_variation = smaller
+
+
+static func _wrap(l: Label, width: float) -> void:
+	var font: Font = l.get_theme_font(&"font")
+	var fs: int = l.get_theme_font_size(&"font_size")
+	var h: float = font.get_multiline_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, width, fs).y
+	var lines: int = maxi(1, roundi(h / maxf(1.0, font.get_height(fs))))
+	l.custom_minimum_size = Vector2(width, ceilf(h + float(l.get_theme_constant(&"line_spacing")) * float(lines - 1)))
+
+
+## True when the timeline strip is still shown (tests, the page's fitting).
+func shows_timeline() -> bool:
+	return _strip != null and _strip.visible
+
+
+func _label(value: String, variation: StringName) -> Label:
+	var l := Label.new()
+	l.theme_type_variation = variation
+	l.text = value
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+
+# The killer in its wind-up on the left; the killing hit's facts on the right.
+func _killing_row(k: Dictionary) -> HBoxContainer:
+	var layout: Dictionary = _cfg.get("layout", {}) if _cfg.get("layout") is Dictionary else {}
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override(&"separation", 4)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stage = ResultsKillerCard.Stage.new()
+	_stage.custom_minimum_size = Vector2(float(layout.get("figure_w", 96)), float(layout.get("figure_h", 80)))
+	_stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	row.add_child(_stage)
+	_build_figure(k)
+	_facts = VBoxContainer.new()
+	_facts.add_theme_constant_override(&"separation", 0)
+	_facts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_facts.alignment = BoxContainer.ALIGNMENT_CENTER
+	_facts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(_facts)
+	var name: Label = _label(str(k.get("name", "")), &"LabelHeading")
+	name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if str(k.get("tier", "")) == "boss":
+		name.add_theme_color_override(&"font_color", UiPalette.readable_on(UiPalette.EMBER_RED, UiKit.surface(&"oak")))
+	_facts.add_child(name)
+	var hit: Label = _label(str(_words.get("killing", "")).format({"attack": str(k.get("attack", "")), "damage": int(k.get("damage", 0))}), &"Label")
+	hit.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hit.add_theme_color_override(&"font_color", UiPalette.readable_on(UiPalette.FLAME, UiKit.surface(&"oak")))
+	_facts.add_child(hit)
+	_facts.add_child(_label(str(_words.get("hp_before", "")).format({"hp": int(k.get("hp", 0)), "damage": int(k.get("damage", 0))}), &"LabelMicro"))
+	var said: Array = k.get("state_words", []) if k.get("state_words") is Array else []
+	_states = _label(ResultsKiller.sentence_case(", ".join(PackedStringArray(said)).to_lower()), &"LabelMicro")
+	_states.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_states.add_theme_color_override(&"font_color", UiPalette.readable_on(UiPalette.GOLD, UiKit.surface(&"oak")))
+	_states.visible = not said.is_empty()
+	_facts.add_child(_states)
+	_strip = _timeline()
+	_facts.add_child(_strip)
+	return row
+
+
+# The one lesson, in ink on a parchment strip with a star.
+func _advice_strip() -> PanelContainer:
+	var advice: Dictionary = _recap.get("advice", {}) if _recap.get("advice") is Dictionary else {}
+	_advice = PanelContainer.new()
+	_advice.theme_type_variation = &"PanelParchment"
+	_advice.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UiKit.use_ink(_advice)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override(&"separation", 4)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_advice.add_child(row)
+	var star := PixelIcon.new()
+	star.icon = &"star"
+	star.custom_minimum_size = Vector2(10, 10)
+	star.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	row.add_child(star)
+	_advice_label = _label(str(advice.get("text", "")), &"LabelInk")
+	_advice_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_advice_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_advice_label.custom_minimum_size.x = 60
+	row.add_child(_advice_label)
+	_advice.visible = not str(advice.get("text", "")).is_empty()
+	_advice.accessibility_name = str(_words.get("advice_a11y", "{text}")).format({"text": _advice_label.text})
+	return _advice
+
+
+# The last hits, oldest first, as one line of numbers after "Last hits":
+# the killing hit in red. Each number names its hit when hovered.
+func _timeline() -> HBoxContainer:
+	var strip := HBoxContainer.new()
+	strip.add_theme_constant_override(&"separation", 3)
+	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var hits: Array = _recap.get("timeline", []) if _recap.get("timeline") is Array else []
+	var surface: Color = UiKit.surface(&"oak")
+	_strip_caption = _label(str(_words.get("timeline", "")), &"LabelMicro")
+	_strip_caption.add_theme_color_override(&"font_color", UiPalette.readable_on(UiPalette.PEWTER, surface))
+	strip.add_child(_strip_caption)
+	for i: int in hits.size():
+		var h: Dictionary = hits[i]
+		var last: bool = i == hits.size() - 1
+		var n: Label = _label(str(int(h.get("damage", 0))), &"LabelMicro")
+		n.add_theme_color_override(&"font_color", UiPalette.readable_on(UiPalette.FLAME if last else UiPalette.BONE, surface))
+		n.tooltip_text = str(_words.get("timeline_hit", "")).format({"name": str(h.get("name", "")), "attack": str(h.get("attack", "")), "damage": int(h.get("damage", 0))})
+		n.mouse_filter = Control.MOUSE_FILTER_PASS
+		strip.add_child(n)
+	strip.visible = not hits.is_empty()
+	return strip
+
+
+# The killer's own sprite held on its wind-up, else its procedural figure
+# in the wind-up pose, else nothing (a hazard: the cold light alone).
+func _build_figure(k: Dictionary) -> void:
+	var entry: Dictionary = k.get("entry", {}) if k.get("entry") is Dictionary else {}
+	if entry.is_empty():
+		var heart := TextureRect.new()
+		heart.texture = PixelIcon.make_texture(&"heart_cracked")
+		heart.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		heart.stretch_mode = TextureRect.STRETCH_SCALE
+		heart.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		heart.name = &"Heart"
+		_stage.add_child(heart)
+		return
+	var id: String = str(entry.get("art_id", entry.get("id", "")))
+	var sprite: AnimatedSprite2D = SpriteLibrary.make_sprite(id) if id != "" else null
+	if sprite != null:
+		_drawn = _held(sprite, id)
+		_figure = sprite
+	else:
+		_art = ProceduralEnemyArt.new()
+		_art.archetype = str(entry.get("id", id))
+		_art.act = int(entry.get("act", 1))
+		_art.elite = str(entry.get("tier", "")) == "elite"
+		var body: Array = entry.get("body", [28, 44]) if entry.get("body") is Array else [28, 44]
+		if body.size() == 2:
+			_art.body_size = Vector2(float(body[0]), float(body[1]))
+		_art.play(&"windup")
+		_art.advance(0.2)
+		_drawn = _art.body_size * 1.6
+		_figure = _art
+	_figure.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_stage.add_child(_figure)
+
+
+# Holds [param sprite] on the last frame of its wind-up (idle when it has
+# none) and returns the painted size of that frame.
+static func _held(sprite: AnimatedSprite2D, id: String) -> Vector2:
+	var sf: SpriteFrames = sprite.sprite_frames
+	var anim: StringName = &"windup" if sf != null and sf.has_animation(&"windup") else &"idle"
+	var cell: Array = SpriteLibrary.spec(id).get("cell", [96, 80])
+	var fallback := Vector2(float(cell[0]), float(cell[1]))
+	if sf == null or not sf.has_animation(anim) or sf.get_frame_count(anim) == 0:
+		return fallback
+	sprite.animation = anim
+	sprite.frame = sf.get_frame_count(anim) - 1
+	sprite.pause()
+	var tex: Texture2D = sf.get_frame_texture(anim, sprite.frame)
+	var img: Image = tex.get_image() if tex != null else null
+	if img == null or img.is_empty():
+		return fallback
+	var used: Rect2i = img.get_used_rect()
+	return Vector2(float(used.size.x), float(img.get_height() - used.position.y)) if used.size.x > 0 else fallback
+
+
+func _place() -> void:
+	if _stage == null:
+		return
+	var feet := Vector2(floorf(_stage.size.x * 0.5), _stage.size.y - FLOOR_PX)
+	_stage.feet = feet
+	if _figure != null:
+		var layout: Dictionary = _cfg.get("layout", {}) if _cfg.get("layout") is Dictionary else {}
+		var scales: Array = layout.get("figure_scales", [1.0]) if layout.get("figure_scales") is Array else [1.0]
+		var k: float = ResultsKillerCard.figure_scale(_drawn, Vector2(_stage.size.x - 4.0, feet.y - 2.0), scales)
+		# Enemies face the ledger, as on the killer card.
+		_figure.scale = Vector2(-k, k)
+		_figure.position = feet
+	var heart: TextureRect = _stage.get_node_or_null(^"Heart") as TextureRect
+	if heart != null and heart.texture != null:
+		var s: Vector2 = heart.texture.get_size() * 3.0
+		heart.size = s
+		heart.position = Vector2(feet.x - s.x * 0.5, feet.y - s.y - 6.0).floor()
+	_stage.queue_redraw()
+
+
+func _apply() -> void:
+	if _stage == null:
+		return
+	modulate.a = clampf(reveal / CARD_IN, 0.0, 1.0)
+	var lit: float = clampf((reveal - CARD_IN) / (1.0 - CARD_IN), 0.0, 1.0)
+	var step: float = floorf(lit * 4.0) / 4.0
+	for n: Node in _stage.get_children():
+		if n is CanvasItem:
+			(n as CanvasItem).modulate = Color(step, step, step, 1.0)
+	_stage.light = lit
+	_facts.modulate.a = lit
+	# The lesson and the strip land once the figure is lit.
+	var late: float = clampf((lit - 0.5) * 2.0, 0.0, 1.0)
+	_advice.modulate.a = late
+	_top.modulate.a = late
+
+
+func _a11y(caption: String, k: Dictionary) -> String:
+	var parts := PackedStringArray([caption, str(k.get("name", "")),
+		str(_words.get("killing", "")).format({"attack": str(k.get("attack", "")), "damage": int(k.get("damage", 0))}),
+		str(_words.get("hp_before", "")).format({"hp": int(k.get("hp", 0)), "damage": int(k.get("damage", 0))})])
+	var advice: Dictionary = _recap.get("advice", {}) if _recap.get("advice") is Dictionary else {}
+	if advice.has("text"):
+		parts.append(str(_words.get("advice_a11y", "{text}")).format({"text": str(advice["text"])}))
+	var list := PackedStringArray()
+	for h: Variant in _recap.get("timeline", []):
+		if h is Dictionary:
+			list.append(str((h as Dictionary).get("damage", 0)))
+	if not list.is_empty():
+		parts.append(str(_words.get("timeline_a11y", "{list}")).format({"list": ", ".join(list)}))
+	return ". ".join(parts)

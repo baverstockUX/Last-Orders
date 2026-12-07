@@ -8,7 +8,7 @@
       "lines": [
         {
           "id": "mara_first_visit",
-          "text": "Sit, you're dripping on my floor. First one's on the house. So's the last one, as it happens. It's always last orders here.",
+          "text": "Sit, you're dripping on my floor. First one's on the house. So's the last one. It's always last orders here.",
           "priority": 4,
           "conditions": [
             {
@@ -126,7 +126,7 @@
         },
         {
           "id": "mara_wager",
-          "text": "Fine. You've earned it. My grandfather, Edric Vell, won this place off the Croupier at dice. Then he lost the rematch. That's the night we're stuck in.",
+          "text": "Fine. You've earned it. My grandfather, Edric Vell, won this place off the Croupier at dice.",
           "priority": 4,
           "conditions": [
             {
@@ -143,7 +143,7 @@
               "value": true
             }
           ],
-          "next": "mara_wager_b"
+          "next": "mara_wager_a"
         },
         {
           "id": "mara_wager_b",
@@ -190,7 +190,7 @@
         },
         {
           "id": "mara_truth",
-          "text": "He signed twice. You read it. The second stake was us: everyone under his roof at last orders. I've known since I was nine.",
+          "text": "He signed twice. The second stake was us: everyone under his roof at last orders. I've known since I was nine.",
           "priority": 4,
           "conditions": [
             {
@@ -211,7 +211,7 @@
         },
         {
           "id": "mara_truth_b",
-          "text": "I let you all walk in out of the rain anyway. Pour your own drink tonight. I can't look at you and pour at the same time.",
+          "text": "I let you all walk in out of the rain anyway. Pour your own tonight. I can't look at you and pour at once.",
           "priority": 4,
           "conditions": [
             {
@@ -495,7 +495,7 @@
         },
         {
           "id": "mara_tale_choir",
-          "text": "The singing's stopped coming up the drains. I'd got used to it. Like a draught you miss in summer.",
+          "text": "No more singing up the drains. I'd got used to it. Like a draught you miss in summer.",
           "priority": 2,
           "conditions": [
             {
@@ -636,7 +636,7 @@
         },
         {
           "id": "mara_witch_first",
-          "text": "Moss on the cloak, smoke in the hair. You've the look of someone who's heard this story before. Sit anyway. The rain doesn't care who you were.",
+          "text": "Moss on the cloak, smoke in the hair. You've heard this story before, I'd wager. Sit anyway. The rain doesn't care.",
           "priority": 3,
           "conditions": [
             {
@@ -661,6 +661,1534 @@
           ],
           "once": false,
           "effects": []
+        },
+        {
+          "id": "mara_wager_a",
+          "text": "Then he lost the rematch. That's the night we're stuck in.",
+          "priority": 4,
+          "conditions": [
+            {
+              "flag": "hands_won",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": [],
+          "next": "mara_wager_b",
+          "chain": true
+        },
+        {
+          "id": "mara_death_cellar_archer",
+          "text": "An archer? Keep a crate between you and the string. When the arrow's line brightens, you've a breath to cut it.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "cellar_archer"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_death_mould_caster",
+          "text": "Mould in your hair again. When the green ring shows under you, step out. It doesn't follow. Mould's lazy like that.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "mould_caster"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_death_barrel_brute",
+          "text": "The Brute used to roll the kegs in here, before. When he lifts the barrel high, jump. The shockwave comes next.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "barrel_brute"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_death_keg_hound",
+          "text": "A Keg Hound. Grandfather's dog had pups in the cellar once. Don't ask. Listen for the charge; it gives you time.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "keg_hound"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_death_tallow_moth",
+          "text": "Moths. Sixty years eating my candles and now they've eaten you. Don't stand in the wax. It burns.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "tallow_moth"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_death_drowned_thrall",
+          "text": "A Thrall got up again, didn't it. Finish them while they're down. A heavy blow keeps them down. So does fire.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "drowned_thrall"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_death_eel_lurker",
+          "text": "An eel. In my cellar. Watch the water for ripples and step off them, then hit it while it's gasping.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "eel_lurker"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_death_siren_matron",
+          "text": "The Siren Matron sang here once, on a Tuesday. Get a wall between you when she starts the song. Then she can't pull.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "siren_matron"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_death_debt_collector",
+          "text": "The Collector came in here for Grandfather once. Keep your Charm sharp; pass his check and he staggers.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "debt_collector"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_death_card_knight",
+          "text": "Card Knights. Hit them from behind or above, or break the guard with something heavy. Paper lies, mostly in front.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "card_knight"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_death_loan_shark",
+          "text": "A Loan Shark. Same hook as the Collector, cheaper suit. When the chain shows, get out of its line.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "loan_shark"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_death_drowned_choirmaster",
+          "text": "The Choirmaster. When the runes circle the room, stand in a silent bell alcove. Grandfather hated choirs.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "drowned_choirmaster"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_death_croupiers_champion",
+          "text": "The Champion. One more fight and you'd have won a hand. Sit before your knees remember. You'll have it next time.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "croupiers_champion"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_death_croupier",
+          "text": "You sat at the House's own table and came back up. That's more than he ever managed. Pour me one too, would you?",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "croupier"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_death_dice_imp",
+          "text": "Imps. Read the face on the die before it bursts. A one's a scratch. A six wants the whole room.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "dice_imp"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_death_chip_golem",
+          "text": "A Chip Stack. Sixty years of the House's winnings, stacked into a fist. Stay out from under it.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "chip_golem"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_death_rat_king",
+          "text": "A rat in a crown, and he won. Jump the tide when the walls squeak. I won't tell Pip. Pip already knows.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "rat_king"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_death_hollow_cantor",
+          "text": "The Cantor sings Tobin's verse. Don't tell him it was good. When its ring swells, jump the edge.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "hollow_cantor"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_death_bell_ringer",
+          "text": "The Bellringer. When it lifts the bell, get out of the ring. I've rung last orders sixty years; trust me on bells.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "bell_ringer"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_death_bilge_crab",
+          "text": "A crab. Of all things. Hit it after the pinch, not during. Grandfather would have boiled it.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "bilge_crab"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_death_cinder_guest",
+          "text": "One of the wedding guests? They burn when they fall. Step back after the blow and let the fire go out.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "cinder_guest"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_death_choir_wisp",
+          "text": "A wisp. Cut the little lights it throws at you. They turn slowly. You don't have to.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "choir_wisp"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_death_lantern_keeper",
+          "text": "You lost to Hal. Don't tell Brenna it was close. Or do. She'll want to know he still swings like their dad.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "lantern_keeper"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_death_cellar_grunt_again",
+          "text": "A Grunt again. Third time. Hit it while the club's still going up. A blow in the face stops anything.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "cellar_grunt"
+            },
+            {
+              "flag": "deaths_by_enemy.cellar_grunt",
+              "op": ">=",
+              "value": 3
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_death_rat_swarm_again",
+          "text": "The rats again. I'm putting a cat on the payroll. Use your heavy swing; it clears the whole pack.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "rat_swarm"
+            },
+            {
+              "flag": "deaths_by_enemy.rat_swarm",
+              "op": ">=",
+              "value": 3
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_death_cellar_warden_again",
+          "text": "The Warden, three times now. When the floor lanes glow, get up on a platform or into a dark lane.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "cellar_warden"
+            },
+            {
+              "flag": "deaths_by_enemy.cellar_warden",
+              "op": ">=",
+              "value": 3
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_death_croupiers_champion_again",
+          "text": "The Champion keeps sending you back. Grandfather said the trick is to make the House show its hand early.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "croupiers_champion"
+            },
+            {
+              "flag": "deaths_by_enemy.croupiers_champion",
+              "op": ">=",
+              "value": 3
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_death_ten",
+          "text": "Ten times you've woken on that stool. I keep a cushion on it now. Don't thank me; it's for the stool.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "deaths_total",
+              "op": ">=",
+              "value": 10
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_death_twenty_five",
+          "text": "Twenty-five bells. The ghosts at the corner table lift their tankards when you come in now. That's respect.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "deaths_total",
+              "op": ">=",
+              "value": 25
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_death_act1_again",
+          "text": "The Cellars, after you've seen the cistern? Everyone trips on the bottom stair. Pride, mostly.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.act",
+              "op": "==",
+              "value": 1
+            },
+            {
+              "flag": "act_reached_max",
+              "op": ">=",
+              "value": 2
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_gold_dowry",
+          "text": "{gold_lost} gold, gone. You were carrying a dowry. Spend it at the merchants; the dead can't haggle.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.gold_lost",
+              "op": ">=",
+              "value": 250
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_death_any_a",
+          "text": "So it was {killer_a}. Sit. Drink. Tell me later, or don't.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            }
+          ],
+          "once": false,
+          "effects": []
+        },
+        {
+          "id": "mara_death_any_b",
+          "text": "Bell rang. I poured. You arrived. We've got good at this, you and I.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            }
+          ],
+          "once": false,
+          "effects": []
+        },
+        {
+          "id": "mara_death_any_c",
+          "text": "Down in {act_name} this time, by the look of your boots. Mop's by the door.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            }
+          ],
+          "once": false,
+          "effects": []
+        },
+        {
+          "id": "mara_abandon",
+          "text": "Back up the stairs on your own two feet. Sensible. The cellar will still be there. That's rather the problem.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "abandon"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_abandon_again",
+          "text": "Turned back? No shame in it. I've turned back from that door every night for sixty years.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "abandon"
+            }
+          ],
+          "once": false,
+          "effects": []
+        },
+        {
+          "id": "mara_win_brewer",
+          "text": "A hand won, on the brewer's night. Wendel's buying. He doesn't know yet.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "victory"
+            },
+            {
+              "flag": "last_run.tale",
+              "op": "==",
+              "value": "missing_brewer"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_win_rats",
+          "text": "You won a hand with rats underfoot all the way. Grandfather would have bet against you. Then sulked.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "victory"
+            },
+            {
+              "flag": "last_run.tale",
+              "op": "==",
+              "value": "rat_court"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_win_debt",
+          "text": "Won a hand and settled a debt in one night. You'd make a fine landlord. Don't.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "victory"
+            },
+            {
+              "flag": "last_run.tale",
+              "op": "==",
+              "value": "debt_called_in"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_win_founder",
+          "text": "You won on Edric's night. I can't decide whether to pour you a drink or throw one at his portrait.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "victory"
+            },
+            {
+              "flag": "last_run.tale",
+              "op": "==",
+              "value": "founders_stake"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_win_long_road",
+          "text": "After all those bells, a win. I knew you'd stop dying eventually. I'd started to wonder, mind.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "victory"
+            },
+            {
+              "flag": "deaths_total",
+              "op": ">=",
+              "value": 15
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_win_witch",
+          "text": "A witch won a hand in my tavern. Tobin will want it in verse. Keep the staff off the bar while he writes.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "victory"
+            },
+            {
+              "flag": "hero_class",
+              "op": "==",
+              "value": "hedge_witch"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_weapon_cleaver",
+          "text": "That cleaver looks like the one from my kitchen. If it is, I'd like it back clean.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "last_run.weapon",
+              "op": "==",
+              "value": "cleaver"
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_weapon_staff",
+          "text": "An oak staff. Grandfather had one. He used it to reach the top shelf and to threaten debtors.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "last_run.weapon",
+              "op": "==",
+              "value": "oak_staff"
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_sys_gentle",
+          "text": "Taking the nights gentler? Good. There's no prize for bleeding, whatever the House tells you.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "assist_on",
+              "op": "==",
+              "value": true
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_sys_quick",
+          "text": "Straight back down, and back up again. Your ale's still warm. I left it on the bar.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "quick_restarted_last",
+              "op": "==",
+              "value": true
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_sys_stakes_win",
+          "text": "You raised the House's stakes and still won? Grandfather did that once. Then he did it again.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "victory"
+            },
+            {
+              "flag": "stakes_points",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_sys_stakes_high",
+          "text": "You're letting the House set harder terms. I've seen where that leads. It leads here. Be careful.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "stakes_points",
+              "op": ">=",
+              "value": 6
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_sys_bulwark",
+          "text": "Half an armoury on your back last night. Good. Hard to kill is the best thing a regular can be.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "build_family",
+              "op": "==",
+              "value": "bulwark"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_sys_purse",
+          "text": "Coins in every pocket last night. You'd make a landlord. Pity the night eats the takings.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "build_family",
+              "op": "==",
+              "value": "purse"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_sys_towel",
+          "text": "You took my towel down there. Is that blood or ale on it? Don't answer. Both wash out.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "keepsake_held",
+              "op": "==",
+              "value": "maras_bar_towel"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_bg_debtor",
+          "text": "A debtor, you said. In this house you'll fit right in. Everyone here owes somebody.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "background",
+              "op": "==",
+              "value": "debtor"
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 2
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_bg_deserter",
+          "text": "A deserter. Grandfather took them in too. He said anyone who knows when to run can be trusted with a till.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "background",
+              "op": "==",
+              "value": "deserter"
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 2
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_witch_death",
+          "text": "Even witches wake on my stool. Your herbs didn't save you, but they've made the bar smell lovely.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "hero_class",
+              "op": "==",
+              "value": "hedge_witch"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_about_pip",
+          "text": "Pip was carrying drinks here before I could reach the bar. Don't tell him I said so. Don't ask me how.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 6
+            },
+            {
+              "flag": "deaths_total",
+              "op": ">=",
+              "value": 3
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_about_tobin",
+          "text": "Tobin's tab is the longest in the house. Sixty years of credit. I'll call it in the day he sings for it.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 8
+            },
+            {
+              "flag": "deaths_total",
+              "op": ">=",
+              "value": 4
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_about_brenna",
+          "text": "Brenna's been hammering harder lately. She does that when she's hoping. Don't tell her I noticed.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 4
+            },
+            {
+              "flag": "brenna_clues",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_about_ysolde",
+          "text": "Ysolde pays her board in candles that never burn down. I've stopped arguing. I've never won an argument with her.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 10
+            },
+            {
+              "flag": "pity_triggered_total",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_about_hal",
+          "text": "Two Coalhands at my forge. Twice the noise, twice the soot. I've not stopped smiling. Don't mention it.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "brenna_brother_found",
+              "op": "==",
+              "value": true
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_thread_1",
+          "text": "See the slate behind the till? Every name chalked there walked in at last orders and stayed. Most have faded.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "patron_thread.mara",
+              "op": "==",
+              "value": 0
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 4
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "patron_thread.mara",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "id": "mara_thread_2",
+          "text": "I've chalked you on the slate. Don't look so stricken; it's only chalk. Chalk comes off. Usually.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "patron_thread.mara",
+              "op": "==",
+              "value": 1
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 6
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "patron_thread.mara",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "id": "mara_thread_3",
+          "text": "The faded names are the ones who stopped going down. They just sit, after a while. At the corner table, mostly.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "patron_thread.mara",
+              "op": "==",
+              "value": 2
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 8
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "patron_thread.mara",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "id": "mara_thread_4",
+          "text": "I touch up every name on the slate each night, so none fades all the way. Somebody ought to remember them.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "patron_thread.mara",
+              "op": "==",
+              "value": 3
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 11
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "patron_thread.mara",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "id": "mara_thread_5",
+          "text": "Grandfather's name isn't on the slate. Nor is mine. I always told myself I was staff, not a guest.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "patron_thread.mara",
+              "op": "==",
+              "value": 4
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 14
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "patron_thread.mara",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "id": "mara_thread_6",
+          "text": "I wrote my own name on the slate tonight. At the top. It's been sixty years coming. Don't make a fuss.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "patron_thread.mara",
+              "op": "==",
+              "value": 5
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 18
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "patron_thread.mara",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "id": "mara_lore_journal",
+          "text": "You found his journal. Big loops, no margins. He wrote like he talked: as if nobody would ever check.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "lore.edric_journal",
+              "op": "==",
+              "value": true
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_lore_ledger",
+          "text": "The House keeps a ledger of debts? Of course it does. I'd love to know what it thinks I owe.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "lore.house_ledger",
+              "op": "==",
+              "value": true
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_ratcatcher_left",
+          "text": "You left the rat-catcher hanging. Fair. He never paid for a drink in his life.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "ratcatcher_left",
+              "op": "==",
+              "value": true
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_idle_bell",
+          "text": "The bell's older than the building. Grandfather won it in a card game. Of course he did.",
+          "priority": 1,
+          "conditions": [],
+          "once": false,
+          "effects": []
+        },
+        {
+          "id": "mara_idle_road",
+          "text": "The road outside goes on for ever and arrives nowhere. I checked once. Took me a night and a pair of boots.",
+          "priority": 1,
+          "conditions": [
+            {
+              "flag": "front_door_tries",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": false,
+          "effects": []
+        },
+        {
+          "id": "mara_round_first",
+          "text": "You bought the barkeep a drink? Nobody's done that in sixty years. I'll have the good stuff. There isn't any.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "bond_rounds.mara",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_round_third",
+          "text": "Another round for me. People will think I'm being courted. Let them.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "bond_rounds.mara",
+              "op": ">=",
+              "value": 3
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_round_sixth",
+          "text": "Six rounds. I've started a tab for you in reverse. You're owed. Don't spend it all at once.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "bond_rounds.mara",
+              "op": ">=",
+              "value": 6
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_bond_1",
+          "text": "I poured yours when the bell rang. Before I'd even seen your face. I don't do that.",
+          "priority": 5,
+          "conditions": [
+            {
+              "flag": "bond.mara",
+              "op": ">=",
+              "value": 1
+            },
+            {
+              "flag": "bond_heard.mara",
+              "op": "==",
+              "value": 0
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "bond_heard.mara",
+              "amount": 1
+            }
+          ],
+          "next": "mara_bond_1_b"
+        },
+        {
+          "id": "mara_bond_1_b",
+          "text": "Don't read anything into it. It's the bell. The bell means you're back, and I've got used to that.",
+          "priority": 5,
+          "conditions": [],
+          "once": true,
+          "effects": [],
+          "chain": true
+        },
+        {
+          "id": "mara_bond_2",
+          "text": "Here. My bar towel. Sixty years of spills, and it's never once worn through.",
+          "priority": 5,
+          "conditions": [
+            {
+              "flag": "bond.mara",
+              "op": ">=",
+              "value": 2
+            },
+            {
+              "flag": "bond_heard.mara",
+              "op": "==",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "bond_heard.mara",
+              "amount": 1
+            }
+          ],
+          "next": "mara_bond_2_b"
+        },
+        {
+          "id": "mara_bond_2_b",
+          "text": "Take it down with you. Wipe your own blood off for a change, instead of leaving it on my floor.",
+          "priority": 5,
+          "conditions": [],
+          "once": true,
+          "effects": [
+            {
+              "type": "give_keepsake",
+              "keepsake": "maras_bar_towel"
+            }
+          ],
+          "chain": true
+        },
+        {
+          "id": "mara_bond_3",
+          "text": "I was nine, the night of the wager. Under the bar, with the cat. I heard the dice. I heard the pen.",
+          "priority": 5,
+          "conditions": [
+            {
+              "flag": "bond.mara",
+              "op": ">=",
+              "value": 3
+            },
+            {
+              "flag": "bond_heard.mara",
+              "op": "==",
+              "value": 2
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "bond_heard.mara",
+              "amount": 1
+            }
+          ],
+          "next": "mara_bond_3_b"
+        },
+        {
+          "id": "mara_bond_3_b",
+          "text": "That's all you're getting tonight. Some nights I can still smell the ink. Pour your own, would you?",
+          "priority": 5,
+          "conditions": [],
+          "once": true,
+          "effects": [],
+          "chain": true
+        },
+        {
+          "id": "mara_bond_4",
+          "text": "I've stopped calling you the Newcomer. You're a regular now. I'm sorry. I mean that both ways.",
+          "priority": 5,
+          "conditions": [
+            {
+              "flag": "bond.mara",
+              "op": ">=",
+              "value": 4
+            },
+            {
+              "flag": "bond_heard.mara",
+              "op": "==",
+              "value": 3
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "bond_heard.mara",
+              "amount": 1
+            }
+          ],
+          "next": "mara_bond_4_b"
+        },
+        {
+          "id": "mara_bond_4_b",
+          "text": "Regulars get their own stool and tankard. And if this night ever ends, they get the first drink of the morning.",
+          "priority": 5,
+          "conditions": [],
+          "once": true,
+          "effects": [],
+          "chain": true
         }
       ]
     }

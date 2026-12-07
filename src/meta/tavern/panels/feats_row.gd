@@ -29,6 +29,10 @@ var _icon: PixelIcon
 var _stamp: PanelContainer
 var _stamp_slot: Control
 var _turn_deg: float = -8.0
+## The Gentle Nights moon beside the title, shown by [method mark_gentle].
+var _moon: GentleMoonIcon
+## "Earned on a Gentle Night", or "" on an ordinary feat.
+var gentle_text: String = ""
 var _t: float = 0.0
 
 
@@ -78,6 +82,12 @@ func _init(book: FeatBook, id: String) -> void:
 	_strike.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_strike.draw.connect(_draw_strike)
 	_title.add_child(_strike)
+	_moon = GentleMoonIcon.new()
+	_moon.custom_minimum_size = Vector2(12, 12)
+	_moon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_moon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_moon.visible = false
+	line.add_child(_moon)
 	# The stamp sits in a plain holder: a container would square it up
 	# again every time the line is laid out.
 	_stamp_slot = Control.new()
@@ -142,7 +152,8 @@ func _process(delta: float) -> void:
 func refresh() -> void:
 	state = State.CLAIMED if _book.is_claimed(feat_id) else (State.CLAIMABLE if _book.is_claimable(feat_id) else State.OPEN)
 	_title.text = _book.title(feat_id)
-	tooltip_text = _title.text
+	tooltip_text = _title.text if gentle_text.is_empty() else "%s\n%s" % [_title.text, gentle_text]
+	_moon.visible = not gentle_text.is_empty()
 	_amount.text = str(_book.reward(feat_id))
 	_stamp_slot.visible = state == State.CLAIMED
 	_seat_stamp()
@@ -160,6 +171,13 @@ func refresh() -> void:
 	set_process(state == State.CLAIMABLE)
 	_box.queue_redraw()
 	_strike.queue_redraw()
+
+
+## Marks the line as earned on a Gentle Night: a small moon beside the
+## title and [param text] in the tooltip ("" clears the mark).
+func mark_gentle(text: String) -> void:
+	gentle_text = text
+	refresh()
 
 
 ## Where the Embers leave from (global), the middle of the Ember tag.

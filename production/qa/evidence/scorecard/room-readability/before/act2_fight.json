@@ -1,0 +1,27 @@
+{
+  "act": 2,
+  "enemies": [
+    {
+      "bright": 0.442,
+      "gap": 0.316,
+      "id": "drowned_thrall",
+      "luma": 0.187,
+      "ratio": 2.803,
+      "ring": 0.125
+    }
+  ],
+  "enemies_on_screen": 1,
+  "enemy_luma": 0.187,
+  "enemy_ratio": 2.8,
+  "hero": {
+    "bright": 0.659,
+    "gap": 0.362,
+    "luma": 0.292,
+    "ratio": 2.045,
+    "ring": 0.297
+  },
+  "plane": 0.333,
+  "room": "a2_fight_colonnade",
+  "wall": 0.053,
+  "zoom": 1.0
+}

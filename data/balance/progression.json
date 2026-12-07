@@ -43,6 +43,44 @@
     "map": {
       "row_size_weights": {"2": 25, "3": 45, "4": 30},
       "edge_step_weights": {"advance_parent": 30, "advance_child": 30, "advance_both": 40},
+      "_comment_routes": "map-routes (design/gdd/scorecard/map-routes.md). edge_mode lattice: every row pair gets the most non-crossing passages (n + m - 1), so most chambers have two ways down; staircase is the old run-map.md walk. row_shapes: whole-map row sizes, rows 1 to 7 (the cellars open out going down); each listed shape gives at least 80% of rows 1 to 6 chambers two or more exits. lanes: the greedy column (elites, a purse of gold on each room, a Treasure at its end) and the safe column (Hearth, Merchant, one Fight, an Event) down rows[0] to rows[1]; middle_weight_mult scales the other chambers' type weights; purse gold is greedy.purse x purse_act_mult[act - 1]; fewer_hearths is the House Stakes wager (rank 1: no Hearth above row 7; rank 2: row 7 keeps row7_keep Hearths, the rest become row7_replacement).",
+      "edge_mode": "lattice",
+      "row_shapes": [
+        {"sizes": [2, 3, 4, 4, 4, 4, 4], "weight": 40},
+        {"sizes": [2, 3, 3, 4, 4, 4, 4], "weight": 15},
+        {"sizes": [2, 3, 4, 3, 4, 4, 4], "weight": 15},
+        {"sizes": [2, 3, 4, 4, 3, 4, 4], "weight": 15},
+        {"sizes": [2, 3, 4, 4, 4, 3, 4], "weight": 15}
+      ],
+      "lanes": {
+        "enabled": true,
+        "rows": [3, 6],
+        "greedy": {
+          "elites": {"1": 45, "2": 55},
+          "end_type": "treasure",
+          "purse": {"fight": 14, "elite": 22, "treasure": 30}
+        },
+        "safe": {
+          "slots": ["hearth", "merchant", "fight", "event"],
+          "fill": "event",
+          "no_hearth_slot": "event"
+        },
+        "purse_act_mult": [1.0, 1.5, 2.0],
+        "middle_weight_mult": {"hearth": 0.0, "elite": 0.45, "merchant": 0.35, "treasure": 0.5},
+        "fewer_hearths": {"row7_keep": 1, "row7_replacement": "event"},
+        "copy": {
+          "greedy": "The greedy way: {elites}, {gold} gold in purses and a relic at the bottom.",
+          "safe": "The safe way: {rest}, no elites.",
+          "elite_one": "1 elite",
+          "elite_many": "{n} elites",
+          "rest_both": "a hearth and a merchant",
+          "rest_merchant": "a merchant",
+          "purse_token": "+{gold} gold",
+          "paid_toast": "Greedy purse: +{gold} gold",
+          "legend_greedy": "Greedy",
+          "legend_safe": "Safe"
+        }
+      },
       "max_fan": 3,
       "type_rows": {
         "fight": [2, 6], "event": [2, 6], "elite": [3, 6], "merchant": [3, 6], "hearth": [3, 5], "treasure": [2, 6]

@@ -10,6 +10,7 @@ extends RefCounted
 ## --feats-hold=<0..1>            hold that claim's motion part way (mid-claim capture)
 ## --feats-focus=<n>              focus the n-th line (from 0) on open
 ## --feats-toast=<feat id>        in a combat room: show that feat's in-run notice a second in
+## --feats-gentle=<n>             the first n feats in slate order count as earned on a Gentle Night
 ## --text=<pct>                   text size for this session (100, 125, 150)
 ## --reduce-motion                Reduce motion on the demo profile
 ## [/codeblock]
@@ -39,6 +40,10 @@ static func seed(profile: ProfileData, db: GameDb) -> void:
 	if spec.is_empty():
 		return
 	apply_fake(FeatBook.from_db(db, profile), spec)
+	var gentle: String = arg("feats-gentle")
+	if gentle.is_valid_int():
+		var ids: Array[String] = FeatBook.from_db(db, profile).ordered()
+		profile.feats[GentleNights.FEATS_KEY] = ids.slice(0, clampi(gentle.to_int(), 0, ids.size()))
 
 
 ## Marks feats done and claimed per [param spec] ("6,2": the first six in

@@ -73,6 +73,77 @@ func setup(layout: RoomLayout, act: int, cfg: RoomLightingConfig, cobweb_tex: Te
 	set_process(true)
 
 
+## The character light (scorecard readability lift): one [DirectionalLight2D]
+## in add mode that lights only canvas items carrying the config's character
+## light mask bit, so the hero and the enemies sit a value step above the
+## lifted wall. No texture, no shadows: on the web it costs one light pass on
+## a handful of sprites. Returns the light, or null when the act's energy is 0.
+func add_character_light(boss: bool) -> DirectionalLight2D:
+	var energy: float = _cfg.character_energy_for(_act, boss)
+	if energy <= 0.0:
+		return null
+	var l := DirectionalLight2D.new()
+	l.name = "CharacterLight"
+	l.color = _cfg.character_colour
+	l.energy = energy
+	l.blend_mode = Light2D.BLEND_MODE_ADD
+	l.range_item_cull_mask = _cfg.character_mask()
+	l.shadow_enabled = false
+	l.height = 1.0
+	add_child(l)
+	return l
+
+
+## Adds [param mask] to the light mask of [param node] and every canvas item
+## below it (light masks are per item, not inherited), so the character
+## light reaches a figure built from many sprites. Safe on any node.
+static func mark_character(node: Node, mask: int) -> void:
+	if node.has_meta(&"figure_halo"):
+		return
+	if node is CanvasItem:
+		(node as CanvasItem).light_mask |= mask
+	for c: Node in node.get_children():
+		mark_character(c, mask)
+
+
+## Puts the figure halo behind [param figure] (feet origin, [param size]
+## its body in px; taller figures get a taller halo). Drawn at absolute z -1:
+## over the candle pools, under the tiles and the figures. Returns the
+## sprite, or null when the halo is off.
+func add_halo(figure: Node2D, size: Vector2) -> Sprite2D:
+	var a: float = _cfg.halo_alpha_for()
+	if a <= 0.0 or figure == null:
+		return null
+	var s := Sprite2D.new()
+	s.name = "FigureHalo"
+	s.set_meta(&"figure_halo", true)
+	s.texture = LightPoolTexture.texture(_cfg.halo_band_radii(), _cfg.halo_band_alpha, 4)
+	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	s.modulate = Color(_cfg.halo_colour, a)
+	s.z_as_relative = false
+	s.z_index = Z_BEHIND + 1
+	var k: Vector2 = halo_scale(size, _cfg.halo_radius_px)
+	s.scale = k
+	s.position = Vector2(0, -size.y * 0.5).round()
+	figure.add_child(s)
+	return s
+
+
+## The halo's scale for a body of [param size] px around a halo of
+## [param radius_px]: it covers the body with a quarter to spare, never
+## smaller than the authored radius, wider than tall at most 1.5 to 1.
+static func halo_scale(size: Vector2, radius_px: int) -> Vector2:
+	var r: float = maxf(float(radius_px), 1.0)
+	var sy: float = maxf(size.y * 0.625 / r, 1.0)
+	var sx: float = clampf(maxf(size.x * 0.625 / r, 1.0), sy / 1.5, sy * 1.5)
+	return Vector2(snappedf(sx, 0.25), snappedf(sy, 0.25))
+
+
+## The config this pass was built from.
+func config() -> RoomLightingConfig:
+	return _cfg
+
+
 ## Number of candle pools built (for tests and the evidence notes).
 func pool_count() -> int:
 	return _pools.size()

@@ -68,6 +68,9 @@ var motor: PlayerMotor = null
 var runner: AttackRunner = null
 var calc: DamageCalc = null
 var d20: D20 = null
+## The dice tray (d20-resolution.md R14): the next attack die, face up. Null
+## in the tavern, without a running run seed, or with balance.d20.tray off.
+var dice_tray: DiceTray = null  # [lane:dice-tray]
 var clock: CombatClock = null
 var feedback: HitFeedback = null
 var caster: SpellCaster = null
@@ -292,6 +295,7 @@ func _apply_setup() -> void:
 	d20 = D20.new(streams)
 	d20.configure(db.balance("d20"))
 	d20.use_pity_store(run.pity)
+	_bind_dice_tray()  # [lane:dice-tray]
 	runner = AttackRunner.new()
 	motor = PlayerMotor.new(params, runner)
 	motor.hub_mode = hub_mode
@@ -302,7 +306,7 @@ func _apply_setup() -> void:
 	caster.fizzled.connect(func(_id: String) -> void: _play(&"spell_fizzle"))
 	fx.cfg = db.balance_value("combat", "fx", {})
 	_setup_motion_fx()
-	show_damage_numbers = bool(settings_lookup.call("damage_numbers", bool(fx.cfg.get("damage_numbers_default", false))))
+	read_damage_numbers()
 	_apply_look()
 	_load_weapon()
 	_apply_stats()
@@ -390,6 +394,8 @@ func _physics_process(delta: float) -> void:
 	motor.cast_time = caster.cast_time()
 	if frame.cast_pressed and caster.has_spell() and not caster.can_cast() and not hub_mode:
 		_play(&"spell_fizzle")
+	if frame.luck_pressed:  # [lane:dice-tray]
+		push_luck()
 	var on_floor: bool = is_on_floor()
 	var ev: int = motor.step(frame, on_floor, on_floor and _standing_on_one_way(), dt)
 	frame.consume()
@@ -421,6 +427,7 @@ func _copy_scripted() -> void:
 	frame.dash_pressed = frame.dash_pressed or s.dash_pressed
 	frame.cast_pressed = frame.cast_pressed or s.cast_pressed
 	frame.drop_pressed = frame.drop_pressed or s.drop_pressed
+	frame.luck_pressed = frame.luck_pressed or s.luck_pressed  # [lane:dice-tray]
 	s.consume()
 
 
@@ -597,14 +604,18 @@ func _begin_swing() -> void:
 	var roll_out_window: float = float(weapon_traits.get("roll_out_window_s", -1.0))
 	if roll_out_window >= 0.0 and not m.is_heavy and motor.since_roll_end <= roll_out_window + m.startup:
 		widening += int(weapon_traits.get("roll_out_crit_bonus", 0))
-	var roll: RollResult = d20.roll_attack(RollModifiers.attack_mods(mods, widening, db.balance("d20")))
+	var attack_mods: Dictionary = RollModifiers.attack_mods(mods, widening, db.balance("d20"))
+	var roll: RollResult = d20.roll_attack(attack_mods)
 	var adj: Dictionary = _notify(&"on_attack_roll", {"natural": roll.natural, "crit": roll.is_crit, "fumble": roll.is_fumble, "move_id": m.id, "weapon_id": runner.weapon_id, "roll": roll})
+	roll = _relic_reroll(roll, adj, attack_mods)  # [lane:dice-tray]
+	roll = BuildRuntime.resolve_swing(self, roll, adj)  # [lane:builds]
+	_on_fumble_rolled(roll, m.id)  # [lane:dice-tray]
 	var info := HitInfo.new()
 	info.source = self
 	info.team = &"player"
 	info.roll = roll
 	info.is_crit = roll.is_crit
-	info.is_fumble = roll.is_fumble
+	FumbleRules.mark_hit(info, roll, db.balance("d20"))  # [lane:dice-tray]
 	info.move_id = m.id
 	info.swing_id = runner.swing_id
 	var s: float = calc.stat_scale(weapon.get("scaling", {}), calc.stat_mod(mods, &"might"), calc.stat_mod(mods, &"finesse"), calc.stat_mod(mods, &"wits"), m.is_heavy)
@@ -612,7 +623,7 @@ func _begin_swing() -> void:
 	info.raw_damage = calc.outgoing_raw(m.damage, s, p, run.weapon_tier, calc.roll_factor(roll, mods))
 	info.damage = calc.clamp_damage(info.raw_damage)
 	info.knockback = calc.knockback(m.knock, roll, motor.facing)
-	info.can_stagger = not roll.is_fumble
+	info.can_stagger = not info.is_fumble  # [lane:dice-tray] a glance still flinches by poise
 	info.poise_damage = DamageCalc.poise_through(calc.poise_points(m.damage, m.is_heavy, roll), float(weapon_traits.get("poise_threshold_mult", 1.0)))
 	info.hit_stop_s = m.hit_stop
 	info.shake = m.shake
@@ -657,6 +668,7 @@ func on_enemy_killed() -> void:
 	var amount: int = int(mods.get("kill_mana", 0))
 	if amount > 0 and caster != null and health != null and not health.is_dead():
 		caster.add_mana(amount)
+	if health != null and not health.is_dead(): BuildRuntime.apply(self, _notify(&"on_kill", {}))  # [lane:builds]
 
 
 func _land_feedback(target: Hurtbox, info: HitInfo, at: Vector2) -> void:
@@ -667,12 +679,12 @@ func _land_feedback(target: Hurtbox, info: HitInfo, at: Vector2) -> void:
 	var buffed: bool = float(mods.get("damage_pct", 0.0)) > 0.0 or float(mods.get("damage_mult", 1.0)) > 1.0
 	fx.spark(at, HitFeedback.spark_style(info, buffed), dir)
 	if show_damage_numbers:
-		fx.number(at + Vector2(dir * 10, -8), info.damage_for(1.0), info.is_crit, info.is_fumble)
+		fx.number(at + Vector2(dir * 10, -8), info.damage_for(1.0), info.is_crit, info.is_fumble or info.is_glance)  # [lane:dice-tray]
 	if info.roll != null and not _swing_presented_for(info):
 		_present_roll(info.roll, at)
-	_play(&"crit_ring" if info.is_crit else (&"fumble_clunk" if info.is_fumble else StringName("hit_" + runner.weapon_id)))
+	_play(&"crit_ring" if info.is_crit else (&"fumble_clunk" if (info.is_fumble or info.is_glance) else StringName("hit_" + runner.weapon_id)))  # [lane:dice-tray]
 	var ctx: Dictionary = {"target": target.owner if target.owner != null else target.get_parent(), "damage": info.damage, "crit": info.is_crit,
-		"fumble": info.is_fumble, "move_id": info.move_id, "weapon_id": runner.weapon_id, "element": info.element}
+		"fumble": info.is_fumble or info.is_glance, "move_id": info.move_id, "weapon_id": runner.weapon_id, "element": info.element}
 	_apply_adjustments(_notify(&"on_hit", ctx))
 	if info.is_crit:
 		_apply_adjustments(_notify(&"on_crit", ctx))
@@ -693,7 +705,7 @@ func _present_roll(roll: RollResult, at: Vector2) -> void:
 	if bus != null:
 		bus.emit_signal(&"roll_presented", roll)
 	if bool(fx.cfg.get("world_roll_text", true)):
-		var text: String = HitFeedback.roll_text(roll)
+		var text: String = HitFeedback.roll_text(roll, FumbleRules.glance_text(db.balance("d20")) if FumbleRules.is_glance(roll, db.balance("d20")) else "")  # [lane:dice-tray]
 		if roll.is_crit:
 			fx.word(at + Vector2(0, -40), text, CombatPalette.GOLD, 1)
 		else:
@@ -748,6 +760,7 @@ func _fire_spell() -> void:
 	match caster.kind():
 		SpellCaster.KIND_PROJECTILE:
 			var roll: RollResult = d20.roll_attack(RollModifiers.attack_mods(mods, 0, db.balance("d20")))
+			_on_fumble_rolled(roll, StringName(caster.spell_id))  # [lane:dice-tray]
 			var info: HitInfo = caster.build_hit(roll, motor.facing, self)
 			info.hit_stop_s = db.balance_float("combat", "spell_hit_stop_s", 0.06)
 			info.shake = db.balance_float("combat", "spell_shake", 2.0)
@@ -761,6 +774,7 @@ func _fire_spell() -> void:
 			host.add_child(bolt)
 		SpellCaster.KIND_NOVA:
 			var nroll: RollResult = d20.roll_attack(RollModifiers.attack_mods(mods, 0, db.balance("d20")))
+			_on_fumble_rolled(nroll, StringName(caster.spell_id))  # [lane:dice-tray]
 			var ninfo: HitInfo = caster.build_hit(nroll, motor.facing, self)
 			var circle := CircleShape2D.new()
 			circle.radius = float(e.get("radius", 112.0))
@@ -777,6 +791,7 @@ func _fire_spell() -> void:
 		SpellCaster.KIND_BLINK:
 			_blink(float(e.get("distance", 160.0)), float(e.get("invuln_s", 0.15)))
 	spell_cast.emit(caster.spell_id)
+	BuildRuntime.apply(self, _notify(&"on_cast", {"spell_id": caster.spell_id}))  # [lane:builds]
 	_play(StringName("cast_" + caster.spell_id))
 
 
@@ -811,7 +826,9 @@ func _on_hurt(info: HitInfo) -> void:
 	var saved: bool = false
 	if info.save_stat != &"":
 		var stat_value: int = calc.stat_mod(mods, info.save_stat)
-		var r: RollResult = d20.roll_save(info.save_stat, stat_value, info.save_dc, int(mods.get("save_bonus", 0)), RollModifiers.resolve_advantage(mods.get("advantage_sources", []), RollModifiers.CAT_SAVE))
+		# save_bonus and the save advantage maps are keyed by stat, "all" or "trap".
+		var vs_trap: bool = info.team == &"hazard" or info.has_tag(&"hazard") or info.has_tag(&"trap")
+		var r: RollResult = d20.roll_save(info.save_stat, stat_value, info.save_dc, RollModifiers.save_bonus(mods, info.save_stat, vs_trap), RollModifiers.save_advantage(mods, info.save_stat, vs_trap))
 		# One save readout only: the HUD's save card (hud-and-menus.md rule 4).
 		var against: String = _save_against(info)
 		if against != "":
@@ -823,7 +840,7 @@ func _on_hurt(info: HitInfo) -> void:
 			hurtbox.invulnerable = true
 			return
 		saved = r.success
-	var dmg: int = calc.incoming(info.damage, float(mods.get("damage_reduction", 0.0)), saved)
+	var dmg: int = Assist.current().scale_damage(calc.incoming(info.damage, float(mods.get("damage_reduction", 0.0)), saved))  # [lane:gentle-nights]
 	if ward_left > 0:
 		var absorbed: int = mini(ward_left, dmg)
 		ward_left -= absorbed
@@ -858,6 +875,7 @@ func _apply_damage_to_hp(dmg: int, info: HitInfo) -> void:
 	if lethal and bool(adj.get("prevent_death", false)):
 		dmg = health.hp - 1
 		motor.grant_invuln(float(adj.get("invuln_s", db.balance_float("combat", "last_stand_invuln_s", 1.0))))
+	DamageProbe.record(self, info, dmg)  # [lane:recap-restart]
 	health.apply(dmg)
 	hurtbox.invulnerable = true
 	trail.clear()
@@ -873,6 +891,7 @@ func _apply_damage_to_hp(dmg: int, info: HitInfo) -> void:
 	fx.number(global_position + Vector2(0, -params.body_size.y - 4), dmg, false, false, true)
 	_play(_class_cue("player_hurt"))
 	_apply_adjustments(adj)
+	BuildRuntime.apply_extras(self, adj)  # [lane:builds]
 
 
 func _on_health_died() -> void:
@@ -918,6 +937,16 @@ func _on_data_reloaded(_file: String) -> void:
 func _on_settings_changed(_key: StringName) -> void:
 	if db != null and motor != null:
 		_setup_motion_fx()
+		# The pause menu's Damage numbers toggle applies in this room, not the next.
+		read_damage_numbers()
+
+
+## Reads the Damage numbers setting into [member show_damage_numbers]
+## (setup, and again whenever a setting changes).
+func read_damage_numbers() -> void:
+	if not settings_lookup.is_valid():
+		return
+	show_damage_numbers = bool(settings_lookup.call("damage_numbers", bool(fx.cfg.get("damage_numbers_default", false)) if fx != null else false))
 
 
 # ---------------------------------------------------------------- motion fx
@@ -1025,6 +1054,60 @@ func _tick_debug_fx(delta: float) -> void:
 
 
 # ---------------------------------------------------------------- hooks
+
+# ---------------------------------------------------------------- dice tray [lane:dice-tray]
+
+## Spends Luck to reroll the tray's front die (push your luck, d20-resolution.md
+## R14). True when it rerolled; a press with no tray or too little Luck plays
+## the fizzle so it never passes in silence.
+func push_luck() -> bool:
+	if dice_tray == null or hub_mode or health == null or health.is_dead():
+		return false
+	if not dice_tray.spend_luck(run):
+		if dice_tray.is_active():
+			_play(&"spell_fizzle")
+		return false
+	_play(&"dice_rattle")
+	if flow != null:
+		flow.run_changed.emit()
+	return true
+
+
+# Creates the tray for a run in progress (never in the tavern, never without
+# a run seed) and keeps its fumble faces in step with the build.
+func _bind_dice_tray() -> void:
+	var cfg: Dictionary = db.balance("d20")
+	dice_tray = null
+	if hub_mode or streams == null or not streams.is_running() or not DiceTray.is_enabled(cfg):
+		d20.use_tray(null)
+		return
+	dice_tray = DiceTray.new(streams, cfg, run.pity)
+	dice_tray.fumble_max = int(RollModifiers.attack_mods(mods, 0, cfg).get("fumble_max", 1))
+	d20.use_tray(dice_tray)
+
+
+# The Weighted Die (relic hook "reroll" on a natural 1): the attack is rolled
+# again from fresh dice and the reroll stands.
+func _relic_reroll(roll: RollResult, adj: Dictionary, attack_mods: Dictionary) -> RollResult:
+	if not bool(adj.get("reroll", false)) or not roll.is_fumble:
+		return roll
+	return d20.reroll_attack(attack_mods, roll)
+
+
+# Every fumble roll, whiffed or not, fires the on_fumble hooks (Snake Eyes
+# Charm bursts around the player), whatever balance.d20.fumble_mode says.
+func _on_fumble_rolled(roll: RollResult, move_id: StringName) -> void:
+	if roll == null or not roll.is_fumble:
+		return
+	var adj: Dictionary = _notify(&"on_fumble", {"natural": roll.natural, "fumble": true, "move_id": move_id,
+		"weapon_id": runner.weapon_id, "roll": roll, "glance": FumbleRules.is_glance(roll, db.balance("d20"))})
+	_apply_adjustments(adj)
+	var burst: int = int(adj.get("burst_damage", 0))
+	if burst > 0:
+		var centre: Vector2 = global_position + Vector2(0, -params.body_size.y / 2.0)
+		FumbleBurst.strike(self, centre, float(adj.get("burst_radius", 96.0)), burst, get_tree().get_nodes_in_group(&"enemies"))
+		fx.ring(centre, float(adj.get("burst_radius", 96.0)), CombatPalette.PEWTER, 0.3, CombatPalette.GOLD)
+
 
 func _notify(event: StringName, ctx: Dictionary) -> Dictionary:
 	if flow == null:

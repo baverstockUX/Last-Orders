@@ -23,7 +23,12 @@ extends Node2D
 ## test: every enemy dies shortly after spawning and the player is walked to
 ## the open exit; prints each step), --moment=last_kill|boss_kill|level_up|death
 ## --moment-at=N (plays that staged moment N seconds in, for QA screenshots;
-## death deals a real killing blow).
+## death deals a real killing blow). Readability evidence: --readability=<json>
+## (measure the shot), --shot-on-tell=<enemy id> (shoot mid-tell),
+## --spawn-x=<px> (spawn at the floor marker nearest that x), --zoom-lock=Z
+## (hold the camera at zoom Z, no framing pull back),
+## --wave=<id,id> (one wave of those enemies), --readability-legacy (the look
+## and camera before the scorecard readability lift).
 
 const PLAYER_SCENE: String = "res://src/gameplay/player/player.tscn"
 const HUD_SCENE: String = "res://src/ui/hud/hud.tscn"
@@ -82,6 +87,8 @@ var _level_seen: int = 0
 var _intro_hold: bool = false
 ## True once the death moment owns the route to the results.
 var _death_staged: bool = false
+## The room's lighting pass (character light mask for spawned figures).
+var _lighting: RoomLighting
 
 
 func _ready() -> void:
@@ -125,6 +132,10 @@ func _on_settings_changed(_key: StringName) -> void:
 	_feedback.configure(Profile.data.effective_settings(), _db.balance_float("settings", "hit_stop_reduced_factor", 0.5))
 	if _moments != null:
 		_moments.set_access(MomentPlan.access(Profile.data.effective_settings(), _feedback.stop_multiplier()))
+	if _camera != null:
+		var still: bool = AccessibilityApplier.motion_reduced(Profile.data.effective_settings())
+		if still != _camera.framing.reduce_motion:
+			_camera.set_reduce_motion(still)
 
 
 func _add_pause_menu() -> void:
@@ -175,11 +186,14 @@ func _build_scene() -> void:
 	layout = RoomParser.parse(_room, bool(_run.node_state.get("flipped", false)))
 	if not layout.errors.is_empty():
 		push_error("CombatRoom: %s: %s" % [room_id, ", ".join(layout.errors)])
+	var look_settings: Dictionary = Profile.data.effective_settings().duplicate()
+	look_settings["readability_legacy"] = _args.has("legacy")
+	var lighting_cfg := RoomLightingConfig.new(tuning.get("lighting", {}), look_settings)
 	var backdrop := RoomBackdrop.new()
 	backdrop.name = "Backdrop"
 	add_child(backdrop)
 	backdrop.setup(str(_room.get("backdrop", "act%d" % act)), ramp_id, tuning.get("parallax", {}), ambience,
-		layout.bounds_px(), kind == "boss", float(tuning.get("ambience", {}).get("boss_modulate_scale", 1.0)))
+		layout.bounds_px(), kind == "boss", float(tuning.get("ambience", {}).get("boss_modulate_scale", 1.0)), lighting_cfg, act)
 	_world = Node2D.new()
 	_world.name = "World"
 	add_child(_world)
@@ -194,12 +208,16 @@ func _build_scene() -> void:
 	ctx.cosmetic = _streams.cosmetic()
 	var builder := RoomBuilder.new(tiles, tuning.get("hazards", {}), act, kind == "elite", ctx)
 	builder.light_params = tuning.get("lights", {})
+	builder.settings = look_settings
 	builder.water_speed_mult = float(tuning.get("water_speed_mult", 1.0))
 	builder.spike_phase_step = float(tuning.get("hazards", {}).get("spikes", {}).get("phase_step_s", 0.0))
 	var hook: Dictionary = tuning.get("tale_hooks", {}).get(_tale_id(), {})
 	if str(hook.get("theme", "")) == "ember" and (hook.get("theme_acts", []) as Array).has(act) and kind == "fight":
 		builder.hazard_swaps = {"mould": "ember"}
 	_built = builder.build(layout, _world)
+	_lighting = _built.get("lighting") as RoomLighting
+	if _lighting != null:
+		_lighting.add_character_light(kind == "boss")
 	_bounds = layout.bounds_px()
 	_water_mult = builder.water_speed_mult
 	_hazard_centres = layout.hazard_centres_px()
@@ -222,6 +240,10 @@ func _spawn_player() -> void:
 		_player.call(&"setup", _run, _db, _streams, RunState.flow.combat_mods())
 	_player.position = layout.feet_px(layout.player_spawn)
 	_actors.add_child(_player)
+	_mark_figure(_player)
+	_halo_figure(_player)
+	# Parts the player scene adds on its first frames (weapon strips) too.
+	get_tree().process_frame.connect(_mark_figure.bind(_player), CONNECT_ONE_SHOT)
 	var h: Variant = _player.get(&"health")
 	_player_health = h as Health
 	if _player_health != null:
@@ -249,8 +271,18 @@ func _setup_camera() -> void:
 	_camera = RoomCamera.new()
 	_camera.name = "Camera"
 	add_child(_camera)
-	_camera.configure(_db.balance("rooms").get("camera", {}), layout.bounds_px(), TOP_BAND_PX)
+	var cam_tuning: Dictionary = _db.balance("rooms").get("camera", {}).duplicate()
+	if _args.has("legacy"):
+		cam_tuning["zoom"] = 1.0
+		cam_tuning["boss_zoom"] = 1.0
+	if _args.has("zoom_lock"):
+		for k: String in ["zoom", "zoom_min", "boss_zoom"]:
+			cam_tuning[k] = float(_args["zoom_lock"])
+	_camera.configure(cam_tuning, layout.bounds_px(), TOP_BAND_PX)
 	_camera.target = _player
+	_camera.threats = _alive
+	_camera.framing.set_boss(kind == "boss")
+	_camera.set_reduce_motion(AccessibilityApplier.motion_reduced(Profile.data.effective_settings()))
 	# Every shake reaching the bus is already scaled at its source (the
 	# player's HitFeedback and this room's RoomFeedbackBus).
 	_camera.shake_scale = 1.0
@@ -331,11 +363,13 @@ func _setup_waves() -> void:
 		"boss_id": str(ns.get("boss_id", "")),
 		"boss_form": str(_args.get("boss_form", ns.get("boss_form", ""))),
 		"elite_id": str(ns.get("elite_id", "")),
-		"veteran": VeteranGate.run_is_veteran(_run),
+		"veteran": Stakes.champions_on(_run), "stakes": Stakes.active(_run),  # [lane:house-stakes]
 		"extra_wave_enemy_id": str(ns.get("extra_wave_enemy_id", "")),
 		"first_room": bool(ns.get("first_room", act == 1 and _row() == 1 and int(Profile.data.get_flag("runs_started", 0)) == 1 and not _args.has("room"))),
 	}
 	var waves: Array[Dictionary] = WavePlanner.new(_db, _streams).plan(_room, ctx)
+	if _args.has("wave"):
+		waves = _debug_wave(str(_args["wave"]))
 	if _args.has("champion"):
 		for w: Dictionary in waves:
 			for s: Dictionary in w["spawns"]:
@@ -517,14 +551,15 @@ func _on_player_hurt(info: HitInfo) -> void:
 ## The story id of whatever dealt [param info]: an enemy id, the owner of an
 ## enemy projectile or patch, or the room hazard id ("spikes", "mould").
 static func killer_id(info: HitInfo) -> String:
-	if info == null or info.source == null or not is_instance_valid(info.source):
+	if info == null or not is_instance_valid(info.source):
 		return ""
 	var src: Node = info.source
 	var id: Variant = src.get(&"enemy_id")
 	if id != null and str(id) != "":
 		return str(id)
 	var owner_body: Variant = src.get(&"owner_body")
-	if owner_body is Node and is_instance_valid(owner_body):
+	# is_instance_valid first: "is" on a freed instance is a script error.
+	if is_instance_valid(owner_body) and owner_body is Node:
 		var oid: Variant = (owner_body as Node).get(&"enemy_id")
 		if oid != null and str(oid) != "":
 			return str(oid)
@@ -547,8 +582,11 @@ func _on_wave_started(index: int, total: int) -> void:
 
 
 func _on_spawn_requested(enemy_id: String, spawn_point: String, bodies: int) -> void:
-	var view := Rect2(_camera.get_screen_center_position() - get_viewport_rect().size * 0.5, get_viewport_rect().size)
+	var seen: Vector2 = get_viewport_rect().size / _camera.zoom
+	var view := Rect2(_camera.get_screen_center_position() - seen * 0.5, seen)
 	var marker: Dictionary = _selector.choose(_built.get("markers", [] as Array[Dictionary]), spawn_point, _player.global_position, _hazard_centres, view)
+	if _args.has("spawn_x"):
+		marker = _debug_marker_near(float(_args["spawn_x"]))
 	var pos: Vector2 = marker.get("pos", layout.feet_px(layout.player_spawn) + Vector2(256, 0))
 	var group: Array[Node2D] = _make_enemies(enemy_id, director.last_spawn)
 	if group.is_empty():
@@ -566,6 +604,9 @@ func _on_spawn_requested(enemy_id: String, spawn_point: String, bodies: int) -> 
 		b.position = pos + b.position
 		b.position.x = clampf(b.position.x, _bounds.position.x + 24.0, _bounds.end.x - 24.0)
 		_actors.add_child(b)
+		_mark_figure(b)
+		_halo_figure(b)
+		_overlay.watch_threat(b)
 		if b.has_method(&"set_target"):
 			b.call(&"set_target", _player)
 		_alive.append(b)
@@ -575,6 +616,8 @@ func _on_spawn_requested(enemy_id: String, spawn_point: String, bodies: int) -> 
 			_overlay.track(b, 1.2, RoomPalette.EMBER_RED)
 		if _intro_hold and not bool(b.get(&"is_boss")):
 			b.process_mode = Node.PROCESS_MODE_DISABLED
+		if _args.has("shot_on_tell"):
+			_debug_watch_tell(b)
 	if _args.has("autoclear"):
 		print("CombatRoom: spawned %s at %s" % [enemy_id, pos])
 		get_tree().create_timer(0.6).timeout.connect(func() -> void:
@@ -651,6 +694,7 @@ func _make_enemies(enemy_id: String, spawn: Dictionary = {}) -> Array[Node2D]:
 		var single: Node2D = _make_enemy(enemy_id)
 		if single != null:
 			out.append(single)
+	Stakes.toughen(out, _run, _db)  # [lane:house-stakes]
 	return out
 
 
@@ -835,15 +879,41 @@ func _debug_args() -> Dictionary:
 				out["boss_form"] = kv[1]
 			"room-shot":
 				out["shot"] = kv[1]
+			"readability", "shot-on-tell", "wave":
+				out[kv[0].replace("-", "_")] = kv[1]
 			"act", "row", "seed":
 				out[kv[0]] = kv[1].to_int()
+			"zoom-lock":
+				out["zoom_lock"] = kv[1].to_float()
+			"spawn-x":
+				out["spawn_x"] = kv[1].to_float()
 			"room-seconds":
 				out["seconds"] = kv[1].to_float()
 			"moment-at":
 				out["moment_at"] = kv[1].to_float()
 	if OS.get_cmdline_user_args().has("--room-autoclear"):
 		out["autoclear"] = true
+	if OS.get_cmdline_user_args().has("--readability-legacy"):
+		out["legacy"] = true
 	return out
+
+
+## Puts [param node] (the hero or an enemy) under the room's character
+## light (the scorecard readability lift).
+func _mark_figure(node: Node) -> void:
+	if _lighting != null and is_instance_valid(node):
+		RoomLighting.mark_character(node, _lighting.config().character_mask())
+
+
+## The figure halo behind the hero or a non-boss enemy (once per figure).
+func _halo_figure(node: Node2D) -> void:
+	if _lighting == null or not is_instance_valid(node) or node.get(&"is_boss") == true or node.has_node(^"FigureHalo"):
+		return
+	var size := Vector2(24, 48)
+	var def: Variant = node.get(&"def")
+	if def is Object and (def as Object).get(&"body_size") is Vector2:
+		size = (def as Object).get(&"body_size")
+	_lighting.add_halo(node, size)
 
 
 ## Debug: plays the --moment staged moment --moment-at seconds in.
@@ -869,13 +939,82 @@ func _start_debug_moment() -> void:
 
 
 ## Debug: saves a screenshot after --room-seconds and quits (QA evidence).
+## With --shot-on-tell=<enemy id> the shot is taken instead part way through
+## the first tell of that enemy (--room-seconds is then the give-up time);
+## with --readability=<json path> the frame is also measured
+## ([ReadabilityCapture]) and the numbers written there and printed.
 func _start_debug_capture() -> void:
 	if not _args.has("shot"):
 		return
+	if _args.has("shot_on_tell"):
+		get_tree().create_timer(float(_args.get("seconds", 12.0))).timeout.connect(_debug_shoot)
+		return
 	await get_tree().create_timer(float(_args.get("seconds", 2.0))).timeout
+	_debug_shoot()
+
+
+var _debug_shot_taken: bool = false
+
+
+func _debug_shoot() -> void:
+	if _debug_shot_taken:
+		return
+	_debug_shot_taken = true
 	await RenderingServer.frame_post_draw
 	var img: Image = get_viewport().get_texture().get_image()
 	var path: String = str(_args["shot"])
 	var err: Error = img.save_png(path)
 	print("CombatRoom: screenshot %s -> %s (zoom %.3f, %d fps)" % [path, error_string(err), _camera.zoom.x if _camera != null else 1.0, Engine.get_frames_per_second()])
+	if _args.has("readability"):
+		_debug_measure(img)
 	get_tree().quit()
+
+
+## Debug: measures the captured frame for the readability evidence.
+func _debug_measure(img: Image) -> void:
+	var view: Vector2 = get_viewport().get_visible_rect().size
+	var xf: Transform2D = Transform2D.IDENTITY.scaled(Vector2.ONE * float(img.get_width()) / view.x) * get_viewport().get_canvas_transform()
+	var foes: Array[Dictionary] = []
+	for b: Node2D in _alive:
+		if is_instance_valid(b):
+			var def: Variant = b.get(&"def")
+			var size: Vector2 = def.get(&"body_size") if def is Object else Vector2(28, 44)
+			foes.append({"id": str(b.get(&"enemy_id")), "pos": b.global_position, "size": size})
+	var m: Dictionary = ReadabilityCapture.measure(img, layout, xf, view, _player.global_position, Vector2(24, 48), foes)
+	m["room"] = room_id
+	m["act"] = act
+	m["zoom"] = snappedf(_camera.zoom.x, 0.001) if _camera != null else 1.0
+	print("CombatRoom: readability %s act %d: %s" % [room_id, act, ReadabilityCapture.summary(m)])
+	var f: FileAccess = FileAccess.open(str(_args["readability"]), FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify(m, "  "))
+
+
+## Debug: one wave of the listed enemy ids (--wave=cellar_archer,tallow_moth)
+## in place of the planned waves.
+func _debug_wave(ids: String) -> Array[Dictionary]:
+	var spawns: Array = []
+	for id: String in ids.split(",", false):
+		spawns.append({"enemy_id": id.strip_edges(), "spawn_point": "", "bodies": 1})
+	return [{"spawns": spawns}]
+
+
+## Debug: the floor spawn marker nearest x [param x] (--spawn-x, evidence).
+func _debug_marker_near(x: float) -> Dictionary:
+	var best: Dictionary = {}
+	for m: Dictionary in _built.get("markers", [] as Array[Dictionary]):
+		var floor_kind: bool = str(m.get("kind", "")) == "floor"
+		var best_floor: bool = not best.is_empty() and str(best.get("kind", "")) == "floor"
+		if best_floor and not floor_kind:
+			continue
+		if best.is_empty() or (floor_kind and not best_floor) or absf(Vector2(m["pos"]).x - x) < absf(Vector2(best["pos"]).x - x):
+			best = m
+	return best
+
+
+## Debug: --shot-on-tell watches each spawned body's tells.
+func _debug_watch_tell(body: Node2D) -> void:
+	if not _args.has("shot_on_tell") or str(body.get(&"enemy_id")) != str(_args["shot_on_tell"]) or not body.has_signal(&"telegraphed"):
+		return
+	Signal(body, &"telegraphed").connect(func(_b: Node, _a: Variant, tell_s: float) -> void:
+		get_tree().create_timer(tell_s * 0.6, false).timeout.connect(_debug_shoot))

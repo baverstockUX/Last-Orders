@@ -60,6 +60,13 @@
     "mould_recheck_s": 1.0,
     "save_popup_s": 0.8,
     "edge_arrow_margin_px": 12,
-    "intro_s": 2.2
+    "intro_s": 2.2,
+    "tells": {
+      "_comment": "Non-boss tell presentation (TellStyle, scorecard readability). colours per threat type (melee Ember red, ranged Flame, area Spark); rim_px wide while winding up, imminent_rim_px in the last imminent_share of the tell (at least imminent_min_s), pulsing to Candle at pulse_hz unless Reduce flashing. Aim line, reticle and drop ring sizes in px; aim_dash_speed px/s (0 under Reduce motion).",
+      "enabled": true,
+      "colours": {"melee": "#B3322F", "ranged": "#E0602F", "area": "#FFE27A"},
+      "rim_px": 1, "imminent_rim_px": 2, "imminent_share": 0.35, "imminent_min_s": 0.15, "pulse_hz": 6.0,
+      "aim_line_px": 2, "aim_dash_px": 6, "aim_dash_speed": 60, "reticle_px": 9, "drop_ring_px": 2
+    }
   }
 }

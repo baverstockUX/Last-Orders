@@ -9,6 +9,9 @@ extends RefCounted
 ## [code]damage_pct[/code] (P, sum of percentage bonuses; [code]damage_mult[/code]
 ## is also accepted as 1 + P); [code]crit_damage_mult[/code] (Brutal Critical 2.5);
 ## [code]fumble_damage_mult[/code] (Graceful Recovery 1.0);
+## [code]fumble_full_damage[/code] (Graceful Recovery, Steady Grip: a fumble
+## deals full damage); a natural 1 follows [code]balance.d20.fumble_mode[/code]
+## through [FumbleRules] (glance damage, knockback and poise);
 ## [code]damage_reduction[/code] (DR); [code]spell_power_bonus[/code] (Q from relics);
 ## [code]mana_max_bonus[/code], [code]deep_reserves[/code], [code]arcane_echo[/code],
 ## [code]spell_cost_reduction[/code].
@@ -73,19 +76,24 @@ func roll_factor(roll: RollResult, mods: Dictionary = {}) -> float:
 	if roll.is_crit:
 		return float(mods.get("crit_damage_mult", _d("crit_damage_mult", 2.0)))
 	if roll.is_fumble:
-		return float(mods.get("fumble_damage_mult", _d("fumble_damage_mult", 0.5)))
+		return FumbleRules.damage_mult(roll, mods, _d20())
 	return 1.0
 
 
-## k_R in F5: knockback factor for the roll (fumble 0, crit 1.5).
+## k_R in F5: knockback factor for the roll (fumble or glance 0, crit 1.5).
 func knock_factor(roll: RollResult) -> float:
 	if roll == null:
 		return 1.0
 	if roll.is_crit:
 		return _d("crit_knock_mult", 1.5)
 	if roll.is_fumble:
-		return _d("fumble_knock_mult", 0.0)
+		return FumbleRules.knock_mult(roll, _d20())
 	return 1.0
+
+
+# The balance.d20 section (fumble mode and glance numbers), read on use.
+func _d20() -> Dictionary:
+	return _db.balance("d20") if _db != null else {}
 
 
 ## F1 unrounded: B x S x (1 + P) x G x R x T.
@@ -171,9 +179,12 @@ func stagger_time(k: Vector2) -> float:
 
 ## F6 poise points of one hit.
 func poise_points(base: float, heavy: bool, roll: RollResult) -> float:
-	if roll != null and roll.is_fumble:
-		return 0.0
 	var pts: float = base
+	if roll != null and roll.is_fumble:
+		# The old fumble: none; a glance: a share, so the foe still flinches.
+		pts *= FumbleRules.poise_mult(roll, _d20())
+		if pts <= 0.0:
+			return 0.0
 	if heavy:
 		pts *= _c("poise_heavy_mult", 1.5)
 	if roll != null and roll.is_crit:

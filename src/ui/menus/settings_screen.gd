@@ -55,6 +55,10 @@ var _touch: bool = false
 var _panel: PanelContainer
 var _dim: ColorRect
 var _closing: bool = false
+var _assist_cfg: Dictionary = {}
+var _note: Label
+var _note_row: HBoxContainer
+var _reset_steadying: Button
 
 
 func _ready() -> void:
@@ -63,6 +67,16 @@ func _ready() -> void:
 	theme = THEME
 	_ui = GameData.db.balance("ui") if GameData.db != null else {}
 	var ui_defaults: Variant = _ui.get("settings_defaults", {})
+	_assist_cfg = Assist.config(GentleNights.cfg_of(GameData.db))
+	SettingsModel.use_assist_config(_assist_cfg)
+	if OS.is_debug_build():
+		# Evidence: -- --gentle-preset turns Gentle Nights on before the
+		# screen opens; --steadying-falls=N banks N Steadying falls.
+		for arg: String in OS.get_cmdline_user_args():
+			if arg == "--gentle-preset":
+				GentleNights.set_master(Profile.data, GameData.db, true)
+			elif arg.begins_with("--steadying-falls="):
+				Profile.data.assist[Assist.STEADYING_FALLS] = arg.trim_prefix("--steadying-falls=").to_int()
 	model = SettingsModel.new(Profile.data.effective_settings(), ui_defaults if ui_defaults is Dictionary else {})
 	_applier = SettingsApplier.new(get_window(), AudioDirector, SceneRouter.input_service)
 	if OS.has_feature("web"):
@@ -98,7 +112,9 @@ func _change(key: String, v: Variant) -> void:
 	_commit(key)
 
 
-func _commit(key: String) -> void:
+## [param from_user] false when Cancel restores a value: the Gentle Nights
+## switch then restores only itself instead of applying its preset again.
+func _commit(key: String, from_user: bool = true) -> void:
 	var v: Variant = model.value(key)
 	Profile.data.set_setting(key, v)
 	var all: Dictionary = Profile.data.effective_settings()
@@ -117,6 +133,28 @@ func _commit(key: String) -> void:
 			_rebuild_tab.call_deferred(key)
 	_refresh_row(key)
 	Bus.settings_changed.emit(StringName(key))
+	if Assist.KEYS.has(key):
+		_after_assist(key, from_user)
+
+
+# Gentle Nights: the master switch applies its preset (or clears every
+# option); any single option keeps the switch showing whether help is on.
+# A night in progress becomes a Gentle Night as soon as help is on.
+func _after_assist(key: String, from_user: bool) -> void:
+	if from_user:
+		var follow: Dictionary = {}
+		if key == Assist.KEY_GENTLE:
+			follow = Assist.master_values(_assist_cfg, bool(model.value(key)))
+			follow.erase(Assist.KEY_GENTLE)
+		else:
+			follow[Assist.KEY_GENTLE] = Assist.any_help(model.values, _assist_cfg)
+		for k: String in follow.keys():
+			if model.set_value(k, follow[k]):
+				Profile.data.set_setting(k, model.value(k))
+				_refresh_row(k)
+				Bus.settings_changed.emit(StringName(k))
+	GentleNights.note_settings(RunState.data, Profile.data, GameData.db)
+	_refresh_steadying()
 
 
 # Rebuilds the current tab and puts focus back on [param key]'s control.
@@ -138,7 +176,7 @@ func _bus_for(key: String) -> StringName:
 
 func _on_cancel() -> void:
 	for key: String in model.revert(SettingsModel.TABS[_tab]):
-		_commit(key)
+		_commit(key, false)
 	AudioDirector.play_sfx(&"ui_back")
 
 
@@ -233,6 +271,23 @@ func _build() -> void:
 	pad.add_child(_list)
 	_view.resized.connect(_fit_view)
 	_scroll.get_v_scroll_bar().value_changed.connect(_on_scrolled)
+	# The Assist tab's warm note, under the rows (it wraps, so it stays out
+	# of the whole-row scroll list).
+	_note_row = HBoxContainer.new()
+	_note_row.add_theme_constant_override(&"separation", 6)
+	_note_row.visible = false
+	box.add_child(_note_row)
+	var moon := GentleMoonIcon.new()
+	moon.custom_minimum_size = Vector2(24, 24)
+	moon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_note_row.add_child(moon)
+	_note = Label.new()
+	_note.theme_type_variation = &"LabelMicro"
+	_note.add_theme_color_override(&"font_color", UiPalette.STRAW)
+	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_note.text = tr(str((_assist_cfg.get("text", {}) as Dictionary).get("tab_note", "")))
+	_note_row.add_child(_note)
 	var foot := HBoxContainer.new()
 	foot.alignment = BoxContainer.ALIGNMENT_END
 	foot.add_theme_constant_override(&"separation", 6)
@@ -282,6 +337,17 @@ func _show_tab(i: int) -> void:
 		# Chained where it sits (below the rows), so up and down on a pad
 		# move the way the screen reads; it still takes the first focus.
 		focusables.append(_rebind)
+	_reset_steadying = null
+	_note_row.visible = SettingsModel.TABS[i] == &"assist" and not _note.text.is_empty()
+	if SettingsModel.TABS[i] == &"assist":
+		_reset_steadying = Button.new()
+		_reset_steadying.custom_minimum_size = Vector2(0, _row_h())
+		_reset_steadying.pressed.connect(_on_reset_steadying)
+		_reset_steadying.focus_entered.connect(_reveal.bind(_reset_steadying))
+		_reset_steadying.focus_entered.connect(func() -> void: AudioDirector.play_sfx(&"ui_move"))
+		_list.add_child(_reset_steadying)
+		focusables.append(_reset_steadying)
+		_refresh_steadying()
 	focusables.append(_cancel)
 	focusables.append(_back)
 	_first_row = 0
@@ -394,6 +460,27 @@ func _on_scrolled(value: float) -> void:
 	_first_row = floori(float(snapped_px) / float(maxi(_pitch(), 1)))
 	if absf(float(snapped_px) - value) >= 0.5:
 		_scroll.scroll_vertical = snapped_px
+
+
+# The Steadying reset button names the resistance banked so far.
+func _refresh_steadying() -> void:
+	if _reset_steadying == null or not is_instance_valid(_reset_steadying):
+		return
+	var pct: int = Assist.new(Profile.data.effective_settings(), Profile.data.assist, _assist_cfg).steadying_pct()
+	var text: Dictionary = _assist_cfg.get("text", {})
+	_reset_steadying.text = (tr(str(text.get("steadying_reset", "Reset Steadying ({pct}% now)"))).replace("{pct}", str(pct))
+		if pct > 0 else tr(str(text.get("steadying_reset_empty", "Steadying is at 0%"))))
+	_reset_steadying.accessibility_name = _reset_steadying.text
+	_reset_steadying.disabled = pct <= 0
+
+
+func _on_reset_steadying() -> void:
+	GentleNights.reset_steadying(Profile.data)
+	SaveService.request_save(&"settings")
+	AudioDirector.play_sfx(&"ui_back")
+	Bus.toast_requested.emit(tr(str((_assist_cfg.get("text", {}) as Dictionary).get("steadying_reset_toast", "Steadying starts afresh."))))
+	_refresh_steadying()
+	_back.grab_focus()
 
 
 func _stepper_input(key: String, stepper: Button, e: InputEvent) -> void:

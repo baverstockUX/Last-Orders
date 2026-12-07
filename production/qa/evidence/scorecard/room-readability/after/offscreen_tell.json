@@ -1,0 +1,18 @@
+{
+  "act": 1,
+  "enemies": [],
+  "enemies_on_screen": 0,
+  "enemy_luma": -1.0,
+  "enemy_ratio": 0.0,
+  "hero": {
+    "bright": 0.811,
+    "gap": 0.487,
+    "luma": 0.354,
+    "ratio": 2.299,
+    "ring": 0.324
+  },
+  "plane": 0.396,
+  "room": "a1_fight_great_cellar",
+  "wall": 0.17,
+  "zoom": 1.5
+}

@@ -13,6 +13,7 @@ const TRIGGERS: Array[String] = [
 	"node:fight", "node:elite", "node:boss", "panel:background", "panel:tales", "panel:fortune",
 	"panel:forge", "panel:pip", "choice:perk", "choice:training", "choice:boss_relic",
 	"tavern:after_death", "spell:learned",
+	"tray:extreme",  # [lane:dice-tray] DiceTrayHud.TIP_TRIGGER
 ]
 
 

@@ -12,6 +12,13 @@ uniform float tint_amount : hint_range(0.0, 1.0) = 0.0;
 uniform float dissolve : hint_range(0.0, 1.0) = 0.0;
 uniform vec4 dissolve_edge : source_color = vec4(0.878, 0.376, 0.184, 1.0);
 uniform float block_px = 2.0;
+// Tell rim (scorecard readability): an outer rim tell_px texels wide in the
+// threat colour for the whole telegraph; drawn over the elite rim. tell_fill
+// tints the body instead, for procedural art that has no texture edge.
+uniform vec4 tell_color : source_color = vec4(0.702, 0.196, 0.184, 1.0);
+uniform float tell_amount : hint_range(0.0, 1.0) = 0.0;
+uniform int tell_px = 1;
+uniform float tell_fill : hint_range(0.0, 1.0) = 0.0;
 
 varying vec2 local_pos;
 
@@ -32,6 +39,26 @@ void fragment() {
 		if (n > 0.5) {
 			c = vec4(outline_color.rgb, outline_amount);
 		}
+	}
+	if (tell_amount > 0.0 && c.a < 0.5) {
+		vec2 px = TEXTURE_PIXEL_SIZE;
+		float n = 0.0;
+		for (int w = 1; w <= 3; w++) {
+			if (w > tell_px) {
+				break;
+			}
+			float fw = float(w);
+			n += texture(TEXTURE, UV + vec2(px.x * fw, 0.0)).a + texture(TEXTURE, UV - vec2(px.x * fw, 0.0)).a
+				+ texture(TEXTURE, UV + vec2(0.0, px.y * fw)).a + texture(TEXTURE, UV - vec2(0.0, px.y * fw)).a;
+		}
+		n += texture(TEXTURE, UV + px).a + texture(TEXTURE, UV - px).a
+			+ texture(TEXTURE, UV + vec2(px.x, -px.y)).a + texture(TEXTURE, UV + vec2(-px.x, px.y)).a;
+		if (n > 0.5) {
+			c = vec4(tell_color.rgb, tell_amount);
+		}
+	}
+	if (c.a > 0.0 && tell_fill > 0.0) {
+		c.rgb = mix(c.rgb, tell_color.rgb, tell_fill);
 	}
 	if (c.a > 0.0) {
 		float lum = dot(c.rgb, vec3(0.299, 0.587, 0.114));

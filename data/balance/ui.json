@@ -321,6 +321,7 @@
           {"actions": ["dash"], "text": "Dash"},
           {"actions": ["cast"], "text": "Cast", "when": "spell"},
           {"actions": ["use_item"], "text": "Item", "when": "item"},
+          {"actions": ["push_luck"], "text": "Reroll die"},
           {"actions": ["interact"], "prefer": "E", "text": "Use"},
           {"actions": ["map"], "text": "Map"},
           {"actions": ["pause"], "text": "Pause"}
@@ -623,6 +624,7 @@
         "embers": "Embers earned",
         "embers_parts": "Rooms {rooms}   Gold {gold}   Mara's tip {tip}",
         "embers_bonus": "   Bonus {bonus}",
+        "embers_stakes": "   House Stakes {stakes}",
         "seed": "Seed {seed}",
         "new_best": "New best",
         "new_best_a11y": "{label}: {value}, a new best",
@@ -633,7 +635,9 @@
           "spikes": "The spikes",
           "mould": "The mould",
           "fire": "The fire",
-          "barrel": "A bursting barrel"
+          "barrel": "A bursting barrel",
+          "barrel_rack": "A falling barrel",
+          "ember": "The embers"
         },
         "tier": {
           "boss": "Boss",
@@ -780,7 +784,8 @@
         "gold_pct": "charm",
         "gold_enemy_pct": "charm",
         "price_pct": "charm",
-        "haggle_bonus": "charm"
+        "haggle_bonus": "charm",
+      "kill_mana": "wits"
       },
       "lower_is_better": ["price_pct", "dash_cooldown_s", "damage_taken_pct"],
       "never_buffs": ["check_disadvantage", "save_disadvantage", "fumble_range"],

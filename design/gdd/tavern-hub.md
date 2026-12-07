@@ -46,7 +46,7 @@ A bench at x 18 to 19 (2 tiles high), the hearth step and the keg stack let the 
 1. **Walk up.** An interaction point is in range when the player is grounded and within 3 tiles (48 px) horizontally. If two are in range, the nearer wins.
 2. **Prompt.** A small plate appears above the point: the interact glyph for the active device (keyboard, gamepad or touch button, `input-and-controls.md`) and a verb: Talk, Read the Ledger, Roll, Look, Descend, Step outside.
 3. **Talk.** Interact opens a conversation: the patron turns to face the player, 16 px letterbox bars (screen space) slide in (0.25 s), the line chosen by `dialogue-and-story.md` plays, then the patron's menu shows: their service (if any), Chat, Leave. Movement is locked while the box is open; Cancel closes it at any time.
-4. **Services:** Mara: change Background (from run 2). Tobin: the Ledger (also reachable at the lectern). Ysolde: Fortune Roll. Brenna: the forge (`meta-progression.md`). Pip: tonight's one consumable, bought with Embers (stock and price in `meta-progression.md`). Notice board: run history. Front door: step outside.
+4. **Services:** Mara: change Background (from run 2). Tobin: the Ledger (also reachable at the lectern). Ysolde: Fortune Roll. Brenna: the forge (`meta-progression.md`). Pip: tonight's one consumable, bought with Embers (stock and price in `meta-progression.md`). Notice board: run history. Front door: step outside. House Stakes board (from the Veteran gate; `scorecard/house-stakes.md`): Mara's chalk easel between Pip and Ysolde, prompt "Read the House Stakes"; it opens the stakes panel, and its chalk tallies and prizes show the chalked stake.
 5. **The front door** opens onto rain and the old road. Walking through fades out (0.5 s) and the player re-enters through the same door, dripping. The first time sets `front_door_tries` +1 and Mara has a line for it (writer task).
 6. Attacks, spells and dodge rolls are disabled in the tavern; jump and double jump work (`player-controller.md` R13b).
 
@@ -132,7 +132,7 @@ Luck never exceeds 3 (`d20-resolution.md`). No row can end a run (Pillar 2). Row
 
 ### Interactions with Other Systems
 
-Opens dialogue (`dialogue-and-story.md`), the Ledger (`tales.md`), the forge and Pip's stock (`meta-progression.md`), rolls through `d20-resolution.md`, reads and writes flags and run history through `save-and-settings.md`, draws prompts and panels through `hud-and-menus.md`.
+Opens dialogue (`dialogue-and-story.md`), the Ledger (`tales.md`), the forge and Pip's stock (`meta-progression.md`), rolls through `d20-resolution.md`, reads and writes flags and run history through `save-and-settings.md`, draws prompts and panels through `hud-and-menus.md`. The House Stakes board (`scorecard/house-stakes.md`) passes the chalked wagers to the run start options.
 
 ## Formulas
 

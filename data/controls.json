@@ -152,6 +152,22 @@
       ]
     },
     {
+      "id": "push_luck",
+      "keys": [
+        "R"
+      ],
+      "pad_buttons": [],
+      "pad_axes": [
+        {
+          "axis": "trigger_left",
+          "dir": 1
+        }
+      ],
+      "contexts": [
+        "run"
+      ]
+    },
+    {
       "id": "interact",
       "keys": [
         "W",
@@ -457,6 +473,17 @@
         ],
         "radius": 20,
         "label": "CAST",
+        "contextual": true
+      },
+      {
+        "action": "push_luck",
+        "anchor": "bottom_right",
+        "offset": [
+          -122,
+          -172
+        ],
+        "radius": 20,
+        "label": "LUCK",
         "contextual": true
       },
       {

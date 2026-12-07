@@ -70,6 +70,10 @@ var _badge: D20Glyph
 var _chip_row: CenterContainer
 var _chip: StatChip
 var _lit: bool = false
+var _cost_label: Label
+var _family_row: HBoxContainer
+var _family_pip: Panel
+var _family_label: Label
 
 
 ## Fills the card with [param title] and [param body]. [param card_size] in
@@ -114,6 +118,26 @@ func setup(title: String, body: String, card_size: Vector2) -> void:
 	_body_label = _label(body, &"LabelInkMicro", UiPalette.SOOT)
 	_body_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_col.add_child(_body_label)
+	# The cost side of a trade-off, in Blood ink under the gain
+	# (design/gdd/scorecard/builds.md: the cost reads as clearly as the gain).
+	_cost_label = _label("", &"LabelInkMicro", UiPalette.BLOOD)
+	_cost_label.visible = false
+	_col.add_child(_cost_label)
+	# The build family tag: a pip in the family colour and its set progress.
+	_family_row = HBoxContainer.new()
+	_family_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_family_row.add_theme_constant_override(&"separation", 3)
+	_family_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_family_row.visible = false
+	_col.add_child(_family_row)
+	_family_pip = Panel.new()
+	_family_pip.custom_minimum_size = Vector2(7, 7)
+	_family_pip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_family_pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_family_row.add_child(_family_pip)
+	_family_label = _label("", &"LabelInkMicro", UiPalette.DARK_OAK)
+	_family_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_family_row.add_child(_family_label)
 	_chip_row = CenterContainer.new()
 	_chip_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_chip_row.visible = false
@@ -235,6 +259,40 @@ func stat_chip() -> StatChip:
 	return _chip
 
 
+## Shows the build side of the card (design/gdd/scorecard/builds.md):
+## [param cost] in Blood ink under the rules text ("" hides it; the body
+## should then not repeat it), and the family tag [param family_text]
+## ("GAMBLER 1>2 SET") with a pip of [param family_colour] ("" hides it).
+func set_build(cost: String, family_text: String, family_colour: Color) -> void:
+	if _cost_label == null:
+		return
+	_cost_label.text = "Cost: " + cost if cost != "" else ""
+	_cost_label.visible = cost != ""
+	_family_row.visible = family_text != ""
+	_family_label.text = family_text
+	var pip := StyleBoxFlat.new()
+	pip.bg_color = family_colour
+	pip.border_color = UiPalette.INK
+	pip.set_border_width_all(1)
+	_family_pip.add_theme_stylebox_override(&"panel", pip)
+	var parts: PackedStringArray = [title_text()]
+	if family_text != "":
+		parts.append(family_text.to_lower())
+	if cost != "":
+		parts.append("cost " + cost)
+	accessibility_name = ", ".join(parts)
+
+
+## The cost line as shown ("" when none), for bots and tests.
+func cost_text() -> String:
+	return _cost_label.text if _cost_label != null else ""
+
+
+## The family tag as shown ("" when none), for bots and tests.
+func family_text() -> String:
+	return _family_label.text if _family_label != null and _family_row.visible else ""
+
+
 ## Updates the footer line.
 func set_footer(text_value: String) -> void:
 	footer = text_value
@@ -298,7 +356,7 @@ func _tint_text() -> void:
 	var dim: bool = disabled
 	if _chip != null:
 		_chip.dimmed = dim
-	for l: Label in [_name_label, _body_label, _foot_label]:
+	for l: Label in [_name_label, _body_label, _foot_label, _cost_label, _family_label]:
 		if dim:
 			l.add_theme_color_override(&"font_color", UiPalette.readable_on(UiPalette.DUSK, UiKit.surface(&"card_disabled")))
 		else:

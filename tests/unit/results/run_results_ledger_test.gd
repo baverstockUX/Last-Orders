@@ -9,7 +9,7 @@ const WORDS: Dictionary = {
 	"depth": "Act {act}, row {row}", "depth_stairs": "Act {act}, the stairs",
 	"rows": {"depth": "Depth", "kills": "Foes felled", "nat20s": "Natural 20s", "time": "Time below", "tale": "Tonight's Tale"},
 	"tale_told": "{tale}, told",
-	"embers_parts": "Rooms {rooms}   Gold {gold}   Mara's tip {tip}", "embers_bonus": "   Bonus {bonus}",
+	"embers_parts": "Rooms {rooms}   Gold {gold}   Mara's tip {tip}", "embers_bonus": "   Bonus {bonus}", "embers_stakes": "   House Stakes {stakes}",
 }
 
 
@@ -101,3 +101,20 @@ func test_embers_parts_shows_the_remainder_as_bonus() -> void:
 	var r: Dictionary = _result("victory")
 	r["embers"] = 77
 	assert_str(ResultsLedger.embers_parts(r, WORDS)).ends_with("Bonus 25")
+
+
+func test_embers_parts_lists_the_house_stakes_bonus_apart_from_other_bonus() -> void:
+	# Arrange: 52 base plus a 10 Ember tale bonus, scaled up by 16 at stakes.
+	var r: Dictionary = _result("death")
+	r["embers"] = 78
+	r["stakes"] = {"points": 3, "mult": 1.25, "bonus_embers": 16}
+	# Act
+	var line: String = ResultsLedger.embers_parts(r, WORDS)
+	# Assert
+	assert_str(line).is_equal("Rooms 40   Gold 7   Mara's tip 5   Bonus 10   House Stakes 16")
+
+
+func test_embers_parts_skips_stakes_without_a_bonus() -> void:
+	var r: Dictionary = _result("death")
+	r["stakes"] = {}
+	assert_str(ResultsLedger.embers_parts(r, WORDS)).is_equal("Rooms 40   Gold 7   Mara's tip 5")

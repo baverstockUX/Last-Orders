@@ -20,11 +20,21 @@ extends RefCounted
 ## (veterans-and-classes.md rule 6) unless ctx [code]elite_id[/code] names one
 ## (a Tale's elite_overrides slot). In Veteran runs (ctx [code]veteran[/code])
 ## normal enemies of Fight and Elite rooms roll to be champions (rule 3).
+##
+## Casts (design/gdd/scorecard/map-routes.md, balance.encounters): each night
+## an act draws one cast from the run seed, which tilts the act pool's
+## weights and may add guests, so two nights in the same act meet noticeably
+## different mixes. balance.encounters also holds the per-act row budget
+## curve and three-wave threshold that replace F1 and F2 where listed.
 
 const STREAM: StringName = &"rooms"
+## Balance section with the casts and the budget curve (optional).
+const ENC: String = "encounters"
 
 var _db: GameDb
 var _streams: RngStreams
+var _cast_now: Dictionary = {}
+var _row_now: int = 1
 
 
 func _init(db: GameDb, streams: RngStreams) -> void:
@@ -60,6 +70,101 @@ static func split(tb: int, shares: Array) -> Array[int]:
 			out.append(part)
 			used += part
 	return out
+
+
+## The cast of [param act] for the night of [param run_seed]: an entry of
+## balance.encounters.casts[act] ({} when the act has none). Drawn from a
+## private generator seeded with (run_seed, act), so every room of the act
+## agrees and no run stream moves.
+static func cast_for(db: GameDb, run_seed: int, act: int) -> Dictionary:
+	var casts: Array = _casts(db, act)
+	if casts.is_empty():
+		return {}
+	var w: PackedFloat32Array = []
+	for c: Dictionary in casts:
+		w.append(maxf(0.0, float(c.get("weight", 1.0))))
+	var gen := RandomNumberGenerator.new()
+	gen.seed = StableHash.fnv1a64("%d:act%d:cast" % [run_seed, act])
+	var i: int = gen.rand_weighted(w)
+	return casts[i] if i >= 0 else {}
+
+
+## The cast of [param act] named [param cast_id] ({} when unknown).
+static func cast_by_id(db: GameDb, act: int, cast_id: String) -> Dictionary:
+	for c: Dictionary in _casts(db, act):
+		if str(c.get("id", "")) == cast_id:
+			return c
+	return {}
+
+
+static func _casts(db: GameDb, act: int) -> Array:
+	if not db.balance_sections().has(ENC):
+		return []
+	var v: Variant = db.balance_value(ENC, "casts.%d" % act, [])
+	var out: Array = []
+	if v is Array:
+		for c: Variant in v:
+			if c is Dictionary and str((c as Dictionary).get("id", "")) != "":
+				out.append(c)
+	return out
+
+
+## [param pool] (from [method pool_for]) with [param cast] applied for map
+## [param row]: weights times cast.weights, plus the cast's guests whose
+## min_row is reached and that exist in enemies.json. Sorted by id.
+func apply_cast(pool: Array[Dictionary], cast: Dictionary, row: int) -> Array[Dictionary]:
+	if cast.is_empty():
+		return pool
+	var mults: Dictionary = cast.get("weights", {})
+	var out: Array[Dictionary] = []
+	var have: Dictionary = {}
+	for e: Dictionary in pool:
+		var c: Dictionary = e.duplicate()
+		c["weight"] = float(c["weight"]) * float(mults.get(c["id"], 1.0))
+		have[c["id"]] = true
+		if c["weight"] > 0.0:
+			out.append(c)
+	var guests: Variant = cast.get("guests", {})
+	if guests is Dictionary:
+		for id: String in guests:
+			var g: Dictionary = guests[id]
+			if have.has(id) or not _db.has_entry(&"enemies", id) or row < int(g.get("min_row", 1)):
+				continue
+			var entry: Dictionary = {"id": id, "cost": int(g.get("cost", 2)), "weight": float(g.get("weight", 1.0)),
+				"ranged": bool(g.get("ranged", false)), "max_per_wave": int(g.get("max_per_wave", -1)),
+				"requires_tag": "", "bodies": int(g.get("bodies", 1))}
+			if entry["cost"] > 0 and entry["weight"] > 0.0:
+				out.append(entry)
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["id"] < b["id"])
+	return out
+
+
+## The Fight budget of map [param row] in [param act]: the act's
+## balance.encounters.row_budget curve where listed (rows past its end keep
+## its last value), else F1 from balance.rooms.
+func row_budget(act: int, row: int) -> int:
+	if _db.balance_sections().has(ENC):
+		var curve: Variant = _db.balance_value(ENC, "row_budget.%d" % act, [])
+		if curve is Array and not (curve as Array).is_empty():
+			return int(curve[clampi(row - 1, 0, (curve as Array).size() - 1)])
+	return budget(row, _db.balance_int("rooms", "budget_base", 8), _db.balance_int("rooms", "budget_per_row", 2))
+
+
+## The smallest budget that gives three waves in [param act].
+func three_wave_budget(act: int) -> int:
+	if _db.balance_sections().has(ENC):
+		var v: Variant = _db.balance_value(ENC, "three_wave_budget.%d" % act, null)
+		if v is int or v is float:
+			return int(v)
+	return _db.balance_int("rooms", "wave_count_min_budget.three", 14)
+
+
+## The cast in force for [param ctx]: ctx "cast" (an id) when given, else
+## the night's draw from the run seed.
+func _cast(act: int, ctx: Dictionary) -> Dictionary:
+	if ctx.has("cast"):
+		return cast_by_id(_db, act, str(ctx["cast"]))
+	return cast_for(_db, _streams.run_seed() if _streams != null else 0, act)
 
 
 ## The drawable pool for [param act]: [{"id", "cost", "weight", "ranged",
@@ -147,10 +252,13 @@ func compose(wave_budget: int, pool: Array[Dictionary], max_ranged: int, need_me
 ## "extra_tags" (Array: tags added to the room's for the enemy pool) and
 ## "extra_grunt" (Fortune Bad Company: that many Cellar Grunts join wave 1),
 ## "elite_id" (elite rooms: this elite instead of a pool draw), "boss_form"
-## (boss rooms: the Veteran form of the boss) and "veteran" (bool: champion rolls).
+## (boss rooms: the Veteran form of the boss) and "veteran" (bool: champion rolls),
+## "cast" (a cast id of balance.encounters, replacing the night's draw).
 func plan(room: Dictionary, ctx: Dictionary) -> Array[Dictionary]:
 	var kind: String = str(room.get("kind", "fight"))
 	var act: int = int(ctx.get("act", room.get("act", 1)))
+	_cast_now = _cast(act, ctx)
+	_row_now = int(ctx.get("row", 1))
 	var authored: Array = room.get("waves", [])
 	var waves: Array[Dictionary] = []
 	if kind == "boss":
@@ -176,6 +284,7 @@ func plan(room: Dictionary, ctx: Dictionary) -> Array[Dictionary]:
 		var first_room: bool = bool(ctx.get("first_room", false)) or (act == 1 and int(ctx.get("row", 1)) <= 1)
 		if not first_room:
 			roll_champions(waves, act, kind == "elite", int(ctx.get("budget", 0)) > 0)
+	StakesWaves.apply(self, _db, _streams, waves, ctx, kind, act)  # [lane:house-stakes]
 	var grunts: int = int(ctx.get("extra_grunt", 0))
 	var grunt_id: String = _db.balance_string("rooms", "extra_grunt_id", "cellar_grunt")
 	if grunts > 0 and not waves.is_empty() and _db.has_entry(&"enemies", grunt_id):
@@ -192,11 +301,11 @@ func plan(room: Dictionary, ctx: Dictionary) -> Array[Dictionary]:
 
 
 func _fight(room: Dictionary, authored: Array, act: int, row: int, tale_id: String, fixed_budget: int = 0) -> Array[Dictionary]:
-	var tb: int = fixed_budget if fixed_budget > 0 else budget(row, _db.balance_int("rooms", "budget_base", 8), _db.balance_int("rooms", "budget_per_row", 2))
-	var w: int = wave_count(tb, _db.balance_int("rooms", "wave_count_min_budget.two", 8), _db.balance_int("rooms", "wave_count_min_budget.three", 14))
+	var tb: int = fixed_budget if fixed_budget > 0 else row_budget(act, row)
+	var w: int = wave_count(tb, _db.balance_int("rooms", "wave_count_min_budget.two", 8), three_wave_budget(act))
 	var shares: Variant = _db.balance_value("rooms", "wave_shares.%d" % w, [1.0])
 	var parts: Array[int] = split(tb, shares if shares is Array else [1.0])
-	var pool: Array[Dictionary] = pool_for(act, room.get("tags", []), tale_id)
+	var pool: Array[Dictionary] = apply_cast(pool_for(act, room.get("tags", []), tale_id), _cast_now, row)
 	if pool.is_empty():
 		return _authored(authored, act, "")
 	var max_ranged: int = _db.balance_int("rooms", "max_ranged_per_wave", 2)
@@ -275,7 +384,7 @@ func _elite(room: Dictionary, authored: Array, act: int, tale_id: String, forced
 	var elite_id: String = elite_for(act, forced)
 	if elite_id != "" and not (waves[0]["spawns"] as Array).is_empty():
 		(waves[0]["spawns"] as Array)[0]["enemy_id"] = elite_id
-	var pool: Array[Dictionary] = pool_for(act, room.get("tags", []), tale_id)
+	var pool: Array[Dictionary] = apply_cast(pool_for(act, room.get("tags", []), tale_id), _cast_now, _row_now)
 	var support: Array[Dictionary] = compose(_db.balance_int("rooms", "elite_support_budget", 6), pool,
 		_db.balance_int("rooms", "max_ranged_per_wave", 2), false)
 	var groups: Array[String] = _hint_groups(authored[0])

@@ -11,7 +11,8 @@ extends RefCounted
 ## [code]_unlock_levels[/code] (conditions per level), [code]_requires_all[/code]
 ## and [code]_requires_any[/code] (other forge ids owned).
 ##
-## States: hidden (renovations until half the forge Embers are spent), locked
+## States: hidden (renovations until half the forge Embers are spent; House
+## Stakes prizes until the board opens), locked
 ## (condition unmet; [method locked_reason] gives the hint), available,
 ## purchased (every level owned).
 ##
@@ -33,6 +34,11 @@ const LOCKED: StringName = &"locked"
 const AVAILABLE: StringName = &"available"
 const PURCHASED: StringName = &"purchased"
 const BLESSING_ID: String = "ysoldes_blessing"
+## Category of House Stakes prizes (design/gdd/scorecard/house-stakes.md):
+## hidden until the House Stakes board has opened.
+const PRIZE: String = "prize"
+## The story flag that says the board is open ([constant VeteranGate.STORY_FLAG]).
+const PRIZE_OPEN_FLAG: String = "veteran_open"
 ## Profile stat counting forge purchases (read by dialogue as stats.forge_bought).
 const BOUGHT_STAT: String = "forge_bought"
 
@@ -91,6 +97,8 @@ func state(id: String) -> StringName:
 	if level(id) >= int(e.get("max_level", 0)):
 		return PURCHASED
 	if str(e.get("category", "")) == "renovation" and not renovations_open():
+		return HIDDEN
+	if str(e.get("category", "")) == PRIZE and not _flags.get_bool(PRIZE_OPEN_FLAG):
 		return HIDDEN
 	return AVAILABLE if conditions_met(id) else LOCKED
 
@@ -218,4 +226,5 @@ static func describe_condition(c: Variant) -> String:
 		"stats.crits_total": return "Land %s critical hits" % v
 		"stats.spells_cast": return "Cast %s spells" % v
 		"stats.elites_act3": return "Beat an Elite in Act 3"
+		"stakes_best_won": return "Win a night at %s stake points" % v
 	return "Locked: %s %s %s" % [flag.replace("_", " "), d.get("op", ""), v]

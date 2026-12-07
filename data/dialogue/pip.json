@@ -99,6 +99,11 @@
               "flag": "pip_talks",
               "op": ">=",
               "value": 8
+            },
+            {
+              "flag": "pip_ally",
+              "op": "==",
+              "value": false
             }
           ],
           "once": true,
@@ -324,7 +329,7 @@
         },
         {
           "id": "pip_tale_rats",
-          "text": "Did the Rat King have a little cape? Tell me he had a little cape.",
+          "text": "Tell me the Rat King had a little cape. Please. Tell me he had a little cape.",
           "priority": 2,
           "conditions": [
             {
@@ -362,7 +367,7 @@
         },
         {
           "id": "pip_tale_debt",
-          "text": "The Collector came up the stairs once. Stood by the cellar door, tapping his book. I gave him a pickled egg and he left. True story.",
+          "text": "The Collector came up the stairs once. Stood by the door, tapping his book. I gave him a pickled egg and he left.",
           "priority": 2,
           "conditions": [
             {
@@ -421,6 +426,1286 @@
           "conditions": [],
           "once": false,
           "effects": []
+        },
+        {
+          "id": "pip_death_cellar_grunt",
+          "text": "A Grunt got you! Hit it when it lifts the club. Brenna told me that. I just tell people things Brenna tells me.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "cellar_grunt"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_death_cellar_archer",
+          "text": "Arrows! You can cut them, you know. I've seen you do it. Once. By accident. Do it on purpose.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "cellar_archer"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_death_mould_caster",
+          "text": "Mould! Your boots are green. Step out of the ring; it doesn't follow you. Mara made me scrub your boots.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "mould_caster"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_death_cellar_warden",
+          "text": "The Warden! Get up high when the floor lights up, or stand in a dark stripe. I drew you a picture. It's on the wall.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "cellar_warden"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_death_drowned_thrall",
+          "text": "A Thrall! They get back up, don't they? Hit them again while they're lying down. That's not cheating down there.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "drowned_thrall"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_death_choir_wisp",
+          "text": "A wisp! Glowy. I'd have kept it. Cut the little lights it throws; they're slow to turn.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "choir_wisp"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_death_siren_matron",
+          "text": "The Siren lady! Did she sing? Was it good? Hide behind a wall next time. Then come and tell me if it was good.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "siren_matron"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_death_barrel_brute",
+          "text": "The Brute! He stamps twice before he charges. Twice! Get out of the way and let him hit the wall. Bonk.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "barrel_brute"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_death_card_knight",
+          "text": "A Card Knight! Jump over it. Hit its back. It can't turn round fast; it's mostly paper.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "card_knight"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_death_dice_imp",
+          "text": "Dice Imps! They blink. Watch the pips flicker where it'll land, then hit it there. I've been practising on a cat.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "dice_imp"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_death_croupiers_champion",
+          "text": "The Champion! One fight off a hand! I had money on you. I still have money on you. Same money. Next time.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "croupiers_champion"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_death_croupier",
+          "text": "You saw it! The Croupier! Did it blink? Slow, just once? I told you it blinks. Did I tell you? I told you.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "croupier"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_death_debt_collector",
+          "text": "The Collector got you? Did you offer him an egg? I'm telling you, the egg works.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "debt_collector"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_death_loan_shark",
+          "text": "A Loan Shark! Pulls you close with a hook. Roll through it. Like ducking Mara's cloth.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "loan_shark"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_death_keg_hound",
+          "text": "A Keg Hound! I want one. Do they fetch? They bite. Fine. Hit it after the charge, while it's turning round.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "keg_hound"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_death_tallow_moth",
+          "text": "A moth! Like the ones that eat Mara's candles. Swat it when it swoops low. Don't stand in the wax.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "tallow_moth"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_death_bilge_crab",
+          "text": "A crab! Can I have it? For the pot? It's still down there? Bring it next time.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "bilge_crab"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_death_chip_golem",
+          "text": "A Chip Stack! All those chips! Did any fall off? You could have pocketed one. For me. For later.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "chip_golem"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_death_cinder_guest",
+          "text": "A wedding guest set you on fire? Rude. I'd never set a guest on fire. Not even the Collector.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "cinder_guest"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_death_bell_ringer",
+          "text": "The Bellringer! Bong! Get out of the ring before the bong. That's all. That's the trick.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "bell_ringer"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_death_drowned_choirmaster",
+          "text": "The Choirmaster! Did he wave a baton at you? Stand up high when the water rises. I would.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "drowned_choirmaster"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_death_lantern_keeper",
+          "text": "You fought Brenna's brother? Is he nice? Is he tall? Did he say anything about me? I was smaller then.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "lantern_keeper"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_death_rat_swarm_again",
+          "text": "Rats three times! My book's paying out. I'm rich. Here, have a penny. Use your heavy swing on them, honest.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "rat_swarm"
+            },
+            {
+              "flag": "deaths_by_enemy.rat_swarm",
+              "op": ">=",
+              "value": 3
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_death_cellar_grunt_again",
+          "text": "Grunts again! Three! Everyone's laughing. I'm not. Much. Hit it while the club's up.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "cellar_grunt"
+            },
+            {
+              "flag": "deaths_by_enemy.cellar_grunt",
+              "op": ">=",
+              "value": 3
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_death_cellar_warden_again",
+          "text": "The Warden, three times! Platforms! Dark stripes! I'm drawing the picture bigger.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "cellar_warden"
+            },
+            {
+              "flag": "deaths_by_enemy.cellar_warden",
+              "op": ">=",
+              "value": 3
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_death_ten",
+          "text": "That's ten! I chalked one for each on the cellar door. Mara made me rub them off. I kept count anyway.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "deaths_total",
+              "op": ">=",
+              "value": 10
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_death_twenty_five",
+          "text": "Twenty-five! The ghosts have started betting on you too. They bet in buttons. You're the favourite.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "deaths_total",
+              "op": ">=",
+              "value": 25
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_death_any_a",
+          "text": "Mop's out again! Don't worry. I like mopping round you. You're the most interesting spill we get.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            }
+          ],
+          "once": false,
+          "effects": []
+        },
+        {
+          "id": "pip_abandon",
+          "text": "You came back early! That's allowed. I come back early from everything. Nobody's ever minded.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "abandon"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_win_brewer",
+          "text": "You won AND brought Wendel back? He owes me six pennies and you a drink. Guess which he'll pay.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "victory"
+            },
+            {
+              "flag": "last_run.tale",
+              "op": "==",
+              "value": "missing_brewer"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_win_debt",
+          "text": "Won a hand on a debt night! Did the Collector cry? I bet he cried. In buttons.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "victory"
+            },
+            {
+              "flag": "last_run.tale",
+              "op": "==",
+              "value": "debt_called_in"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_win_wedding",
+          "text": "A wedding and a win! Was there pie? Tell me there was pie this time.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "victory"
+            },
+            {
+              "flag": "last_run.tale",
+              "op": "==",
+              "value": "ember_wedding"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_win_spear",
+          "text": "You won with the pointy stick! Do the bouncy thing for me. Down off the bar. Mara's not looking.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "victory"
+            },
+            {
+              "flag": "last_run.weapon",
+              "op": "==",
+              "value": "spear"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_win_long_road",
+          "text": "You won! After all that! I knew it! I had a penny each way, but I knew it!",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "victory"
+            },
+            {
+              "flag": "deaths_total",
+              "op": ">=",
+              "value": 15
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_sys_gentle",
+          "text": "Easy nights? Clever. I'd take it easy every night if Mara let me. She doesn't. You've got it better.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "assist_on",
+              "op": "==",
+              "value": true
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_sys_quick",
+          "text": "You went straight back down! I didn't even get to tell everyone how you died. I'll tell them now. Twice.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "quick_restarted_last",
+              "op": "==",
+              "value": true
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_sys_stakes",
+          "text": "You took the House's harder bets? I'm putting my whole book on you. All of it. Three pennies.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "stakes_points",
+              "op": ">=",
+              "value": 3
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_sys_purse",
+          "text": "You were swimming in coin last night! I could hear it on the stairs. Spare a penny for the pot-boy?",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "build_family",
+              "op": "==",
+              "value": "purse"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_sys_fumbler",
+          "text": "You fumbled everything last night and it worked? That's my whole way of life! Finally, someone gets it.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "build_family",
+              "op": "==",
+              "value": "fumbler"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_sys_lockpick",
+          "text": "You took my lockpick! Did you pick anything? Don't tell Mara. Tell me. Quietly.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "keepsake_held",
+              "op": "==",
+              "value": "pips_lockpick"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_bg_silver",
+          "text": "A silver tongue! Sell me something. Go on. Oh, you don't talk much. Fine. Your face is selling it.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "background",
+              "op": "==",
+              "value": "silver_tongue"
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 2
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_bg_debtor",
+          "text": "A debtor! I'll keep your book for you. I'm good with books. I'll only make it slightly worse.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "background",
+              "op": "==",
+              "value": "debtor"
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 2
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_witch_first",
+          "text": "Are you a real witch? Can you make the kegs empty? Can you make Mara laugh? That second one's harder.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "hero_class",
+              "op": "==",
+              "value": "hedge_witch"
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_witch_death",
+          "text": "Witches die too! I thought you'd turn into a cat. Could you turn into a cat? Next time?",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "hero_class",
+              "op": "==",
+              "value": "hedge_witch"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_about_mara",
+          "text": "Mara pretends she doesn't like me. She leaves me the last pickled egg every night. That's love, that is.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 6
+            },
+            {
+              "flag": "deaths_total",
+              "op": ">=",
+              "value": 3
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_about_brenna",
+          "text": "Brenna's scary. She's also the one who mended my boots, twice, and said it was to stop the squeaking.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 8
+            },
+            {
+              "flag": "deaths_total",
+              "op": ">=",
+              "value": 4
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_about_tobin",
+          "text": "Tobin's tales have me in as the hero. I fought a dragon in one. I didn't. But I could.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 10
+            },
+            {
+              "flag": "deaths_total",
+              "op": ">=",
+              "value": 5
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_about_ysolde",
+          "text": "Ysolde lets me win at knucklebones. I let her think I don't know. That's how you're nice to grown-ups.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 12
+            },
+            {
+              "flag": "pity_triggered_total",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_about_hal",
+          "text": "Brenna's brother is tall! He lifted me up to see the top shelf. There's nothing on it. Still. Brilliant.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "brenna_brother_found",
+              "op": "==",
+              "value": true
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_thread_1",
+          "text": "See the chalk marks on the door frame? That's me. I measure myself every night. Want to watch?",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "patron_thread.pip",
+              "op": "==",
+              "value": 0
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 4
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "patron_thread.pip",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "id": "pip_thread_2",
+          "text": "All the marks are at the same height. Every one. Sixty years of marks. I keep thinking tonight's the night.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "patron_thread.pip",
+              "op": "==",
+              "value": 1
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 6
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "patron_thread.pip",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "id": "pip_thread_3",
+          "text": "I don't remember coming here. I remember the bell, and a tray. Then just the bell, over and over.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "patron_thread.pip",
+              "op": "==",
+              "value": 2
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 8
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "patron_thread.pip",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "id": "pip_thread_4",
+          "text": "Do you remember the sun? What colour is it, exactly? Mara says yellow. Tobin says gold. I think they're guessing.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "patron_thread.pip",
+              "op": "==",
+              "value": 3
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 11
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "patron_thread.pip",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "id": "pip_thread_5",
+          "text": "Measured myself tonight. Same mark. But the chalk went on a bit higher. I think. Don't tell me if I'm wrong.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "patron_thread.pip",
+              "op": "==",
+              "value": 4
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 11
+            },
+            {
+              "flag": "hands_won",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "patron_thread.pip",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "id": "pip_ratcatcher_left",
+          "text": "You left the rat-catcher on his hook? He'll be there tomorrow. Today. Same thing. Poor man.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "ratcatcher_left",
+              "op": "==",
+              "value": true
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_drain_voice",
+          "text": "The voice in the drain wants shiny things? Give it a button. Buttons are shiny if you squint.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "event_seen.a2_drain_voice",
+              "op": ">=",
+              "value": 1
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_idle_buttons",
+          "text": "I've got forty-one buttons. The ghosts pay in buttons. Mara won't take them. Her loss.",
+          "priority": 1,
+          "conditions": [],
+          "once": false,
+          "effects": []
+        },
+        {
+          "id": "pip_round_first",
+          "text": "You bought me a drink? I'm not allowed. Mara says I'm too young. I'm seventy-two. Ish. Lemonade, then.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "bond_rounds.pip",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_round_third",
+          "text": "Another lemonade! I'll be up all night. Which is every night. But more.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "bond_rounds.pip",
+              "op": ">=",
+              "value": 3
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_round_sixth",
+          "text": "Six drinks bought! You're my best customer and I'm not even selling anything. Do you want a button?",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "bond_rounds.pip",
+              "op": ">=",
+              "value": 6
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "pip_bond_1",
+          "text": "I've changed your nickname. You're not Thump any more. You're Thump the Brave. It's a promotion.",
+          "priority": 5,
+          "conditions": [
+            {
+              "flag": "bond.pip",
+              "op": ">=",
+              "value": 1
+            },
+            {
+              "flag": "bond_heard.pip",
+              "op": "==",
+              "value": 0
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "bond_heard.pip",
+              "amount": 1
+            }
+          ],
+          "next": "pip_bond_1_b"
+        },
+        {
+          "id": "pip_bond_1_b",
+          "text": "It's still mostly Thump. But the Brave is there. In small letters.",
+          "priority": 5,
+          "conditions": [],
+          "once": true,
+          "effects": [],
+          "chain": true
+        },
+        {
+          "id": "pip_bond_2",
+          "text": "This is my lockpick. I bent it on the Collector's book-box, the night he came up the stairs. It still opens most things.",
+          "priority": 5,
+          "conditions": [
+            {
+              "flag": "bond.pip",
+              "op": ">=",
+              "value": 2
+            },
+            {
+              "flag": "bond_heard.pip",
+              "op": "==",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "bond_heard.pip",
+              "amount": 1
+            }
+          ],
+          "next": "pip_bond_2_b"
+        },
+        {
+          "id": "pip_bond_2_b",
+          "text": "Take it. You go further down than I'm allowed. Bring it back with something good in it.",
+          "priority": 5,
+          "conditions": [],
+          "once": true,
+          "effects": [
+            {
+              "type": "give_keepsake",
+              "keepsake": "pips_lockpick"
+            }
+          ],
+          "chain": true
+        },
+        {
+          "id": "pip_bond_3",
+          "text": "Want a real secret? The wager night, I was carrying Edric's drink. I saw the Croupier blink.",
+          "priority": 5,
+          "conditions": [
+            {
+              "flag": "bond.pip",
+              "op": ">=",
+              "value": 3
+            },
+            {
+              "flag": "bond_heard.pip",
+              "op": "==",
+              "value": 2
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "bond_heard.pip",
+              "amount": 1
+            }
+          ],
+          "next": "pip_bond_3_b"
+        },
+        {
+          "id": "pip_bond_3_b",
+          "text": "Just once, slow, right before Edric rolled. Nobody else saw. I've been watching for it ever since.",
+          "priority": 5,
+          "conditions": [],
+          "once": true,
+          "effects": [],
+          "chain": true
+        },
+        {
+          "id": "pip_bond_4",
+          "text": "I'm in. Properly, this time. When you sit at the House's table, I'll be listening for the blink.",
+          "priority": 5,
+          "conditions": [
+            {
+              "flag": "bond.pip",
+              "op": ">=",
+              "value": 4
+            },
+            {
+              "flag": "bond_heard.pip",
+              "op": "==",
+              "value": 3
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "bond_heard.pip",
+              "amount": 1
+            }
+          ],
+          "next": "pip_bond_4_b"
+        },
+        {
+          "id": "pip_bond_4_b",
+          "text": "I'll ring a chime when it's about to cheat. Don't argue. I've waited sixty years to be useful.",
+          "priority": 5,
+          "conditions": [],
+          "once": true,
+          "effects": [
+            {
+              "type": "set_story_flag",
+              "flag": "pip_ally",
+              "value": true
+            }
+          ],
+          "chain": true
         }
       ]
     }

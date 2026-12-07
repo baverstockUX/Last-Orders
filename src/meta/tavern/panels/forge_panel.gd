@@ -109,7 +109,7 @@ func _refresh() -> void:
 		var cat: String = str(e.get("category", ""))
 		if cat != last_cat and vendor == "brenna":
 			last_cat = cat
-			var head := label({"forge": "Upgrades", "weapon": "Weapons", "renovation": "Renovations"}.get(cat, cat), 10, P.N6)
+			var head := label({"forge": "Upgrades", "prize": "House prizes", "weapon": "Weapons", "renovation": "Renovations"}.get(cat, cat), 10, P.N6)
 			_list.add_child(head)
 		var b := Button.new()
 		b.custom_minimum_size = Vector2(250, 17)

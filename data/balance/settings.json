@@ -22,6 +22,11 @@
       "reduce_flashing": false,
       "reduce_motion": false,
       "roll_speed": "normal",
+      "assist_gentle": false,
+      "assist_damage_pct": 100,
+      "assist_tell_pct": 100,
+      "assist_luck": 0,
+      "assist_steadying": false,
       "bindings": {}
     },
     "hit_stop_reduced_factor": 0.5,

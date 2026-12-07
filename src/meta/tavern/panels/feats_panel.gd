@@ -40,11 +40,15 @@ var _motes: FeatsMotes
 var _selected: String = ""
 var _shown: float = 0.0
 var _count_tween: Tween
+var _db: GameDb
 
 
-func _init(p_book: FeatBook, p_profile: ProfileData) -> void:
+## [param p_db] (optional) supplies the Gentle Nights words; without it no
+## feat is marked.
+func _init(p_book: FeatBook, p_profile: ProfileData, p_db: GameDb = null) -> void:
 	book = p_book
 	profile = p_profile
+	_db = p_db
 	title = book.text("panel_title", "Mara's Tab")
 	frame_size = Vector2(568, 292)
 	footer = book.text("footer", "Confirm: claim    Cancel: leave")
@@ -224,6 +228,11 @@ func _first_focus() -> Control:
 	return row(pick)
 
 
+## "Earned on a Gentle Night" for feat [param id] when it was, else "".
+func gentle_mark(id: String) -> String:
+	return GentleNights.feat_mark(profile, _db, id)
+
+
 func _fill() -> void:
 	var last_tier: int = -1
 	for id: String in book.ordered():
@@ -234,6 +243,9 @@ func _fill() -> void:
 			_list.add_child(head)
 		var line := FeatsRow.new(book, id)
 		line.still = reduced_motion
+		var gentle: String = gentle_mark(id)
+		if not gentle.is_empty():
+			line.mark_gentle(gentle)
 		line.focus_entered.connect(_select.bind(id))
 		line.mouse_entered.connect(_select.bind(id))
 		line.pressed.connect(claim.bind(id))
@@ -270,6 +282,7 @@ func _select(id: String) -> void:
 	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_detail_price.add_child(icon)
 	_detail_price.add_child(label(embers_text(book.reward(id)), 12, P.F5 if not book.is_claimed(id) else P.N6))
+	var gentle: String = gentle_mark(id) if book.is_done(id) else ""
 	if book.is_claimed(id):
 		_detail_state.text = book.text("state_claimed", "Paid")
 		_detail_state.add_theme_color_override("font_color", P.L3)
@@ -279,6 +292,8 @@ func _select(id: String) -> void:
 	else:
 		_detail_state.text = book.text("state_open", "Not done yet")
 		_detail_state.add_theme_color_override("font_color", P.N6)
+	if not gentle.is_empty():
+		_detail_state.text += "\n" + gentle
 
 
 func _on_mote_landed(index: int, count: int, share: float) -> void:

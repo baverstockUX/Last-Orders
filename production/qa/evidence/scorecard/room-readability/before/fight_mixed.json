@@ -1,0 +1,35 @@
+{
+  "act": 1,
+  "enemies": [
+    {
+      "bright": 0.343,
+      "gap": 0.251,
+      "id": "cellar_grunt",
+      "luma": 0.12,
+      "ratio": 2.77,
+      "ring": 0.092
+    },
+    {
+      "bright": 0.265,
+      "gap": 0.156,
+      "id": "keg_hound",
+      "luma": 0.13,
+      "ratio": 1.988,
+      "ring": 0.108
+    }
+  ],
+  "enemies_on_screen": 2,
+  "enemy_luma": 0.125,
+  "enemy_ratio": 2.38,
+  "hero": {
+    "bright": 0.63,
+    "gap": 0.401,
+    "luma": 0.289,
+    "ratio": 2.441,
+    "ring": 0.229
+  },
+  "plane": 0.293,
+  "room": "a1_fight_great_cellar",
+  "wall": 0.07,
+  "zoom": 1.0
+}

@@ -265,11 +265,12 @@ func open(choice: Dictionary, db: GameDb, run: RunData) -> void:
 				var counts: Dictionary = ModifierStack.perk_counts(run)
 				for id: Variant in options:
 					var p: Dictionary = db.perk(str(id))
-					var c := _card(str(p.get("name", id)), str(p.get("description", "")), CARD, str(id))
+					var c := _card(str(p.get("name", id)), gain_text(p), CARD, str(id))
 					c.rarity = db.balance_string("progression", "perk_rarity." + str(id), "common")
 					c.icon_texture = IconLibrary.texture_or_fallback(&"perk", str(id))
 					c.set_footer("%s  %d of %d" % [c.rarity.to_upper(), int(counts.get(str(id), 0)) + 1, int(p.get("max_stacks", 1))])
 					c.set_stats(tags.for_entry(p))
+					dress_build(c, p, run, db, int(counts.get(str(id), 0)) > 0)
 					cards.append(c)
 		"boss_relic":
 			_title.text = "Spoils"
@@ -279,13 +280,14 @@ func open(choice: Dictionary, db: GameDb, run: RunData) -> void:
 			_subtitle.text = spoils_subtitle(tiers, int(choice.get("skip_gold", 0)))
 			for id: Variant in choice.get("options", []):
 				var r: Dictionary = db.relic(str(id))
-				var c := _card(str(r.get("name", id)), str(r.get("description", "")), CARD, str(id))
+				var c := _card(str(r.get("name", id)), gain_text(r), CARD, str(id))
 				# The frame shows the relic's own tier (Spoils can hold any tier).
 				c.rarity = str(r.get("rarity", "boss"))
 				c.icon_texture = IconLibrary.texture_or_fallback(&"relic", str(id))
 				c.dice_badge = (r.get("tags", []) as Array).has("dice")
 				c.set_footer("%s RELIC" % c.rarity.to_upper())
 				c.set_stats(tags.for_entry(r))
+				dress_build(c, r, run, db, false)
 				cards.append(c)
 			var skip_gold: int = int(choice.get("skip_gold", 0))
 			var skip_text: String = "Take %d gold instead" % skip_gold if skip_gold > 0 else "Leave it on the floor"
@@ -311,6 +313,27 @@ func open(choice: Dictionary, db: GameDb, run: RunData) -> void:
 		if not c.disabled:
 			c.grab_focus.call_deferred()
 			break
+
+
+## The rules text of a perk or relic [param entry] without its cost
+## sentence (the card shows the cost on its own line).
+static func gain_text(entry: Dictionary) -> String:
+	var desc: String = str(entry.get("description", ""))
+	var cost: String = str(entry.get("cost", ""))
+	if cost != "" and desc.ends_with(cost):
+		return desc.trim_suffix(cost).strip_edges()
+	return desc
+
+
+## Shows the cost line and the family tag of [param entry] on [param card]
+## (design/gdd/scorecard/builds.md). [param owned] is true when taking it
+## does not add an item (a further stack of a perk already taken).
+static func dress_build(card: ChoiceCard, entry: Dictionary, run: RunData, db: GameDb, owned: bool) -> void:
+	var cost: String = str(entry.get("cost", ""))
+	if not str(entry.get("description", "")).ends_with(cost):
+		cost = ""
+	var fam: String = BuildIdentity.family_of(entry)
+	card.set_build(cost, BuildIdentity.card_progress(run, db, fam, owned), BuildIdentity.colour(db, fam))
 
 
 func _card(title: String, body: String, card_size: Vector2, id: String) -> ChoiceCard:

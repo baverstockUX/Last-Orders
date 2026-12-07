@@ -153,7 +153,8 @@ func build_hit(roll: RollResult, facing: int, source: Node2D) -> HitInfo:
 	hit.roll = roll
 	hit.move_id = StringName(spell_id)
 	hit.is_crit = roll != null and roll.is_crit
-	hit.is_fumble = roll != null and roll.is_fumble
+	# A natural 1 follows balance.d20.fumble_mode (FumbleRules: fumble or glance).
+	FumbleRules.mark_hit(hit, roll, _db.balance("d20"))
 	hit.raw_damage = _calc.spell_raw(base_power(), spell_power(), _calc.roll_factor(roll, _mods))
 	hit.damage = _calc.clamp_damage(hit.raw_damage)
 	hit.element = StringName(String(e.get("element", "arcane")))
@@ -164,6 +165,8 @@ func build_hit(roll: RollResult, facing: int, source: Node2D) -> HitInfo:
 	hit.freeze_s = float(e.get("freeze_s", 0.0))
 	hit.slow_pct = float(e.get("boss_slow_pct", 0.0))
 	hit.poise_damage = float(e.get("poise", 0.0)) if not hit.is_fumble else 0.0
+	if hit.is_glance:
+		hit.poise_damage *= FumbleRules.poise_mult(roll, _db.balance("d20"))
 	hit.can_stagger = not hit.is_fumble and hit.knockback != Vector2.ZERO
 	hit.stagger_base = _db.balance_float("combat", "stagger_base", 0.22)
 	hit.stagger_per_knock = _db.balance_float("combat", "stagger_per_knock", 2800.0)

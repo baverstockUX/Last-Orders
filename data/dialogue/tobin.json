@@ -8,7 +8,7 @@
       "lines": [
         {
           "id": "tobin_first_visit",
-          "text": "(a whisper like a page turning) Pull up a stool. I can't sing you a tale tonight, but I can lend you one. Pick from the Ledger.",
+          "text": "(a whisper like a page turning) Pull up a stool. I can't sing you a tale, but I can lend you one. Pick from the Ledger.",
           "priority": 4,
           "conditions": [
             {
@@ -110,7 +110,7 @@
         },
         {
           "id": "tobin_second_hand",
-          "text": "Two verses back. The Ledger is the wager's record, you know. One tale per night it remembers. I bet my voice on Edric, and lost it.",
+          "text": "Two verses back. The Ledger is the wager's record, you know. One tale per night it remembers.",
           "priority": 4,
           "conditions": [
             {
@@ -120,11 +120,12 @@
             }
           ],
           "once": true,
-          "effects": []
+          "effects": [],
+          "next": "tobin_second_hand_b"
         },
         {
           "id": "tobin_third_hand",
-          "text": "(in full voice, startling himself) The Final Hand is played at the House's own table. It will cheat. Play anyway. It must give odds.",
+          "text": "(in full voice, startling himself) The Final Hand is played at the House's own table. It will cheat. Play anyway.",
           "priority": 4,
           "conditions": [
             {
@@ -134,7 +135,8 @@
             }
           ],
           "once": true,
-          "effects": []
+          "effects": [],
+          "next": "tobin_third_hand_b"
         },
         {
           "id": "tobin_final",
@@ -152,7 +154,7 @@
         },
         {
           "id": "tobin_night_two",
-          "text": "Third night. In the old ballads, the third night is where the hero learns something. Let me know what it is; I'll write it down.",
+          "text": "Third night. In the ballads, the third night is when the hero learns something. Tell me what; I'll write it down.",
           "priority": 3,
           "conditions": [
             {
@@ -469,7 +471,7 @@
         },
         {
           "id": "tobin_lute_hand",
-          "text": "(fingers stilling on the strings) Sixty years this lute has carried the tune on its own. Tonight I nearly sang along. Nearly. Give me another hand and I'll manage the chorus.",
+          "text": "(fingers stilling on the strings) Tonight I nearly sang along. Nearly. Give me another hand and I'll manage the chorus.",
           "priority": 3,
           "conditions": [
             {
@@ -483,7 +485,7 @@
         },
         {
           "id": "tobin_idle_lute",
-          "text": "(whispering over the strings) The Croupier took my voice. He never thought to ask for my hands. Sit a while. The tune is free; it's the words I can't afford.",
+          "text": "(whispering over the strings) The Croupier took my voice. It never thought to ask for my hands.",
           "priority": 1,
           "conditions": [],
           "once": false,
@@ -510,6 +512,1341 @@
           ],
           "once": false,
           "effects": []
+        },
+        {
+          "id": "tobin_second_hand_b",
+          "text": "I bet my voice on Edric that night, and lost it. Now you're winning it back, a verse at a time.",
+          "priority": 4,
+          "conditions": [
+            {
+              "flag": "hands_won",
+              "op": ">=",
+              "value": 2
+            }
+          ],
+          "once": true,
+          "effects": [],
+          "chain": true
+        },
+        {
+          "id": "tobin_third_hand_b",
+          "text": "It must give odds. That's House Rule One. It hates that rule more than it hates you.",
+          "priority": 4,
+          "conditions": [
+            {
+              "flag": "hands_won",
+              "op": ">=",
+              "value": 3
+            }
+          ],
+          "once": true,
+          "effects": [],
+          "chain": true
+        },
+        {
+          "id": "tobin_death_cellar_grunt",
+          "text": "A Grunt took you. In the ballads they're called 'the first foe'. Strike them while the club's still rising.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "cellar_grunt"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_death_rat_swarm",
+          "text": "Rats! I'll write it as a swarm of tiny kings. A heavy stroke sweeps the lot, they say. Or jump the leap.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "rat_swarm"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_death_cellar_warden",
+          "text": "The Warden, gaoler of keys and lanes. Stand where the floor stays dark, the ballad says. I wrote that ballad.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "cellar_warden"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_death_drowned_thrall",
+          "text": "A Thrall that would not stay drowned. Write this down: finish the fallen with a heavy hand, or with fire.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "drowned_thrall"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_death_eel_lurker",
+          "text": "The eel! I'll call it 'the ripple that bit'. Mind the ripples, friend. They're the only warning it gives.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "eel_lurker"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_death_choir_wisp",
+          "text": "A Choir Wisp. It sings one rising note before it throws. When you hear the note rise, be ready to cut.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "choir_wisp"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_death_siren_matron",
+          "text": "The Siren Matron. Her song pulls; mine never could. Break her sight with a wall and the verse loses you.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "siren_matron"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_death_hollow_cantor",
+          "text": "The Cantor sang my verse at you? How did it sound? No. Don't tell me. Tell me only if it was flat.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "hollow_cantor"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_death_card_knight",
+          "text": "A Card Knight. A suit of paper that stops steel. Come at it from above, the bards say. Then from behind.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "card_knight"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_death_dice_imp",
+          "text": "Dice Imps. Little gamblers. Read the face it throws; the number tells you how far to run.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "dice_imp"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_death_croupiers_champion",
+          "text": "The Champion! The last page but one. I'll leave a gap for the line where you beat it.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "croupiers_champion"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_death_croupier",
+          "text": "(very quietly) You sat at its table and came back. No tale in this book has ever had that line before.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "croupier"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_death_lantern_keeper",
+          "text": "You fought Hal. I remember the night he went down. He left singing. He hasn't stopped, has he? Under the hammer.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "lantern_keeper"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_death_debt_collector",
+          "text": "The Collector. I've written him into nine tales. He's never once paid for his ink.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "debt_collector"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_death_bell_ringer",
+          "text": "The Bellringer. A bell rung in the dark, and you inside the ring. Step out of the circle before it sounds.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "bell_ringer"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_death_loan_shark",
+          "text": "A Loan Shark: debt with teeth. When its hook flies, roll. The ballads agree that debt is best dodged.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "loan_shark"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_death_tallow_moth",
+          "text": "Felled by a moth. I shall write 'a candle-eater of uncommon malice'. Don't stand in its wax.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "tallow_moth"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_death_keg_hound",
+          "text": "A Keg Hound. A hound of the cellar, which it is. It bites quick and charges slower. Wait out the charge.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "keg_hound"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_death_bilge_crab",
+          "text": "A crab. I'll write 'armoured foe'. Nobody needs to know it walked sideways.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "bilge_crab"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_death_chip_golem",
+          "text": "A Chip Stack: the House's winnings, risen up to walk. Jump the shockwave, the second verse of its slam.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "chip_golem"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_death_cellar_archer_again",
+          "text": "The archer again. Three times. I've a refrain now: cut the arrow, close the gap, strike while it nocks.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "cellar_archer"
+            },
+            {
+              "flag": "deaths_by_enemy.cellar_archer",
+              "op": ">=",
+              "value": 3
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_death_drowned_choirmaster_again",
+          "text": "The Choirmaster thrice. In the third verse the runes circle. Stand in a silent bell. Sing nothing.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "drowned_choirmaster"
+            },
+            {
+              "flag": "deaths_by_enemy.drowned_choirmaster",
+              "op": ">=",
+              "value": 3
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_death_croupiers_champion_again",
+          "text": "The Champion has written itself into your page three times. Red ink next time, I promise. For the win.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "croupiers_champion"
+            },
+            {
+              "flag": "deaths_by_enemy.croupiers_champion",
+              "op": ">=",
+              "value": 3
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_death_ten",
+          "text": "Your page has ten deaths on it now. The Ledger likes you. It keeps making room.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "deaths_total",
+              "op": ">=",
+              "value": 10
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_death_thirty",
+          "text": "Thirty endings. I've run out of ways to say 'fell'. I'm using 'stumbled gloriously' now.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "deaths_total",
+              "op": ">=",
+              "value": 30
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_death_any_a",
+          "text": "I've written it down: felled in {act_name} by {killer_a}. It scans. Badly. Like all true things.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            }
+          ],
+          "once": false,
+          "effects": []
+        },
+        {
+          "id": "tobin_death_any_b",
+          "text": "Another night in the Ledger. Tell me one good thing that happened down there. There's always one.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            }
+          ],
+          "once": false,
+          "effects": []
+        },
+        {
+          "id": "tobin_abandon",
+          "text": "You turned back on the stairs. I'll write it plainly. Turning back is the hardest line in any ballad.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "abandon"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_win_choir",
+          "text": "A hand won on the night of the Drowned Choir. I heard my verse come up through the floor, and then stop.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "victory"
+            },
+            {
+              "flag": "last_run.tale",
+              "op": "==",
+              "value": "drowned_choir"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_win_wedding",
+          "text": "A wedding and a won hand. The old ballads would end there. This one, stubbornly, carries on.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "victory"
+            },
+            {
+              "flag": "last_run.tale",
+              "op": "==",
+              "value": "ember_wedding"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_win_shadow",
+          "text": "The night of the Dealer's Shadow, and a hand won. I'll write it gently. Ysolde will read it.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "victory"
+            },
+            {
+              "flag": "last_run.tale",
+              "op": "==",
+              "value": "dealers_shadow"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_win_staff",
+          "text": "Spells and a staff, and a hand won. The old bards were half wizards. I'll claim you as a cousin.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "victory"
+            },
+            {
+              "flag": "last_run.weapon",
+              "op": "==",
+              "value": "oak_staff"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_win_long_road",
+          "text": "Fifteen falls, then a hand. That's a proper ballad. The good ones always take too long.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "victory"
+            },
+            {
+              "flag": "deaths_total",
+              "op": ">=",
+              "value": 15
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_sys_gentle",
+          "text": "A gentler night. The ballads never mention them, but every hero had one. It's where the songs get written.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "assist_on",
+              "op": "==",
+              "value": true
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_sys_quick",
+          "text": "Straight back down! I'd not even dried the ink. I'll start a new page in a running hand.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "quick_restarted_last",
+              "op": "==",
+              "value": true
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_sys_spellwright",
+          "text": "You cast your way through. Spells are only songs that do as they're told. I envy you.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "build_family",
+              "op": "==",
+              "value": "spellwright"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_sys_gambler",
+          "text": "The Gambler, they'll call you. It's in the margin now. Gamblers make the best tales and the worst endings.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "build_family",
+              "op": "==",
+              "value": "gambler"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_sys_stakes",
+          "text": "You've raised the House's stakes. The Ledger's binding creaks when you do. I think it's frightened.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "stakes_points",
+              "op": ">=",
+              "value": 3
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_sys_fork",
+          "text": "You took my tuning fork down. Did it ring true? It always does. Even when I don't.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "keepsake_held",
+              "op": "==",
+              "value": "tobins_tuning_fork"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_bg_scholar",
+          "text": "A scholar! Then you'll know the old ballads end on the third verse. Ours has no third verse yet.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "background",
+              "op": "==",
+              "value": "hedge_scholar"
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 2
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_bg_silver",
+          "text": "A silver tongue. Lend it me, would you? Mine's on loan to the House.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "background",
+              "op": "==",
+              "value": "silver_tongue"
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 2
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_bg_acolyte",
+          "text": "A lapsed acolyte. You'll have sung hymns. Do you remember any? I've forgotten all but one song.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "background",
+              "op": "==",
+              "value": "lapsed_acolyte"
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 2
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_witch_first",
+          "text": "A hedge witch! The ballads have plenty, all wiser than the hero. Sit near the fire; witches suit firelight.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "hero_class",
+              "op": "==",
+              "value": "hedge_witch"
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_witch_death",
+          "text": "A witch fell in {act_name}. I've written it in green ink. The Ledger accepts green for witches. It's a rule.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "hero_class",
+              "op": "==",
+              "value": "hedge_witch"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_about_mara",
+          "text": "Mara has let me drink on credit for sixty years. I pay her in verses. She says that's not money. She keeps them.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 6
+            },
+            {
+              "flag": "deaths_total",
+              "op": ">=",
+              "value": 3
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_about_pip",
+          "text": "I write Pip into every tale as the hero. He reads them and pretends he hasn't. Look at him blushing.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 8
+            },
+            {
+              "flag": "deaths_total",
+              "op": ">=",
+              "value": 4
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_about_ysolde",
+          "text": "Ysolde was at the table the night I lost my voice. She looked away when it went. The only one who did.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 10
+            },
+            {
+              "flag": "pity_triggered_total",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_about_brenna",
+          "text": "Brenna's forge is the loudest thing in here. I envy it. It says exactly what it means.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 4
+            },
+            {
+              "flag": "brenna_clues",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_about_hal",
+          "text": "Hal hums while he works. Two beats and a rest. I've written a harmony. He's pretending not to hear it.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "brenna_brother_found",
+              "op": "==",
+              "value": true
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_thread_1",
+          "text": "(humming) That's the first bar of my song. Hum it back. Lower. Better. One bar a night; that's how I learned it.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "patron_thread.tobin",
+              "op": "==",
+              "value": 0
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 4
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "patron_thread.tobin",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "id": "tobin_thread_2",
+          "text": "Second bar. It climbs here, like stairs. Everyone who hears it thinks of the cellar. I think it was written for it.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "patron_thread.tobin",
+              "op": "==",
+              "value": 1
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 6
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "patron_thread.tobin",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "id": "tobin_thread_3",
+          "text": "Third bar. This is where Edric used to tap the table. Hum it with a knock in the middle. There.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "patron_thread.tobin",
+              "op": "==",
+              "value": 2
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 9
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "patron_thread.tobin",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "id": "tobin_thread_4",
+          "text": "Fourth bar. You know as much of the song as Pip does now, and he's had sixty years. Don't tell him.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "patron_thread.tobin",
+              "op": "==",
+              "value": 3
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 12
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "patron_thread.tobin",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "id": "tobin_thread_5",
+          "text": "That's the whole song but the last bar. I've never found it. Every ending I try sounds false.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "patron_thread.tobin",
+              "op": "==",
+              "value": 4
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 15
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "patron_thread.tobin",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "id": "tobin_thread_6",
+          "text": "I've worked it out. The last bar is a bell. It only plays when someone calls time. That's why nobody's heard it.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "patron_thread.tobin",
+              "op": "==",
+              "value": 5
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 15
+            },
+            {
+              "flag": "hands_won",
+              "op": ">=",
+              "value": 2
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "patron_thread.tobin",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "id": "tobin_lore_ledger",
+          "text": "A ledger of debts owed the House? Then mine's in it. Voice, one. I hope the clerk spelt it right.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "lore.house_ledger",
+              "op": "==",
+              "value": true
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_verse_one",
+          "text": "You found a scrap of my verse below, in my own hand. I don't remember writing it down. I must have, that night.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "tobin_verses",
+              "op": ">=",
+              "value": 1
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_verse_three",
+          "text": "Three scraps now. They don't make a verse. They make a map. Of what, I don't know yet.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "tobin_verses",
+              "op": ">=",
+              "value": 3
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_round_first",
+          "text": "A round! For a bard! The Ledger will record it as charity. I'll record it as patronage.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "bond_rounds.tobin",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_round_third",
+          "text": "Your third round. I've written you a line of thanks in the margin. I can't read it aloud yet.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "bond_rounds.tobin",
+              "op": ">=",
+              "value": 3
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_round_sixth",
+          "text": "Patron of the arts, you are. Sixty years, and you're the first to pay for a song I can't sing.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "bond_rounds.tobin",
+              "op": ">=",
+              "value": 6
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "tobin_bond_1",
+          "text": "Shall I read you your page? 'Came in from the rain. Went down. Came back.' Over and over. It's lovely, really.",
+          "priority": 5,
+          "conditions": [
+            {
+              "flag": "bond.tobin",
+              "op": ">=",
+              "value": 1
+            },
+            {
+              "flag": "bond_heard.tobin",
+              "op": "==",
+              "value": 0
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "bond_heard.tobin",
+              "amount": 1
+            }
+          ],
+          "next": "tobin_bond_1_b"
+        },
+        {
+          "id": "tobin_bond_1_b",
+          "text": "Most pages stop. Yours keeps going. I've started writing smaller to fit you in.",
+          "priority": 5,
+          "conditions": [],
+          "once": true,
+          "effects": [],
+          "chain": true
+        },
+        {
+          "id": "tobin_bond_2",
+          "text": "This is my tuning fork. It cracked the night I lost my voice. It still finds the note. I can't.",
+          "priority": 5,
+          "conditions": [
+            {
+              "flag": "bond.tobin",
+              "op": ">=",
+              "value": 2
+            },
+            {
+              "flag": "bond_heard.tobin",
+              "op": "==",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "bond_heard.tobin",
+              "amount": 1
+            }
+          ],
+          "next": "tobin_bond_2_b"
+        },
+        {
+          "id": "tobin_bond_2_b",
+          "text": "Take it below. When the dark goes quiet, strike it. It'll remind the House someone up here still keeps time.",
+          "priority": 5,
+          "conditions": [],
+          "once": true,
+          "effects": [
+            {
+              "type": "give_keepsake",
+              "keepsake": "tobins_tuning_fork"
+            }
+          ],
+          "chain": true
+        },
+        {
+          "id": "tobin_bond_3",
+          "text": "Edric was my friend. That's why I bet my voice on him. I'd have bet more. I'd have bet the lute.",
+          "priority": 5,
+          "conditions": [
+            {
+              "flag": "bond.tobin",
+              "op": ">=",
+              "value": 3
+            },
+            {
+              "flag": "bond_heard.tobin",
+              "op": "==",
+              "value": 2
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "bond_heard.tobin",
+              "amount": 1
+            }
+          ],
+          "next": "tobin_bond_3_b"
+        },
+        {
+          "id": "tobin_bond_3_b",
+          "text": "Don't tell Mara. She thinks I lost it for nothing. I lost it for a friend. That isn't nothing.",
+          "priority": 5,
+          "conditions": [],
+          "once": true,
+          "effects": [],
+          "chain": true
+        },
+        {
+          "id": "tobin_bond_4",
+          "text": "I've left the last line of your page blank. The first blank line in this whole book.",
+          "priority": 5,
+          "conditions": [
+            {
+              "flag": "bond.tobin",
+              "op": ">=",
+              "value": 4
+            },
+            {
+              "flag": "bond_heard.tobin",
+              "op": "==",
+              "value": 3
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "bond_heard.tobin",
+              "amount": 1
+            }
+          ],
+          "next": "tobin_bond_4_b"
+        },
+        {
+          "id": "tobin_bond_4_b",
+          "text": "Whatever becomes of my voice, you're in the Ledger. And if the night ends, I'll sing that line myself.",
+          "priority": 5,
+          "conditions": [],
+          "once": true,
+          "effects": [],
+          "chain": true
         }
       ]
     }

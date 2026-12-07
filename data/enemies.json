@@ -50,7 +50,7 @@
           "id": "club_lunge",
           "kind": "melee",
           "damage": 15,
-          "telegraph_s": 0.45,
+          "telegraph_s": 0.55,
           "active_s": 0.14,
           "recover_s": 0.7,
           "cooldown_s": 1.0,
@@ -373,7 +373,7 @@
           "id": "club_lunge",
           "kind": "melee",
           "damage": 15,
-          "telegraph_s": 0.45,
+          "telegraph_s": 0.55,
           "active_s": 0.14,
           "recover_s": 0.7,
           "cooldown_s": 1.0,
@@ -1400,7 +1400,7 @@
             ],
             "shockwave": {
               "speed": 480,
-              "range_px": 120,
+              "range_px": 90,
               "height": 20,
               "dirs": "both"
             },

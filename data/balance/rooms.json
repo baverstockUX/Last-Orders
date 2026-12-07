@@ -97,9 +97,9 @@
       "elite_d_bonus": 4,
       "hit_stop_s": 0.05,
       "save_popup_s": 1.0,
-      "spikes": {"damage": 12, "save_stat": "wits", "save_d": 8, "on_save": "half", "dormant_s": 2.0, "warning_s": 0.5, "extended_s": 0.8, "knockback_up": 400, "phase_step_s": 0.7},
+      "spikes": {"damage": 12, "save_stat": "wits", "save_d": 8, "on_save": "half", "dormant_s": 2.0, "warning_s": 0.7, "extended_s": 0.8, "knockback_up": 400, "phase_step_s": 0.7},
       "barrel_rack": {"damage": 18, "enemy_damage": 30, "enemy_poise": 30, "save_stat": "finesse", "save_d": 8, "on_save": "half", "warning_s": 0.6, "trigger_width_tiles": 2, "fall_speed": 720},
-      "mould": {"tick_damage": 4, "tick_s": 1.0, "poison_s": 3.0, "save_stat": "wits", "save_d": 8, "on_save": "negate", "recheck_s": 1.0},
+      "mould": {"tick_damage": 4, "tick_s": 1.0, "poison_s": 2.0, "save_stat": "wits", "save_d": 8, "on_save": "negate", "recheck_s": 1.0},
       "ember": {"tick_damage": 4, "tick_s": 0.5, "poison_s": 0.0, "save_stat": "finesse", "save_d": 12, "on_save": "half", "recheck_s": 0.5}
     },
     "camera": {
@@ -109,7 +109,20 @@
       "follow_speed": 8.0,
       "vertical_bias_px": -24,
       "shake_frequency": 30.0,
-      "max_shake_px": 10.0
+      "max_shake_px": 10.0,
+      "_comment": "Framing (CameraFraming, scorecard readability): zoom is the fight and elite base zoom, zoom_min the furthest it pulls back to keep a threat within fit_range_px (tell_fit_range_px while it telegraphs) in frame with fit_margin_px to spare, boss_zoom the boss room zoom. crisp rests only on zooms where one art pixel is whole screen pixels. Zooming out eases at zoom_out_speed at once; zooming in waits zoom_in_hold_s then eases at zoom_in_speed. frame_bias leans the focus towards the framed threats. Under Reduce motion the zoom holds at reduced_motion_zoom and never moves.",
+      "zoom": 1.5,
+      "zoom_min": 1.0,
+      "boss_zoom": 1.0,
+      "crisp": true,
+      "zoom_in_speed": 2.5,
+      "zoom_out_speed": 6.0,
+      "zoom_in_hold_s": 0.6,
+      "fit_range_px": 300,
+      "tell_fit_range_px": 520,
+      "fit_margin_px": 40,
+      "frame_bias": 0.35,
+      "reduced_motion_zoom": 1.0
     },
     "clear": {
       "coin_fly_s": 0.55,
@@ -140,11 +153,16 @@
         "edges": {"1": ["#F2CF8C", "#B8B254"], "2": ["#A6E0CC", "#4FA9A0"], "3": ["#F08CB4", "#C04F8A"]}},
       "pool": {"colour": "#E07B23", "radius_px": 64, "alpha": 0.34, "offset_px": [8, 5], "bands": [0.4, 0.7, 1.0], "band_alpha": [1.0, 0.55, 0.25], "dither_px": 6,
         "act_scale": {"1": 1.0, "2": 1.0, "3": 0.9}, "act_colours": {"2": "#23787A"}},
-      "hero": {"colour": "#FFB54D", "radius_px": 72, "alpha": 0.2, "offset_px": [0, -24], "light_energy": 0.9, "group": "player"},
+      "hero": {"colour": "#FFB54D", "radius_px": 72, "alpha": 0.14, "offset_px": [0, -24], "light_energy": 0.9, "group": "player"},
       "flicker": {"amount": 0.12, "hz": 0.8, "steps": 3},
       "atmosphere": {"motes_per_pool": 4, "mote_colour": "#F2CF8C",
         "drips_per_screen": {"1": 2, "2": 3, "3": 0}, "drip_colours": {"1": "#988C94", "2": "#7FB3B8", "3": "#988C94"}, "drip_period_s": 3.6, "drip_gravity": 420.0,
-        "cobwebs_per_screen": {"1": 3, "2": 1, "3": 0}, "cobweb_alpha": 0.55}
+        "cobwebs_per_screen": {"1": 3, "2": 1, "3": 0}, "cobweb_alpha": 0.55},
+      "backdrop": {"_comment": "Scorecard readability lift per act: far_gain and mid_gain multiply parallax far_shade and mid_shade; gloom_lift moves the ambience modulate towards white by that share.",
+        "far_gain": {"1": 2.0, "2": 2.0, "3": 1.7}, "mid_gain": {"1": 1.25, "2": 1.2, "3": 1.15}, "gloom_lift": {"1": 0.3, "2": 0.25, "3": 0.2}},
+      "characters": {"_comment": "The character light: a DirectionalLight2D that lights only the hero and enemies (light mask bit light_layer) so figures keep a value step over the lifted wall. boss_scale multiplies it in boss rooms. halo: a stepped dark pool on the wall behind each figure (not bosses) for a value gap; alpha 0 turns it off.",
+        "light_energy": {"1": 0.5, "2": 0.5, "3": 0.45}, "light_colour": "#F4EDE1", "boss_scale": 1.0, "light_layer": 10,
+        "halo": {"colour": "#0E0A12", "alpha": 0.5, "radius_px": 36, "bands": [0.55, 0.8, 1.0], "band_alpha": [1.0, 0.6, 0.3]}}
     },
     "parallax": {"far": 0.1, "mid": 0.35, "repeat_px": 640, "far_shade": 0.55, "mid_shade": 0.8},
     "stand_in": {

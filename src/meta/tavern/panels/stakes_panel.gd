@@ -1,0 +1,420 @@
+class_name StakesPanel
+extends TavernPanel
+## Mara's House Stakes board (design/gdd/scorecard/house-stakes.md, UI): the
+## ten wagers down the left, each with its glyph, its rank pips and its
+## points; the chosen wager's rules on the right; the stake total, the Ember
+## multiplier and the two-hands promise always in the strip on top; the
+## prize track along the bottom. The rules live in [StakesBoard]; this panel
+## presents them and writes nothing else.
+##
+## Controls: a row's press (Enter, gamepad A, click or tap) raises its rank
+## and wraps from the top rank to off; left and right (D-pad, arrows) lower
+## and raise it without wrapping; a right click lowers it. Up and down move
+## between rows. "Clear the board" wipes every wager.
+##
+## Usage:
+## [codeblock]
+## var panel := StakesPanel.new(db, Profile.data)
+## panel.changed.connect(_refresh)
+## overlay.add_child(panel); panel.popup()
+## [/codeblock]
+
+## A wager's rank changed (or the board was cleared).
+signal changed
+
+const ROW_W: int = 272
+const ROW_H: int = 18
+const DETAIL_W: int = 236
+
+var db: GameDb
+var profile: ProfileData
+## The class whose best night the panel shows ("" reads the selected class).
+var class_id: String = ""
+
+var _board: StakesBoard
+var _rows: Dictionary = {}
+var _list: VBoxContainer
+var _stake_value: Label
+var _mult_value: Label
+var _promise: Label
+var _promise_icon: TextureRect
+var _detail_icon: TextureRect
+var _detail_name: Label
+var _detail_rank: Label
+var _detail_now: Label
+var _detail_next: Label
+var _detail_fair: Label
+var _track: _PrizeTrack
+var _prize_line: Label
+var _best_line: Label
+var _selected: String = ""
+
+
+func _init(p_db: GameDb, p_profile: ProfileData) -> void:
+	db = p_db
+	profile = p_profile
+	_board = StakesBoard.new(db, profile)
+	title = Stakes.word(db, "title")
+	frame_size = Vector2(600, 322)
+	footer = "Confirm: raise the stake    Cancel: step back from the board"
+
+
+func _build() -> void:
+	if class_id == "":
+		class_id = PlayerClasses.new(db, profile).selected() if profile != null else ""
+	body.add_child(_summary_strip())
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(row)
+	var list_well := PanelContainer.new()
+	list_well.theme_type_variation = &"PanelInset"
+	list_well.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	row.add_child(list_well)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(ROW_W + 4, 0)
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	list_well.add_child(scroll)
+	_list = VBoxContainer.new()
+	_list.add_theme_constant_override("separation", 1)
+	scroll.add_child(_list)
+	for w: Dictionary in Stakes.wagers(db):
+		_list.add_child(_make_row(w))
+	row.add_child(_detail_pane())
+	body.add_child(_track_row())
+	_refresh()
+	var ids: Array[String] = Stakes.ids(db)
+	if not ids.is_empty():
+		_select(ids[0])
+
+
+# --- Building ------------------------------------------------------------------------
+
+func _summary_strip() -> Control:
+	var strip := HBoxContainer.new()
+	strip.add_theme_constant_override("separation", 6)
+	_stake_value = label("", 16, P.F6)
+	strip.add_child(_plaque(Stakes.word(db, "stake"), _stake_value, StakesIcons.rect(&"champion")))
+	_mult_value = label("", 16, P.F5)
+	var ember := PixelIcon.new()
+	ember.icon = &"ember"
+	ember.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	strip.add_child(_plaque("", _mult_value, ember))
+	var promise := PanelContainer.new()
+	promise.theme_type_variation = &"PanelInset"
+	promise.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var ph := HBoxContainer.new()
+	ph.add_theme_constant_override("separation", 4)
+	promise.add_child(ph)
+	_promise_icon = StakesIcons.rect(&"star")
+	ph.add_child(_promise_icon)
+	_promise = para("", 176, 11, P.N7)
+	_promise.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_promise.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	ph.add_child(_promise)
+	strip.add_child(promise)
+	return strip
+
+
+func _plaque(caption: String, value: Label, icon: Control) -> Control:
+	var p := PanelContainer.new()
+	p.theme_type_variation = &"PanelInset"
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 4)
+	p.add_child(h)
+	h.add_child(icon)
+	if caption != "":
+		var c := label(caption, 11, P.N6)
+		c.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		h.add_child(c)
+	value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	h.add_child(value)
+	return p
+
+
+func _make_row(w: Dictionary) -> Button:
+	var id: String = str(w["id"])
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(ROW_W, ROW_H)
+	b.tooltip_text = str(w.get("name", id))
+	b.focus_neighbor_left = NodePath(".")
+	b.focus_neighbor_right = NodePath(".")
+	b.set_meta(&"wager", id)
+	var h := HBoxContainer.new()
+	h.set_anchors_preset(Control.PRESET_FULL_RECT)
+	h.offset_left = 5
+	h.offset_right = -10
+	h.add_theme_constant_override("separation", 5)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(h)
+	h.add_child(StakesIcons.rect(StringName(str(w.get("icon", "star")))))
+	var name_l := label(str(w.get("name", id)), 12, P.N8)
+	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(name_l)
+	if bool(w.get("veteran", false)):
+		var tag := label(Stakes.word(db, "veteran_tag"), 10, P.C5)
+		tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		h.add_child(tag)
+	var pips := _Pips.new()
+	pips.ranks = Stakes.max_rank(db, id)
+	pips.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(pips)
+	var pts := label("", 11, P.N6)
+	pts.custom_minimum_size = Vector2(36, 0)
+	pts.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	pts.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	pts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(pts)
+	_rows[id] = {"button": b, "name": name_l, "pips": pips, "points": pts}
+	b.focus_entered.connect(_select.bind(id))
+	b.mouse_entered.connect(_select.bind(id))
+	b.pressed.connect(_press.bind(id))
+	b.gui_input.connect(_row_input.bind(id))
+	return b
+
+
+func _detail_pane() -> Control:
+	var well := PanelContainer.new()
+	well.theme_type_variation = &"PanelInset"
+	well.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	well.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 3)
+	well.add_child(v)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 5)
+	v.add_child(head)
+	_detail_icon = StakesIcons.rect(&"champion", 2)
+	head.add_child(_detail_icon)
+	var hv := VBoxContainer.new()
+	hv.add_theme_constant_override("separation", 0)
+	head.add_child(hv)
+	_detail_name = label("", 16, P.H5)
+	hv.add_child(_detail_name)
+	_detail_rank = label("", 11, P.F5)
+	hv.add_child(_detail_rank)
+	_detail_now = para("", DETAIL_W, 12, P.N8)
+	v.add_child(_detail_now)
+	_detail_next = para("", DETAIL_W, 11, P.N6)
+	v.add_child(_detail_next)
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(spacer)
+	_detail_fair = para(Stakes.word(db, "fair"), DETAIL_W, 11, P.L3)
+	v.add_child(_detail_fair)
+	_prize_line = para("", DETAIL_W, 11, P.F5)
+	v.add_child(_prize_line)
+	_best_line = label("", 11, P.N6)
+	v.add_child(_best_line)
+	return well
+
+
+func _track_row() -> Control:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 8)
+	_track = _PrizeTrack.new()
+	_track.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_track.custom_minimum_size = Vector2(0, 22)
+	h.add_child(_track)
+	var clear := button(Stakes.word(db, "clear"), 11)
+	clear.pressed.connect(_clear)
+	h.add_child(clear)
+	var done := button(Stakes.word(db, "done"), 11)
+	done.theme_type_variation = &"ButtonPrimary"
+	done.pressed.connect(dismiss)
+	h.add_child(done)
+	return h
+
+
+# --- Input ----------------------------------------------------------------------------
+
+func _row_input(event: InputEvent, id: String) -> void:
+	if event.is_action_pressed(&"ui_right"):
+		_set_rank(id, mini(_board.rank(id) + 1, Stakes.max_rank(db, id)))
+		accept_event()
+	elif event.is_action_pressed(&"ui_left"):
+		_set_rank(id, maxi(_board.rank(id) - 1, 0))
+		accept_event()
+	elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed \
+			and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_RIGHT:
+		_set_rank(id, maxi(_board.rank(id) - 1, 0))
+		accept_event()
+
+
+func _press(id: String) -> void:
+	_set_rank(id, _board.next_rank(id))
+
+
+func _set_rank(id: String, r: int) -> void:
+	var before: int = _board.rank(id)
+	if r == before or not _board.set_rank(id, r):
+		_audio(&"ui_denied")
+		return
+	_audio(&"ui_tick" if r > before else &"ui_back")
+	_select(id)
+	_refresh()
+	_bump(_stake_value)
+	_bump(_mult_value)
+	changed.emit()
+
+
+func _clear() -> void:
+	if _board.chosen().is_empty():
+		_audio(&"ui_denied")
+		return
+	_board.clear()
+	_audio(&"ui_back")
+	_refresh()
+	if _selected != "":
+		_select(_selected)
+	changed.emit()
+
+
+# --- Showing ----------------------------------------------------------------------------
+
+func _refresh() -> void:
+	var pts: int = _board.points()
+	var need: int = Stakes.double_hand_points(db)
+	_stake_value.text = Stakes.pts_text(db, pts)
+	_mult_value.text = Stakes.word(db, "mult", {"mult": Stakes.mult_text(_board.ember_mult())})
+	var met: bool = need > 0 and pts >= need
+	_promise.text = Stakes.word(db, "promise_met") if met else Stakes.word(db, "promise", {"need": need})
+	_promise.add_theme_color_override("font_color", P.L3 if met else P.N7)
+	_promise_icon.modulate = Color.WHITE if met else Color(1, 1, 1, 0.45)
+	for id: Variant in _rows:
+		var r: int = _board.rank(str(id))
+		var row: Dictionary = _rows[id]
+		(row["pips"] as _Pips).rank = r
+		(row["pips"] as _Pips).queue_redraw()
+		var pts_l: Label = row["points"]
+		if r > 0:
+			pts_l.text = Stakes.pts_text(db, Stakes.points_at(db, str(id), r))
+			pts_l.add_theme_color_override("font_color", P.F6)
+			(row["name"] as Label).add_theme_color_override("font_color", P.N8)
+		else:
+			pts_l.text = "+%d" % Stakes.points_at(db, str(id), 1)
+			pts_l.add_theme_color_override("font_color", P.N6)
+			(row["name"] as Label).add_theme_color_override("font_color", P.N7)
+	var claimed: Array[int] = _board.claimed()
+	var marks: Array = []
+	for r: Dictionary in _board.rewards():
+		marks.append({"points": int(r.get("points", 0)), "won": claimed.has(int(r.get("points", 0)))})
+	_track.configure(marks, pts, maxi(Stakes.max_points(db), 1), need)
+	var next: Dictionary = _board.next_reward()
+	if next.is_empty():
+		_prize_line.text = Stakes.word(db, "all_rewards")
+	else:
+		_prize_line.text = Stakes.word(db, "next_reward", {"points": int(next.get("points", 0)), "title": str(next.get("title", "")), "embers": int(next.get("embers", 0))})
+	var best: int = _board.best(class_id)
+	_best_line.text = Stakes.word(db, "best", {"points": best}) if best > 0 else Stakes.word(db, "best_none")
+	if is_inside_tree():
+		get_tree().call_group(StakesBoardProp.GROUP, &"refresh")
+
+
+func _select(id: String) -> void:
+	var w: Dictionary = Stakes.wager(db, id)
+	if w.is_empty():
+		return
+	_selected = id
+	var r: int = _board.rank(id)
+	var top: int = Stakes.max_rank(db, id)
+	var lines: Array = w.get("lines", [])
+	_detail_icon.texture = StakesIcons.texture(StringName(str(w.get("icon", "star"))))
+	_detail_name.text = str(w.get("name", id))
+	if r > 0:
+		_detail_rank.text = Stakes.word(db, "rank", {"rank": r, "ranks": top}) + "    " + Stakes.pts_text(db, Stakes.points_at(db, id, r))
+		_detail_now.text = str(lines[mini(r, lines.size()) - 1]) if not lines.is_empty() else ""
+	else:
+		_detail_rank.text = Stakes.word(db, "off") + "    +" + Stakes.pts_text(db, Stakes.points_at(db, id, 1))
+		_detail_now.text = str(lines[0]) if not lines.is_empty() else ""
+	if r == 0:
+		_detail_next.text = Stakes.word(db, "rank_off")
+	elif r < top and r < lines.size():
+		_detail_next.text = Stakes.word(db, "next_rank", {"pts": Stakes.pts_text(db, Stakes.points_at(db, id, r + 1) - Stakes.points_at(db, id, r)), "line": str(lines[r])})
+	else:
+		_detail_next.text = Stakes.word(db, "top_rank")
+
+
+func _first_focus() -> Control:
+	var ids: Array[String] = Stakes.ids(db)
+	return (_rows[ids[0]]["button"] as Control) if not ids.is_empty() and _rows.has(ids[0]) else super._first_focus()
+
+
+func _bump(l: Label) -> void:
+	l.pivot_offset = l.size / 2.0
+	var tw := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	l.scale = Vector2(1.25, 1.25)
+	tw.tween_property(l, "scale", Vector2.ONE, 0.18)
+
+
+func _audio(cue: StringName) -> void:
+	var ad: Node = get_node_or_null(^"/root/AudioDirector")
+	if ad != null and ad.has_method(&"play_sfx"):
+		ad.call(&"play_sfx", cue)
+
+
+# --- Small drawn parts --------------------------------------------------------------------
+
+## A wager's rank pips: filled chalk squares for the chosen ranks.
+class _Pips extends Control:
+	var ranks: int = 1
+	var rank: int = 0
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _get_minimum_size() -> Vector2:
+		return Vector2(ranks * 7 - 2, 7)
+
+	func _draw() -> void:
+		for i: int in ranks:
+			var r := Rect2(i * 7, 1, 5, 5)
+			draw_rect(r.grow(1), UiPalette.INK)
+			draw_rect(r, UiPalette.GOLD if i < rank else UiPalette.UMBRA)
+			if i < rank:
+				draw_rect(Rect2(r.position, Vector2(5, 1)), UiPalette.SPARK)
+
+
+## The prize track: a chalk rail from 0 to the board's top, a notch per
+## prize (gold when won), the two-hands mark, and tonight's stake as a flame.
+class _PrizeTrack extends Control:
+	var marks: Array = []
+	var points: int = 0
+	var top: int = 1
+	var double_at: int = 0
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func configure(p_marks: Array, p_points: int, p_top: int, p_double: int) -> void:
+		marks = p_marks
+		points = p_points
+		top = p_top
+		double_at = p_double
+		queue_redraw()
+
+	func _x(p: int) -> float:
+		return roundf(6.0 + (size.x - 12.0) * clampf(float(p) / float(top), 0.0, 1.0))
+
+	func _draw() -> void:
+		var y: float = roundf(size.y / 2.0)
+		draw_rect(Rect2(6, y - 2, size.x - 12, 4), UiPalette.INK)
+		draw_rect(Rect2(7, y - 1, size.x - 14, 2), UiPalette.DUSK)
+		draw_rect(Rect2(7, y - 1, _x(points) - 7.0, 2), UiPalette.FLAME)
+		if double_at > 0:
+			var dx: float = _x(double_at)
+			draw_rect(Rect2(dx - 1, y - 7, 2, 14), UiPalette.LICHEN)
+		for m: Variant in marks:
+			var mx: float = _x(int((m as Dictionary).get("points", 0)))
+			var won: bool = bool((m as Dictionary).get("won", false))
+			var r := Rect2(mx - 3, y - 3, 6, 6)
+			draw_rect(r.grow(1), UiPalette.INK)
+			draw_rect(r, UiPalette.GOLD if won else (UiPalette.HONEY if points >= int((m as Dictionary).get("points", 0)) else UiPalette.ASH))
+		var px: float = _x(points)
+		draw_rect(Rect2(px - 2, y - 6, 4, 12), UiPalette.INK)
+		draw_rect(Rect2(px - 1, y - 5, 2, 10), UiPalette.SPARK)

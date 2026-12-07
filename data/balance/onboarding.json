@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "onboarding": {
-    "_comment": "First-night tips (hud-and-menus.md rule 16; owner request 2026-12-06: hand-hold new players for the first couple of nights). A tip shows once, the first time its trigger fires, while the Tips setting is on and runs_started <= max_runs (or the player switched tips back on). Triggers: scene:<scene id> when a scene appears; node:<map node type> when a fight, elite or boss room appears; panel:<tavern panel> when a tavern service opens; choice:<perk|training|boss_relic> when the level-up panel opens; tavern:after_death on the first return to the bar after falling; spell:learned when a spell first fills the empty spell slot ({spell}, {spell_what} and {spell_cost} name it). delay_s waits (unpaused) before the card, so intros finish. {token} names an input on the player's device, as in how_to_play.json. British English, no em dashes.",
+    "_comment": "First-night tips (hud-and-menus.md rule 16; owner request 2026-12-06: hand-hold new players for the first couple of nights). A tip shows once, the first time its trigger fires, while the Tips setting is on and runs_started <= max_runs (or the player switched tips back on). Triggers: scene:<scene id> when a scene appears; node:<map node type> when a fight, elite or boss room appears; panel:<tavern panel> when a tavern service opens; choice:<perk|training|boss_relic> when the level-up panel opens; tavern:after_death on the first return to the bar after falling; spell:learned when a spell first fills the empty spell slot ({spell}, {spell_what} and {spell_cost} name it); tray:extreme the first time a 1 or a 20 waits in the dice tray (DiceTrayHud). delay_s waits (unpaused) before the card, so intros finish. {token} names an input on the player's device, as in how_to_play.json. British English, no em dashes.",
     "max_runs": 3,
     "spell_reminder": {
       "_comment": "Until the player first casts a newly learnt spell, a small reminder plate sits under the HUD's level row in fights (position_px, viewport px). Shows whatever the Tips setting says (a missed spell is the commonest question).",
@@ -95,7 +95,14 @@
         "id": "fight_first",
         "trigger": "node:fight",
         "title": "Your first fight",
-        "text": "{attack} swings, {heavy} hits harder and {dash} rolls; nothing can hurt you mid-roll. Every swing rolls a d20: a 20 is a critical hit for double damage, a 1 a weak fumble. Clear every wave and the door opens."
+        "text": "{attack} swings, {heavy} hits harder and {dash} rolls; nothing can hurt you mid-roll. Every swing rolls a d20: a 20 is a critical hit for double damage, a 1 a glancing blow. The die under your level shows your next roll. Clear every wave and the door opens."
+      },
+      {
+        "id": "tray_extreme",
+        "trigger": "tray:extreme",
+        "delay_s": 0.2,
+        "title": "The dice tray",
+        "text": "The die under your level is your next roll, already cast. Save a 20 for a heavy or a spell. A 1 only glances: swing at the air to spend it, or press {push_luck} to pay 1 Luck and roll it again."
       },
       {
         "id": "elite_first",

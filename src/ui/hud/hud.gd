@@ -426,6 +426,8 @@ func _build() -> void:
 	_relic_box.add_theme_constant_override(&"separation", 2)
 	_relic_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_right.add_child(_relic_box)
+	KeepsakeBadge.attach_hud(_right, _relic_box)  # [lane:bonds-keepsakes]
+	_right.add_child(BuildBadge.new())  # [lane:builds]
 	_relic_more = Label.new()
 	_relic_more.theme_type_variation = &"LabelHud"
 
@@ -608,6 +610,7 @@ func _layout() -> void:
 	_put(_banner, Vector2(roundf((w - _banner.size.x) / 2.0), HudLayout.banner_top(band_mid, _banner.size.y, clear_y)))
 	_banner.position.y += _banner_lift
 	_banner_min_top = (clear_y if boss_on else cluster_bottom) + 4.0
+	DiceTrayHud.place(self, _root, Vector2(6, left_bottom))  # [lane:dice-tray]
 
 
 # Places [param node] at its layout home (whole px); juice offsets it from there.
@@ -1022,7 +1025,8 @@ func _on_roll_presented(result: RefCounted) -> void:
 	var life: float = _f("float_text_s", 0.8)
 	match r.kind:
 		&"attack":
-			var text: String = RollText.attack_popup(r, bool(_settings.get("show_all_rolls", false)))
+			var d20_cfg: Dictionary = _db.balance("d20") if _db != null and _db.balance_sections().has("d20") else {}
+			var text: String = RollText.attack_popup(r, bool(_settings.get("show_all_rolls", false)), d20_cfg)
 			if text.is_empty():
 				return
 			var kind: StringName = &"crit" if r.is_crit else (&"fumble" if r.is_fumble else &"plain")

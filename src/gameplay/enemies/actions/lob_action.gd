@@ -15,6 +15,8 @@ var face: int = 1
 var _from: Vector2 = Vector2.ZERO
 var _impacted: bool = false
 var _hit: bool = false
+## The styled drop marker's ground point this tick (INF before the first probe).
+var _preview_ground: Vector2 = Vector2.INF
 
 
 func _on_tell() -> void:
@@ -61,6 +63,8 @@ func _lingers() -> bool:
 
 
 func _tick(_d: float) -> void:
+	if not released and attack.kind == &"lob" and _body_ok() and not body.is_boss and body.telegraph.styled():
+		_preview_ground = _floor_point(body.target_feet().x)
 	if released and attack.kind == &"lob" and not _impacted and live_t >= attack.pf("flight_s", 1.0):
 		_impact()
 		done()
@@ -99,6 +103,7 @@ func _draw() -> void:
 				UiThemeBuilder.draw_world_text(self, p + Vector2(-30, -31), str(face), UiThemeBuilder.live_role_size(&"heading"), P.SPARK, 60.0, HORIZONTAL_ALIGNMENT_CENTER)
 		return
 	if not released:
+		_draw_drop_preview()
 		return
 	var fk: float = clampf(live_t / maxf(0.05, attack.pf("flight_s", 1.0)), 0.0, 1.0)
 	for p: Vector2 in points:
@@ -124,6 +129,19 @@ func _draw() -> void:
 				draw_rect(Rect2(-10, 5, 20, 2), P.ASH)
 				draw_rect(Rect2(-10, -12, 20, 1), P.TAN)
 				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## Styled non-boss lobs (scorecard readability): during the tell, a dotted
+## fall line from the thrower to where the lob will land (under the target
+## now; the release fixes it there) and a closing ground ring.
+func _draw_drop_preview() -> void:
+	if attack.kind != &"lob" or not _body_ok() or body.is_boss or not body.telegraph.styled():
+		return
+	var from: Vector2 = body.global_position + Vector2(0, -body.def.body_size.y * 0.5)
+	var ground: Vector2 = _preview_ground
+	if ground == Vector2.INF:
+		return
+	TellMarks.draw_drop(self, from - global_position, ground - global_position, radius, tell_k(), body.telegraph.tell_colour(), body.telegraph.style)
 
 
 func _draw_die(pos: Vector2, tumbling: bool) -> void:
