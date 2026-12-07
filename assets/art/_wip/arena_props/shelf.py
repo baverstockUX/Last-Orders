@@ -22,6 +22,7 @@ from __future__ import annotations
 import math
 
 import numpy as np
+from PIL import Image
 
 from lib import (RGB, Frame, Mat, tf, mask_px, blank, cut, outline, paste, crop_alpha, put, mote, arr, key_at,
                  despeckle, line4, rotsprite)
@@ -389,6 +390,42 @@ MARGIN = 2
 LOW = CH - 1 - MARGIN   # lowest row anything may reach (61)
 DARK_W = {"M6": "W4", "M5": "W3", "W5": "W4"}
 DARK_N = {"M6": "N4", "M5": "N4", "W5": "N4", "W4": "N4", "W3": "N3", "W2": "N3", "W1": "N2"}
+# round 6: the steep halves (frame 4) and the falling pieces (frame 5) keep
+# their form: the lit lip becomes a 1 px Honey W5 top edge (no Act 1 accent
+# on a plank that can no longer be walked), the mould row Tan, and the
+# underside row Dark oak W2
+FALL_W = {"M6": "W5", "M5": "W4", "W5": "W4", "W1": "W2"}
+# round 6 wreck planks: oak, never grey (see wreck_key)
+WRECK = "wreck"
+
+
+def wreck_key(i, r, L, grain_off=0):
+    """Colour of a wreck plank pixel (column i of L, row r of 6): a Tan W4
+    face (no Act 1 lip, no Honey: darker than the standing shelf), one row
+    of Oak W3 grain dashes low on it, a Dark oak W2 row and a Char W1
+    underside, so the lower third of every plank is in shadow; broken ends (see broken_end). Darker than
+    the standing shelf, still oak, and over 3:1 against the cellar floor."""
+    if r <= 2:
+        return "W4"
+    if r == 3:
+        return "W3" if ((i + grain_off) // 3) % 2 == 1 else "W4"
+    if r == 4:
+        return "W2"
+    return "W1"
+
+
+def broken_end(i, r, L):
+    """True where a wreck plank's ragged broken ends leave a pixel out: the
+    left end splits low, the right end high, in 1 and 2 px steps."""
+    if i == 0 and r >= 3:
+        return True
+    if i == 1 and r >= 5:
+        return True
+    if i == L - 1 and r <= 2:
+        return True
+    if i == L - 2 and r == 0:
+        return True
+    return False
 
 
 def board_piece(im, x0, y0, L, k, src=0, tone=None, ink=False):
@@ -405,9 +442,14 @@ def board_piece(im, x0, y0, L, k, src=0, tone=None, ink=False):
             continue
         d = int(math.floor(i * abs(k) + 1e-6)) * (1 if k >= 0 else -1)
         for r in range(PB - PT):
-            kk = plank_key(src + i, r, src, src + L)
-            if tone:
-                kk = tone.get(kk, kk)
+            if tone == WRECK:
+                if broken_end(i, r, L):
+                    continue
+                kk = wreck_key(i, r, L, src)
+            else:
+                kk = plank_key(src + i, r, src, src + L)
+                if tone:
+                    kk = tone.get(kk, kk)
             put(lay, x, y0 + d + r, kk)
     if ink:
         lay = outline(lay)
@@ -448,11 +490,11 @@ def ride(i, sag, slide):
 
 
 # final pile pose per item: (angle, centre x, lowest row)
-PILE = [(-90, 40, 61), (100, 116, 61), (90, 64, 56), (-100, 86, 61), (80, 98, 60), (-84, 78, 50),
+PILE = [(-90, 40, 61), (100, 116, 61), (90, 64, 56), (-100, 86, 61), (80, 98, 60), (-4, 80, 50),
         (95, 126, 61), (90, 52, 61), (86, 106, 55)]
 # share of the way from the frame-1 pose to the pile pose, frames 2 to 8
 # (gravity: slow then fast), with a sideways tip as each one goes over
-T_ITEMS = [0.12, 0.3, 0.55, 0.8, 0.95, 1.0, 1.0]
+T_ITEMS = [0.12, 0.3, 0.55, 0.68]
 
 
 def tumble(i, f, start):
@@ -468,6 +510,61 @@ def tumble(i, f, start):
     by = y0 + (y1 - y0) * (t ** 1.4)
     ang = a0 + (a1 - a0) * min(1.0, t * 1.15)
     return item_pose(i, ang, cx, by)
+
+
+# round 7: per-item lift (rows above the pile place) in the impact frame 7:
+# glass and pewter bounce, the kegs and the jug land dead
+BOUNCE = [2, 1, 0, 0, 2, 0, 1, 2, 1]
+KEG_LYING = 2
+KEG_STANDING = 5
+# frame 8: px each item is short of its rest place (it rolls on in frame 9)
+ROLL = [-2, -1, 0, 0, 0, 0, 1, 2, 1]
+
+
+def stock(i, f, start):
+    """Item i in break frame f. Frames 2 to 5 follow tumble(); frame 6 is
+    the mid-drop (9 px over the pile place, still turning); frame 7 the
+    impact (the pile place, light stock BOUNCE rows up); frame 8 the settle
+    (the lying keg rocked 1 px, the standing keg tipped back, loose glass
+    short of its place); frame 9 at rest."""
+    if f <= 5:
+        return tumble(i, f, start)
+    a1, x1, y1 = PILE[i]
+    side = -1 if i < len(LEFT_ITEMS) else 1
+    if f == 6:
+        # 9 px over the rest row, turned and moved most of the way on from
+        # frame 5 (the same path tumble() follows, at t = 0.88)
+        x0, _ = start
+        a0 = math.degrees(math.atan(12 / 72.0)) * -side
+        t = 0.88
+        e = t * t * (3 - 2 * t)
+        return item_pose(i, a0 + (a1 - a0) * min(1.0, t * 1.15), x0 + (x1 - x0) * e, y1 - 9)
+    if f == 7:
+        return item_pose(i, a1, x1, y1 - BOUNCE[i])
+    if f == 8:
+        # the settle: the lying keg rocks 1 px, the standing keg tips back
+        # 6 degrees on its chime, loose glass rolls 1 or 2 px further out
+        if i == KEG_LYING:
+            return item_pose(i, a1, x1 + 1, y1)
+        if i == KEG_STANDING:
+            return item_pose(i, a1 + 6, x1, y1)
+        return item_pose(i, a1, x1 - ROLL[i], y1)
+    return item_pose(i, a1, x1, y1)
+
+
+def ink_board(im, lay):
+    """Round 7: a falling board is debris, not platform, from break frame 0
+    (no collision): its Ink line goes on round it wherever the frame is
+    still empty (stock seated on it keeps its own pixels), then the board."""
+    o = outline(lay)
+    a = arr(o)
+    b = arr(lay)
+    ring = (a[..., 3] > 0) & (b[..., 3] == 0)
+    d = arr(im)
+    sel = ring & (d[..., 3] == 0)
+    d[sel] = a[sel]
+    im.paste(Image.fromarray(d, "RGBA"))
+    paste(im, lay, 0, 0)
 
 
 def break_frames():
@@ -490,11 +587,13 @@ def break_frames():
             if f == 1:
                 bb = it.getbbox()
                 starts.append(((bb[0] + bb[2]) / 2.0, bb[3] - 1))
-        paint_board2(im, 0, 80, dropf, gl, crack_map(4))
-        paint_board2(im, 80, 160, dropf, gr, crack_map(4))
+        lay = blank(CW, CH)
+        paint_board2(lay, 0, 80, dropf, gl, crack_map(4))
+        paint_board2(lay, 80, 160, dropf, gr, crack_map(4))
         dl, dr = dropf(78), dropf(81)
         for x, y in ((78 + gl, PT + 2 + dl), (78 + gl, PT + 3 + dl), (81 + gr, PT + 1 + dr), (81 + gr, PT + 2 + dr)):
-            put(im, x, y, "W5")
+            put(lay, x, y, "W5")
+        ink_board(im, lay)
         for x, y, k in burst[: 5 - f]:
             mote(im, x + (x - 80) * f // 2, y + 4 * f, k, 2)
         out.append(clean(im))
@@ -508,7 +607,7 @@ def break_frames():
             paint_board2(lay, 80, 160, dropf, gr, crack_map(4))
             if tone:
                 lay = recolour_keys(lay, tone)
-            paste(im, lay, 0, 0)
+            ink_board(im, lay)
         return fn
 
     def pieces(spec, tone, ink=False):
@@ -532,28 +631,40 @@ def break_frames():
         (torn((-6, 6), (2, 2)), planks_v(24, 5), [(60, 48, "N6"), (98, 46, "N7"), (72, 52, "N6")]),
         # 4: the halves hang steep (sag 36), the lit lip gone dark; the
         # brackets tear free
-        (torn((-24, 24), (8, 8), (4, -4)), planks_v(36, 6, DARK_W), [(70, 58, "N6"), (90, 57, "N6")]),
-        # 5: each half snaps again; four pieces drop, W ramp, no lit lip
-        (torn((-60, 60), (24, 24), (10, -10)),
-         pieces([(6, 30, 40, 1 / 4.0, 0), (44, 42, 36, 1 / 6.0, 40), (114, 40, 40, -1 / 4.0, 120),
-                 (80, 48, 36, -1 / 6.0, 80)], DARK_W),
-         [(30, 52, "N6"), (128, 50, "N6"), (80, 40, "N7")]),
-        # 6: the pieces nearly flat and low, darkening as they settle
-        (torn((-88, 88), (34, 34), (14, -14)),
-         pieces([(12, 46, 44, 1 / 8.0, 0), (52, 52, 40, -1 / 12.0, 40), (102, 46, 44, 1 / 8.0, 116),
-                 (64, 44, 30, 1 / 4.0, 80)], DARK_N, True),
-         [(20, 56, "N6"), (140, 55, "N6"), (60, 44, "N5"), (104, 43, "N5")]),
+        (torn((-24, 24), (8, 8), (4, -4)), planks_v(36, 6, FALL_W), [(70, 58, "N6"), (90, 57, "N6")]),
+        # 5 (round 7, new): the second snap. Each half breaks in two about
+        # half way along; the outer pieces still hang steep off the tearing
+        # brackets while the inner pieces drop and flatten under them
+        (torn((-30, 30), (11, 11), (5, -5)),
+         pieces([(4, 15, 42, 1 / 2.0, 0), (46, 46, 34, 1 / 5.0, 44), (114, 32, 38, -1 / 2.0, 120),
+                 (80, 53, 34, -1 / 5.0, 80)], FALL_W, True),
+         [(64, 58, "N6"), (96, 58, "N6"), (80, 40, "N7")]),
+        # 6 (round 7): the mid-drop. The outer pieces have torn off and fall
+        # flattening (their low ends 4 to 10 px over their pile places, the
+        # outer ends still high), the stock tumbling 9 px above its rest
+        (torn((-58, 58), (22, 22), (10, -10)),
+         pieces([(8, 30, 42, 1 / 3.0, 0), (52, 50, 40, -1 / 8.0, 44), (108, 43, 42, -1 / 3.0, 116),
+                 (68, 41, 30, 1 / 4.0, 80)], FALL_W, True),
+         [(30, 34, "N6"), (128, 34, "N6"), (80, 30, "N7")]),
     ]
     wreck = pieces([(14, 49, 44, 1 / 8.0, 0), (54, 54, 42, -1 / 8.0, 40), (100, 49, 44, 1 / 8.0, 116),
-                    (66, 46, 30, 1 / 6.0, 80)], DARK_N, True)
-    plan += [(torn((-90, 90), (36, 36), (14, -14)), wreck, [(18, 57, "N5"), (142, 57, "N5")]),
-             (torn((-90, 90), (36, 36), (14, -14)), wreck, [])]
+                    (66, 46, 30, 1 / 6.0, 80)], WRECK, True)
+    down = torn((-90, 90), (36, 36), (14, -14))
+    # 7 (round 7): the impact. The planks hit the floor in their pile
+    # places, dust bursts out low at both ends and from under the middle,
+    # the light stock bounces a row or two clear; 8: the settle, the dust
+    # lifting and thinning, the lying keg rocked 1 px; 9: at rest, held
+    plan += [(down, wreck, [(8, 58, "N6"), (12, 55, "N7"), (148, 58, "N6"), (144, 55, "N7"), (40, 58, "N6"),
+                            (118, 58, "N6"), (60, 47, "N6")]),
+             (down, wreck, [(5, 52, "N5"), (9, 49, "N6"), (151, 52, "N5"), (147, 49, "N6"), (34, 54, "N5"),
+                            (124, 54, "N5"), (62, 43, "N5"), (96, 44, "N5")]),
+             (down, wreck, [])]
     for f, (brk, planks, dust) in enumerate(plan, start=2):
         im = blank(CW, CH)
         brk(im)
         planks(im)
         for i in range(len(ITEMS)):
-            ch, px, py = tumble(i, f, starts[i])
+            ch, px, py = stock(i, f, starts[i])
             paste(im, ch, px, py)
         for x, y, k in dust:
             mote(im, x, y, k, 2)

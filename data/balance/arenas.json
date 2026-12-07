@@ -116,6 +116,9 @@
           "3": "chip_rain"
         }
       }
+    },
+    "pulpit": {
+      "offset_px": 56
     }
   }
 }

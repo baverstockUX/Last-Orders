@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bwnb8oa74qg06"
-path="res://.godot/imported/prop_arena-chips_burst_strip06.png-565b89129e468d1b8d00165ea1d9cfce.ctex"
+uid="uid://dhqj4uurycxt5"
+path="res://.godot/imported/boss_drowned-choirmaster_windup-summon-wisps_strip04.png-049b88fd72252e3937eacc8c857bf8f5.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/sprites/arena_chips/prop_arena-chips_burst_strip06.png"
-dest_files=["res://.godot/imported/prop_arena-chips_burst_strip06.png-565b89129e468d1b8d00165ea1d9cfce.ctex"]
+source_file="res://assets/art/sprites/drowned_choirmaster/boss_drowned-choirmaster_windup-summon-wisps_strip04.png"
+dest_files=["res://.godot/imported/boss_drowned-choirmaster_windup-summon-wisps_strip04.png-049b88fd72252e3937eacc8c857bf8f5.ctex"]
 
 [params]
 

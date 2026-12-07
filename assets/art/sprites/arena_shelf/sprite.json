@@ -32,9 +32,9 @@
       ]
     },
     "break": {
-      "file": "prop_arena-shelf_break_strip09.png",
-      "frames": 9,
-      "fps": 11.69,
+      "file": "prop_arena-shelf_break_strip10.png",
+      "frames": 10,
+      "fps": 12.2,
       "loop": false,
       "frame_ms": [
         80,
@@ -42,12 +42,13 @@
         80,
         70,
         70,
-        70,
+        60,
+        60,
         80,
         100,
         140
       ]
     }
   },
-  "note": "anchor: the plank's top-left corner (platform convention, an exception to the hanging and floor props). The walking surface is row 14, x 0 to 159, a 2 px lit lip with no Ink, like the Act 1 plank tiles; collision is the 160 x 6 plank. The plank sits on two iron knee braces on wall plates (x 7 to 23 and 137 to 153) with a fish plate under the centre joint. creak is one shot, 6 x 250 ms = the 1.5 s PHASE_SHIFT: the plank bows on a stepped curve, one crack at the joint, and it holds its last frame; break plays when the shift ends and is drawn in place: tween the whole sprite from the perch down to the floor while it plays. The joint snaps and the halves sag, the brackets tear out, each half snaps again and the pieces drop into a low wreck pile; the stock tips and tumbles but stays inside the cell (2 px clear of every edge from break frame 2). Frames 7 and 8 are the wreck pile the game lands on the floor: put cell row 61 (anchor y + 47) on the floor surface. The pile is dark N3 and N4 planks with an Ink line, no lit lip, the kegs on their sides with hoops. No collision from break frame 0). Cell 160 x 64 (round 3 was 160 x 52) for the hinge room; the anchor is unchanged."
+  "note": "anchor: the plank's top-left corner (platform convention, an exception to the hanging and floor props). The walking surface is row 14, x 0 to 159, a 2 px lit lip with no Ink, like the Act 1 plank tiles; collision is the 160 x 6 plank. The plank sits on two iron knee braces on wall plates (x 7 to 23 and 137 to 153) with a fish plate under the centre joint. creak is one shot, 6 x 250 ms = the 1.5 s PHASE_SHIFT: the plank bows on a stepped curve, one crack at the joint, and it holds its last frame; break plays when the shift ends and is drawn in place: tween the whole sprite from the perch down to the floor while it plays. The joint snaps and the halves sag (frames 0 to 4), the brackets tear out; round 7: frame 5 each half snaps again, frame 6 the pieces mid-drop, frame 7 the impact (dust, light stock bouncing), frame 8 the settle, frame 9 the wreck at rest; the falling boards carry an Ink line from frame 0. The stock tips and tumbles but stays inside the cell (2 px clear of every edge from break frame 2). Frames 7 to 9 are the wreck pile the game lands on the floor: put cell row 61 (anchor y + 47) on the floor surface. The pile is oak planks darker than the shelf (a 1 px W4 top edge, a W3 row, a W2 body with one W3 grain row, a W1 underside, ragged broken ends, an Ink line, no lit lip); one keg lies on its side (hoops upright, head to the right), the other stands upright on the planks; bottle glints and the keg head are the pile's bright accents. In break frame 4 the steep halves keep a 1 px W5 top edge and a W2 underside. No collision from break frame 0). Break is 10 frames, 820 ms (round 6: 9 frames, 790 ms). Cell 160 x 64 (round 3 was 160 x 52) for the hinge room; the anchor is unchanged."
 }

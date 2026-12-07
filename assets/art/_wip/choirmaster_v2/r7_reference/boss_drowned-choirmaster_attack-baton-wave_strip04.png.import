@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cw12p20mhxyoy"
-path="res://.godot/imported/prop_arena-shelf_break_strip09.png-9bcc70224083d8da77be9fbeba90209d.ctex"
+uid="uid://budd0w46ljqq5"
+path="res://.godot/imported/boss_drowned-choirmaster_attack-baton-wave_strip04.png-37621a903d9595dc5e503595725b73e6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/sprites/arena_shelf/prop_arena-shelf_break_strip09.png"
-dest_files=["res://.godot/imported/prop_arena-shelf_break_strip09.png-9bcc70224083d8da77be9fbeba90209d.ctex"]
+source_file="res://assets/art/sprites/drowned_choirmaster/boss_drowned-choirmaster_attack-baton-wave_strip04.png"
+dest_files=["res://.godot/imported/boss_drowned-choirmaster_attack-baton-wave_strip04.png-37621a903d9595dc5e503595725b73e6.ctex"]
 
 [params]
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ckkqohnflo54x"
-path="res://.godot/imported/prop_arena-pulpit_topple_strip09.png-06fae120ac0e2f23b66ab6a7eac8ed9f.ctex"
+uid="uid://d13vx1fs4x46k"
+path="res://.godot/imported/boss_drowned-choirmaster_move_strip06.png-71423cf12b59f780728b7bd5f5976860.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/sprites/arena_pulpit/prop_arena-pulpit_topple_strip09.png"
-dest_files=["res://.godot/imported/prop_arena-pulpit_topple_strip09.png-06fae120ac0e2f23b66ab6a7eac8ed9f.ctex"]
+source_file="res://assets/art/sprites/drowned_choirmaster/boss_drowned-choirmaster_move_strip06.png"
+dest_files=["res://.godot/imported/boss_drowned-choirmaster_move_strip06.png-71423cf12b59f780728b7bd5f5976860.ctex"]
 
 [params]
 

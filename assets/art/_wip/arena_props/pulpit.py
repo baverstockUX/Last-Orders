@@ -33,14 +33,16 @@ DT = 30          # drum top (under the cornice)
 TIDE = 70        # tide line: wet stone below
 
 WET = Mat(["C1", "C2", "C3", "C4", "C5"], line="C1", light=0.2, shadow=0.3, hl=False)  # round 5: one step up
-STONE = Mat(["N3", "N3", "N4", "N5", "N6"], line="N2", light=0.2, shadow=0.25, hl=False)  # round 5: one step up
+STONE = Mat(["C1", "C2", "C3", "N5", "N6"], line="C1", light=0.2, shadow=0.25, hl=False)  # round 6: cold Act 2 shadows (C3, C2), N5 and N6 lights
 RAIL = Mat(["N3", "N4", "N5", "N6"], line="N2", side=False, hl=False, light=0.4, shadow=0.2)
-STONE_HI = Mat(["N4", "N5", "N6", "N7"], line="N4", light=0.25, shadow=0.25, side=False, hl=False)
-RECESS = Mat(["N1", "N1", "N2", "N3"], line="N1", light=0.0, shadow=0.35, side=False, hl=False)
+STONE_HI = Mat(["C2", "C3", "N6", "N7"], line="C2", light=0.25, shadow=0.25, side=False, hl=False)
+RECESS = Mat(["C1", "C1", "C1", "C2"], line="C1", light=0.0, shadow=0.35, side=False, hl=False)
 # a niche is lit from the top key the other way round: dark under its arch
 # (the overhang), N2 back wall, an N3 floor catching the light: three tones
-NICHE = Mat(["N3", "N3", "N2", "N1"], line="N1", light=0.34, shadow=0.26, side=False, hl=False)
-WOOD = Mat(["N1", "W1", "W1", "W2"], line="N1", side=False, hl=False)  # black, drowned oak
+NICHE = Mat(["C3", "C3", "C2", "C1"], line="C1", light=0.34, shadow=0.26, side=False, hl=False)
+# round 8: the drowned oak is cold (Soot N2 body, Umbra N3 light, Deep C1
+# line): in the Act 2 basin the only warm pixels are the player and loot (4.4)
+WOOD = Mat(["C1", "N2", "N2", "N3"], line="C1", side=False, hl=False)
 PAGE = Mat(["N6", "N7", "N7", "N8"], line="N6", side=False, hl=False, light=0.5, shadow=0.0)
 COVER = Mat(["C1", "C1", "C2", "C3"], line="C1", side=False, hl=False, light=0.3, shadow=0.0)
 WEED = Mat(["L1", "L1", "L2", "L3"], line="L1", side=False, hl=False, light=0.3, shadow=0.2)
@@ -164,36 +166,59 @@ def pulpit(phase=0.0, drips=(), crack=0, ang=0.0, dx=0.0, dy=0.0, finish=True, s
     for fx in (-12, -6, 0, 6, 12):
         F.over(G.line((X + fx, TIDE + 3), (X + fx, B - 10), 1.0), "C3")
         F.over(G.line((X + fx - 2, TIDE + 3), (X + fx - 2, B - 10), 1.0), "C5")
+        if abs(ang) >= 45:
+            # round 8: turned past 45 degrees the flute keeps a shadow side:
+            # a 1 px Slate C2 line on the side away from the key light
+            F.over(G.line((X + fx + 1, TIDE + 3), (X + fx + 1, B - 10), 1.0), "C2")
     F.add(G.rect(X - DR, DT, X + DR, TIDE), STONE, shadow=2, clean=False)
     F.over(G.rect(X - DR + 1, DT + 3, X + DR - 1, DT + 5), "N6")      # lit band under the top moulding
     F.over(G.rect(X - DR + 1, DT + 5, X - DR + 5, TIDE - 2), "N6")    # lit left flank of the drum
     # mouldings: top, and a base moulding at the tide line
-    F.add(G.rect(X - DR - 1, DT + 1, X + DR + 1, DT + 3), STONE_HI, shadow=0, clean=False)
-    F.add(G.rect(X - DR - 1, TIDE - 2, X + DR + 1, TIDE), STONE_HI, shadow=0, clean=False)
+    # round 8: tilted, the mouldings sit flush with the drum, so its long
+    # edges step in even runs with no 1 px bumps
+    mo = 0 if tilted else 1
+    F.add(G.rect(X - DR - mo, DT + 1, X + DR + mo, DT + 3), STONE_HI, shadow=0, clean=False)
+    F.add(G.rect(X - DR - mo, TIDE - 2, X + DR + mo, TIDE), STONE_HI, shadow=0, clean=False)
     # roundel with a lyre, high on the front
-    F.add(G.ellipse(X, 40.5, 6.5, 5.5), RECESS, shadow=0, clean=False)
+    F.add(G.ellipse(X, 40.5, 6.5, 5.5), RECESS, shadow=0, clean=tilted)
     lyre = (G.chain([(X - 2.5, 37), (X - 3.5, 39), (X - 2.5, 42), (X, 44)], [0.6] * 4) |
             G.chain([(X + 2.5, 37), (X + 3.5, 39), (X + 2.5, 42), (X, 44)], [0.6] * 4) |
             G.rect(X - 2, 36.5, X + 3, 37.5))
-    F.add(lyre, STONE_HI, shadow=0, clean=False, rim=False)
+    if tilted:
+        # round 7: the 1 px lyre curves break up when the drum turns; a
+        # tilted roundel keeps one 2 x 2 lit boss at its centre instead
+        F.over(G.rect(X - 1, 39.5, X + 1, 41.5), "N6")
+    else:
+        F.add(lyre, STONE_HI, shadow=0, clean=False, rim=False)
     # two tall lancet niches under it
     for nx in (X - 9, X + 9):
         arch = [(nx - 4.5, 66), (nx + 4.5, 66), (nx + 4.5, 53), (nx + 2.5, 50), (nx, 48), (nx - 2.5, 50),
                 (nx - 4.5, 53)]
-        F.add(G.poly(arch), NICHE, shadow=0, clean=False)
-        F.over(G.rect(nx - 4.5, 65, nx + 4.5, 66), "N5")
-        F.over(G.poly([(x_, y_ - 1) for x_, y_ in arch]) & ~G.poly(arch), "N6")
+        am = G.poly(arch)
+        if tilted:
+            # round 6: the rotated arch is one whole cluster: spurs and
+            # notches cleaned before it is shaded
+            from pix import clean_mask
+            am = clean_mask(am, passes=2)
+        F.add(am, NICHE, shadow=0, clean=False)
+        F.over(G.rect(nx - 4.5, 65, nx + 4.5, 66) & am, "N5")
+        lip = G.poly([(x_, y_ - 1) for x_, y_ in arch]) & ~am
+        if tilted:
+            p_ = np.pad(am, 1)
+            lip = am & ~p_[:-2, 1:-1]
+            lip = np.roll(lip, -1, axis=0) & ~am
+        F.over(lip, "N6")
     # cornice: overhangs the drum 6 px each side
     if abs(ang) < 1:
         F.add(G.rect(X - 25, 25, X + 25, 30), STONE_HI, shadow=0, clean=False)
         F.over(G.rect(X - 25, 25, X + 25, 26), "N7")
-        F.over(G.rect(X - 25, 29, X + 25, 30), "N4")
+        F.over(G.rect(X - 25, 29, X + 25, 30), "C3")
     else:
         cm = stepped_band(G, X - 25, X + 25, 25, 5)
         F.add(cm, STONE_HI, shadow=0, clean=False)
         p = np.pad(cm, 1)
         F.over(cm & ~p[:-2, 1:-1], "N7")
-        F.over(cm & ~p[2:, 1:-1] & p[:-2, 1:-1], "N4")
+        F.over(cm & ~p[2:, 1:-1] & p[:-2, 1:-1], "C3")
     # lectern post, a slanted desk, and on it the open hymnal
     F.add(G.rect(X - 2, 18, X + 2, 25), WOOD, shadow=0, clean=False)
     F.add(G.poly([(X - 15, 20.5), (X + 15, 20.5), (X + 13, 23.5), (X - 13, 23.5)]), WOOD, shadow=0, clean=False)
@@ -203,7 +228,7 @@ def pulpit(phase=0.0, drips=(), crack=0, ang=0.0, dx=0.0, dy=0.0, finish=True, s
     rp = [(X + 0.5, 14.5), (X + 15, 12), (X + 15, 18.5), (X + 0.5, 20)]
     F.add(G.poly(lp), PAGE, shadow=0, clean=False, rim=False)
     F.add(G.poly(rp), PAGE, shadow=0, clean=False, rim=False)
-    F.over(G.rect(X - 1, 14, X + 1, 21), "W1")
+    F.over(G.rect(X - 1, 14, X + 1, 21), "N2")    # round 8: the gutter is cold Soot, was Char W1
     for side in ((-1, 1) if not tilted else ()):
         for y0 in (15.0, 18.0):
             pts = [(X + side * 13.5, y0 - 1.6), (X + side * 2, y0 + 0.4)]
@@ -217,8 +242,17 @@ def pulpit(phase=0.0, drips=(), crack=0, ang=0.0, dx=0.0, dy=0.0, finish=True, s
     # weed hanging from the cornice, swaying
     for (wx, ln, ph), sw in zip(((X - 22, 13, 0.0), (X - 15, 8, 1.3), (X - 5, 10, 2.1), (X + 11, 9, 0.7),
                                  (X + 20, 15, 1.9)), sway):
-        F.add(weed_strand(G, wx, 29, ln, phase + ph, amp=2.0, sway=sw, r_min=1.05 if tilted else 0.6), WEED,
-              shadow=0, rim=False, line=False, clean=not tilted)
+        if tilted and abs(ang) >= 40 and wx == X - 22:
+            # round 8: no clump on the cornice's outer corner once it is
+            # steep, so the corner is one clean step, not doubled
+            continue
+        if tilted:
+            # round 7: a strand cannot hang along a tilted drum; it clings
+            # as a 3 x 3 clump under the cornice (one cluster, no tail)
+            F.add(G.rect(wx - 1.5, 30, wx + 1.5, 33), WEED, shadow=0, rim=False, line=False, clean=False)
+            continue
+        F.add(weed_strand(G, wx, 29, ln, phase + ph, amp=2.0, sway=sw, r_min=0.6), WEED,
+              shadow=0, rim=False, line=False, clean=True)
     # weed and algae at the tide line
     for wx, ww in ((X - 12, 7), (X + 8, 5)):
         F.over(G.ellipse(wx, TIDE + 1, ww / 2, 1.2), "L1")
@@ -242,7 +276,7 @@ def pulpit(phase=0.0, drips=(), crack=0, ang=0.0, dx=0.0, dy=0.0, finish=True, s
         for yy in range(h):
             for xx in range(w):
                 put(im, x + xx, y + yy, k)
-    return despeckle(im, protect=("T5", "T6", "C5"))
+    return despeckle(im, protect=("T5", "T6"))
 
 
 # idle: a drip forms under each end of the cornice, falls to the basin and
@@ -259,12 +293,12 @@ def drips_at(i):
         if k == 0:      # bead swelling under the cornice
             out += [(x, 30, "T5", 2, 1), (x, 31, "T6", 2, 1)]
         elif k == 1:    # falling, a short trail above it
-            out += [(x, 42, "T4", 1, 4), (x, 46, "T6", 2, 1), (x, 47, "T5", 2, 2)]
+            out += [(x, 42, "T4", 2, 4), (x, 46, "T6", 2, 1), (x, 47, "T5", 2, 2)]
         elif k == 2:    # lower down, stretched by the fall
-            out += [(x, 63, "T4", 1, 6), (x, 69, "T6", 2, 1), (x, 70, "T5", 2, 3)]
+            out += [(x, 63, "T4", 2, 6), (x, 69, "T6", 2, 1), (x, 70, "T5", 2, 3)]
         else:           # the splash on the basin surface
-            out += [(x - 3, B, "T4", 8, 1), (x - 3, B - 2, "T5", 1, 1), (x - 2, B - 3, "T6", 1, 1),
-                    (x + 4, B - 2, "T5", 1, 1), (x + 3, B - 3, "T6", 1, 1)]
+            out += [(x - 3, B, "T4", 8, 1), (x - 3, B - 2, "T5", 2, 1), (x - 3, B - 3, "T6", 2, 1),
+                    (x + 3, B - 2, "T5", 2, 1), (x + 3, B - 3, "T6", 2, 1)]
     return out
 
 
@@ -279,7 +313,16 @@ def stair_zone(py, px):
     return (px < X - DR - 1) & (py > 52)
 
 
-SPLIT_Y = 47     # the drum snaps here in the break-up frame (under the roundel)
+SPLIT_Y = 47     # round 6 split (unused from round 7)
+SEAM_Y = 25      # round 7: the one seam, along the top of the cornice
+BOOK_X = 96     # round 7: the open hymnal lies centred on this column on the sunk body
+# round 9: in the held wreck (topple 8 to 10) the hymnal lies on the left
+# of the sunk body and the upturned lectern beside it, so the cornice end
+# (x 128 to 134) stands 5 px proud of the slab, clear, at the right: the
+# one pulpit cue that reads at 1x
+BOOK_X_HELD = 84
+LECTERN_X = 107
+BOOK_Y = 20.5    # the hymnal (pages and most of its cover) lies above this row
 
 
 def region_mask(region, py, px):
@@ -288,6 +331,17 @@ def region_mask(region, py, px):
     jag_x = X + 2 + np.round(1.5 * np.sin(py * 0.8))
     if region == "top":
         return top
+    # round 7: the topple breaks at one seam, the top of the cornice (row
+    # 25): "body" is the drum and cornice, "head" the lectern post, desk and
+    # hymnal; "lectern" and "book" split the head when the hymnal falls out
+    if region == "body":
+        return top & (py >= SEAM_Y)
+    if region == "head":
+        return top & (py < SEAM_Y)
+    if region == "book":
+        return top & (py < BOOK_Y)
+    if region == "lectern":
+        return top & (py < SEAM_Y) & (py >= BOOK_Y)
     if region == "lower":
         return top & (py >= jag_y)
     if region == "left":
@@ -295,6 +349,84 @@ def region_mask(region, py, px):
     if region == "right":
         return top & (py < jag_y) & (px >= jag_x)
     raise ValueError(region)
+
+
+# --------------------------------------------------------------- round 6 clean-up
+DOWN = {"N8": "N7", "N7": "N6", "N6": "N5", "N5": "C3", "C5": "C4", "C4": "C3", "C3": "C2", "C2": "C1",
+        "W2": "W1", "W3": "W2", "N3": "N2", "W4": "W3", "L3": "L2", "L2": "L1", "T6": "T5", "T5": "T4", "T4": "T3"}
+UP = {"N5": "N6", "C3": "N5"}
+
+
+def _keymask(a, keys):
+    m = np.zeros(a.shape[:2], bool)
+    for k in keys:
+        c = RGB[k]
+        m |= (a[..., 0] == c[0]) & (a[..., 1] == c[1]) & (a[..., 2] == c[2]) & (a[..., 3] > 0)
+    return m
+
+
+def relight(im):
+    """Re-lights a tilted piece from the top of the cell (art bible 4.6.1),
+    whatever way the carving now faces: the 2 px under every down-facing
+    edge step one tone darker (cold, never mauve), the 1 px on every
+    up-facing edge of the body stone step one tone lighter."""
+    a = arr(im)
+    op = a[..., 3] > 0
+    ink = _keymask(a, ["N1"])
+    body = op & ~ink
+    p = np.pad(op, 2)
+    h, w = op.shape
+    below1 = ~p[3:3 + h, 2:2 + w]
+    below2 = ~p[4:4 + h, 2:2 + w]
+    above1 = ~p[1:1 + h, 2:2 + w]
+    # an Ink pixel counts as the edge: look past it
+    pi = np.pad(ink | ~op, 2)
+    below1 |= pi[3:3 + h, 2:2 + w] & ~np.pad(op & ~ink, 2)[3:3 + h, 2:2 + w]
+    above1 |= pi[1:1 + h, 2:2 + w] & ~np.pad(op & ~ink, 2)[1:1 + h, 2:2 + w]
+    dn = body & (below1 | below2)
+    upm = body & above1 & ~dn
+    out = a.copy()
+    for src, dst in DOWN.items():
+        out[dn & _keymask(a, [src]), :3] = RGB[dst]
+    for src, dst in UP.items():
+        out[upm & _keymask(a, [src]), :3] = RGB[dst]
+    return Image.fromarray(out, "RGBA")
+
+
+def thin_ink(im):
+    """Removes doubled Ink corners: an Ink pixel with no transparent
+    4-neighbour sits inside the line, so it takes its most common non-Ink
+    neighbour's colour (the 4-neighbour closure of the line is kept)."""
+    for _ in range(2):
+        a = arr(im)
+        op = a[..., 3] > 0
+        ink = _keymask(a, ["N1"])
+        p = np.pad(op, 1)
+        inner = ink & p[:-2, 1:-1] & p[2:, 1:-1] & p[1:-1, :-2] & p[1:-1, 2:]
+        if not inner.any():
+            break
+        for y, x in zip(*np.nonzero(inner)):
+            cnt = {}
+            for dx_, dy_ in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                if not ink[y + dy_, x + dx_]:
+                    c = tuple(a[y + dy_, x + dx_, :3])
+                    cnt[c] = cnt.get(c, 0) + 1
+            if cnt:
+                a[y, x, :3] = max(cnt.items(), key=lambda kv: kv[1])[0]
+        im = Image.fromarray(a, "RGBA")
+    return im
+
+
+def drop_small(im, n=3):
+    """Removes loose specks: 8-connected clusters of n px or fewer."""
+    from scipy import ndimage as ndi
+    a = arr(im)
+    op = a[..., 3] > 0
+    lab, k = ndi.label(op, structure=np.ones((3, 3)))
+    if k:
+        sizes = ndi.sum(op, lab, range(1, k + 1))
+        a[np.isin(lab, [i + 1 for i, s_ in enumerate(sizes) if s_ <= n])] = 0
+    return Image.fromarray(a, "RGBA")
 
 
 def top_piece(ang, dx=0.0, dy=0.0, crack=0, region="top"):
@@ -306,9 +438,18 @@ def top_piece(ang, dx=0.0, dy=0.0, crack=0, region="top"):
     G = Geo(F.c, ang, dx, dy)
     py, pxx = G.inv_y()
     keep = region_mask(region, py, pxx)
+    if abs(ang) >= 1:
+        # round 9: a tipped drum breaks clean, one rigid piece: its foot is
+        # a straight cut (pre-transform row BREAK_Y - 1), so at the topple's
+        # whole-number slopes the lower edge steps in even runs with the
+        # panel above it instead of carrying the ragged break jag round
+        keep &= py < BREAK_Y - 1
     F.parts = [(m & keep, mat, o) for m, mat, o in F.parts]
     F.overlays = [(m & keep, k) for m, k in F.overlays]
-    return moss_clusters(despeckle(F.render(rim_key=RIM, rim_px=1, rim_top=0.25, rim_side=0.0)))
+    im = F.render(rim_key=RIM, rim_px=1, rim_top=0.25, rim_side=0.0)
+    if abs(ang) >= 10:
+        im = thin_ink(relight(im))
+    return moss_clusters(despeckle(im))
 
 
 def free_piece(region, ang):
@@ -383,21 +524,201 @@ def spray(dst, cols=(), drops=()):
         top = B + 1 - h
         for y in range(top, B + 1):
             d = y - top
-            ww = max(2, w - 4) if d == 0 else (w - 2 if d == 1 else w)
+            # round 8: the crown steps 2 px in each side, then full width,
+            # and the foot flares 2 px each side (every step 2 px)
+            ww = max(2, w - 4) if d == 0 else w
             if y >= B - 1:
-                ww = w + 2
+                ww = w + 4
             x0 = int(round(cx - ww / 2.0))
             k = "T6" if d <= 1 else ("T4" if y >= B - 2 else "T5")
             for x in range(x0, x0 + ww):
                 put(im, x, y, k)
     for x, y in drops:
-        for dx_, dy_, k in ((1, 0, "T6"), (2, 0, "T6"), (0, 1, "T5"), (1, 1, "T6"), (2, 1, "T5"), (3, 1, "T5"),
-                            (1, 2, "T4"), (2, 2, "T4")):
-            put(im, x + dx_, y + dy_, k)
+        # round 8: a full 4 x 3 drop (the Ink line rounds it), so no lone
+        # 1 px corner pixels: T6 top, T5 body, T4 foot
+        for dx_ in range(4):
+            for dy_, k in ((0, "T6"), (1, "T5"), (2, "T4")):
+                put(im, x + dx_, y + dy_, k)
     im = outline(im)
     a = arr(im)
     a[B + 1:] = 0
     paste(dst, Image.fromarray(a, "RGBA"), 0, 0)
+
+
+def water_crown(spikes, base=(), drops=()):
+    """Round 9 basin splash, modelled on the shipped cask's ale crown: a
+    low dome on the water at each base (cx, rx, ry) and tapering spikes
+    (bx, tx, height, root radius): each a capsule from a 2.6 to 3 px root on
+    the surface to a 0.8 px tip leaning outward, so the crown reads as water
+    thrown up, not posts. T5 body, T6 on every up-facing edge and over each
+    tip, T4 on the two surface rows, an Ink line; flying drops are 2 x 2
+    (T6 over T5) in their own Ink line. Returns a full cell image, cut at
+    the floor row (the runtime water covers what is under it)."""
+    from pix import Canvas, clean_mask
+    c = Canvas(CW, CH)
+    m = c.empty()
+    for cx, rx, ry in base:
+        m |= c.ellipse(cx, B + 1, rx, ry)
+    for bx, tx, ht, r0 in spikes:
+        m |= c.capsule((bx, B), (tx, B + 1 - ht), r0, 0.8)
+    m = clean_mask(m, passes=1) & c.rect(0, 0, CW, B + 1)
+    p = np.pad(m, 1)
+    up = m & ~p[:-2, 1:-1]
+    yy = np.arange(CH)[:, None]
+    im = blank(CW, CH)
+    for y, x in zip(*np.nonzero(m)):
+        k = "T5"
+        if up[y, x]:
+            k = "T6"
+        if y >= B - 1:
+            k = "T4"
+        put(im, x, y, k)
+    # the tips: a 2-row T6 cap
+    for bx, tx, ht, r0 in spikes:
+        ty = int(B + 1 - ht)
+        for y in (ty, ty + 1):
+            for x in range(int(tx) - 1, int(tx) + 2):
+                if 0 <= x < CW and m[y, x]:
+                    put(im, x, y, "T6")
+    # a lone T6 step on a spike's slanted edge goes to the body tone, so
+    # the lit edge runs in 2 px clusters
+    im = despeckle(outline(im))
+    d = blank(CW, CH)
+    for x, y in drops:
+        for dx_, dy_, k in ((0, 0, "T6"), (1, 0, "T6"), (0, 1, "T5"), (1, 1, "T5")):
+            put(d, x + dx_, y + dy_, k)
+    paste(im, outline(d), 0, 0)
+    a = arr(im)
+    a[B + 1:] = 0
+    del yy
+    return Image.fromarray(a, "RGBA")
+
+
+def drops2(dst, drops):
+    """Round 9: 2 x 2 drops (T6 over T5) in an Ink line, over everything."""
+    d = blank(CW, CH)
+    for x, y in drops:
+        for dx_, dy_, k in ((0, 0, "T6"), (1, 0, "T6"), (0, 1, "T5"), (1, 1, "T5")):
+            put(d, x + dx_, y + dy_, k)
+    a = arr(outline(d))
+    a[B + 1:] = 0
+    paste(dst, Image.fromarray(a, "RGBA"), 0, 0)
+
+
+def under(dst, src):
+    """Pastes src only where dst is empty (the splash behind the stone)."""
+    s = arr(src)
+    d = arr(dst)
+    m = (s[..., 3] > 0) & (d[..., 3] == 0)
+    d[m] = s[m]
+    dst.paste(Image.fromarray(d, "RGBA"))
+
+
+def surface(chunk, cx, bottom, bx=None):
+    """The top Ink row of a placed chunk under the hymnal's 24 columns, so
+    the book lies on the stone, not over a gap."""
+    tmp = blank(CW, CH)
+    place_piece(tmp, chunk, cx, bottom)
+    a = arr(tmp)[..., 3] > 0
+    bx = BOOK_X if bx is None else bx
+    cols = a[:, bx - 12:bx + 12]
+    tops = [int(np.argmax(c)) for c in cols.T if c.any()]
+    # the commonest top row: the book lies flat on the main face of the
+    # stone and overlaps any lip that stands a row or two higher
+    return max(set(tops), key=tops.count) if tops else B
+
+
+def open_book(dst, cx, top):
+    """Round 7: the hymnal lying open on the wreck, drawn flat, 24 x 5 inside
+    an Ink line: the two pages as low humps (Bone N7 with a Candle N8 cluster
+    on each, two Ash N5 text dashes), a Char W1 gutter, an N6 row of page
+    edges and the C2 cover under them. top is the row its body's lowest row
+    rests on (the top of the body it lies on); centred on cx."""
+    im = blank(CW, CH)
+    x0 = int(round(cx - 12))
+    y0 = int(round(top)) - 5
+    rows = [(2, 10, "N7"), (1, 11, "N7"), (0, 11, "N7"), (0, 11, "N6"), (0, 11, "C2")]
+    for r, (a_, b_, k) in enumerate(rows):
+        for x in range(a_, b_ + 1):
+            put(im, x0 + x, y0 + r, k)
+            put(im, x0 + 23 - x, y0 + r, k)
+    for x in (11, 12):
+        for r in (1, 2):
+            put(im, x0 + x, y0 + r, "N2")
+    for x, r in ((4, 0), (5, 0), (17, 0), (18, 0), (3, 1), (4, 1), (16, 1), (17, 1)):
+        put(im, x0 + x, y0 + r, "N8")
+    for x in (6, 7, 8, 15, 16, 17):
+        put(im, x0 + x, y0 + 2, "N5")
+    paste(dst, outline(im), 0, 0)
+
+
+# round 8: the upturned lectern in the water (topple 8 to 10): a wedge, not
+# a sliver. The desk lies board-side up, 22 px long, 3 px thick at its left
+# end and 7 px at its right (its slant now underneath), a 1 px lit top
+# edge; the post stands up out of it with its foot block on top, so the
+# piece's Ink line stands 13 px over the floor, one to two rows above the
+# phase 2 water line. Tones (cold drowned oak): k Ink, d N6 lit edge,
+# c N4, b N3, a N2. Every step is 2 px or more.
+LECTERN_UP = ("..........kkkkk.........",
+              ".........kcccbak........",
+              ".........kccbbak........",
+              "..........kcbak.........",
+              "..........kcbak.........",
+              "..........kcbak.........",
+              ".kkkkkkkkkkcbakkkkkkkkk.",
+              "kddddddddddddddddddddddk",
+              "keeeeeeeeeeeeeeeeeeeeeek",
+              "kccbbbbbbbbbbbbbbbbbbaak",
+              "kkkkkkcbbbbbbbbbbbbbbaak",
+              "......kkkkkcbbbbbbbbbaak",
+              ".........kkkkkkbbbbbbaak",
+              "..............kkkkkkaaak",
+              "..................kkkkkk")
+# round 9: the lit edge is N6 the full 24 px of the wedge (its two end
+# pixels too) over a C4 wet face row, so the drowned lectern reads on the
+# dark basin water
+LECTERN_KEYS = {"k": "N1", "d": "N6", "e": "C4", "c": "N4", "b": "N3", "a": "N2"}
+
+
+def lectern_up(flip_v=False):
+    """The upturned lectern chunk (see LECTERN_UP); flip_v turns it post
+    down (in the air, still turning)."""
+    im = blank(len(LECTERN_UP[0]), len(LECTERN_UP))
+    for y, row in enumerate(LECTERN_UP):
+        for x, ch in enumerate(row):
+            if ch != ".":
+                put(im, x, y, LECTERN_KEYS[ch])
+    if flip_v:
+        im = im.transpose(Image.FLIP_TOP_BOTTOM)
+    return im
+
+
+def join_ink(im, floor=B):
+    """Round 8: an Ink pixel that meets the rest of the line only at a
+    corner (a 1 px diagonal step, as along a 45 degree edge) gets an Ink
+    pixel in an empty cell beside both, so the line steps in even 2 px
+    runs and no 1 px Ink fleck stands alone. Fills empty cells only."""
+    a = arr(im)
+    h, w = a.shape[:2]
+    op = a[..., 3] > 0
+    ink = _keymask(a, ["N1"])
+    p = np.pad(ink, 1)
+    lone = ink & ~(p[:-2, 1:-1] | p[2:, 1:-1] | p[1:-1, :-2] | p[1:-1, 2:])
+    for y, x in zip(*np.nonzero(lone)):
+        done = False
+        for dx_, dy_ in ((1, 1), (-1, 1), (1, -1), (-1, -1)):
+            yy, xx = y + dy_, x + dx_
+            if done or not (0 <= yy < h and 0 <= xx < w and ink[yy, xx]):
+                continue
+            # the empty one of the two cells beside both (the outside)
+            for cy, cx in ((y, xx), (yy, x)):
+                if 0 <= cy <= floor and 0 <= cx < w and not op[cy, cx]:
+                    a[cy, cx, :3] = RGB["N1"]
+                    a[cy, cx, 3] = 255
+                    op[cy, cx] = ink[cy, cx] = True
+                    done = True
+                    break
+    return Image.fromarray(a, "RGBA")
 
 
 # angles with whole-number slopes, so the edges step evenly:
@@ -418,7 +739,7 @@ def anims():
         paste(im, top, 0, 0)
         for x, y, k in chips:
             mote(im, x, y, k, 2)
-        return despeckle(im)
+        return join_ink(despeckle(im))
 
     def seated(ang, dx, dy, **k):
         """The top at ang, moved up if it would cut below the floor."""
@@ -429,14 +750,16 @@ def anims():
         return t
 
     tp_ = []
-    tp_.append(frame(top_piece(0, crack=1), [(X - 22, 86, "C3"), (X + 20, 85, "C3")], crack=1))
-    tp_.append(frame(top_piece(0, dy=1, crack=2), [(X - 24, 90, "C3"), (X + 22, 89, "C3"), (X + 25, 85, "N4")],
-                     crack=2))
-    tp_.append(frame(seated(A8, 0, 1), [(X - 25, 93, "C3"), (X + 25, 93, "C3"), (X + 28, 88, "N4")]))
+    # round 9: no loose 1 px flecks beside the base in frames 0 to 2 (they
+    # read as specks, not debris); the crack and the tip carry the beat
+    tp_.append(frame(top_piece(0, crack=1), crack=1))
+    tp_.append(frame(top_piece(0, dy=1, crack=2), crack=2))
+    tp_.append(frame(seated(A8, 0, 1)))
     tp_.append(frame(seated(A4, 1, 3)))
     tp_.append(frame(seated(A2, 3, 8)))
-    # 5 contact: the top at 45 degrees, its foot in the water; vertical
-    # spray 8 to 14 px tall rises on both sides of the strike
+    # 5 contact: the top at 45 degrees, its foot in the water. Round 9: the
+    # splash is a crown of tapering spikes thrown up round the strike and
+    # leaning out from it (behind the stone), like the cask's ale crown
     t45 = top_piece(A1, dx=2, dy=0)
     d = B - (t45.getbbox()[3] - 1)
     t45 = top_piece(A1, dx=2, dy=d)
@@ -444,46 +767,68 @@ def anims():
     a = arr(t45)
     xs = np.nonzero(a[B - 2:B + 1, :, 3].any(axis=0))[0]
     hit_l, hit_r = int(xs.min()), int(xs.max())
-    spray(im, cols=[(hit_l - 5, 6, 10), (hit_l - 13, 5, 8), (hit_r + 5, 6, 14), (hit_r + 13, 5, 11)])
-    tp_.append(despeckle(im, protect=("T4", "T5", "T6")))
-    # 6 break-up: the drum snaps under the roundel and the cornice splits
-    # at the lectern: three pieces, each with its own Ink line, a gap between
-    # them, turning further as they come down; the spray at its tallest
+    hc = (hit_l + hit_r) / 2.0
+    hw_ = (hit_r - hit_l) / 2.0
+    cr = water_crown([(hit_l - 3, hit_l - 10, 11, 2.6), (hit_l + 1, hit_l - 4, 15, 2.8),
+                      (hit_r - 1, hit_r + 4, 16, 2.8), (hit_r + 3, hit_r + 11, 12, 2.6)],
+                     base=[(hc, hw_ + 10, 3.0)])
+    paste(im, cr, 0, 0)
+    tp_.append(join_ink(despeckle(im, protect=("T4", "T5", "T6"))))
+    # 6 (round 7) break-up: one body, one seam (the lectern, desk and hymnal
+    # snap off along the top of the cornice and hinge further). Round 9: the
+    # crown at its tallest, its spikes leaning out, the first drops leaving
     im = blank(CW, CH)
     paste(im, stump, 0, 0)
-    # the three pieces keep the 63 degree pose of the whole top, each pushed
-    # a few px off the break (the lower drum sinks and slides left, the
-    # cornice halves lift and part), so the split reads as one moment
     whole = top_piece(A_2, dx=-40, dy=0)
     bb = whole.getbbox()
     ddx = -40 + (CW - 3) - bb[2] - 3
     ddy = (B + 4) - (bb[3] - 1)
-    for region, ox, oy in (("lower", -4, 3), ("left", -1, -4), ("right", 3, -1)):
-        pc = top_piece(A_2, dx=ddx + ox, dy=ddy + oy, region=region)
-        a = arr(pc)
-        a[B + 1:] = 0
-        paste(im, Image.fromarray(a, "RGBA"), 0, 0)
-    spray(im, cols=[(104, 6, 14), (113, 5, 10)], drops=[(48, 62), (122, 64)])
-    tp_.append(despeckle(im, protect=("T4", "T5", "T6")))
-    # 7 the pieces down and half sunk; the spray breaks into rounded drops
+    body = top_piece(A_2, dx=ddx, dy=ddy, region="body")
+    hinge = (X + 2.5, SEAM_Y)
+    hp = tf([hinge], ddx, ddy, A_2, PIVOT)[0]
+    hq = tf([hinge], 0, 0, A_4, PIVOT)[0]
+    head = top_piece(A_4, dx=hp[0] - hq[0] + 2, dy=hp[1] - hq[1] - 1, region="head")
+    for pc in (body, head):
+        a_ = arr(pc)
+        a_[B + 1:] = 0
+        paste(im, Image.fromarray(a_, "RGBA"), 0, 0)
+    bb6 = arr(body)[B - 2:B + 1, :, 3].any(axis=0)
+    xs6 = np.nonzero(bb6)[0]
+    l6, r6 = int(xs6.min()), int(xs6.max())
+    cr = water_crown([(l6 - 4, l6 - 15, 17, 2.8), (l6 + 1, l6 - 6, 23, 3.0),
+                      (r6 - 1, r6 + 6, 21, 3.0), (r6 + 3, r6 + 13, 15, 2.6)],
+                     base=[((l6 + r6) / 2.0, (r6 - l6) / 2.0 + 12, 3.0)],
+                     drops=[(l6 - 20, B - 22), (r6 + 15, B - 21)])
+    paste(im, cr, 0, 0)
+    tp_.append(join_ink(despeckle(im, protect=("T4", "T5", "T6"))))
+    # 7 (round 7) mid-fall: the body at 76 degrees half way down, the
+    # lectern turning on past it, the hymnal thrown clear. Round 9: the
+    # crown breaks: short stubs falling back and the spikes' tips gone to
+    # 2 px drops arcing outward
     im = blank(CW, CH)
     paste(im, stump, 0, 0)
-    place_piece(im, free_piece("lower", 90), 76, B + 14)
-    place_piece(im, free_piece("left", 90 - A8), 100, B + 18)
-    place_piece(im, free_piece("right", 90), 121, B + 14)
-    spray(im, drops=[(62, 80), (68, 70), (94, 74), (99, 64), (116, 72), (134, 82), (88, 86), (120, 86)])
-    tp_.append(despeckle(im, protect=("T4", "T5", "T6")))
-    # 8 the wreck sunk (no piece over 16 px above the floor), a last pair of
-    # drops falling back; held
-    im = blank(CW, CH)
-    paste(im, stump, 0, 0)
-    place_piece(im, free_piece("lower", 90), 76, B + 26)
-    place_piece(im, free_piece("left", 90), 100, B + 30)
-    place_piece(im, free_piece("right", 90), 121, B + 24)
-    spray(im, drops=[(64, 88), (116, 87)])
-    for x, y, k in ((X + 62, B - 1, "N7"), (X - 8, B - 1, "L2")):
-        if x + 3 < CW - 1:
-            mote(im, x, y, k, 2)
-            mote(im, x + 2, y, k, 2)
-    tp_.append(despeckle(im, protect=("T4", "T5", "T6")))
+    place_piece(im, free_piece("body", A_4), 98, B + 12)
+    place_piece(im, lectern_up(flip_v=True), 131, B + 2)   # round 8: the lectern chunk, post down, turning
+    place_piece(im, free_piece("book", 40), 116, 62)
+    cr = water_crown([(78, 72, 9, 2.6), (84, 81, 6, 2.4), (112, 116, 7, 2.4), (117, 123, 9, 2.6)],
+                     base=[(98, 24, 2.6)],
+                     drops=[(64, B - 24), (72, B - 31), (58, B - 14), (124, B - 28), (132, B - 33), (139, B - 16)])
+    paste(im, cr, 0, 0)
+    tp_.append(join_ink(drop_small(despeckle(im, protect=("T4", "T5", "T6")))))
+    # 8 the body down on its side and half sunk, the lectern upturned in the
+    # water, the hymnal landed open on the body; the drops falling back.
+    # Round 9: the lectern lies left of the cornice end, so the cornice lip
+    # stands proud of the slab at the right, the one pulpit cue at 1x
+    for k, (by, drops) in enumerate(((B + 22, [(62, 82), (70, 72), (60, 64), (136, 70), (140, 84)]),
+                                     (B + 28, [(63, 86), (139, 88)]),
+                                     (B + 35, [(64, 90)]))):
+        im = blank(CW, CH)
+        paste(im, stump, 0, 0)
+        body90 = free_piece("body", 90)
+        place_piece(im, body90, 106, by)
+        place_piece(im, lectern_up(), LECTERN_X, B + (0 if k == 0 else 1))
+        open_book(im, BOOK_X_HELD, surface(body90, 106, by, BOOK_X_HELD))
+        drops2(im, drops)
+        tp_.append(join_ink(drop_small(despeckle(im, protect=("T4", "T5", "T6")))))
+    idle = [join_ink(f) for f in idle]
     return idle, tp_

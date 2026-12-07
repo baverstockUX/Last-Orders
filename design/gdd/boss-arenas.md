@@ -27,7 +27,7 @@ Every boss room gets arena mechanics: props the player can use against the boss,
 **Act 2, the Choir Basin (`basin`; Drowned Choirmaster and Lantern-Keeper)**
 - *Tool, Drowned Bells*: two bells hang under the side ledges. A hit tolls the bell: a ring expands to 220 px over 0.35 s. Within it every Choir Wisp is dispelled (`no_xp`), and the boss, if inside, is Dazed 1.5 s and loses any special it is telling (Final Verse, Banked Fire). Bell damage to the boss: 30. Under the Lantern-Keeper a toll also swings his lantern low for 2.0 s. Re-arms after 16 s (the bell's verdigris glow refills).
 - *Phase change, the Rising Tide*: the basin floor floods a step per phase. P1 dry but for the channel. P2 shallow (water line 12 px, wading speed × 0.8). P3 deep (24 px, wading × 0.65). Ledges and platforms stay dry. The water rises over the 1.5 s shift with a rumble. The Lantern-Keeper counts each broken chain as a phase.
-- *The Pulpit* (Choirmaster only, P1): he conducts from a stone pulpit at his spawn. It blocks nothing; when P1 ends it cracks and topples into the water (cosmetic, with a splash and shake), which sells his descent.
+- *The Pulpit* (Choirmaster only, P1): he conducts from a stone pulpit just in front of his spawn (pulpit.offset_px towards the room centre, so it never hides his torso). It blocks nothing; when P1 ends it cracks and topples into the water (cosmetic, with a splash and shake), which sells his descent.
 
 **Act 3, the Champion's Ring (`ring`; Croupier's Champion and the Croupier)**
 - *Tool, Loaded Dice*: two hip-high dice blocks (32 px, two tiles, so a 48 px hero can jump onto them) stand on the floor at about one third and two thirds. They are solid: they block the player, enemies and enemy projectiles (Deal cards, Dice Imp bursts). A charge or dash attack that runs into one (the Champion's Cut) ends there: the die shatters and the boss is stunned 1.2 s and takes 40. A die takes 3 player hits to break. Broken dice re-form on every phase change.
@@ -61,7 +61,7 @@ Every boss room gets arena mechanics: props the player can use against the boss,
 
 ## 7. Tuning Knobs
 
-All in `data/balance/arenas.json`: per tool `boss_damage`, `daze_s`, `player_damage`, `save_stat`, `save_d`, `enemy_damage`, `warning_s`, `rearm_s`; bell `radius_px`; tide `levels_px` and `speed_mult`; dice `hits`, `stun_s`; chip rain `every_s`, `tell_s`. Safe ranges: rearm 10 to 30 s, daze 1 to 3 s, boss damage 1% to 8% boss HP.
+All in `data/balance/arenas.json`: per tool `boss_damage`, `daze_s`, `player_damage`, `save_stat`, `save_d`, `enemy_damage`, `warning_s`, `rearm_s`; bell `radius_px`; tide `levels_px` and `speed_mult`; dice `hits`, `stun_s`; chip rain `every_s`, `tell_s`; pulpit `offset_px`. The boss-room counter-tint `boss_lift` (0 to 1, how far the boss figure is lifted back from the room tint towards its own colours) lives per act in `data/balance/rooms.json` ambience. Safe ranges: rearm 10 to 30 s, daze 1 to 3 s, boss damage 1% to 8% boss HP.
 
 ## 8. Acceptance Criteria
 

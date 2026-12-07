@@ -183,7 +183,7 @@ def mock_shelf():
     place(img, an["creak"][5], js["anchor"], 240, py + 70)
     # round 5: the break's wreck pile where the game lands it (cell row 61,
     # anchor y + 47, on the floor surface)
-    place(img, an["break"][8], js["anchor"], 400, FLOOR_Y - 1 - 47)
+    place(img, an["break"][-1], js["anchor"], 400, FLOOR_Y - 1 - 47)
     newcomer(img, 300, py)
     newcomer(img, 120, FLOOR_Y)
     return img, [(160, 150, 480, 300), (380, 250, 580, 340)]
@@ -242,7 +242,7 @@ def mock_chips():
     place(img, an["fall"][0], js["anchor"], 300, 230)
     place(img, an["burst"][0], js["anchor"], 390, FLOOR_Y - 1)
     place(img, an["burst"][3], js["anchor"], 470, FLOOR_Y - 1)
-    place(img, an["burst"][5], js["anchor"], 560, FLOOR_Y - 1)
+    place(img, an["burst"][-1], js["anchor"], 560, FLOOR_Y - 1)   # round 9: the held pile is frame 7; burst 3 is the 30 degree lean
     newcomer(img, 220)
     return img, [(180, 170, 620, 340)]
 
@@ -294,8 +294,52 @@ def change(eid, anim):
     return [100 * np.any(np.array(a) != np.array(b), axis=-1).mean() for a, b in zip(fs, fs[1:])]
 
 
+BG_DOM = {1: (0x0E, 0x0A, 0x12), 2: (0x02, 0x09, 0x0C), 3: (0x0A, 0x03, 0x0C)}
+
+
+def body_bg_lines():
+    """Per-anim, per-frame median / p90 body:bg ratios (observations only)."""
+    import qa
+    out = []
+    for eid, act, ramp in PROPS:
+        if eid in ("arena_cask", "arena_die", "arena_bell"):
+            continue
+        lb = qa.lum(list(BG_DOM[act]))
+        js, an = load_sprite(eid)
+        for name, frs in an.items():
+            cells = []
+            for f in frs:
+                a = np.array(f)
+                op = a[..., 3] > 0
+                px = [tuple(c) for c in a[op][:, :3].tolist() if tuple(c) != RGB["N1"]]
+                if not px:
+                    cells.append("n/a")
+                    continue
+                r = sorted((qa.lum(list(c)) + 0.05) / (lb + 0.05) for c in px)
+                cells.append(f"{r[len(r) // 2]:.2f} / {r[int(len(r) * 0.9)]:.2f}")
+            out.append(f"- {eid} {name}: " + "; ".join(cells))
+    return out
+
+
+def singles_lines():
+    out = []
+    for eid, anim in (("arena_cask_fall", "burst"), ("arena_chips", "burst"), ("arena_pulpit", "topple")):
+        js, an = load_sprite(eid)
+        cells = []
+        for f in an[anim]:
+            a = np.array(f)
+            op = a[..., 3] > 0
+            c = a[..., :3].astype(np.int64)
+            key = np.where(op, (c[..., 0] << 16) | (c[..., 1] << 8) | c[..., 2], -1)
+            kp = np.pad(key, 1, constant_values=-2)
+            same = (kp[:-2, 1:-1] == key) | (kp[2:, 1:-1] == key) | (kp[1:-1, :-2] == key) | (kp[1:-1, 2:] == key)
+            cells.append(f"{int((op & ~same).sum())}/{int(op.sum())}")
+        out.append(f"- {eid} {anim} (single / opaque): " + ", ".join(cells))
+    return out
+
+
 def metrics():
-    L = ["# Boss-arena props: metrics (round 5)", "",
+    L = ["# Boss-arena props: metrics (round 9)", "",
          "Observations from `assets/art/_wip/arena_props/evidence.py` (and `tools/asset-pipeline/strip_check.py`, "
          "appended per sprite). Colours are counted per strip; the palette is the master 32 plus the one accent "
          "ramp named. Change is the share of the cell's pixels that differ from the previous frame.", ""]
@@ -325,10 +369,10 @@ def metrics():
     R1 = {"arena_cask": (5.3, 29), "arena_cask_fall": (6.5, 28), "arena_shelf": (3.5, 12), "arena_bell": (1.4, 30),
           "arena_pulpit": (1.6, 23), "arena_die": (2.2, 71), "arena_chips": (2.2, 55)}
     # round 2 worst-anim orphans /100 and 3:1 share, from critic-r2-B.md's table
-    # round 4 worst-anim orphans /100 and 3:1 share, from critic-r4-B.md's table
-    R2 = {"arena_cask": "0.06, 47 to 48%", "arena_cask_fall": "0.09, 36 to 45%", "arena_shelf": "0.0, 35 to 36%",
-          "arena_bell": "0.09, 34 to 57%", "arena_pulpit": "0.01, 26 to 30%", "arena_die": "0.27, 49 to 58%",
-          "arena_chips": "0.0, 56 to 57%"}
+    # round 6 interior orphans and lowest body:bg median, from critic-r6-B.md's table
+    R2 = {"arena_cask": "0, 5.07", "arena_cask_fall": "0, 3.19 (shadow) / 5.07 (burst)", "arena_shelf": "0, 3.09",
+          "arena_bell": "0, 3.86", "arena_pulpit": "0, 3.28", "arena_die": "2 to 3, 11.33",
+          "arena_chips": "0, 2.98 (burst 5)"}
     L += ["", "## Critic method: orphans, Ink edge, 3:1 share", "",
           "Measured with `qa.py`, the round 1 critics' method (critic-r1-B.md, Method and calibration): orphans are "
           "interior opaque pixels with no same-colour 4-neighbour, per 100 opaque pixels, over all frames of the "
@@ -338,7 +382,7 @@ def metrics():
           "(the shelf plank) carry no Ink by rule, and the hazard frames end in an F3 rim outside the Ink line, so "
           "their Ink edge share is low by design.", "",
           "| Sprite | Anim | Orphans /100 px | Orphans | Ink edge | 3:1 share | Colours | Bottom row per frame | "
-          "Round 1 frame 0 (orphans /100, 3:1) | Round 4 (critic B: worst orphans /100, 3:1) |",
+          "Round 1 frame 0 (orphans /100, 3:1) | Round 6 (critic B: interior orphans, lowest body:bg median) |",
           "|:-|:-|-:|-:|-:|-:|-:|:-|:-|:-|"]
     for eid, act, ramp in PROPS:
         js, st = qa.sprite_stats(eid, act)
@@ -365,12 +409,132 @@ def metrics():
           "Recharge (arena_bell) change per frame, as a share of the 84 x 70 cell: "
           + ", ".join(f"{c_:.0f}%" for c_ in change("arena_bell", "recharge")) + ".",
           "",
-          "Round 5 changes (critic-r4-A.md and critic-r4-B.md, lead decisions): arena_chips fall is now two "
-          "frames (80 ms each, the second stretched 4 px), was one frame of 100 ms. arena_shelf break keeps 9 frames "
-          "and its timings but is drawn in place for the game's tween to the floor; its last two frames are the "
-          "wreck pile, lowest row 61 (anchor y + 47 on the floor). arena_pulpit keeps cell 144 x 96 and anchor "
-          "[72, 95] with a new tall-drum form and stair. No cell, anchor or frame-count change for arena_bell or "
-          "arena_cask_fall. arena_cask and arena_die are frozen and byte-identical to round 4.",
+          "Round 6 changes (critic-r5-A.md and critic-r5-B.md): arena_pulpit topple is now 10 frames, was 9 "
+          "(an in-between frame 8 where the drum sinks half way between the old frames 7 and 8); frame_ms 80, 80, 80, "
+          "70, 70, 60, 80, 80, 70, 120 = 790 ms, was 750 ms; strip renamed to _strip10. arena_cask_fall burst: the F3 "
+          "hazard rim is now on the contact frame 0 only (round 5 had it on frames 0 to 2). arena_chips: the fall "
+          "frames now carry the nine chips the contact frame lands (round 5 fell nine and landed seven); no frame-count "
+          "or timing change. No cell, anchor, frame-count or timing change for arena_shelf, arena_cask_fall or "
+          "arena_chips. arena_cask, arena_die and arena_bell are frozen and were not touched.",
+          "",
+          "## Round 7 changes", "",
+          "From critic-r6-A.md and critic-r6-B.md. arena_cask, arena_die and arena_bell are frozen and were not "
+          "touched (their strips are byte-identical to round 6).", "",
+          "- arena_cask_fall: the ale is its own material, amber, not the stave wood. Crown (burst 0 to 2): Gold F5 "
+          "body, Straw W6 lit top edge and crests, Honey W5 floor rows, Tan W4 outer lip, Ink line (the F3 rim still "
+          "on burst 0 only); flying drops F5 over W5. Burst 3 is now the slump: the crown sinks into four low humps "
+          "(half height, sliding outward) over the spreading pool, so burst 2 to 3 is no longer a crown-to-flat "
+          "step. Burst 3 to 5: the pool is a flat ellipse 44 x 3 (rows 53 to 55, the ends rounded) with a W6 lit top "
+          "band, F5 body, W5 floor row and ends, one 2 px Candle N8 glint and an Ink line over it; the four staves "
+          "lie on it in their own Tan, Oak and Dark oak with their undersides kept (only their floor row sinks), so "
+          "dark wood sits on light ale. No frame-count, timing, cell or anchor change.",
+          "- arena_shelf: break is now 10 frames, was 9 (strip renamed _strip10); frame_ms 80, 80, 80, 70, 70, 60, "
+          "60, 80, 100, 140 = 820 ms, was 790 ms. Frame 5 (new) is the second snap: each half breaks in two, the "
+          "outer pieces still hang steep off the tearing brackets while the inner pieces drop flat. Frame 6 is the "
+          "mid-drop: the outer pieces torn off and flattening, the stock 9 px over its rest places. Frame 7 is the "
+          "impact: the planks in their pile places, dust bursting out low at both ends and under the middle, the "
+          "glass and pewter bouncing 1 to 2 rows clear. Frame 8 is the settle: dust lifting and thinning, the lying "
+          "keg rocked 1 px, the standing keg tipped back 6 degrees, loose glass 1 to 2 px short of its place. Frame "
+          "9 is the wreck at rest (cell row 61 on the floor, as before). The falling boards carry a 1 px Ink line "
+          "from break frame 0 (when collision goes) to the pile, under the W5 top edge in frame 4. Idle and creak "
+          "are unchanged and the platform plank still has no Ink.",
+          "- arena_chips: the nine chips are now, bottom-up, the three that stay as the pile (Velvet, Gold, Bone) and "
+          "the six that shed (counts and colours match from the fall to the held frame). The held pile: the bottom "
+          "chip a tone down with a full Ink base, the Gold chip in the middle, the top Bone chip a tone up under its "
+          "N7 cap with a 3 x 2 Candle N8 highlight. Every shed chip's top edge is step 6 of its ramp (V6 on Velvet); "
+          "two of them come to rest face up (9 x 5 ovals with a 2 x 2 insert). The edge inserts are 2 px wide and the "
+          "full height of the band, on alternating chips, Bone N7 on the lit side and Pewter N6 on the shadow side "
+          "(the grey N5 spot is gone). Held frame body:bg median 4.58, was 2.98. No frame-count, timing, cell or "
+          "anchor change.",
+          "- arena_pulpit: topple is now 11 frames, was 10 (strip renamed _strip11); frame_ms 80, 80, 80, 70, 70, "
+          "60, 80, 60, 80, 70, 120 = 850 ms, was 790 ms. The tilted frames (topple 2 to 6) are redrawn cleaner: the "
+          "hanging weed becomes 3 x 3 clumps clinging under the cornice (a strand cannot hang along a tilted drum), "
+          "the 1 px lyre becomes a 2 x 2 lit boss in the roundel, still re-lit from the top. Frame 6 is one body "
+          "breaking at one seam: the drum and cornice at the 63 degree pose, the lectern, desk and hymnal snapped off "
+          "along the top of the cornice and hinged 13 degrees further about the post's lower corner, a clean wedge "
+          "between them (round 6 drew two overlapping halves of the arched panel). Frame 7 (new) is the mid-fall: "
+          "the body at 76 degrees half way down, the lectern turning on past it, the hymnal thrown clear, spray at "
+          "its tallest. Frames 8 to 10 (round 6 frames 7 to 9): the body on its side sinking, the lectern upturned "
+          "in the water, and the hymnal lying open on the body (24 x 5, Bone pages with a Candle cluster each, a Char "
+          "gutter, an Ink line) in every frame to the held wreck, so the wreck still says pulpit. The hymnal's top "
+          "is 22 px over the floor in the held frame; the stone stays under 16 px.",
+          "",
+          "## Round 8 changes", "",
+          "From critic-r7-A.md and critic-r7-B.md. arena_shelf now ships and, with arena_cask, arena_die and arena_bell, "
+          "was not touched (their strips and sprite.json are byte-identical to round 7, checked with md5).", "",
+          "- arena_cask_fall: the held pool (burst 4 and 5, and under the slump in burst 3) is 5 rows, was 3: a flat "
+          "ellipse 44 x 5 on rows 50 to 54, its ends stepped 6, 4, 2 px (every step 2 px), F5 body, W5 lowest row and "
+          "ends, one 2 px N8 glint, and the Straw W6 lit band now only over the middle 60% of its top. Under it, on the "
+          "floor row 55, a 1 px Ink underline the pool's full width, so the amber ale stands off the cellar's warm lit "
+          "floor lip. The two middle staves lie on the pool with their W4 top 1 px above its top row, their Ink line "
+          "crossing the ale (round 7 sank their floor row into it). Burst 1 to 3: the flying drops are full 4 x 3 or "
+          "2 x 2 clusters inside an Ink line, and every Ink pixel that met the line only at a corner now has a neighbour, "
+          "so the crown and spray step in 2 px runs. No frame-count, timing, cell or anchor change.",
+          "- arena_chips: burst is now 7 frames, was 6 (strip renamed _strip07); frame_ms 60, 60, 70, 70, 70, 80, 120 = "
+          "530 ms, was 450 ms. The tower topples: the stack runs 9, 9, 7, 5, 4, 3, 3 over burst 0 to 6, the upper chips "
+          "of the column leaning and sliding right off the three that stay (each slid 2 to 3 px further than the one "
+          "under it), with two chips in the air in burst 2 (the old frame 2 had six), then four, five, and the last "
+          "landing in burst 5. Loose chips are redrawn from hand-keyed tone maps: flat 9 x 3, face up 9 x 5 (ends "
+          "stepped 2 px), on the rim 4 x 6, tumbling 9 x 4 with a 2 px step, each in a 1 px Ink line, so no chip is "
+          "under 2 px in either direction and the line has no lone corner pixels. The pile is Velvet, Gold, Velvet "
+          "(the shed six are Bone, Gold, Velvet, Bone, Velvet, Bone: the same nine colours as before, reordered so the "
+          "pile's top is a Velvet face, not a white cap); the top chip's face is a flat ellipse two rows deep over a "
+          "darker rim row, and the Ink notch between chips is 2 px deep, so each chip edge reads. Cell and anchor "
+          "unchanged.",
+          "- arena_pulpit: the lectern (post and desk) and the hymnal's gutter are recoloured from warm oak W1 and W2 to "
+          "cold N2 and N3 with a C1 line (4.4: in Act 2 only the player, loot and Hearth nodes are warm); the strips "
+          "now carry no W pixel. From topple 7 the lectern is an upturned wedge 24 x 15 (the desk board 3 px thick at "
+          "its left end and 7 px at its right, an N6 lit top edge, the post standing up out of it), its Ink line 13 px "
+          "over the floor in frames 8 to 10, so it breaks the phase 2 water surface (12 px) by a row; round 7 drew a "
+          "1 to 2 row sliver on the floor. Tilted, the two mouldings sit flush with the drum, so its long edges step in "
+          "even runs with no 1 px bumps; past 45 degrees each flute keeps a 1 px C2 shadow line on the side away from "
+          "the key; on the steep cornice the outer weed clump is dropped, so the corner is one step, not two. Frame 5 "
+          "(contact): the 45 degree edges are closed to 2 px Ink runs and the spray is in 2 px clusters (columns "
+          "stepped 2 px at the crown and foot, drops full 4 x 3). No frame-count, timing, cell or anchor change.",
+          "",
+          "## Round 9 changes", "",
+          "From critic-r8-A.md and critic-r8-B.md. arena_cask_fall now ships and, with arena_cask, arena_shelf, "
+          "arena_die and arena_bell, was not touched (their strips and sprite.json are byte-identical to round 8, "
+          "checked with md5).", "",
+          "- arena_chips: burst is now 8 frames, was 7 (strip renamed _strip08); frame_ms 60, 60, 60, 70, 70, 70, 80, "
+          "120 = 590 ms, was 530 ms. The lean is a rigid rotation, not a shear: the chips that tip are drawn as one "
+          "block turned about the top right corner of the third (staying) chip, each cell pixel mapped back into the "
+          "upright column and shaded in screen space from the top key (lit row on every up-facing edge, the turn tone "
+          "on the block's underside, the 2 px groove between chips), so the bands stay parallel to the tilt and the "
+          "long Ink edges step evenly. Burst 2 (new, 60 ms) is the tip onset: the upper six at 8 degrees, the top two "
+          "lifting a further 6. Burst 3: four chips at 30 degrees as one block, two shed. Burst 4: the last two at 56 "
+          "degrees going over. Burst 5: one chip hanging off the edge at 16 degrees. The white impact puff is closed "
+          "on the floor row too: F3 under it on burst 0 (the rim), Ink on burst 1 (the squash, where the puff is now in "
+          "an Ink line, not the rim). The pile is now Bone, Gold, Velvet bottom-up (the stack alternates B G V B V G V B "
+          "V, so no two Velvet chips touch), its Velvet top a tone up (V5 band and face, V6 lip) in every frame from "
+          "burst 2; four of the six loose chips come to rest face up (9 x 5 ovals), one flat, one on its rim. Bone "
+          "chips shade top to bottom (an N7 top band with an N8 highlight, an N6 lower band, only the 2 px right flank "
+          "N5) instead of split lit and grey halves. Every Ink pixel that met the line only at a corner in burst 1 to 7 "
+          "has a neighbour. Cell and anchor unchanged. The 23 non-Ink, non-F3 edge pixels on fall frame 0 that critic "
+          "B attributed to the edge inserts are the N6 and N7 speed streaks above the stack (x 21, 27, 36, 42, rows 0 "
+          "to 8), unlined by rule as on arena_cask_fall.",
+          "- arena_pulpit: the contact splash in topple 5 to 7 is a crown of tapering water spikes, modelled on the "
+          "shipped cask's ale crown: a low dome round the strike and four spikes per frame, each a capsule from a 2.6 "
+          "to 3 px root to a 0.8 px tip, leaning outward (T5 body, T6 on every up-facing edge and over each tip, T4 on "
+          "the two surface rows, Ink line). Frame 5 rises 11 to 16 px, frame 6 is the tallest (15 to 23 px, the first "
+          "two 2 x 2 drops leaving), frame 7 breaks to low stubs and six 2 x 2 drops arcing out; the drops in 8 to 10 "
+          "are 2 x 2 (T6 over T5, Ink line), falling back. The upturned lectern keeps its 22 px N6 lit edge (its two "
+          "end pixels stay Ink, closing the line) over a new C4 wet face row the full width. Frames 0 to 2 carry no "
+          "loose flecks. Tipped, the drum's foot is a straight cut (pre-transform row 83), so in frame 2 the fluted "
+          "base is part of one rigid drum stepping in even runs with the panel above, not a ragged skirt. The held "
+          "wreck (frames 8 to 10): the hymnal lies at the left of the sunk body (x 72 to 95) and the lectern beside "
+          "it (x 95 to 118), so the cornice end (x 128 to 134) stands 5 px proud of the slab, lit N7, clear of both: "
+          "the pulpit cue. Every Ink pixel that met the line only at a corner (the stair rail, the tilted outlines) "
+          "now has a neighbour in idle and topple, which takes the tilted frames' single-colour pixels from 20 to 46 "
+          "down to 0 to 3. No frame-count, timing, cell or anchor change.",
+          "",
+          "Single-colour pixels per frame (critic B's proxy: opaque pixels with no 4-neighbour of the same colour), "
+          "round 9:", ""] + singles_lines() + [
+          "",
+          "Body:bg contrast, critic B's method (critic-r5-B.md, Method): WCAG ratio of the median and 90th percentile "
+          "luminance of the non-Ink opaque pixels against the act's dominant background (cellar #0E0A12, basin "
+          "#02090C, ring #0A030C), per frame:",
+          ""] + body_bg_lines() + [
           "",
           "Per-frame figure bounding boxes, break and topple (x0, y0, x1, y1, exclusive):",
           ""] + [f"- {eid} {anim}: " + "; ".join(str(f.getbbox()) for f in load_sprite(eid)[1][anim])

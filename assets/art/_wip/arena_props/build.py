@@ -1,4 +1,4 @@
-"""Builds every boss-arena prop sprite into assets/art/sprites/arena_*/ (round 4). Strips that sprite.json no longer lists are removed (lib.prune).
+"""Builds every boss-arena prop sprite into assets/art/sprites/arena_*/ (round 9). Strips that sprite.json no longer lists are removed (lib.prune).
 
 Run from anywhere: python3 build.py   (then evidence.py for the QA sheets)
 """
@@ -41,26 +41,38 @@ def build():
         "M",
         FLOOR + ". fall loops two in-flight frames (the second stretched 4 px along the drop) while the game moves it "
         "from the hang point to the floor; it carries the F3 hazard rim. burst: frame 0 is the 60 ms contact "
-        "frame; frames 0 to 2 carry the hazard read (F3 rim, jagged crown, about 56 px wide, the damage "
-        "footprint, the F3 rim round a low ale slosh); in frames 1 and 2 the staves fly as curved Ink-outlined slats with iron hoop scraps at their ends while the hoop arcs up off the right (frame 2 at the top of its arc); from frame 3 the ale lies in a 40 x 4 pool (W3 edge, W5 body, W6 foam) with the staves lying in it, the hoop lower in frame 3, rolling on its rim in frame 4 and flat in frame 5; it holds frame 5. shadow is the creak tell on the floor (an ellipse 20 x 5 "
+        "frame and the only burst frame with the hazard read: the F3 rim outside an ale crown of four rounded points "
+        "(about 60 px wide, the damage footprint) round the squashed cask; in frames 1 and 2 the crown rises and falls back "
+        "(round 7: amber ale, F5 body, W6 lit top edge and crests, W5 floor rows, W4 outer lip, Ink line, no rim) while the "
+        "staves fly as curved slats with a 1 px Ink line all round and iron hoop scraps at their ends, and the hoop "
+        "(N6 with an N7 top inside its Ink) arcs up off the right (frame 2 at the top of its arc); frame 3 (round 7) is the slump, the crown "
+        "sinking into four low humps over the spreading pool; frames 4 and 5 the held pool (round 8: a flat ellipse 44 x 5, rows 50 to 54, "
+        "every end step 2 px; a W6 lit band over the middle 60% of its top, F5 body, W5 lowest row and ends, one 2 px N8 glint, "
+        "an Ink line round it and an Ink underline on the floor row 55, so it never fuses with a warm lit floor lip) with "
+        "the two middle staves lying on it 1 px proud of its top (their Ink line crossing the ale) in their own oak tones; "
+        "the spray in burst 1 to 3 is 2 px drops and every crown line steps in 2 px runs; the hoop lower in frame 3, rolling on its rim in frame 4 and flat in frame 5; it holds frame 5. shadow is the creak tell on the floor (an ellipse 20 x 5 "
         "growing to 38 x 8 inside an Ink line: a 2 px F3 rim with an F4 inner row on its upper arc, an N5 fill "
         "with an N6 centre, and an F3 tick with an F4 core at each end, 6 px tall growing to 9): play it with creak, "
         "at the cask's x, under everything, and hold frame 3 until the cask lands."))
     i, c, b = shelf.anims()
     infos.append(write_sprite("arena_shelf", "prop_arena-shelf", (shelf.CW, shelf.CH), (0, 14), [
-        ("idle", i, [200], True), ("creak", c, [250] * 6, False), ("break", b, [80] * 3 + [70, 70, 70, 80, 100, 140], False)], "M",
+        ("idle", i, [200], True), ("creak", c, [250] * 6, False), ("break", b, [80] * 3 + [70, 70, 60, 60, 80, 100, 140], False)], "M",
         "anchor: the plank's top-left corner (platform convention, an exception to the hanging and floor props). "
         "The walking surface is row 14, x 0 to 159, a 2 px lit lip with no Ink, like the Act 1 plank tiles; "
         "collision is the 160 x 6 plank. The plank sits on two iron knee braces on wall plates (x 7 to 23 and 137 to "
         "153) with a fish plate under the centre joint. creak is one shot, 6 x 250 ms = the 1.5 s PHASE_SHIFT: the "
         "plank bows on a stepped curve, one crack at the joint, and it holds its last frame; break plays when the "
         "shift ends and is drawn in place: tween the whole sprite from the perch down to the floor while it plays. "
-        "The joint snaps and the halves sag, the brackets tear out, each half snaps again and the pieces drop into "
-        "a low wreck pile; the stock tips and tumbles but stays inside the cell (2 px clear of every edge from "
-        "break frame 2). Frames 7 and 8 are the wreck pile the game lands on the floor: put cell row 61 (anchor "
-        "y + 47) on the floor surface. The pile is dark N3 and N4 planks with an Ink line, no lit lip, the kegs on "
-        "their sides with hoops. No collision from break "
-        "frame 0). Cell 160 x 64 (round 3 was 160 x 52) for the hinge room; the anchor is unchanged."))
+        "The joint snaps and the halves sag (frames 0 to 4), the brackets tear out; round 7: frame 5 each half snaps "
+        "again, frame 6 the pieces mid-drop, frame 7 the impact (dust, light stock bouncing), frame 8 the settle, "
+        "frame 9 the wreck at rest; the falling boards carry an Ink line from frame 0. The stock tips and tumbles but "
+        "stays inside the cell (2 px clear of every edge from break frame 2). Frames 7 to 9 are the wreck pile the "
+        "game lands on the floor: put cell row 61 (anchor y + 47) on the floor surface. The pile is oak planks darker than the shelf (a 1 px W4 top "
+        "edge, a W3 row, a W2 body with one W3 grain row, a W1 underside, ragged broken ends, an Ink line, no lit lip); one "
+        "keg lies on its side (hoops upright, head to the right), the other stands upright on the planks; bottle glints and "
+        "the keg head are the pile's bright accents. In break frame 4 the steep halves keep a 1 px W5 top edge and a W2 "
+        "underside. No collision from break "
+        "frame 0). Break is 10 frames, 820 ms (round 6: 9 frames, 790 ms). Cell 160 x 64 (round 3 was 160 x 52) for the hinge room; the anchor is unchanged."))
     i, t, r = bell.anims()
     infos.append(write_sprite("arena_bell", "prop_arena-bell", (bell.CW, bell.CH), (bell.PX, 0), [
         ("idle", i, [160] * 8, True), ("toll", t, [60] * 6, False), ("recharge", r, [4000] * 4, False)], "T",
@@ -72,17 +84,31 @@ def build():
         "and recharge rings keep 2 px clear of every cell edge."))
     i, t = pulpit.anims()
     infos.append(write_sprite("arena_pulpit", "prop_arena-pulpit", (pulpit.CW, pulpit.CH), (72, 95), [
-        ("idle", i, [160] * 4, True), ("topple", t, [80] * 5 + [60, 80, 90, 120], False)], "T",
-        FLOOR + ". Cosmetic, blocks nothing. Round 5 form: a tall carved drum on a two-step plinth with a short "
+        ("idle", i, [160] * 4, True), ("topple", t, [80, 80, 80, 70, 70, 60, 80, 60, 80, 70, 120], False)], "T",
+        FLOOR + ". Cosmetic, blocks nothing. Round 6: the dry stone carries the cistern temperature (C3 and C2 shadows, "
+        "N5 and N6 lights, C1 recesses); the tilted topple frames are re-lit from the top of the cell. A tall carved drum on a two-step plinth with a short "
         "stone stair and iron hand rail up its left side, the lectern and hymnal on top (72 x 84 with the stair; "
         "cell and anchor unchanged, the drum centred on the anchor, the stair to its left). idle loops 4 x 160 ms: "
         "a drip forms under each end of the cornice, falls and splashes (the two ends half a loop apart) while the "
         "moss sways 1 px. topple plays when P1 ends and holds its last frame: frames 0 and 1 crack the wet drum, "
         "2 to 4 tip it to the right, frame 5 is the contact (60 ms, the top at 45 degrees, its foot in the water, "
-        "vertical spray 8 to 14 px tall either side), frame 6 is the break-up (the drum snaps under the roundel and "
-        "the cornice splits, three pieces apart, spray up to 14 px), frame 7 the pieces down and half sunk with the "
-        "spray broken into rounded drops, frame 8 the wreck sunk (no fallen piece over 16 px above the floor; the "
-        "stair, its rail and the plinth stay standing; no water slab: the runtime water surface covers the sunk wreck)."))
+        "vertical spray 8 to 14 px tall either side), frame 6 is the break-up (round 7: one body, one seam: the lectern, "
+        "desk and hymnal snap off along the top of the cornice and hinge further, spray up to 14 px), frame 7 (round 7, "
+        "new) the mid-fall (the body half way down, the hymnal thrown clear), frame 8 the body down on its side and half "
+        "sunk with the hymnal lying open on it and the spray broken into rounded drops, frame 9 sinking half way, frame 10 "
+        "the wreck sunk (no fallen stone over 16 px above the floor, the open hymnal on it; the stair, its rail and the "
+        "plinth stay standing; no water slab: the runtime water surface covers the sunk wreck). Topple is 11 frames, "
+        "850 ms (round 6: 10 frames, 790 ms). Round 8: the lectern and the hymnal's gutter are cold drowned oak (N2 and N3 "
+        "with a C1 line, no warm W pixels in the Act 2 basin); from frame 7 the lectern is an upturned wedge 24 x 15 (the desk "
+        "3 px thick at one end and 7 px at the other, an N6 lit edge, the post standing up out of it) whose Ink line stands "
+        "13 px over the floor in frames 8 to 10, so it breaks the phase 2 water line; past 45 degrees each flute keeps a C2 "
+        "shadow line; the tilted mouldings sit flush with the drum; frame 5's 45 degree edges and spray step in 2 px runs. "
+        "Round 9: the splash in frames 5 to 7 is a crown of tapering water spikes (T5 body, T6 crests and lit edges, T4 "
+        "surface rows, Ink line) thrown up round the strike and leaning out, tallest in frame 6, broken into 2 x 2 drops in "
+        "frame 7 that fall back in 8 to 10; the tipped drum's foot is a straight cut (one rigid piece, no ragged flute skirt) "
+        "and frames 0 to 2 carry no loose flecks; the upturned lectern has a full-width N6 lit edge over a C4 wet face row; "
+        "in the held wreck the hymnal lies at the left of the sunk body and the lectern beside it, so the cornice end stands "
+        "5 px proud of the slab at the right, clear of both; every Ink line steps in 2 px runs (no 1 px diagonal steps)."))
     i, h, c1, h2, c2, b, f = die.anims()
     infos.append(write_sprite("arena_die", "prop_arena-die", (die.CW, die.CH), (28, 47), [
         ("idle", i, [200], True), ("hit", h, [60] * 3, False), ("cracked1", c1, [200], True),
@@ -94,11 +120,18 @@ def build():
         "rubble). Phase change: form, then idle."))
     f, b = chips.anims()
     infos.append(write_sprite("arena_chips", "prop_arena-chips", (chips.CW, chips.CH), (32, 55), [
-        ("fall", f, [80, 80], True), ("burst", b, [60, 60, 70, 70, 70, 120], False)], "V",
-        FLOOR + ". fall loops two in-flight frames, the second stretched 4 px along the drop (move it from the gallery to the marked spot). burst frame 0 "
-        "(60 ms) is the contact frame and the damaging one; it and fall carry the F3 hazard rim. Frame 1 is the squash "
-        "(the stack upright, 3 px shorter and 2 px wider each side) before the chips scatter; frames 2 to 4 keep a short stack that "
-        "settles into a small pile, and the last frame holds the pile with the scattered chips lying flat round it."))
+        ("fall", f, [80, 80], True), ("burst", b, [60, 60, 60, 70, 70, 70, 80, 120], False)], "V",
+        FLOOR + ". One stack of nine chips from the gallery to the pile. fall loops two in-flight frames of the nine chips, the "
+        "second stretched 4 px along the drop (move it from the gallery to the marked spot). burst frame 0 (60 ms) is the contact "
+        "frame and the damaging one, all nine chips; it and fall carry the F3 hazard rim, which on frame 0 also closes under the "
+        "impact puff on the floor row. Frame 1 is the squash (the nine chips upright, 3 px shorter and 2 px wider each side; the "
+        "puff in an Ink line). Round 9: the tower tips, then sheds, as one rigid body: frame 2 (new, 60 ms) is the tip onset, the "
+        "upper six turned 8 degrees about the top right corner of the third chip with the top two lifting a further 6; frame 3 "
+        "four chips turned 30 degrees as one block about that corner (bands parallel to the tilt, the block's underside a tone "
+        "down) with two shed; frame 4 the last two at 56 degrees going over; frame 5 one chip hanging off the edge; frame 6 the "
+        "landing; frame 7 holds the three-chip pile (Bone base, Gold middle, a Velvet top a tone up: V5 band and face, V6 lip) "
+        "with the six shed chips round it, four lying face up, one flat, one on its rim. Every loose chip is an Ink-lined cluster "
+        "at least 2 px each way. Burst is 8 frames, 590 ms (round 8: 7 frames, 530 ms)."))
     return infos
 
 

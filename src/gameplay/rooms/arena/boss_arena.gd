@@ -80,7 +80,12 @@ func set_boss(body: EnemyBody) -> void:
 		var pulpit := ArenaPulpit.new()
 		add_child(pulpit)
 		pulpit.attach(self, "pulpit")
-		pulpit.position = Vector2(boss.global_position.x, floor_y_at(boss.global_position.x))
+		# He stands just behind its far side, so the pulpit sits towards the
+		# room's middle (or the hero) and never hides his torso.
+		var bx: float = boss.global_position.x
+		var toward: float = player.global_position.x if player != null else inner().get_center().x
+		var px: float = bx + signf(toward - bx) * rules.num("pulpit", "offset_px", 0.0)
+		pulpit.position = Vector2(px, floor_y_at(px))
 		props["pulpit"] = [pulpit]
 
 

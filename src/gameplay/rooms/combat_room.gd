@@ -84,6 +84,10 @@ var _intro_hold: bool = false
 var _death_staged: bool = false
 ## The boss room's arena mechanics (boss-arenas.md), or null.
 var arena: BossArena = null
+## Counter-tint for the boss figure (balance.rooms.ambience.<act>.boss_lift):
+## the boss room's gloom stays on the walls while the boss keeps more of its
+## own value. White when the act lifts nothing.
+var _boss_lift: Color = Color.WHITE
 
 
 func _ready() -> void:
@@ -183,6 +187,8 @@ func _build_scene() -> void:
 	add_child(backdrop)
 	backdrop.setup(str(_room.get("backdrop", "act%d" % act)), ramp_id, tuning.get("parallax", {}), ambience,
 		layout.bounds_px(), kind == "boss", float(tuning.get("ambience", {}).get("boss_modulate_scale", 1.0)))
+	_boss_lift = boss_lift_colour(Color(str(ambience.get("modulate", "#ffffff"))) * float(tuning.get("ambience", {}).get("boss_modulate_scale", 1.0)),
+		float(ambience.get("boss_lift", 0.0)))
 	_world = Node2D.new()
 	_world.name = "World"
 	add_child(_world)
@@ -615,7 +621,24 @@ func _on_spawn_requested(enemy_id: String, spawn_point: String, bodies: int) -> 
 		if arena != null and body is EnemyBody:
 			arena.set_player(_player)
 			arena.set_boss(body as EnemyBody)
+		var look: EnemyVisual = body.get(&"visual") as EnemyVisual
+		if look != null and look.sprite != null:
+			look.sprite.self_modulate = _boss_lift
 		_boss_intro(body)
+
+
+## The self_modulate that moves a figure under room tint [param tint] a
+## share [param lift] (0 to 1) of the way back to its own colours: the
+## figure renders at lerp(tint, white, lift) instead of at tint.
+static func boss_lift_colour(tint: Color, lift: float) -> Color:
+	if lift <= 0.0:
+		return Color.WHITE
+	var k: float = clampf(lift, 0.0, 1.0)
+	return Color(_lift_channel(tint.r, k), _lift_channel(tint.g, k), _lift_channel(tint.b, k), 1.0)
+
+
+static func _lift_channel(t: float, k: float) -> float:
+	return lerpf(t, 1.0, k) / maxf(t, 0.05)
 
 
 ## Boss entrance (enemies.md boss intro), staged by [RoomMoments]: the bars
@@ -881,7 +904,8 @@ func _debug_args() -> Dictionary:
 
 ## Debug (evidence captures, boss-arenas.md): --arena-phase=N moves the boss
 ## into phase N, then --arena-poke=cask|bell|die strikes the first tool as a
-## player hit would, and puts the hero beside it.
+## player hit would, and moves the boss under a hanging tool (--arena-miss
+## leaves him where he is, so the drop lands in the open).
 func _start_debug_arena() -> void:
 	if arena == null or not (_args.has("arena-phase") or _args.has("arena-poke")):
 		return
@@ -898,7 +922,7 @@ func _start_debug_arena() -> void:
 		info.team = &"player"
 		for i: int in (3 if poke == "die" else 1):
 			prop.call(&"_on_hit", info)
-		if prop.get(&"hang") != null and arena.has_boss():
+		if prop.get(&"hang") != null and arena.has_boss() and not OS.get_cmdline_user_args().has("--arena-miss"):
 			arena.boss.global_position.x = (prop.get(&"hang") as Vector2).x
 
 

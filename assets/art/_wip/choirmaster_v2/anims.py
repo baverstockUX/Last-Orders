@@ -1,4 +1,8 @@
-"""Poses and timings for every Drowned Choirmaster v2 animation (round 5).
+"""Poses and timings for every Drowned Choirmaster v2 animation (round 6).
+
+Round 6: the idles bob on twos (body and hem step on alternate frames, pipes
+rock less) so the interior stops redrawing every step; the crescendo slam's
+overshoot rebounds the torso while the cope swings on 2 to 4 px further.
 
 Round 5: the plain idle's baton hand beats two beats to the bar (a 3 px
 downbeat and rebound) a frame behind the breath, the baton tip a frame behind
@@ -70,6 +74,15 @@ TIMING = {
     "death": ([100] * 9 + [400], False),
 }
 ORDER = list(TIMING)
+# round 8 (critic A fix 4): the idles' hem fill ends on working row 254, so its
+# Ink edge sits on the cell's last row and the figure stands 176 px (175 to 177)
+HEM_FLOOR = 255.4
+HEM_DRIFT = 1.0
+# an even sideways sway of the skirt, so every step (held body steps included) changes the outline
+DRIFT_TRI = [-1.0, -0.5, 0.0, 0.5, 1.0, 0.5, 0.0, -0.5]
+# round 8 finish: the generic idle swings back faster off its peak, so the held
+# body step after it (f2 to f3) still moves the outline 8% or more
+DRIFT_IDLE = [-1.3, -0.6, 0.0, 0.5, 1.0, 0.25, -0.3, -0.8]
 SPECIAL_TELLS = ["windup_baton_wave", "windup_crescendo_slam", "windup_undertow", "windup_summon_wisps",
                  "windup_final_verse"]
 IDLE_PARAMS = {}
@@ -96,6 +109,21 @@ def loop_motion(k, amp=1.0, breath=None):
     lag = math.sin(t - PI / 2)            # 2 frames behind the body
     return dict(t=t, kt=t - PI / 4, dy=-1 - 1.5 * s * b, hdy=-1.6 * lag * b, flare=3 + 2.5 * lag * amp,
                 hripple=(RIP_C[k], RIP_A[k] * amp), rock=2.6 * amp, rock_t=t)
+
+
+def twos(ps, rock=0.4):
+    """Round 6: the idles hold the body bob for two frames (on twos) and rock
+    the pipes less, while the cloth's outline keeps moving every frame, so
+    the interior stops redrawing on every step (no shimmer at 2x)."""
+    out = []
+    n = len(ps)
+    for k, q in enumerate(ps):
+        h = ps[k - (k % 2)]
+        g = ps[(k - ((k + 1) % 2)) % n]        # the hover steps on the other frames
+        out.append(dict(q, dy=h.get("dy", 0.0), hdy=g.get("hdy", 0.0), hover=g.get("hover", 0.0),
+                        halo_phase=h.get("halo_phase", 0.0), rock=q.get("rock", 0.0) * rock,
+                        hair_sway=1.6, rip_spread=0.3))
+    return out
 
 
 def _lag(prev, cur, key):
@@ -194,8 +222,8 @@ def frames():
     for k in range(8):
         m = loop_motion(k, amp=1.25)
         ps.append(D(m, hf=beats[k][0], baton=beats[k][1], hr=rear[k], spread_r=1.0, curl_r=0.1, mouth=mouth[k],
-                    dy=[0, -1, -1, -2, -2, -1, -1, 0][k], pipe_dy=2))
-    ps = seq(ps, True)
+                    dy=[-1, 0, -2, 0, -1, 0, 0, 0][k], pipe_dy=2, hem_floor=HEM_FLOOR))
+    ps = seq(twos(ps), True)
     IDLE_PARAMS["idle_p1"] = ps
     out["idle_p1"] = [cm.draw(q) for q in ps]
 
@@ -216,11 +244,16 @@ def frames():
         m = loop_motion(k, amp=2.8, breath=0.6)
         s = math.sin(m["t"])
         kh, kb = (k - 1) % 8, (k - 2) % 8          # hand a frame behind the breath, tip a frame behind the hand
-        ps.append(D(P2, **m, drift=2.2, pipe_dy=-1,
+        ps.append(D(P2, **m, drift=2.2, pipe_dy=-1, hem_floor=HEM_FLOOR,
                     hf=(229 + BEAT_X[kh], 182 + BEAT_Y[kh]), baton=10 + BEAT_A[kb],
-                    hr=(150 - 4.8 * s, 186 + 4.8 * math.sin(m["t"] + 0.3)), mouth=0.8 + 0.4 * math.sin(m["t"] * 2)))
+                    hr=(163 - 3.0 * s, 182 + 3.0 * math.sin(m["t"] + 0.3)), mouth=0.8 + 0.4 * math.sin(m["t"] * 2)))
         ps[-1]["flare"] += 3
-    ps = seq(ps, True)
+        # round 8 (critic B fix 5): the hem drifts on its own, a frame behind
+        # the breath (a sideways sway of the skirt and a fuller hem wave), so the
+        # outline changes 8 to 12% a step while the body still bobs on twos
+        ps[-1]["drag"] = 2.0 * HEM_DRIFT * DRIFT_IDLE[(k + 2) % 8]
+        ps[-1]["hem_wave"] = 2.0
+    ps = seq(twos(ps), True)
     IDLE_PARAMS["idle"] = ps
     out["idle"] = [cm.draw(q) for q in ps]
 
@@ -228,14 +261,16 @@ def frames():
     P3 = dict(lift=1.0, clift=0.8, eyes=2, halo=True, drift=1.5, tilt=-4, mouth=1.3, fan=0.6)
     ps = []
     for k in range(8):
-        m = loop_motion(k, amp=1.3)
+        m = loop_motion(k, amp=1.3, breath=0.7)
         t = m["t"]
-        ps.append(D(P3, **m, hover=3 + 1.6 * math.sin(t), halo_phase=k * 7.5,
+        ps.append(D(P3, **m, hover=3 + 1.2 * math.sin(t), halo_phase=k * 7.5,
                     hf=(232 + 3 * math.cos(t), 146 + 3 * math.sin(t)), baton=-35 + 9 * math.sin(t + 0.5),
                     hr=(126 - 3 * math.cos(t), 140 + 3 * math.sin(t + 1)), mouth=1.3 + 0.6 * math.sin(t * 2),
                     spread_r=1.1))
         ps[-1]["flare"] += 2
-    ps = seq(ps, True)
+        ps[-1]["drag"] = 1.5 * HEM_DRIFT * DRIFT_TRI[(k + 2) % 8]      # round 8: hem drift (critic B fix 5)
+        ps[-1]["hem_wave"] = 2.0
+    ps = seq(twos(ps), True)
     IDLE_PARAMS["idle_p3"] = ps
     out["idle_p3"] = [cm.draw(q) for q in ps]
 
@@ -308,10 +343,21 @@ def frames():
             wedge=([(212, 52), (246, 112), (242, 190), (232, 250)], 1.0, 11.0)),
           D(P2, hf=(240, 212), baton=70, lean=10, dx=4, hunch=1.0, kneel=8, dy=8, tilt=12, hr=(220, 214), flare=7,
             flare_r=2, flare_l=-3, hdx=-4, pipe_dy=3, mouth=2.8, t=1.6, fx=[fx_slam(214, 32, 44, 0.0)]),
-          D(P2, hf=(236, 202), baton=54, lean=7, dx=4, hunch=0.75, kneel=5, dy=6, tilt=8, hr=(212, 200), flare=13,
-            flare_r=8, flare_l=2, hdx=6, pipe_dy=0, mouth=2.0, t=1.9, fx=[fx_slam(214, 36, 28, 1.0)]),
-          D(P2, hf=(232, 186), baton=20, lean=5, dx=2, hunch=0.55, kneel=3, dy=3, hdy=2, hdx=-3, tilt=3,
-            hr=(160, 186), flare=10, pipe_dy=-1, mouth=1.2, t=2.2, fx=[fx_plain_splash(214, 8, 2.0)])]
+          # round 6: on the overshoot the torso rebounds 3 px while the cope
+          # keeps swinging 2 to 4 px further to the strike side
+          D(P2, hf=(238, 194), baton=44, lean=7, dx=4, hunch=0.75, kneel=3, dy=3, tilt=8, hr=(212, 200), flare=15,
+            flare_r=12, flare_l=0, hdx=9, pipe_dy=0, mouth=2.0, t=1.9, fx=[fx_slam(214, 36, 28, 1.0)]),
+          # round 7 (critic B fix 3): f3 settles with the cope still 3 px out to
+          # the strike side (hem and flare follow through), so f2 to f3 is no hard stop
+          # round 8 (critic A and B): more follow-through on f3: the torso
+          # settles while the cope swings back past centre (hem 5 px to the
+          # far side, the far flare opening), the baton keeps falling to 56
+          # degrees and the off hand trails low
+          # (round 8 finish: the cope swings 2 px further back, the head
+          # trails 2 px more and the baton keeps falling to 66 degrees)
+          D(P2, hf=(234, 194), baton=66, lean=5, dx=2, hunch=0.6, kneel=3, dy=3, hdy=2, hdx=-7, tilt=3,
+            hr=(146, 196), flare=6, flare_r=-4, flare_l=10, pipe_dy=-3, mouth=1.2, t=2.2, drag=2.0,
+            fx=[fx_plain_splash(214, 8, 2.0)])]
     ATTACK_PARAMS["attack_crescendo_slam"] = seq(sl)
     out["attack_crescendo_slam"] = [cm.draw(q) for q in ATTACK_PARAMS["attack_crescendo_slam"]]
 

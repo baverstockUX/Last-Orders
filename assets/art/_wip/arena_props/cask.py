@@ -603,9 +603,9 @@ def hoop_img(rx, ry, ang):
     m = outer & ~inner
     up, dn, lf, rt = _edges(m)
     im = blank(S, S)
-    _paint_mask(im, m, "N4")
-    _paint_mask(im, dn & ~up, "N3")
-    _paint_mask(im, up, "N6")
+    _paint_mask(im, m, "N6")
+    _paint_mask(im, dn & ~up, "N5")
+    _paint_mask(im, up, "N7")
     return crop_alpha(outline(im))[0]
 
 
@@ -733,37 +733,68 @@ def put_slat(dst, cx, by, *a, **k):
     return ch
 
 
-POOL_FOAM = {3: [(-15, 3), (-6, 2), (4, 3), (12, 2)], 4: [(-13, 2), (-4, 3), (6, 2), (13, 2)],
-             5: [(-12, 2), (-3, 2), (7, 3)]}
+# --------------------------------------------------------------- round 7 ale
+# The spilt ale is its own material, not stave wood: Straw W6 lit top band,
+# Gold F5 body, Honey W5 on the floor row and at the rounded ends, one 2 px
+# Candle N8 glint, an Ink line over the top and ends. The staves lying in it
+# keep their Tan, Oak and Dark oak, so wood (dark) sits on ale (light).
+POOL_W = 44
+POOL_INSETS = (6, 4, 2, 0, 0)   # round 8: 5 rows, was 3
+POOL_TOP = FLOOR - 5
+POOL_GLINT = {3: -3, 4: 0, 5: 0}
 
 
-def pool_mask(w=40, h=4):
-    """The held ale pool: 40 x 4 on the floor rows, the ends rounded (top row
-    in 3 px, second row in 1 px each side)."""
+def ale_mask(points=(), w=POOL_W):
+    """Round 8: the held pool is a flat ellipse 5 px tall (rows 50 to 54,
+    stepped 6, 4, 2, 0, 0 px in at each end, every step 2 px) over a 1 px
+    Ink underline on the floor row (painted by ale()), plus, while the crown
+    is still slumping, low rounded humps: points are (dx, height, half width)."""
     m = np.zeros((FH, FW), bool)
     x0 = FX - w // 2
-    for r in range(h):
-        y = FLOOR - h + 1 + r
-        inset = (3, 1, 0, 0)[r] if r < 4 else 0
-        m[y, x0 + inset:x0 + w - inset] = True
+    for r, inset in enumerate(POOL_INSETS):
+        m[POOL_TOP + r, x0 + inset:x0 + w - inset] = True
+    c = _canvas(FW, FH)
+    for dx, ht, hw_ in points:
+        m |= c.ellipse(FX + dx, POOL_TOP + 2, hw_, ht) & (c.Y < POOL_TOP + 2)
+    from pix import clean_mask
+    m = clean_mask(m, passes=1)
+    return m & c.rect(0, 0, FW, FLOOR)
+
+
+def ale(dst, k, points=(), w=POOL_W):
+    """Paints the ale (see the block comment above) into dst, Ink outline
+    included, and returns its mask (without the Ink). Round 8: the Straw W6
+    lit band runs over the middle 60% of the flat top only (and over any
+    hump), Honey W5 is the lowest ale row and the rounded ends, and the
+    floor row under the pool is an Ink underline, so the amber never fuses
+    with the cellar's warm lit floor lip."""
+    m = ale_mask(points, w)
+    up, dn, lf, rt = _edges(m)
+    yy = np.arange(FH)[:, None]
+    xx = np.arange(FW)[None, :]
+    im = blank(FW, FH)
+    _paint_mask(im, m, "F5")
+    _paint_mask(im, m & (yy == FLOOR - 1), "W5")
+    # the rounded ends turn down to Honey
+    _paint_mask(im, (lf | rt) & m & (yy >= POOL_TOP + 2), "W5")
+    band = (yy < POOL_TOP) | (np.abs(xx + 0.5 - FX) <= 0.3 * w)
+    _paint_mask(im, up & band & ~((lf | rt) & (yy >= POOL_TOP + 2)), "W6")
+    gx = FX + POOL_GLINT.get(k, -4)
+    for x in (gx, gx + 1):
+        put(im, x, POOL_TOP, "N8")
+    # the Ink underline on the floor row, the pool's full width
+    x0 = FX - w // 2
+    for x in range(x0, x0 + w):
+        put(im, x, FLOOR, "N1")
+    im = outline(im)
+    a = arr(im)
+    a[FLOOR + 1:] = 0
+    paste(dst, Image.fromarray(a, "RGBA"), 0, 0)
     return m
 
 
 def pool(dst, k):
-    """Paints the pool: W3 edge round it, W5 body, W6 foam in 2 and 3 px
-    clusters along the top row (a W6 pixel under the longer ones)."""
-    m = pool_mask()
-    p = np.pad(m, 1)
-    edge = m & ~(p[:-2, 1:-1] & p[2:, 1:-1] & p[1:-1, :-2] & p[1:-1, 2:])
-    top = np.argmax(m.any(axis=1))
-    _paint_mask(dst, m, "W5")
-    _paint_mask(dst, edge, "W3")
-    for dx, n in POOL_FOAM[k]:
-        for j in range(n):
-            put(dst, FX + dx + j, top, "W6")
-        if n >= 3:
-            put(dst, FX + dx + 1, top + 1, "W6")
-    return m
+    return ale(dst, k)
 
 
 def sink(dst, m, by, under):
@@ -782,8 +813,20 @@ def drop_round(dst, x, y):
     """A rounded ale droplet, 4 x 3 with its corners cut: a W6 crown, W5
     body, W4 foot, Ink outline."""
     d = blank(FW, FH)
-    for dx, dy, k in ((1, 0, "W6"), (2, 0, "W6"), (0, 1, "W5"), (1, 1, "W6"), (2, 1, "W5"), (3, 1, "W5"),
+    for dx, dy, k in ((1, 0, "W6"), (2, 0, "W6"), (0, 1, "W5"), (1, 1, "W5"), (2, 1, "W5"), (3, 1, "W5"),
                       (1, 2, "W4"), (2, 2, "W4")):
+        put(d, x + dx, y + dy, k)
+    paste(dst, outline(d), 0, 0)
+
+
+def amber_drop(dst, x, y):
+    """Round 7: a rounded ale droplet in the pool's amber: W6 crown, F5
+    body, W5 foot, Ink outline."""
+    d = blank(FW, FH)
+    # round 8: a full 4 x 3 drop (its 4-neighbour Ink line rounds the
+    # corners), so the line has no lone corner pixels
+    for dx, dy, k in ((0, 0, "W6"), (1, 0, "W6"), (2, 0, "F5"), (3, 0, "F5"), (0, 1, "F5"), (1, 1, "F5"),
+                      (2, 1, "F5"), (3, 1, "F5"), (0, 2, "W5"), (1, 2, "W5"), (2, 2, "W5"), (3, 2, "W5")):
         put(d, x + dx, y + dy, k)
     paste(dst, outline(d), 0, 0)
 
@@ -825,6 +868,95 @@ def shadow_frames():
     return out
 
 
+def slosh(points, base_rx, base_ry=3.0, hazard=False, drops=()):
+    """Round 6 ale slosh: a crown, not a smear. A low base dome on the floor
+    plus rounded upward points, each a capsule from the base to a 3 px round
+    tip: points are (dx, height, tip radius). Shaded as a top-lit liquid:
+    Straw W6 only on the crest of each point, Honey W5 one row under every
+    up-facing edge, a Tan W4 body, Oak W3 on the two floor rows and down the
+    outer lip of each side, an Ink line, and on the contact frame only the
+    Ember F3 rim outside it (4.3). Flying drops are 2 x 2 or larger, W5 with
+    a W4 underside, Ink line, never rimmed. Returns a full cell image."""
+    from pix import clean_mask
+    c = _canvas(FW, FH)
+    m = c.ellipse(FX, FLOOR + 1, base_rx, base_ry)
+    for dx, ht, r in points:
+        m |= c.capsule((FX + dx * 0.55, FLOOR - 1), (FX + dx, FLOOR - ht + r), 2.8, r)
+    m = clean_mask(m, passes=1) & c.rect(0, 0, FW, FLOOR + 1)
+    up, dn, lf, rt = _edges(m)
+    yy = np.arange(FH)[:, None]
+    xx = np.arange(FW)[None, :]
+    below_up = np.zeros_like(up)
+    below_up[1:] = up[:-1]
+    im = blank(FW, FH)
+    # round 7: the crown is the same amber ale as the pool (Gold F5 body,
+    # Straw W6 lit top edge and crests, Honey W5 floor rows, Tan W4 outer
+    # lip), so it never reads as the stave wood
+    _paint_mask(im, m, "F5")
+    _paint_mask(im, up & m, "W6")
+    crest_rows = FLOOR - 5
+    # Straw on the crest of each point only: a rounded cap over the tip,
+    # never a 1 px run down the sides
+    for dx, ht, r in points:
+        tx, ty = FX + dx, FLOOR - ht + r
+        cap = m & c.ellipse(tx, ty, r + 0.7, r + 0.7) & (yy <= ty)
+        _paint_mask(im, cap, "W6")
+    _paint_mask(im, m & (yy >= FLOOR - 1), "W5")
+    # outer lip: the outermost 1 px down each side of the base, below the crest
+    lip = (lf & (xx < FX - 4)) | (rt & (xx > FX + 4))
+    _paint_mask(im, lip & m & (yy > crest_rows + 1) & ~up, "W4")
+    im = outline(im)
+    if hazard:
+        im = ring_outline(im, "F3")
+    d = blank(FW, FH)
+    for x, y in drops:
+        # round 7: the flying ale is the pool's amber (F5 over W5), one
+        # step above the wood debris
+        for dx_, dy_, k in ((0, 0, "F5"), (1, 0, "F5"), (0, 1, "W5"), (1, 1, "W5")):
+            put(d, x + dx_, y + dy_, k)
+    paste(im, outline(d), 0, 0)
+    a = arr(im)
+    a[FLOOR + 1:] = 0
+    return Image.fromarray(a, "RGBA")
+
+
+# round 8: the two staves lying in the pool sit with their lit W4 top 1 px
+# above the pool's top row (their Ink line crossing the ale), not sunk in it
+STAVE_BY = POOL_TOP + 3
+
+
+def join_ink(im):
+    """Round 8: every Ink pixel that touches another Ink pixel only at a
+    corner (a 1 px diagonal step in the line) gets an Ink pixel added in an
+    empty cell beside both, so the line steps in 2 px runs and no 1 px Ink
+    fleck stands alone. Only empty cells are filled; nothing is recoloured."""
+    a = arr(im)
+    ink = np.all(a[..., :3] == RGB["N1"], axis=-1) & (a[..., 3] > 0)
+    h, w = ink.shape
+    for _ in range(2):
+        op = a[..., 3] > 0
+        ink = np.all(a[..., :3] == RGB["N1"], axis=-1) & op
+        p = np.pad(ink, 1)
+        n4 = p[:-2, 1:-1] | p[2:, 1:-1] | p[1:-1, :-2] | p[1:-1, 2:]
+        lone = ink & ~n4
+        for y, x in zip(*np.nonzero(lone)):
+            for dx, dy in ((1, 1), (-1, 1), (1, -1), (-1, -1)):
+                yy, xx = y + dy, x + dx
+                if not (0 <= yy < h and 0 <= xx < w and ink[yy, xx]):
+                    continue
+                for cy, cx in ((y, xx), (yy, x)):
+                    if 0 <= cy < h and 0 <= cx < w and not op[cy, cx] and cy <= FLOOR:
+                        a[cy, cx, :3] = RGB["N1"]
+                        a[cy, cx, 3] = 255
+                        op[cy, cx] = True
+                        ink[cy, cx] = True
+                        break
+                else:
+                    continue
+                break
+    return Image.fromarray(a, "RGBA")
+
+
 def anims_fall():
     # fall: two in-flight frames, the second stretched 4 px along the drop
     fall = [falling_cask(), falling_cask(top=8, h=31, w0=8.0, wb=10.5, streak_len=1.5)]
@@ -833,85 +965,85 @@ def anims_fall():
     # sideways out of the seams (more to the left than the right), a small
     # white contact flash at the floor; jagged F3 rim, the hazard footprint
     im = blank(FW, FH)
+    # round 6: the slosh is a crown of four rounded points behind the
+    # squashed cask, the F3 rim outside it on this frame only; no N8 fleck
+    paste(im, slosh([(-27, 9, 1.9), (-18, 14, 2.1), (18, 13, 2.1), (27, 8, 1.9)], 28, 3.0, hazard=True), 0, 0)
     paste(im, squashed_cask(), 0, 0)
-    crown(im, FX, FLOOR, [(-86, 27, 2.0), (83, 23, 2.0), (-66, 16, 2.0), (72, 19, 2.0), (-36, 8, 1.8)], 14, 3,
-          core=None)
-    for x, y in ((FX - 3, FLOOR), (FX - 2, FLOOR), (FX - 1, FLOOR), (FX, FLOOR), (FX + 1, FLOOR),
-                 (FX - 2, FLOOR - 1), (FX - 1, FLOOR - 1), (FX, FLOOR - 1)):
-        put(im, x, y, "N8")
     fr.append(lock_floor(im))
-    # f1 the hoops go: the staves splay as curved slats (clean 2, 2, 3 step
-    # runs, W4 top, W2 underside, Ink line, an iron scrap at one end), two
-    # skidding low, two kicked up steep, one tumbling high; the hoop starts
-    # its arc up off the right; a low slosh of ale with the F3 rim
+    # f1 the hoops go: the crown rises (four points, no rim: only the contact
+    # frame is the hazard read); the staves splay as curved slats (clean 2,
+    # 2, 3 step runs, W4 top, W2 underside, a 1 px Ink line all round, an iron
+    # scrap at one end), drawn over the ale so no edge is lost to it; the hoop
+    # starts its arc up off the right
     im = blank(FW, FH)
-    put_hoop(im, FX + 22, FLOOR - 14, 7.0, 3.4, -30)
-    put_slat(im, FX - 16, FLOOR - 1, [3, 4, 5, 4], [-1, -1, 1], hoop="a")
-    put_slat(im, FX - 7, FLOOR - 6, [2, 2, 3, 3], [-1, -1, -1], vert=True, flip=True, hoop="b")
-    put_slat(im, FX + 8, FLOOR - 5, [2, 2, 3, 3], [-1, -1, -1], vert=True, hoop="b")
-    put_slat(im, FX + 17, FLOOR - 1, [4, 5, 4, 3], [-1, 1, 1], hoop="b")
-    put_slat(im, FX - 1, FLOOR - 18, [2, 2, 3, 3, 2], [-1, -1, -1, -1], hoop=None, broken=True)
-    paste(im, ale_layer([(FX - 3, 15, 3.6, 0), (FX + 7, 8, 3.0, 0)],
-                        tongues=[((FX + 7, FLOOR - 2), (FX + 14, FLOOR - 8), 2.6, 1.7),
-                                 ((FX - 11, FLOOR - 2), (FX - 18, FLOOR - 5), 2.2, 1.4)],
-                        drops=[(FX - 24, FLOOR - 9, 1.2), (FX + 19, FLOOR - 21, 1.1)], hazard=True, foam_rows=2), 0, 0)
+    paste(im, slosh([(-21, 16, 2.0), (-8, 21, 2.2), (8, 19, 2.2), (20, 14, 2.0)], 24, 4.0,
+                    drops=[(FX - 26, FLOOR - 11), (FX + 23, FLOOR - 22)]), 0, 0)
+    put_hoop(im, FX + 25, FLOOR - 16, 7.0, 3.4, -30)
+    put_slat(im, FX - 22, FLOOR - 1, [3, 4, 5, 4], [-1, -1, 1], hoop="a")
+    put_slat(im, FX - 13, FLOOR - 12, [2, 2, 3, 3], [-1, -1, -1], vert=True, flip=True, hoop="b")
+    put_slat(im, FX + 12, FLOOR - 11, [2, 2, 3, 3], [-1, -1, -1], vert=True, hoop="b")
+    put_slat(im, FX + 22, FLOOR - 1, [4, 5, 4, 3], [-1, 1, 1], hoop="b")
+    put_slat(im, FX - 1, FLOOR - 24, [2, 2, 3, 3, 2], [-1, -1, -1, -1], hoop=None, broken=True)
     fr.append(lock_floor(im))
-    # f2 widest danger (about 56 px): two staves skid flat, two tumble at
-    # different heights; the hoop at the top of its arc
+    # f2 the crown falls back wide (about 56 px) and lower; two staves skid
+    # flat, two tumble at different heights; the hoop at the top of its arc
     im = blank(FW, FH)
-    put_hoop(im, FX + 27, FLOOR - 27, 7.0, 3.4, -52)
-    put_slat(im, FX - 22, FLOOR - 1, [5, 6, 5], [-1, 1], hoop="a")
-    put_slat(im, FX - 13, FLOOR - 16, [2, 2, 3, 4], [1, 1, 1], hoop="b", broken=True)
-    put_slat(im, FX + 21, FLOOR - 1, [5, 6, 5], [-1, 1], hoop="b")
-    put_slat(im, FX + 8, FLOOR - 19, [2, 2, 3, 3], [-1, -1, -1], vert=True, hoop="a")
-    put_slat(im, FX - 1, FLOOR - 30, [3, 2, 2, 3], [1, 1, 1], hoop=None, broken=True)
-    paste(im, ale_layer([(FX - 4, 23, 3.2, 0), (FX + 12, 9, 3.4, 0)],
-                        tongues=[((FX + 10, FLOOR - 3), (FX + 19, FLOOR - 9), 2.8, 1.8),
-                                 ((FX + 19, FLOOR - 9), (FX + 24, FLOOR - 7), 1.8, 1.3),
-                                 ((FX - 18, FLOOR - 2), (FX - 25, FLOOR - 4), 2.0, 1.3)],
-                        drops=[(FX - 29, FLOOR - 10, 1.2), (FX + 30, FLOOR - 13, 1.2), (FX + 2, FLOOR - 11, 1.0)],
-                        hazard=True, foam_rows=2), 0, 0)
+    paste(im, slosh([(-25, 11, 2.0), (-11, 15, 2.1), (12, 14, 2.1), (25, 10, 1.9)], 29, 3.0,
+                    drops=[(FX - 31, FLOOR - 13), (FX + 30, FLOOR - 15), (FX + 2, FLOOR - 19)]), 0, 0)
+    put_hoop(im, FX + 28, FLOOR - 29, 7.0, 3.4, -52)
+    put_slat(im, FX - 25, FLOOR - 1, [5, 6, 5], [-1, 1], hoop="a")
+    put_slat(im, FX - 15, FLOOR - 20, [2, 2, 3, 4], [1, 1, 1], hoop="b", broken=True)
+    put_slat(im, FX + 24, FLOOR - 1, [5, 6, 5], [-1, 1], hoop="b")
+    put_slat(im, FX + 10, FLOOR - 22, [2, 2, 3, 3], [-1, -1, -1], vert=True, hoop="a")
+    put_slat(im, FX - 1, FLOOR - 32, [3, 2, 2, 3], [1, 1, 1], hoop=None, broken=True)
     fr.append(lock_floor(im))
     # f3 no longer a hazard: the ale falls back into the 40 x 4 pool (W3
     # edge, W5 body, W6 foam clusters); two staves have come down across it,
     # the skidding ones lie at its ends, the high one is still turning; the
     # hoop lower and further right, still in the air; two rounded drops
-    def held(k, staves, hoop, extra=()):
+    def held(k, staves, hoop, extra=(), points=()):
         im = blank(FW, FH)
         under = blank(FW, FH)
-        m = pool(under, k)
+        m = ale(under, k, points)
         paste(im, under, 0, 0)
         for st in staves:
             put_slat(im, *st[0], **st[1])
         for st in extra:
             put_slat(im, *st[0], **st[1])
         hoop(im)
-        sink(im, m, FLOOR - 1, under)
+        # round 7: only the floor row of a lying stave sinks into the ale,
+        # so each keeps its Dark oak underside over the bright pool
+        sink(im, m, FLOOR, under)
         return im
     S = lambda *a, **k: (a, k)  # noqa: E731
-    im = held(3, [S(FX - 29, FLOOR, [5, 6, 5], [-1, 1], hoop="a"), S(FX + 28, FLOOR, [5, 6, 5], [-1, 1], hoop="b"),
-                  S(FX - 8, FLOOR, [4, 5, 4], [-1, 1], hoop="b", broken=True)],
+    # round 7 f3: the crown slumps (four low humps, half height, sliding
+    # outward into the spreading pool) instead of vanishing in one step;
+    # the ale is now amber, the staves come down across it
+    im = held(3, [S(FX - 28, FLOOR, [5, 6, 5], [-1, 1], hoop="a"), S(FX + 28, FLOOR, [5, 6, 5], [-1, 1], hoop="b")],
               lambda d: put_hoop(d, FX + 31, FLOOR - 13, 6.5, 3.0, -70),
               [S(FX + 8, FLOOR - 9, [2, 2, 3, 3], [1, 1, 1], vert=True, hoop="a"),
-               S(FX - 1, FLOOR - 16, [2, 3, 4, 3, 2], [-1, -1, 1, 1], hoop=None, broken=True)])
-    drop_round(im, FX - 15, FLOOR - 13)
-    drop_round(im, FX + 15, FLOOR - 17)
+               S(FX - 1, FLOOR - 16, [2, 3, 4, 3, 2], [-1, -1, 1, 1], hoop=None, broken=True)],
+              points=[(-20, 7, 6), (-7, 9, 6), (7, 8, 6), (20, 6, 6)])
+    amber_drop(im, FX - 16, FLOOR - 14)
+    amber_drop(im, FX + 15, FLOOR - 18)
     fr.append(lock_floor(im))
     # f4 down: the staves lie in the pool and at its ends, the hoop has
     # landed and rolls on its rim at the right, dust kicks up at the left
-    im = held(4, [S(FX - 29, FLOOR, [5, 6, 5], [-1, 1], hoop="a"), S(FX + 28, FLOOR, [5, 6, 5], [-1, 1], hoop="b"),
-                  S(FX - 8, FLOOR, [4, 5, 4], [-1, 1], hoop="b", broken=True),
-                  S(FX + 9, FLOOR, [3, 4, 3], [-1, 1], hoop=None, broken=True)],
+    im = held(4, [S(FX - 28, FLOOR, [5, 6, 5], [-1, 1], hoop="a"), S(FX + 28, FLOOR, [5, 6, 5], [-1, 1], hoop="b"),
+                  S(FX - 10, STAVE_BY, [3, 4, 3], [-1, 1], hoop="b", broken=True),
+                  S(FX + 9, STAVE_BY, [2, 3, 2], [-1, 1], hoop=None, broken=True)],
               lambda d: put_hoop(d, FX + 31, 0, 3.2, 7.0, 6, by=FLOOR))
     dust2(im, [(FX - 38, FLOOR - 6, "N6"), (FX - 35, FLOOR - 3, "N5")])
     fr.append(lock_floor(im))
     # f5 settled and held: the same, the hoop down flat beside the pool
-    im = held(5, [S(FX - 29, FLOOR, [5, 6, 5], [-1, 1], hoop="a"), S(FX + 28, FLOOR, [5, 6, 5], [-1, 1], hoop="b"),
-                  S(FX - 8, FLOOR, [4, 5, 4], [-1, 1], hoop="b", broken=True),
-                  S(FX + 9, FLOOR, [3, 4, 3], [-1, 1], hoop=None, broken=True)],
+    im = held(5, [S(FX - 28, FLOOR, [5, 6, 5], [-1, 1], hoop="a"), S(FX + 28, FLOOR, [5, 6, 5], [-1, 1], hoop="b"),
+                  S(FX - 10, STAVE_BY, [3, 4, 3], [-1, 1], hoop="b", broken=True),
+                  S(FX + 9, STAVE_BY, [2, 3, 2], [-1, 1], hoop=None, broken=True)],
               lambda d: None)
     # the hoop lies flat over the end of the right-hand stave
     put_hoop(im, FX + 31, 0, 6.0, 1.6, -4, by=FLOOR)
     fr.append(lock_floor(im))
-    fr = [drop_singles(despeckle(f, protect=("N8", "W6", "F3"))) for f in fr]
+    fr = [drop_singles(despeckle(f, protect=("F3",))) for f in fr]
+    # round 8: the spray and crown lines in frames 1 to 3 step in 2 px runs
+    fr = [join_ink(f) if 1 <= i <= 3 else f for i, f in enumerate(fr)]
     return fall, fr, shadow_frames()

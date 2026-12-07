@@ -127,7 +127,7 @@
     },
     "ambience": {
       "1": {"modulate": "#8a7fa6", "dust": "#988C94", "dust_amount": 28, "fallback_ramp": "M"},
-      "2": {"modulate": "#6f97a6", "dust": "#7FB3B8", "dust_amount": 34, "fallback_ramp": "T"},
+      "2": {"modulate": "#6f97a6", "dust": "#7FB3B8", "dust_amount": 34, "fallback_ramp": "T", "boss_lift": 0.8},
       "3": {"modulate": "#9a7a98", "dust": "#F7A13B", "dust_amount": 22, "fallback_ramp": "V"},
       "boss_modulate_scale": 0.82
     },

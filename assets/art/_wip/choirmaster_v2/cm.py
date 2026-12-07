@@ -1,4 +1,20 @@
-"""The Drowned Choirmaster, version 2 round 5 (Act 2 boss, 176 px standing).
+"""The Drowned Choirmaster, version 2 round 7 (Act 2 boss, 176 px standing).
+
+Round 7 (critic-r6-A.md, critic-r6-B.md): organ-metal pipes (N6 / N5 / N4, N2
+mouth notch, T6 only on the top lip and outer edge); skirt side planes lifted a
+step below the knee; linen lit from the top; Ink-edged waterline; 2 px folds,
+chunky open hands, Ink stairs on 45 degree outlines.
+
+Round 6 (critic-r5-A.md, critic-r5-B.md):
+- Value under the Basin's tint: flat T4 cope body, T5 lit planes that ride on
+  the cloth (under top edges, the front panel, the sleeves' top sides), T6 act
+  rim on the crown pipes as well as the hood and shoulders, side rim to the
+  hem; Ink sockets with 2 x 2 Ember eyes.
+- A face of his own: shorter and broader, brow / cheek / jaw planes, a 2 px
+  cheekbone highlight under the near eye, a wide singing mouth with lip lines,
+  teeth and weed hanging from it.
+- No 1 px streaks: flat front bands, folds 2 px or wider, merge_thin().
+- Water on a 2 x 2 grid (quant2) so the waterline is made of 2 px clusters.
 
 Round 5 (critic-r4-A.md, critic-r4-B.md):
 - Sleeves in three readable parts: an upper arm tapering into the elbow, a
@@ -82,24 +98,32 @@ WATER = 251
 # steel pipes. Each is 3 tones plus a highlight under the top key (4.6.2).
 # The cope's lit top stays at T4, a step below the T6 rim (4.6.3), and its
 # highlight is the T5 fold ridge.
-COPE = pix.Mat(["T2", "T3", "T4", "T4"], line="T2", light=0.22, shadow=0.26, hl=False)
+# round 6: the cope's body is flat T4 (no T3 bottom band, no per-column
+# light band recomputed each frame); its lit planes (T5) are drawn as shapes
+# that ride on the cloth: a band under every top-facing edge (hood, shoulders)
+# and the front panel's lit face. The T6 rim sits above them (4.6.3).
+COPE = pix.Mat(["T2", "T3", "T4", "T4"], line="T2", hl=False, side=False, flat=True)
 # round 5: sleeves are flat T4; their underside shadow (T3 then T2) is drawn
 # per segment along the hanging side, so it follows the arm, not the column
 SLEEVE = pix.Mat(["T2", "T3", "T4", "T4"], line="T2", hl=False, side=False, flat=True)
 LINING = pix.Mat(["T1", "T1", "T2", "T2"], line="T1", light=0.2, shadow=0.0, hl=False, side=False)
-BAND = pix.Mat(["T1", "T2", "T2", "T3"], line="T1", light=0.3, shadow=0.0, hl=False, side=False)
+# round 6: the front bands are one flat T2 strip (no 1 px tone steps)
+BAND = pix.Mat(["T1", "T2", "T2", "T2"], line="T2", hl=False, side=False, flat=True)
 # linen: N4 shadow, N5 body, N6 lit chest, N7 highlight; a value band below the bone mask
 # round 5: flat N5 base; the shading is drawn as shaped wedges (no per-column
 # tone steps, which read as parallel vertical strips in the lower third)
 LINEN = pix.Mat(["N4", "N4", "N5", "N5"], line="N4", side=False, hl=False, flat=True)
 # bone: N6 shadow, N7 body, N8 light; the brightest band on the figure
-FACE = pix.Mat(["N6", "N7", "N7", "N8"], line="N6", light=0.40, shadow=0.26)
+# round 6: the face is flat N7; its planes (brow, cheek, jaw) are drawn as shapes
+FACE = pix.Mat(["N6", "N7", "N7", "N8"], line="N6", side=False, hl=False, flat=True)
+# round 6: weed hanging from the singing mouth (cope material, flat T4)
+WEED = pix.Mat(["T3", "T4", "T4", "T4"], line="T3", side=False, hl=False, flat=True)
 # round 5: hands are flat N7; the N6 shadow side and N8 knuckle highlight are drawn per hand
 HAND = pix.Mat(["N6", "N7", "N7", "N7"], line="N6", side=False, hl=False, flat=True)
 BATON = pix.Mat(["N6", "N7", "N8", "N8"], line="N6", light=0.5, shadow=0.0, side=False)
 # steel pipes (Steel C ramp): C3 shadow side, C4 body, C5 lit side, C6 highlight run
-PIPE = pix.Mat(["C2", "C4", "C4", "C5"], line="C2", light=0.0, shadow=0.0, side=False, hl=False, flat=True)
-PIPE_KEY = {"N7": "C6", "N3": "C3", "N6": "C5"}
+# round 7 (critic A fix 1): organ metal on the neutral ramp: N4 shadow side, N5 body, N6 lit half, N7 lip
+PIPE = pix.Mat(["N4", "N5", "N5", "N6"], line="N3", light=0.0, shadow=0.0, side=False, hl=False, flat=True)
 # weed hair, folded into the cope material: dark teal strands
 HAIR = pix.Mat(["T1", "T2", "T2", "T3"], line="T1", light=0.3, shadow=0.0, hl=False, side=False)
 
@@ -122,6 +146,7 @@ class Fr(pix.Frame):
         self.deco = []
         self.bg_parts = set()      # parts the rim treats as background (the pipes behind)
         self.rim_zone = None       # rows above this get the boss 2 px rim (4.6.3)
+        self.keep_ink = None       # round 8: interior Ink kept (the eye sockets)
 
     def deco_on(self, m, key):
         self.deco.append((m, key, len(self.parts) - 1))
@@ -183,10 +208,27 @@ class Fr(pix.Frame):
         ci = getattr(self, "cope_idx", None)
         if ci is not None:
             cope_vis = (owner == ci) & solid
-            hy = getattr(self, "hem_y", IH) - 4
+            hy = getattr(self, "hem_y", IH) - 1          # round 6: down to the hem
             band = (yy >= self.rim_zone) & (yy < hy)
             rim |= cope_vis & (l_open | r_open) & band
+        # round 6: the crown pipes take the act rim too (T6, not the C5 metal
+        # highlight): 1 px on every edge against open air, 2 px on top edges
+        # round 7 (critic A fix 1): only on the top lip (2 px) and the outer edge
+        # (1 px against open air); the inner edge stays in the N4 shadow
+        if self.bg_parts:
+            pipe = np.isin(owner, list(self.bg_parts)) & ~ink
+            pf = np.pad(owner >= 0, 1)
+            p_open = ~pf[:-2, 1:-1] | ~pf[1:-1, :-2] | ~pf[1:-1, 2:]
+            prim = pipe & p_open & getattr(self, "pipe_outer", pipe)
+            prim |= pipe & getattr(self, "pipe_lip", np.zeros_like(pipe))
+            rim |= prim
+            # round 8 (critic A fix 2): the inner (shadow) flank of each pipe
+            # takes a 1 px N6 edge where it meets open air, light bounced off
+            # the hood and the other pipes, so both pipe edges clear the wall
+            pin = pipe & p_open & ~prim
         a[rim, :3] = pix.RGB[key]
+        if self.bg_parts:
+            a[pin, :3] = pix.RGB["N6"]
         return Image.fromarray(a, "RGBA")
 
 
@@ -223,6 +265,16 @@ class FX:
         if haz.any():
             q = np.pad(haz, 1)
             edge = haz & ~(q[:-2, 1:-1] & q[2:, 1:-1] & q[1:-1, :-2] & q[1:-1, 2:])
+            # round 8 (critic A fix 5): no lone Ember pixel; a rim pixel with no
+            # Ember 4-neighbour takes one of its hazard neighbours with it (a 2 px cluster)
+            pe = np.pad(edge, 1)
+            lone = edge & ~(pe[:-2, 1:-1] | pe[2:, 1:-1] | pe[1:-1, :-2] | pe[1:-1, 2:])
+            for y, x in zip(*np.where(lone)):
+                for dy, dx in ((1, 0), (0, 1), (0, -1), (-1, 0)):
+                    yy, xx = y + dy, x + dx
+                    if 0 <= yy < IH and 0 <= xx < IW and haz[yy, xx]:
+                        edge[yy, xx] = True
+                        break
             arr[edge, :3] = pix.RGB["F3"]
         for m in self.ticks:
             q = np.pad(m, 1)
@@ -250,6 +302,14 @@ def fatten(m, min_px=4):
     g[1:] |= small[:-1]
     g[:, 1:] |= g[:, :-1]
     return m | g
+
+
+def top_band(m, k):
+    """Round 6: the pixels of m within k rows under a top-facing edge (the
+    lit plane of cloth under a top key; it moves with the cloth's outline)."""
+    d = np.zeros_like(m)
+    d[k:] = m[:-k]
+    return m & ~d
 
 
 def wedge_smear(front: FX, pts, w0, w1):
@@ -394,12 +454,15 @@ def rune(m, x, y, k, small=False):
             _set(m, int(x) - 1 + dx, int(y) - 2 + dy)
             _set(m, int(x) + dx, int(y) - 2 + dy)
         return
+    # round 8 (critic A fix 5): every cell of the mark is a 2 x 2 block, so
+    # each stroke is at least 2 px in both directions (no 1 px glyph strokes)
     g = RUNES[k % len(RUNES)]
     for dy, row in enumerate(g):
         for dx, ch in enumerate(row):
             if ch == "#":
-                _set(m, int(x) - 2 + dx, int(y) - 3 + dy)
-                _set(m, int(x) - 1 + dx, int(y) - 3 + dy)
+                for ox in (0, 1):
+                    for oy in (0, 1):
+                        _set(m, int(x) - 3 + dx + ox, int(y) - 7 + 2 * dy + oy)
 
 
 def rune_circle(back: FX, cx, cy, rx, ry, frac, phase=0.0, n=14, glow=False):
@@ -465,11 +528,11 @@ def pool(back: FX, hem, x0, x1, hover=0.0, phase=0.0):
     back.add(foam & m, "T4", outline=False)
 
 
-def ripples(back: FX, cx, y, phase, width=56, n=2, key="T5"):
+def ripples(back: FX, cx, y, phase, width=56, n=2, key="T5", spread=0.55):
     c = back.c
     for k in range(n):
         s = ((phase + k / n) % 1.0)
-        rx = width * (0.75 + 0.55 * s)
+        rx = width * (0.75 + spread * s)
         ry = 2.0 + 2.0 * s
         r = ring(c, cx, y, rx, ry, 1.7) & (c.Y >= y - 0.5)   # round 5: 1.7 px so the ring stays one unbroken line
         back.add(r, key if s < 0.6 else "T4", outline=False)
@@ -629,17 +692,30 @@ def hand_mask(c, wr, hd, spread=0.6, curl=0.0, size=1.0):
     L = math.hypot(*hd) or 1
     ux, uy = hd[0] / L, hd[1] / L
     pc = (wr[0] + ux * 3.2 * size, wr[1] + uy * 3.2 * size)
-    m = c.ellipse(pc[0], pc[1], 3.2 * size, 2.9 * size)
+    palm = c.ellipse(pc[0], pc[1], 3.2 * size, 2.9 * size)
+    m = palm.copy()
     base = math.atan2(uy, ux)
-    fan = max(spread, 0.5) * 0.55
+    fan = max(spread, 0.5) * 0.62
+    fingers = []
     for k in range(3):
         th = base + (k - 1) * fan + curl * 0.9
         ln = (8.0 - abs(k - 1) * 1.5) * size * (1 - 0.45 * curl)
         tip = (pc[0] + math.cos(th) * ln, pc[1] + math.sin(th) * ln)
-        m |= c.capsule(pc, tip, 1.35, 1.1)
+        fk = c.capsule(pc, tip, 1.6, 1.45)         # round 7: 2 to 3 px fingers, 2 px tips
         if curl > 0.3:
             th2 = th + curl * 1.4
-            m |= c.capsule(tip, (tip[0] + math.cos(th2) * 3, tip[1] + math.sin(th2) * 3), 1.1, 1.0)
+            fk |= c.capsule(tip, (tip[0] + math.cos(th2) * 3, tip[1] + math.sin(th2) * 3), 1.45, 1.3)
+        fingers.append(fk)
+        m |= fk
+    # round 7 (critic A fix 5): an open gap (it takes the Ink outline) between
+    # neighbouring fingers past the knuckles, so three separate fingers read
+    knuck = c.ellipse(pc[0], pc[1], 3.2 * size + 1.5, 2.9 * size + 1.5)
+    for k in range(2):
+        a_, b_ = fingers[k], fingers[k + 1]
+        pa, pb = np.pad(a_, 1), np.pad(b_, 1)
+        da = a_ | pa[:-2, 1:-1] | pa[2:, 1:-1] | pa[1:-1, :-2] | pa[1:-1, 2:]
+        db = b_ | pb[:-2, 1:-1] | pb[2:, 1:-1] | pb[1:-1, :-2] | pb[1:-1, 2:]
+        m &= ~((da & db) & ~knuck)
     th = base - 1.35
     m |= c.capsule(pc, (pc[0] + math.cos(th) * 5 * size, pc[1] + math.sin(th) * 5 * size), 1.3, 1.1)
     return m
@@ -725,9 +801,14 @@ def sleeve_mask(c, sh, el, wr, hang, r=(7.0, 6.5, 4.5), lag=(0.0, 0.0)):
     s_bl = ((c.X - wr[0]) * nx + (c.Y - wr[1]) * ny) / bw_dn
     near_up = upper & ~fore & ~bell
     near_fa = fore & ~bell
-    t3 = (near_up & (s_up > 0.12)) | (near_fa & (s_fa > 0.05)) | (bell & (s_bl > 0.15))
-    t2 = (near_up & (s_up > 0.58)) | (near_fa & (s_fa > 0.5)) | (bell & (s_bl > 0.62))
-    return dict(m=m, fold=fold & inner, mouth=mouth & inner, t3=t3 & m & ~mouth, t2=t2 & m & ~mouth)
+    # round 6: the T4 body takes more of each part; T3 then T2 only on the
+    # hanging third, so the sleeve reads one step lighter under the room tint
+    t3 = (near_up & (s_up > 0.35)) | (near_fa & (s_fa > 0.3)) | (bell & (s_bl > 0.35))
+    t2 = (near_up & (s_up > 0.72)) | (near_fa & (s_fa > 0.68)) | (bell & (s_bl > 0.72))
+    # round 6: the top side of each part faces the key light: a T5 lit plane
+    t5 = (near_up & (s_up < -0.12)) | (near_fa & (s_fa < -0.15)) | (bell & (s_bl < -0.25))
+    return dict(m=m, fold=fold & inner, mouth=mouth & inner, t3=t3 & m & ~mouth, t2=t2 & m & ~mouth,
+                t5=t5 & m & ~mouth & ~t3)
 
 
 def shade_open_hand(c, deco, m, wr, hd, size):
@@ -762,7 +843,8 @@ def hand_shade(c, mask, pc, down, along, knuckle=2.0):
 
 # round 4: pipe axes snap to pixel-friendly slopes (run lengths 1:8 to 1:1),
 # so their Ink edges step in even runs (8.2)
-_SLOPES = (0.0, 1 / 8, 1 / 6, 1 / 4, 1 / 3, 1 / 2, 2 / 3, 1.0)
+# round 8: no 45 degree slope (its 1 px Ink steps are lone pixels once the outline is 1 px); 3:2 and 2:1 instead
+_SLOPES = (0.0, 1 / 8, 1 / 6, 1 / 4, 1 / 3, 1 / 2, 2 / 3, 3 / 2, 2.0)
 _FRIENDLY = sorted({s * math.degrees(math.atan(v)) for v in _SLOPES for s in (1, -1)})
 
 
@@ -773,9 +855,13 @@ def snap_angle(a):
     return a + (best - base)
 
 
-def pipe_geom(c, b, ang_deg, ln, wd):
-    """One organ pipe from base b: masks for the body, the metal tones, the
-    cut mouth with its lips and the open top."""
+def pipe_geom(c, b, ang_deg, ln, wd, side=None):
+    """One organ pipe from base b. Round 7 (critic A fix 1): metal, not ice.
+    Pewter N6 on the outer, lit half, Ash N5 body, Dusk N4 on the inner
+    (shadow) side; a 2 px Soot N2 mouth notch about a third of the way down
+    from the top, with a short N7 lip under it; no open top. The T6 act rim
+    is added later, only on the top lip and the outer edge (outer, lip).
+    side: +1 when the outer edge is the pipe's +s side (default from the angle)."""
     a = math.radians(ang_deg - 90)
     ux, uy = math.cos(a), math.sin(a)
     nx, ny = -uy, ux
@@ -786,20 +872,24 @@ def pipe_geom(c, b, ang_deg, ln, wd):
     body = c.poly([(b[0] - nx * 1.6, b[1] - ny * 1.6), (b[0] + nx * 1.6, b[1] + ny * 1.6),
                    (fb[0] + nx * hw, fb[1] + ny * hw), (tp[0] + nx * hw, tp[1] + ny * hw),
                    (tp[0] - nx * hw, tp[1] - ny * hw), (fb[0] - nx * hw, fb[1] - ny * hw)])
-    s = ((c.X - b[0]) * nx + (c.Y - b[1]) * ny) / hw
+    if side is None:
+        # n points to the centre on left-leaning pipes, outwards on right-leaning ones;
+        # the upright centre pipe keeps its outer (lit) side on the right like the face
+        side = -1 if ang_deg < -1 else 1
+    s = side * ((c.X - b[0]) * nx + (c.Y - b[1]) * ny) / hw     # +1 = outer edge, -1 = inner edge
     t = (c.X - b[0]) * ux + (c.Y - b[1]) * uy
     tones = {
-        "N7": body & (s >= -0.45) & (s < -0.12) & (t > fl - 1),
-        "N3": body & (s > 0.35) & (s <= 0.72),
-        "N6": body & (s > 0.72) | (body & (s < -0.45)),   # lit side and reflected light on the shadow edge
+        "N6": body & (s > 0.12),
+        "N4": body & (s < -0.38),
+        # round 8: a 2 px N7 highlight run down the lit half, under the T6 outer edge
+        "N7": body & (s > 0.36) & (s < 0.80) & (t > fl + 3) & (t < ln - 3),
     }
-    mo = max(fl + 4.0, ln * 0.5)
-    mouth = body & (np.abs(s) < 0.55) & (t > mo) & (t < mo + 3.2)
-    upper = body & (np.abs(s) < 0.62) & (t >= mo + 3.2) & (t < mo + 5.0 - np.abs(s) * 2.6)
-    lower = body & (np.abs(s) < 0.62) & (t > mo - 1.6) & (t <= mo)
-    top = body & (t > ln - 2.6)
-    opening = body & (t > ln - 1.6) & (np.abs(s) < 0.75)
-    return body, tones, mouth, upper, lower, top, opening
+    mo = ln - 9.0 - max(0.0, ln - 50.0) * 0.12           # a third of the way down what shows above the hood
+    mouth = body & (np.abs(s) < 0.6) & (t > mo) & (t <= mo + 2.0)
+    lip = body & (np.abs(s) < 0.6) & (t > mo - 2.0) & (t <= mo) & (s > -0.38)
+    outer = body & (s > 0.0)
+    top = body & (t > ln - 2.2)
+    return body, tones, mouth, lip, outer, top
 
 
 def draw_pipes(f: Fr, add, P, p, lean, tilt, clip=None):
@@ -820,7 +910,7 @@ def draw_pipes(f: Fr, add, P, p, lean, tilt, clip=None):
         b = P(178 + xo, 140)
         b = (round(b[0] + p.get("pipe_dx", 0.0)), round(b[1] + p.get("pipe_dy", 0.0)))
         A = snap_angle(ang * (1 + 0.25 * fan) + lean * 0.9 + tilt * 0.3 + r + tip_extra)
-        masks.append(pipe_geom(c, b, A, ln, wd))
+        masks.append(pipe_geom(c, b, A, ln, wd, side=-1 if ang < 0 else 1))
     union = c.empty()
     for g in masks:
         union |= g[0]
@@ -828,14 +918,18 @@ def draw_pipes(f: Fr, add, P, p, lean, tilt, clip=None):
         return
     add(union, PIPE, shadow=0, rim=False)
     f.bg_parts.add(len(f.parts) - 1)
-    for body, tones, mouth, upper, lower, top, opening in masks:
+    f.pipe_outer = c.empty()
+    f.pipe_lip = c.empty()
+    later = c.empty()
+    for body, tones, mouth, lip, outer, top in reversed(masks):
+        # a later (overlapping) pipe hides the earlier one's tones
         for key, m in tones.items():
-            f.deco_on(m, PIPE_KEY[key])
-        f.deco_on(top, "C5")
-        f.deco_on(upper, "C3")
-        f.deco_on(lower, "C6")
-        f.deco_on(mouth, "C1")
-        f.deco_on(opening, "C2")
+            f.deco_on(m & ~later, key)
+        f.deco_on(lip & ~later, "N7")
+        f.deco_on(mouth & ~later, "N2")
+        f.pipe_outer |= outer & ~later
+        f.pipe_lip |= top & ~later
+        later |= body
 
 
 def draw(p, flash=False):
@@ -891,12 +985,13 @@ def draw(p, flash=False):
     sm = sleeve_mask(c, sr, el_r, wr_r, hang_r, lag=(lr[0], lr[1] - clift * 8))
     arms_m = add(sm["m"], SLEEVE, rim="all").copy()
     under_all = sm["t2"] & ~sm["mouth"]
+    deco(sm["t5"], "T5")
     deco(sm["t3"], "T3")
     deco(sm["t2"], "T2")
     deco(sm["fold"], "T2")
     deco(sm["mouth"], "T1")
     hm_r = add(hand_mask(c, wr_r, hd_r, spread=p.get("spread_r", 0.8), curl=p.get("curl_r", 0.0), size=1.3), HAND,
-               shadow=0)
+               shadow=0, rim=False)
     shade_open_hand(c, deco, hm_r, wr_r, hd_r, 1.3)
 
     # -- cope body
@@ -913,14 +1008,26 @@ def draw(p, flash=False):
         for (uc, dep, wd) in DRIPS:            # uneven dripping points, pointed tips
             rag = max(rag, dep * max(0.0, 1.0 - abs(u - uc - 0.015 * math.sin(kt)) / wd) ** 1.6)
         rag -= 1.6
-        wv = drift * 1.0 * math.sin(kt + u * 5.0)
+        wv = drift * p.get("hem_wave", 1.0) * math.sin(kt + u * 5.0)
         up = clift * (6 + 5 * math.sin(t + i * 1.3))
         dip = ra * math.exp(-((u - rc) / 0.16) ** 2)
         hem.append(P(x, HEM + rag + wv - up - dip - 1))
+    if p.get("hem_floor") is not None:
+        # round 8 (critic A fix 4): the idles keep the hem's lowest point on
+        # one row (planted in the water), so only the head and crown bob and
+        # the figure holds 176 px within a pixel
+        dyh = p["hem_floor"] - max(q[1] for q in hem)
+        hem = [(q[0], q[1] + dyh) for q in hem]
     bside = [P(142 - drag * 2 - fl_l * 0.15, HIP), P(146, 166), P(148, 150)]
     cope_poly = c.poly(top + fside + hem + bside)
     cope = add(cope_poly, COPE, rim="all")
     f.cope_idx = len(f.parts) - 1
+    # round 6: lit planes ride on the cloth: a T5 band under every top-facing
+    # edge (shoulders; the 2 px T6 rim covers its top rows) and the front
+    # panel's lit face from the shoulder to the knee
+    f.deco_on(top_band(cope, 11), "T5")
+    fpan = c.poly([P(195, 139), P(207, 143), P(209, 168), P(205, 184), P(199, 170)])
+    f.deco_on(fpan & cope, "T5")
     f.hem_y = max(q[1] for q in hem)
 
     lfront = lambda y: 180 - (y - 130) * 0.08
@@ -931,73 +1038,90 @@ def draw(p, flash=False):
     robe_pts = [P(lfront(130) + 1, 130), P(rfront(130) - 1, 130), P(rfront(HEM) - drag * 4, HEM - 1),
                 P(lfront(HEM) - drag * 4, HEM - 1)]
     surp = add(c.poly(robe_pts) & cope_poly, LINEN, shadow=5)
-    # the cope's left front edge casts a wedge of shadow down the linen
-    dshadow = c.poly([P(lfront(130), 130), P(lfront(130) + 4, 130), P(lfront(HEM) + 9 - drag * 4, HEM),
-                      P(lfront(HEM) - drag * 4, HEM)])
-    f.deco_on(dshadow & surp, "N4")
-    # one long centre fold: a tapered N4 crease, a 2 px N6 ridge on its upper half
-    # and a short N7 highlight where the chest turns to the light
+    # round 8 (critic A fix 1, critic B fix 4): the linen is one material in
+    # three tones plus a highlight under the top key, in planes that fall
+    # from the light, not vertical stripes: an N7 highlight on the chest,
+    # N6 on the chest plane, N5 from the ribs to the knees and N4 from the
+    # knees to the hem. Each plane boundary curves up at the sides where the
+    # cloth turns away. The only shadows are short: the cope's cast shadow
+    # under the collar on the left (gone by the ribs) and two folds below the
+    # knee, each one step under the plane it crosses.
+    cxl = P(188, 170)[0]
+    yA = lambda x: P(176, 166)[1] - 0.030 * (x - cxl) ** 2
+    yC = lambda x: P(176, 207)[1] - 0.026 * (x - cxl) ** 2
+    zA = surp & (c.Y < yA(c.X))
+    zC = surp & (c.Y >= yC(c.X))
+    zB = surp & ~zA & ~zC
+    f.deco_on(zA, "N6")
+    f.deco_on(zC, "N4")
+    STEP = ((zA, "N5"), (zB, "N4"), (zC, "N3"))
+
+    def lin_shade(m):
+        for z, k in STEP:
+            f.deco_on(m & z, k)
+
+    # the cope's left front edge casts a short wedge of shadow under the collar
+    dshadow = c.poly([P(lfront(132), 132), P(lfront(132) + 5, 132), P(lfront(162) + 1, 162),
+                      P(lfront(162), 162)])
+    lin_shade(dshadow & surp)
     fx_ = 188 + drift * 0.6 * math.sin(kt)
-    fold_pts = [P(187, 148), P(fx_ + 1.0, 176), P(fx_ + 1.5, 196)]
-    crease = tube(c, fold_pts, 0.8, 1.2)[0]
-    f.deco_on(crease & surp, "N4")
-    # round 5: below the knee the centre fold splits into two shaped wedges
-    # that follow the drape and widen to the hem (no parallel strips)
+    crease = c.empty()
     sway = drift * 0.8 * math.sin(kt + 0.6)
-    # (start y, mid x shift, hem x shift, end radius, ridge): one broad fold
-    # sweeping to the left drip, one short narrow fold low on the right
-    for (y0, x1, hx1, r1, ridge) in ((192, -3.0, -8.0, 3.8, True), (220, 5.5, 8.5, 1.6, False)):
-        x0 = fx_ + 1.5 if y0 < 200 else fx_ + 4.5
+    # (start y, mid x shift, hem x shift, end radius): one broad fold from
+    # the knee sweeping to the left drip, one short narrow fold low on the right
+    for (y0, x1, hx1, r1) in ((200, -3.0, -8.0, 3.6), (222, 5.5, 8.5, 2.2)):
+        x0 = fx_ + 1.5 if y0 < 210 else fx_ + 4.5
         wpts = [P(x0, y0), P(x0 + x1 * 0.6 + sway * 0.5, (y0 + HEM) / 2), P(fx_ + 1.5 + hx1 + sway, HEM - 2)]
-        wedge = tube(c, wpts, 0.6, r1)[0]
+        wedge = tube(c, wpts, 1.3, r1)[0]
         crease |= wedge
-        f.deco_on(wedge & surp, "N4")
-        if ridge:
-            # the fold's lit lip: a short 2 px N6 ridge on its right, where the top key reaches
-            rpts = [(q[0] + 2.4 + 1.2 * i, q[1]) for i, q in enumerate(wpts[:2])]
-            rg = tube(c, rpts, 0.9, 1.0)[0] & surp & ~wedge & (c.Y < wpts[1][1])
-            f.deco_on(rg, "N6")
-    # lit chest: an N6 block from 4 rows under the collar (the collar's cast
-    # shadow) down to the chest line, set by height so no column-top stripe forms
-    cb = P(176, 136)[1] + 2
-    chest = surp & (c.Y > cb + 4) & (c.Y < P(186, 156)[1])
-    f.deco_on(chest & ~dshadow & ~crease, "N6")
-    ridge = tube(c, [(q[0] - 2.8, q[1]) for q in fold_pts[:2]], 1.2, 1.0)[0]
-    f.deco_on(ridge & surp & ~crease & ~dshadow, "N6")
-    hl_ = c.capsule(P(184, 145), P(184.5, 152), 1.0, 0.8)
+        lin_shade(wedge & surp)
+    # the N7 highlight where the chest turns to the light (a 3 px cluster)
+    hl_ = c.ellipse(*P(185.5, 147), 2.0, 3.6) & ~c.ellipse(*P(183.5, 150), 1.4, 2.4)
     f.deco_on(hl_ & surp & ~crease & ~dshadow, "N7")
     bands = c.line(P(lfront(129), 129), P(lfront(HEM) - drag * 4, HEM), 4.4) | \
         c.line(P(rfront(129), 129), P(rfront(HEM) - drag * 4, HEM), 4.4)
     add(bands & cope_poly, BAND, shadow=0)
 
-    # round 4 cope folds: two or three tapered folds per panel at uneven
-    # spacing, each a T3 wedge widening into the drip point it hangs from, a
-    # T2 crease only on its lower, widest part and a T5 ridge only where the
-    # top key reaches it; flat value blocks carry the rest (as the Warden)
-    # (x0, y0, hem index, bow, start radius, end radius, reach)
-    # round 5: widths vary from a broad 9 px trough to a 2 px pleat, so the
-    # panels stop reading as flat fills
-    folds_spec = ((149, 149, 26, -3, 1.0, 4.6, 1.0),     # back panel: broad trough to the far drip
-                  (163, 146, 19, 2, 0.9, 1.8, 1.0),      # back panel: narrow fold to the near drip
-                  (171, 184, 22, 1, 0.9, 1.2, 0.78),     # back panel: short knee pleat
-                  (205, 150, 4, 2, 1.0, 3.6, 1.0),       # front panel: broad fold
-                  (216, 196, 1, 1, 0.9, 1.4, 0.85))      # front panel: short low pleat
+    # round 8 (critic A fix 1): the cope's volume comes from shadow clusters,
+    # not 1 px fold lines. A T3 armpit wedge under the rear arm (the front
+    # arm casts its own, below); across the knee line a 2 to 3 px T3 sag
+    # crescent under each knee; and
+    # from each knee shadow a tapered fold drops to a drip on the hem (T3,
+    # with a 2 px T2 crease only in its lowest, widest part), so every fold
+    # starts at a shadow and ends at the hem; none stops mid-cloth.
     keep = cope & ~bands & ~surp
-    for (x0, y0, hi_, bow, r0, r1, reach) in folds_spec:
+    f.cope_keep = keep
+    arm_pit = tube(c, [P(150.5, 149), P(151.5, 160), P(153, 174)], 1.7, 1.1)[0]
+    deco(arm_pit & keep, "T3")
+    # Across the knee line the cloth sags between the knees and the folds
+    # break from under each sag, T3
+    # troughs that start 2 px wide on the knee line and open to 6 to 8 px at
+    # the hem drips, with a 2 px T2 crease only in the lowest part of the
+    # widest; the T4 cloth between them reads as the lit ridges.
+    # (round 8 finish: the knee is a 2 to 3 px T3 crescent where the cloth
+    # sags across the knee line, under a 1 to 2 px T5 ridge where the knee
+    # top meets the key; the folds drop from its lowest point)
+    for (kx, ky, krx) in ((154, 203, 6.5), (211, 203, 4.5)):
+        kc = P(kx, ky)
+        sag = c.ellipse(kc[0], kc[1] - 3.0, krx, 5.0) & ~c.ellipse(kc[0], kc[1] - 5.8, krx - 1.0, 5.0)
+        deco(sag & (c.Y > kc[1] - 3.0) & keep, "T3")
+        ridge = c.ellipse(kc[0], kc[1] - 5.8, krx - 1.0, 5.0) & ~c.ellipse(kc[0], kc[1] - 7.8, krx - 1.5, 5.0)
+        deco(ridge & (c.Y > kc[1] - 4.0) & keep, "T5")
+    # (start x, start y, hem index, bow, start radius, end radius)
+    folds_spec = ((141, 206, 27, -2, 1.0, 3.8),        # back panel: broad trough to the far drip
+                  (156, 207, 23, 1, 1.0, 2.4),         # back panel: narrow trough under the knee
+                  (169, 205, 19, 1, 1.0, 3.4),         # back panel: trough to the near drip
+                  (209, 206, 4, 1, 1.0, 3.2))          # front panel: one trough to the front drip
+    for (x0, y0, hi_, bow, r0, r1) in folds_spec:
         a0 = P(x0, y0)
-        a1 = (hem[hi_][0], hem[hi_][1] - 2)
-        a1 = (a0[0] + (a1[0] - a0[0]) * reach, a0[1] + (a1[1] - a0[1]) * reach)
+        a1 = (hem[hi_][0], hem[hi_][1] - 1)
         mid = ((a0[0] + a1[0]) / 2 + bow, (a0[1] + a1[1]) / 2)
-        pts = [a0, mid, a1]
-        wedge = tube(c, pts, r0, r1)[0]
+        wedge = tube(c, [a0, mid, a1], r0, r1)[0]
         deco(wedge & keep, "T3")
-        lo = [mid, ((mid[0] + a1[0]) / 2 + 0.6, (mid[1] + a1[1]) / 2), a1]
-        crease = tube(c, [(q[0] + 0.8, q[1]) for q in lo], 0.7, 1.1 if reach < 1 else 1.3)[0]
-        deco(crease & wedge & keep, "T2")
-        if reach >= 1.0 and r1 >= 2.0:          # round 5: only the broad folds carry a lit ridge
-            up = [(a0[0] - 2.4, a0[1] + 2), ((a0[0] + mid[0]) / 2 - 2.9, (a0[1] + mid[1]) / 2)]
-            ridge = tube(c, up, 1.1, 1.0)[0]
-            deco(ridge & keep & ~wedge, "T5")
+        lo = [mid, ((mid[0] + a1[0]) / 2 + 0.5, (mid[1] + a1[1]) / 2), a1]
+        if r1 >= 3.0:
+            crease = tube(c, [(q[0] + 0.6, q[1]) for q in lo], 1.0, 1.6)[0]
+            deco(crease & wedge & keep & (c.Y > mid[1] + 6), "T2")
 
     # -- standing collar
     base_y = P(176, 136)[1] + 2
@@ -1010,7 +1134,9 @@ def draw(p, flash=False):
     chin = R(4.0, 14.0 + mouth * 0.65)
     vneck = c.poly([(chin[0] - 5.5, chin[1] + 1.5), (chin[0] + 5.0, chin[1] + 1.5), (chin[0] + 0.5, base_y + 1)])
     vneck &= surp
-    add(outer & (c.Y < base_y) & ~vneck, COPE, shadow=0, rim="all")
+    hood = add(outer & (c.Y < base_y) & ~vneck, COPE, shadow=0, rim="all")
+    # round 8 (critic A fix 1): a T5 lit plane on the hood's crown under the 2 px T6 rim
+    f.deco_on(top_band(hood, 5) & (c.Y < R(0, -4)[1]), "T5")
     add(inner & (c.Y < base_y) & ~vneck, LINING, shadow=0, rim=False)
     chin_sh = c.ellipse(chin[0] + 0.5, chin[1] + 2.0, 4.8, 2.4) & vneck
     f.deco_on(chin_sh, "N4")
@@ -1019,7 +1145,7 @@ def draw(p, flash=False):
     hair = c.empty()
     for k in range(3):
         r0 = R(-5 - k * 1.6, -9 + k * 4.5)
-        sway = drift * 3.0 * math.sin(kt + k * 0.8)
+        sway = drift * p.get("hair_sway", 3.0) * math.sin(kt + k * 0.8)
         down = [r0, (r0[0] - 6 - k, r0[1] + 10), (r0[0] - 9 - k * 2 + sway, r0[1] + 26 + k * 3),
                 (r0[0] - 11 - k * 2 + sway * 1.7, r0[1] + 42 + k * 4)]
         up = [r0, (r0[0] - 6 - k * 2, r0[1] - 8 + k), (r0[0] - 12 - k * 3 + sway, r0[1] - 24 + k * 2),
@@ -1028,60 +1154,73 @@ def draw(p, flash=False):
         hair |= tube(c, pts, 2.6, 1.8)[0]
     hair_m = add(hair, HAIR, shadow=0, rim="all")
 
-    # -- head: bone face, two separate sockets, Ember pupils
+    # -- head (round 6): a drowned choirmaster's own face, not a mask. A
+    # short, broad bone face in three clear planes under the top key: the brow
+    # in the hood's shadow (N6, N5 under the brim), the cheek facing the light
+    # (N7, with a 2 px N8 cheekbone highlight under the near eye and a sunken
+    # N5 hollow beneath it) and the jaw turning down (N6). Ink sockets with a
+    # 2 x 2 Ember eye each; a wide singing oval of a mouth with an upper and a
+    # lower lip line, teeth along its top, and weed hanging from it.
     jaw_drop = mouth * 1.3
-    skull = c.ellipse(hx, hy, 9.5, 12.0)
-    jc = R(4.0, 8 + jaw_drop * 0.5)
-    head = skull | c.ellipse(jc[0], jc[1], 6.0, 6.2) | c.ellipse(*R(9.6, 1.5), 1.9, 2.8)
-    head = add(head, FACE)
-    s_near, s_far = R(6.0, -1.0), R(-1.6, -1.0)
-    sock_n = c.ellipse(s_near[0], s_near[1], 2.4, 2.1)
-    sock_f = c.ellipse(s_far[0], s_far[1], 1.9, 2.1)
+    ca, sa = math.cos(math.radians(hrot)), math.sin(math.radians(hrot))
+    LX = (c.X - hx) * ca + (c.Y - hy) * sa
+    LY = -(c.X - hx) * sa + (c.Y - hy) * ca
+
+    def lel(ox, oy, rx, ry):
+        return ((LX - ox) / rx) ** 2 + ((LY - oy) / ry) ** 2 <= 1.0
+
+    skull = lel(0.5, -1.5, 10.5, 9.5)
+    jaw = lel(3.0, 5.6 + jaw_drop * 0.4, 8.4, 4.8)
+    nose = lel(10.0, 0.5, 1.8, 2.4)
+    head = add(skull | jaw | nose, FACE)
     over_head = lambda m, k: deco(m & head, k)
-    # round 4 bone ramp under the top key: the hood throws a shadow across the
-    # mask's upper third (N6, with a 2 px N5 band right under the hood brow),
-    # the mid face is N7, the cheekbone and nose ridge catch an N8 highlight,
-    # and the jaw's shadow side and underside drop to N6
-    hm = head.copy()
-    def below(k):
-        d = np.zeros_like(hm)
-        d[k:] = hm[:-k]
-        return hm & ~d
-    upper = c.Y < hy + 1.5
-    over_head(below(7) & upper, "N6")
-    over_head(below(2) & upper, "N5")
-    sh_r = np.zeros_like(hm)
-    sh_r[:, 2:] = hm[:, :-2]
-    jl = pix.rot((hx - 9, hy + 4), (hx, hy), hrot)
-    over_head(~sh_r & (c.Y > hy + 1.5), "N6")                  # jaw step on the shadow side
-    over_head(c.ellipse(jl[0] + 3, jl[1] + 3, 2.2, 3.0), "N6")
-    nb = R(9.0, 4.6)
-    over_head(c.ellipse(nb[0], nb[1], 2.0, 1.0), "N6")       # shadow under the nose
-    # round 5: one clean 2 px N8 cheekbone highlight, set on N7 one row under the
-    # socket's shadow, and a 2 px nose ridge; no soft patch beside the eye
-    ck = R(5.0, 4.2)
-    ckm = c.empty()
-    _set(ckm, round(ck[0]), round(ck[1]))
-    _set(ckm, round(ck[0]) + 1, round(ck[1]))
-    nr = R(9.4, 1.6)
-    nrm = c.empty()
-    _set(nrm, round(nr[0]), round(nr[1]))
-    _set(nrm, round(nr[0]), round(nr[1]) + 1)
-    over_head(sock_n | sock_f, "N2")
-    over_head(c.ellipse(*R(2.6, 5.6), 2.4, 1.2), "N6")      # cheek shadow under the far socket
-    over_head(ckm & ~(sock_n | sock_f), "N8")
-    over_head(nrm & ~(sock_n | sock_f), "N8")
-    mo = R(6.2, 10.5 + jaw_drop * 0.6)
-    over_head(c.ellipse(mo[0], mo[1], 1.6 + mouth * 0.5, 1.0 + mouth * 1.1), "N2")
+    over_head(LY < -3.5, "N6")                                   # brow plane (hood shadow)
+    over_head(LY < -9.0, "N5")                                   # under the hood's brim
+    over_head((LX < -6.5) & (LY >= -3.5), "N6")                  # far side turning away
+    over_head(LY >= 3.6, "N6")                                   # jaw plane
+    over_head(lel(4.2, 4.3, 3.6, 1.5) & (LX < 7.5), "N5")        # sunken hollow under the cheekbone
+    nc = c.empty()                                               # nasal notch
+    q = R(7.6, 1.4)
+    for dx_, dy_ in ((0, 0), (1, 0), (0, 1)):
+        _set(nc, round(q[0]) + dx_, round(q[1]) + dy_)
+    over_head(nc, "N4")
+    s_near, s_far = R(5.4, -1.8), R(-2.8, -1.8)
+    socks = lel(5.4, -1.8, 2.6, 2.2) | lel(-2.8, -1.8, 2.3, 2.2)
+    over_head(socks, "N1")
+    f.keep_ink = socks & head            # round 8: the only interior Ink (eyes; the mouth is N2, the hood T1)
+    ckm = c.empty()                                              # cheekbone: 2 px N8 on N7
+    q = R(3.4, 1.4)
+    _set(ckm, round(q[0]), round(q[1]))
+    _set(ckm, round(q[0]) + 1, round(q[1]))
+    over_head(ckm & ~socks, "N8")
+    mcx, mcy = 3.0, 6.2 + jaw_drop * 0.35
+    mrx, mry = 4.2 + mouth * 0.35, 1.0 + mouth * 0.6
+    mo_m = lel(mcx, mcy, mrx, mry)
+    over_head(lel(mcx, mcy - 1.0, mrx + 0.4, mry) & ~mo_m & (LY < mcy), "N6")   # upper lip line
+    over_head(lel(mcx, mcy + 1.0, mrx, mry) & ~mo_m & (LY > mcy), "N5")         # lower lip line
+    over_head(mo_m, "N2")
+    if mry >= 1.4:
+        toprow = mo_m & ~np.roll(mo_m, 1, axis=0)
+        teeth = toprow & (((LX > mcx - 3.2) & (LX < mcx - 1.0)) | ((LX > mcx + 0.1) & (LX < mcx + 2.4)))
+        over_head(teeth, "N7")
     ey = c.empty()
     ekey = "N8" if p.get("eyeflash") else "F3"
     for e in (s_near, s_far):
-        _set(ey, round(e[0] - 0.5), round(e[1]))
-        _set(ey, round(e[0] + 0.5), round(e[1]))
-        if eyes >= 2:
-            _set(ey, round(e[0] - 0.5), round(e[1] - 1))
-            _set(ey, round(e[0] + 0.5), round(e[1] - 1))
+        x0, y0 = int(math.floor(e[0] - 0.5)), int(math.floor(e[1] - 0.5))
+        for dx_ in (0, 1):
+            for dy_ in ((0, 1) if eyes < 2 else (-1, 0, 1)):
+                _set(ey, x0 + dx_, y0 + dy_)
     deco(ey, ekey)
+    # weed hanging from the mouth's lower lip over the chin
+    sw_w = drift * 0.8 * math.sin(kt + 0.4)
+    weed = c.empty()
+    for (ox, ln) in ((-1.8, 7.0), (2.4, 4.5)):
+        a0 = R(mcx + ox, mcy + mry - 0.2)
+        a1 = R(mcx + ox + sw_w - 0.6, mcy + mry + ln)
+        weed |= c.capsule(a0, a1, 1.1, 0.9)
+    weed &= ~mo_m
+    weed_m = add(weed, WEED, shadow=0, rim=False)
+    f.face_mask = head | weed_m
 
     # round 4: the draped weed and kelp are gone (4 materials); the weed hair is
     # dark teal, part of the cope material
@@ -1096,8 +1235,18 @@ def draw(p, flash=False):
     hang_f = (sw2 * 3 - drag * 8 - clift * 4, 19 * (1 - 1.5 * clift) + 2)
     lf = p.get("lag_f", (0.0, 0.0))
     sm = sleeve_mask(c, sf, el_f, wr_f, hang_f, r=(7.5, 7.0, 4.8), lag=(lf[0], lf[1] - clift * 8))
-    arms_m |= add(sm["m"], SLEEVE, rim="all")
+    fsl = add(sm["m"], SLEEVE, rim="all")
+    arms_m |= fsl
+    # round 8 (critic A fix 1): the front arm casts a 3 px T3 shadow on the cope under it
+    over = c.empty()
+    for (m_, _, _) in f.parts[f.cope_idx + 1:]:
+        over |= m_
+    cast = c.empty()
+    for dy_ in (1, 2, 3):
+        cast[dy_:] |= fsl[:-dy_]
+    f.deco_on(cast & f.cope_keep & ~over, "T3")
     under_all = (under_all & ~sm["m"]) | (sm["t2"] & ~sm["mouth"])
+    deco(sm["t5"], "T5")
     deco(sm["t3"], "T3")
     deco(sm["t2"], "T2")
     deco(sm["fold"], "T2")
@@ -1157,7 +1306,7 @@ def draw(p, flash=False):
         add(c.line(e0, e1, 3.2) | c.ellipse(e0[0], e0[1], 2.2, 2.2), BATON, shadow=0)
     if p.get("baton") is None:
         hm_f = add(hand_mask(c, wr_f, hd_f, spread=p.get("spread_f", 0.35), curl=p.get("curl_f", 0.8), size=1.2),
-                   HAND, shadow=0)
+                   HAND, shadow=0, rim=False)
         shade_open_hand(c, deco, hm_f, wr_f, hd_f, 1.2)
     if p.get("tipflash") and tip is not None:
         tf = c.ellipse(tip[0], tip[1], 1.6, 1.6)
@@ -1199,33 +1348,57 @@ def draw(p, flash=False):
         fig = Image.fromarray(fa, "RGBA")
     fig = edge_light(fig, flash, skip=arms_m)
     if not flash:
+        # round 7 (critic A fix 2): below the knee the skirt's outer side planes
+        # (the outer 13 px of each side, rows 168 to the hem in the cell) are
+        # lifted a step, T2 to T3 and T3 to T4, so the lower half holds
+        # against the floor; the folds further in keep their full depth
+        cp = cope_poly
+        xl = cp.argmax(1)[:, None]
+        xr = (IW - 1 - cp[:, ::-1].argmax(1))[:, None]
+        dl, dr = c.X - xl, xr - c.X
+        dd = np.minimum(dl, dr)
+        sidepl = cp & (dd <= 13) & (c.Y >= P(176, 192)[1] + dd * 0.9) & ~surp & ~arms_m
+        fa = np.array(fig)
+        op_ = fa[..., 3] == 255
+        t2 = op_ & (fa[..., :3] == np.array(pix.RGB["T2"])).all(-1) & sidepl
+        t3 = op_ & (fa[..., :3] == np.array(pix.RGB["T3"])).all(-1) & sidepl
+        fa[t2, :3] = pix.RGB["T3"]
+        # round 8: the T3 fold and knee shadows keep their value (volume, critic A fix 1)
+        fig = Image.fromarray(fa, "RGBA")
+    if not flash:
         fig = strand_light(fig, hair_m)
     fig = merge_singles(fig)
+    if not flash:
+        fig = merge_thin(fig, skip=f.face_mask)
 
     # -- effects
+    # round 6: the water (pool, ripples, wake) is its own layer, snapped to a
+    # 2 x 2 grid so the waterline band is made of 2 px clusters, no 1 px dashes
+    water, fwater, wk = FX(), FX(), FX()     # round 7: the wake's loose clusters take no Ink edge
     if p.get("ripple", True) and wl is None:
         pcx = CX + p.get("dx", 0) + p.get("hdx", 0) * 0.5 - drag * 6
         hem_x = [q[0] for q in hem]
-        pool(back, hem, min(hem_x), max(hem_x), p.get("hover", 0.0), p.get("rip", t / (2 * math.pi)))
-        ripples(back, pcx, POOL_Y + 1, p.get("rip", t / (2 * math.pi)), width=54 + (fl_l + fl_r) * 0.25)
+        pool(water, hem, min(hem_x), max(hem_x), p.get("hover", 0.0), p.get("rip", t / (2 * math.pi)))
+        ripples(water, pcx, POOL_Y + 1, p.get("rip", t / (2 * math.pi)), width=54 + (fl_l + fl_r) * 0.25,
+                spread=p.get("rip_spread", 0.55))
     if p.get("wake") is not None:
-        wake(back, CX + p.get("dx", 0) - 56 - fl_l, 253, p["wake"])
+        wake(wk, CX + p.get("dx", 0) - 56 - fl_l, 253, p["wake"])
     if p.get("halo"):
         halo(back, *R(-3, -8), 27, p.get("halo_phase", 0.0))
     if p.get("verse") is not None:
         cy0 = P(176, 165)[1]
         rune_circle(back, CX + p.get("dx", 0), cy0, 96, 88, p["verse"], p.get("verse_phase", 0.0),
                     glow=p.get("verse") >= 1.0)
-    ctx = dict(tip=tip, hf=hf, hr=hr, head=(hx, hy), P=P, mouth=R(9, 10))
+    ctx = dict(tip=tip, hf=hf, hr=hr, head=(hx, hy), P=P, mouth=R(mcx + mrx, mcy))
     for fn in p.get("fx", []):
         fn(back, front, ctx)
     if wl is not None:
         cxw = CX + p.get("dx", 0)
         span = p.get("wspan", 40)
-        ripples(front, cxw, wl + 1, p.get("rip", 0.0), width=span + 10, n=2, key="T5")
-        fo = ring(front.c, cxw, wl, span, 2.2, 1.6) & (front.c.Y >= wl - 1)
-        front.add(fo, "C6", outline=False)
-        front.add(fo & ((front.c.X.astype(int) // 4) % 2 == 0), "N8", outline=False)
+        ripples(fwater, cxw, wl + 1, p.get("rip", 0.0), width=span + 10, n=2, key="T5")
+        fo = ring(fwater.c, cxw, wl, span, 2.2, 1.6) & (fwater.c.Y >= wl - 1)
+        fwater.add(fo, "C6", outline=False)
+        fwater.add(fo & ((fwater.c.X.astype(int) // 4) % 2 == 0), "N8", outline=False)
     if p.get("glint") and tip is not None:
         big_glint(front, tip[0], tip[1], arm=p.get("glint_arm", 6))
     if p.get("smear"):
@@ -1237,12 +1410,217 @@ def draw(p, flash=False):
         flat_smear(front, *p["flat_smear"])
     if p.get("wedge"):
         wedge_smear(front, *p["wedge"])
-    out = drop_specks(back.render(), fig)
+    # round 7 (critic B fix 1): the water sits one row higher on its 2 x 2
+    # grid, and its outer edge (ends, lower edge and any top edge left in
+    # the open) takes an Ink line, so the waterline band is outlined like the
+    # rest of the figure and its clusters stay 2 px tall
+    under = water_up(quant2(water.render()))
+    wmask = np.array(under)[..., 3] == 255
+    if wk.items:
+        under.alpha_composite(water_up(quant2(wk.render())))
+    under.alpha_composite(back.render())
+    out = drop_specks(under, fig)
     out.alpha_composite(fig)
+    if fwater.items:
+        fw_ = water_up(quant2(fwater.render()))
+        wmask |= np.array(fw_)[..., 3] == 255
+        out.alpha_composite(fw_)
+    out = water_ink(out, wmask)
+    if not flash:
+        out = thin_ink(out, keep=f.keep_ink)
     out.alpha_composite(merge_singles(front.render(), keep=("F3", "F6", "N8")))
     if not flash:
         out = clean_iso(out)
+    out = join_steps(out)
+    # round 8: no ink_stairs; its filled corners doubled the outline (8.2: no doubled corners)
     return out.crop((OX, OY, OX + W, OY + H))
+
+
+def quant2(img):
+    """Round 6: snap a layer to 2 x 2 blocks (the commonest opaque colour of
+    each block fills it when at least 2 of its 4 pixels are opaque), so every
+    cluster in it is at least 2 px across."""
+    a = np.array(img)
+    h, w = a.shape[:2]
+    out = np.zeros_like(a)
+    code = (a[..., 0].astype(np.int64) << 16) | (a[..., 1].astype(np.int64) << 8) | a[..., 2]
+    code[a[..., 3] < 255] = -1
+    for y in range(0, h - 1, 2):
+        row = code[y:y + 2]
+        if (row < 0).all():
+            continue
+        for x in range(0, w - 1, 2):
+            blk = row[:, x:x + 2].ravel()
+            v = blk[blk >= 0]
+            if len(v) < 2:
+                continue
+            vals, cnt = np.unique(v, return_counts=True)
+            k = int(vals[np.argmax(cnt)])
+            out[y:y + 2, x:x + 2, :3] = ((k >> 16) & 255, (k >> 8) & 255, k & 255)
+            out[y:y + 2, x:x + 2, 3] = 255
+    return Image.fromarray(out, "RGBA")
+
+
+def ink_stairs(img):
+    """Round 7 (critic A fix 3, critic B fix 3): a 1 px Ink line stepping on a
+    45 degree diagonal is joined into a 4-connected stair by filling the open
+    (outside) corner of each step with Ink, so outlines carry no lone Ink
+    pixels; nothing inside the figure is painted over."""
+    a = np.array(img)
+    H_, W_ = a.shape[:2]
+    N1 = np.array(pix.RGB["N1"])
+    op = a[..., 3] == 255
+    ink = op & (a[..., :3] == N1).all(-1)
+    p = np.pad(ink, 1)
+    iso = ink & ~(p[:-2, 1:-1] | p[2:, 1:-1] | p[1:-1, :-2] | p[1:-1, 2:])
+    for y, x in zip(*np.where(iso)):
+        done = False
+        for dy, dx in ((1, -1), (1, 1), (-1, -1), (-1, 1)):
+            yy, xx = y + dy, x + dx
+            if not (0 <= yy < H_ and 0 <= xx < W_) or a[yy, xx, 3] != 255 or not (a[yy, xx, :3] == N1).all():
+                continue
+            for cy, cx in ((y + dy, x), (y, x + dx)):
+                if a[cy, cx, 3] == 0:
+                    a[cy, cx, :3] = N1
+                    a[cy, cx, 3] = 255
+                    done = True
+                    break
+            if done:
+                break
+    return Image.fromarray(a, "RGBA")
+
+
+def thin_ink(img, keep=None):
+    """Round 8 (critic B fix 3, art bible 8.2): a 1 px Ink outer line and no
+    interior Ink. An Ink pixel with no transparent 4-neighbour is either the
+    filled inside corner of the outline (it has open air on a diagonal: it
+    takes the commonest colour of the figure beside it, so the line steps
+    diagonally instead of doubling) or an interior line (it takes the darkest
+    tone of the material it sits in: T1 on the teal cloth and water, N2 on
+    the linen and pipes, N5 between bone). The eye sockets (keep) stay Ink.
+    Every non-Ink pixel still has no open 4-neighbour, so the outline stays closed."""
+    a = np.array(img)
+    H_, W_ = a.shape[:2]
+    N1 = np.array(pix.RGB["N1"])
+    keepm = np.zeros((H_, W_), bool) if keep is None else keep
+    inv = {tuple(v): k for k, v in pix.RGB.items()}
+    for _ in range(2):
+        op = a[..., 3] == 255
+        ink = op & (a[..., :3] == N1).all(-1)
+        po = np.pad(op, 1, constant_values=False)
+        edge = ~(po[:-2, 1:-1] & po[2:, 1:-1] & po[1:-1, :-2] & po[1:-1, 2:])
+        diag_open = ~(po[:-2, :-2] & po[:-2, 2:] & po[2:, :-2] & po[2:, 2:])
+        cand = ink & ~edge & ~keepm
+        ys, xs = np.where(cand)
+        if not len(ys):
+            break
+        new = a.copy()
+        for y, x in zip(ys, xs):
+            cnt4, cnt8 = {}, {}
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    if not (dx or dy):
+                        continue
+                    yy, xx = y + dy, x + dx
+                    if not (0 <= yy < H_ and 0 <= xx < W_) or not op[yy, xx] or ink[yy, xx]:
+                        continue
+                    k = inv.get(tuple(int(v) for v in a[yy, xx, :3]))
+                    if k is None or k in ("F3", "F6"):
+                        continue
+                    cnt8[k] = cnt8.get(k, 0) + 1
+                    if dx == 0 or dy == 0:
+                        cnt4[k] = cnt4.get(k, 0) + 1
+            if not cnt8:
+                continue
+            if diag_open[y, x] and cnt4:
+                k = max(cnt4, key=cnt4.get)
+            else:
+                teal = sum(v for k_, v in cnt8.items() if k_[0] in "TC")
+                bone = sum(v for k_, v in cnt8.items() if k_ in ("N7", "N8"))
+                neut = sum(v for k_, v in cnt8.items() if k_ in ("N2", "N3", "N4", "N5", "N6"))
+                k = "T1" if teal >= max(bone, neut) else ("N5" if bone > neut else "N2")
+            new[y, x, :3] = pix.RGB[k]
+        a = new
+    return Image.fromarray(a, "RGBA")
+
+
+def join_steps(img):
+    """Round 8 (critic B fix 3, art bible 8.2): a 1 px Ink outline stepping on
+    a diagonal leaves every step pixel with no Ink 4-neighbour. Walking the
+    edge in raster order, a lone edge Ink pixel is joined to its diagonal Ink
+    neighbour through the open (outside) corner between them, which then also
+    joins that neighbour, so a 45 degree line becomes 2 px runs on every
+    other step instead of a full stair. The corner is only taken when it
+    makes no 2 x 2 Ink block and leaves every Ink pixel beside it an open
+    4-neighbour, so nothing doubles behind the line; nothing inside the
+    figure is painted over."""
+    a = np.array(img)
+    H_, W_ = a.shape[:2]
+    N1 = np.array(pix.RGB["N1"])
+    op = a[..., 3] == 255
+    ink = op & (a[..., :3] == N1).all(-1)
+
+    def at(m, y, x):
+        return 0 <= y < H_ and 0 <= x < W_ and m[y, x]
+
+    def openn(y, x):
+        return any(not at(op, y + dy, x + dx) for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1)))
+
+    def lone(y, x):
+        return not any(at(ink, y + dy, x + dx) for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1)))
+
+    def block(y, x):
+        for oy in (-1, 0):
+            for ox in (-1, 0):
+                if all((yy == y and xx == x) or at(ink, yy, xx)
+                       for yy in (y + oy, y + oy + 1) for xx in (x + ox, x + ox + 1)):
+                    return True
+        return False
+
+    for y in range(H_):
+        for x in range(W_):
+            if not ink[y, x] or not lone(y, x) or not openn(y, x):
+                continue
+            for dy, dx in ((1, -1), (1, 1), (-1, -1), (-1, 1)):
+                if not at(ink, y + dy, x + dx):
+                    continue
+                done = False
+                for cy, cx in ((y, x + dx), (y + dy, x)):
+                    if not (0 <= cy < H_ and 0 <= cx < W_) or op[cy, cx] or block(cy, cx):
+                        continue
+                    op[cy, cx] = ink[cy, cx] = True
+                    if openn(cy, cx) and all(openn(yy, xx) for yy, xx in ((cy - 1, cx), (cy + 1, cx), (cy, cx - 1), (cy, cx + 1))
+                                             if at(ink, yy, xx)):
+                        a[cy, cx, :3] = N1
+                        a[cy, cx, 3] = 255
+                        done = True
+                        break
+                    op[cy, cx] = ink[cy, cx] = False
+                if done:
+                    break
+    return Image.fromarray(a, "RGBA")
+
+
+def water_up(img):
+    """Round 7: lift a water layer by one row (the bottom row of the cell is
+    left for its Ink edge)."""
+    a = np.array(img)
+    a[:-1] = a[1:].copy()
+    a[-1] = 0
+    return Image.fromarray(a, "RGBA")
+
+
+def water_ink(img, wmask):
+    """Round 7: Ink on every open pixel 4-next to the water (its outer ends,
+    its lower edge on the cell's bottom row and any top edge in the open)."""
+    a = np.array(img)
+    op = a[..., 3] == 255
+    w = wmask & op
+    pw = np.pad(w, 1)
+    ring = (pw[:-2, 1:-1] | pw[2:, 1:-1] | pw[1:-1, :-2] | pw[1:-1, 2:]) & ~op
+    a[ring, :3] = pix.RGB["N1"]
+    a[ring, 3] = 255
+    return Image.fromarray(a, "RGBA")
 
 
 def strand_light(img, strands):
@@ -1260,7 +1638,7 @@ def strand_light(img, strands):
     for k in ("T1", "T2", "T3"):
         dark |= (a[..., :3] == np.array(pix.RGB[k])).all(-1)
     sel = strands & op & ~ink & touch & dark
-    a[sel, :3] = pix.RGB["T5"]
+    a[sel, :3] = pix.RGB["T6"]          # round 6: the act rim, so a strand still reads under the room tint
     return Image.fromarray(a, "RGBA")
 
 
@@ -1320,6 +1698,73 @@ def edge_light(img, flash, skip=None):
     return Image.fromarray(a, "RGBA")
 
 
+def _lum(code):
+    r, g, b = (code >> 16) & 255, (code >> 8) & 255, code & 255
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def merge_thin(img, skip=None, minlen=3, passes=3):
+    """Round 6 (art bible 5.4): no 1 px streaks or hairlines inside the
+    figure. A run of at least minlen pixels of one colour that is 1 px wide
+    across (both neighbours across it another, non-Ink colour) becomes a
+    2 px fold if it is darker or lighter than both neighbours (the pixel on
+    its right, or below it, takes its colour), or merges into the neighbour
+    closest in value if it is a step between them. Ink, Ember and the face
+    (skip) are left alone."""
+    a = np.array(img)
+    H_, W_ = a.shape[:2]
+    keepc = {(pix.RGB[k][0] << 16) | (pix.RGB[k][1] << 8) | pix.RGB[k][2] for k in ("N1", "F3", "F6")}
+    sk = np.zeros((H_, W_), bool) if skip is None else np.pad(skip, 1)[:-2, 1:-1] | skip | np.pad(skip, 1)[2:, 1:-1] \
+        | np.pad(skip, 1)[1:-1, :-2] | np.pad(skip, 1)[1:-1, 2:]
+    for _ in range(passes):
+        op = a[..., 3] == 255
+        code = (a[..., 0].astype(np.int64) << 16) | (a[..., 1].astype(np.int64) << 8) | a[..., 2]
+        code[~op] = -1
+        bad = np.isin(code, list(keepc)) | (code < 0) | sk
+        p = np.pad(code, 1, constant_values=-1)
+        pb = np.pad(bad, 1, constant_values=True)
+        changed = 0
+        for ax in (0, 1):
+            if ax == 0:      # vertical runs, neighbours left and right
+                A_, B_, bA, bB = p[1:-1, :-2], p[1:-1, 2:], pb[1:-1, :-2], pb[1:-1, 2:]
+            else:            # horizontal runs, neighbours above and below
+                A_, B_, bA, bB = p[:-2, 1:-1], p[2:, 1:-1], pb[:-2, 1:-1], pb[2:, 1:-1]
+            thin = ~bad & ~bA & ~bB & (A_ != code) & (B_ != code)
+            T = thin if ax == 0 else thin.T
+            C = code if ax == 0 else code.T
+            AA = A_ if ax == 0 else A_.T
+            BB = B_ if ax == 0 else B_.T
+            for x in range(T.shape[1]):
+                col = T[:, x]
+                if not col.any():
+                    continue
+                y = 0
+                n = T.shape[0]
+                while y < n:
+                    if not col[y]:
+                        y += 1
+                        continue
+                    y0, c0 = y, C[y, x]
+                    while y < n and col[y] and C[y, x] == c0:
+                        y += 1
+                    if y - y0 < minlen:
+                        continue
+                    for yy in range(y0, y):
+                        va, vb, v0 = int(AA[yy, x]), int(BB[yy, x]), int(c0)
+                        l0, la, lb = _lum(v0), _lum(va), _lum(vb)
+                        if (l0 < la and l0 < lb) or (l0 > la and l0 > lb):
+                            tgt, col_ = ((yy, x + 1) if ax == 0 else (x + 1, yy)), v0
+                        else:
+                            tgt, col_ = ((yy, x) if ax == 0 else (x, yy)), (va if abs(la - l0) <= abs(lb - l0) else vb)
+                        ty, tx = tgt
+                        if 0 <= ty < H_ and 0 <= tx < W_ and not bad[ty, tx]:
+                            a[ty, tx, :3] = ((col_ >> 16) & 255, (col_ >> 8) & 255, col_ & 255)
+                            changed += 1
+        if not changed:
+            break
+    return Image.fromarray(a, "RGBA")
+
+
 def merge_singles(img, keep=("F3",)):
     """Art bible 5.4: no single-pixel clusters. A pixel whose colour no
     8-neighbour shares takes the commonest non-Ink colour among its
@@ -1376,11 +1821,11 @@ def remains(stage):
     for g in pipes:
         u |= g[0]
     f.add(u & (c.Y < WATER - 1), PIPE, shadow=0, rim=False)
-    for body, tones, mouth, upper, lower, top, opening in pipes:
+    for body, tones, mouth, lip, outer, top in pipes:
         for key, m in tones.items():
-            f.deco_on(m, PIPE_KEY[key])
-        f.deco_on(top, "C5")
-        f.deco_on(opening, "C2")
+            f.deco_on(m, key)
+        f.deco_on(lip, "N7")
+        f.deco_on(mouth, "N2")
     f.add(fc, COPE, shadow=0, rim="all")
     f.deco_on(fc & (c.Y > WATER - 1), "T3")
     img = f.render(rim_key="T6", rim_px=1, rim_top=1.0, rim_side=0.0)
@@ -1391,6 +1836,9 @@ def remains(stage):
         light(front, 150 + k * 22, 236 - k * 7 - stage * 10, 2.4)
     out = back.render()
     out.alpha_composite(img)
+    out = thin_ink(out)
     out.alpha_composite(front.render())
     out = clean_iso(out)
+    out = join_steps(out)
+    # round 8: no ink_stairs; its filled corners doubled the outline (8.2: no doubled corners)
     return out.crop((OX, OY, OX + W, OY + H))
