@@ -36,16 +36,18 @@ var squash_size: Vector2 = Vector2(24, 48)
 
 
 ## Builds the sprite (or the fallback when [param force_fallback] or no art).
-func build(entity_id: String = ENTITY_ID, force_fallback: bool = false) -> void:
+## [param weapon_id] picks that weapon's in-hand attack strips when the
+## sidecar has them (SpriteLibrary.weapon_variant); otherwise the base strips.
+func build(entity_id: String = ENTITY_ID, force_fallback: bool = false, weapon_id: String = "") -> void:
 	for c: Node in get_children():
 		c.queue_free()
 	sprite = null
 	puppet = null
 	if not force_fallback:
-		sprite = SpriteLibrary.make_sprite(entity_id)
+		sprite = SpriteLibrary.make_sprite(entity_id, weapon_id)
 	if sprite != null:
 		sprite.name = "Sprite"
-		_apply_frame_timings(entity_id)
+		_apply_frame_timings(entity_id, weapon_id)
 		add_child(sprite)
 	else:
 		puppet = PlayerPuppet.new()
@@ -196,10 +198,9 @@ func _has(anim: StringName) -> bool:
 	return sprite != null and sprite.sprite_frames.has_animation(anim)
 
 
-func _apply_frame_timings(entity_id: String) -> void:
+func _apply_frame_timings(entity_id: String, weapon_id: String = "") -> void:
 	_length.clear()
-	var spec: Dictionary = SpriteLibrary.spec(entity_id)
-	var anims: Dictionary = spec.get("anims", {})
+	var anims: Dictionary = SpriteLibrary.anims_for(entity_id, weapon_id)
 	var sf: SpriteFrames = sprite.sprite_frames
 	for anim_name: String in anims:
 		if not sf.has_animation(anim_name):

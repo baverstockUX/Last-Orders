@@ -260,9 +260,20 @@ func _apply_look() -> void:
 			run.max_hp = params.base_max_hp
 			run.hp = run.max_hp
 		PlayerClasses.new(db, null).apply(run, PlayerClasses.debug_class_id())
-	var look: String = PlayerClasses.sprite_entity(db, run.class_id)
+	_rebuild_look()
+
+
+# Rebuilds the figure when the class sheet or the weapon in hand changes, so
+# a forged or found weapon shows its own in-hand attack strips (weapons with
+# no strips for this sheet keep the sheet's base strips).
+func _rebuild_look() -> void:
+	var entity: String = PlayerClasses.sprite_entity(db, run.class_id)
+	var wid: String = String(weapon.get("id", "")) if not weapon.is_empty() else ""
+	if not SpriteLibrary.has_weapon_variant(entity, wid):
+		wid = ""
+	var look: String = entity + ("@" + wid if wid != "" else "")
 	if look != _look:
-		visual.build(look)
+		visual.build(entity, false, wid)
 		_look = look
 
 
@@ -329,6 +340,8 @@ func _load_weapon() -> void:
 	weapon = db.weapon(id) if id != "" else {}
 	weapon_traits = db.balance_value("combat", "weapon_traits." + id, {}) if id != "" else {}
 	runner.load_weapon(weapon, weapon_traits)
+	if _wired:
+		_rebuild_look()
 	_swing_info = null
 	if hitbox != null:
 		hitbox.deactivate()

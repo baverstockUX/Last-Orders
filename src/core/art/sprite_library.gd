@@ -124,9 +124,83 @@ static func offset(entity_id: String) -> Vector2:
 	return Vector2(float(cell[0]) / 2.0 - float(anchor[0]), float(cell[1]) / 2.0 - float(anchor[1]) - 1.0)
 
 
+## The sidecar's animation entries for [param entity_id] with any in-hand
+## weapon variant for [param weapon_id] laid over them: a sidecar may carry
+## [code]"weapon_anims": {weapon_id: {anim: entry}}[/code] (the attack
+## strips redrawn with that weapon in hand); anims it lacks keep the base.
+static func anims_for(entity_id: String, weapon_id: String = "") -> Dictionary:
+	var s: Dictionary = spec(entity_id)
+	var anims: Dictionary = (s.get("anims", {}) as Dictionary).duplicate()
+	var over: Dictionary = weapon_variant(s, weapon_id)
+	for anim_name: String in over:
+		anims[anim_name] = over[anim_name]
+	return anims
+
+
+## The in-hand variant entries for [param weapon_id] in the parsed sidecar
+## [param s], or an empty Dictionary when it has none.
+static func weapon_variant(s: Dictionary, weapon_id: String) -> Dictionary:
+	if weapon_id.is_empty():
+		return {}
+	var all: Variant = s.get("weapon_anims", {})
+	if not (all is Dictionary) or not (all as Dictionary).has(weapon_id):
+		return {}
+	var v: Variant = (all as Dictionary)[weapon_id]
+	return v if v is Dictionary else {}
+
+
+## True when [param entity_id] has in-hand attack art for [param weapon_id].
+static func has_weapon_variant(entity_id: String, weapon_id: String) -> bool:
+	return not weapon_variant(spec(entity_id), weapon_id).is_empty()
+
+
+## SpriteFrames for [param entity_id] holding [param weapon_id]: the base
+## frames with the weapon's attack strips swapped in, cached per pair.
+## Without a variant this is [method frames].
+static func frames_for(entity_id: String, weapon_id: String) -> SpriteFrames:
+	var s: Dictionary = spec(entity_id)
+	var over: Dictionary = weapon_variant(s, weapon_id)
+	if over.is_empty():
+		return frames(entity_id)
+	var key: String = entity_id + "@" + weapon_id
+	if _cache.has(key):
+		return _cache[key]
+	var base: SpriteFrames = frames(entity_id)
+	if base == null:
+		return null
+	var cell: Array = s.get("cell", [48, 48])
+	var sf := SpriteFrames.new()
+	sf.remove_animation(&"default")
+	for anim_name: StringName in base.get_animation_names():
+		if over.has(String(anim_name)):
+			continue
+		sf.add_animation(anim_name)
+		sf.set_animation_speed(anim_name, base.get_animation_speed(anim_name))
+		sf.set_animation_loop(anim_name, base.get_animation_loop(anim_name))
+		for i: int in base.get_frame_count(anim_name):
+			sf.add_frame(anim_name, base.get_frame_texture(anim_name, i), base.get_frame_duration(anim_name, i))
+	for anim_name: String in over:
+		var a: Dictionary = over[anim_name]
+		var tex_path: String = ROOT + entity_id + "/" + String(a.get("file", ""))
+		if not ResourceLoader.exists(tex_path):
+			push_warning("SpriteLibrary: missing %s" % tex_path)
+			if base.has_animation(anim_name):
+				sf.add_animation(anim_name)
+				sf.set_animation_speed(anim_name, base.get_animation_speed(anim_name))
+				sf.set_animation_loop(anim_name, base.get_animation_loop(anim_name))
+				for i: int in base.get_frame_count(anim_name):
+					sf.add_frame(anim_name, base.get_frame_texture(anim_name, i), base.get_frame_duration(anim_name, i))
+			continue
+		add_strip(sf, anim_name, a, load(tex_path), int(cell[0]), int(cell[1]))
+	_cache[key] = sf
+	return sf
+
+
 ## A ready AnimatedSprite2D for [param entity_id], or null without art.
-static func make_sprite(entity_id: String) -> AnimatedSprite2D:
-	var sf: SpriteFrames = frames(entity_id)
+## With [param weapon_id] it shows that weapon's in-hand attack strips when
+## the sidecar has them.
+static func make_sprite(entity_id: String, weapon_id: String = "") -> AnimatedSprite2D:
+	var sf: SpriteFrames = frames_for(entity_id, weapon_id) if not weapon_id.is_empty() else frames(entity_id)
 	if sf == null:
 		return null
 	var spr := AnimatedSprite2D.new()
