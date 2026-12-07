@@ -26,6 +26,8 @@ signal crackled(strength: float)
 const P = preload("res://src/meta/tavern/tavern_palette.gd")
 const FLAME_SHADER: Shader = preload("res://src/meta/tavern/canvas_vfx_hearth_fire.gdshader")
 const SHIMMER_SHADER: Shader = preload("res://src/meta/tavern/canvas_vfx_heat_shimmer.gdshader")
+## How the heat shimmer's screen copy is taken (whole viewport; see _build_shimmer).
+const SHIMMER_COPY_MODE: BackBufferCopy.CopyMode = BackBufferCopy.COPY_MODE_VIEWPORT
 
 enum Kind { SPARK, EMBER, SMOKE }
 
@@ -306,8 +308,11 @@ func _build_shimmer(flame: Vector2) -> void:
 	var h: float = ceilf(flame.y * 0.8)
 	var r := Rect2(-w * 0.5, -flame.y * 1.05 - h, w, h)
 	var bbc := BackBufferCopy.new()
-	bbc.copy_mode = BackBufferCopy.COPY_MODE_RECT
-	bbc.rect = r.grow(2.0)
+	# Whole-viewport copy: a rect copy left the shimmer reading an empty back
+	# buffer under the Compatibility renderer, and on some GPUs (Apple Metal
+	# via ANGLE) that buffer holds stale data, so the moved rows flashed as
+	# glitchy blue lines above the hearth.
+	bbc.copy_mode = SHIMMER_COPY_MODE
 	add_child(bbc)
 	_shimmer_bbc = bbc
 	_shimmer_rect = ColorRect.new()

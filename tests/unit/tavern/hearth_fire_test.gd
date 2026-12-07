@@ -145,3 +145,16 @@ func test_an_unknown_system_preference_does_not_reduce_motion() -> void:
 	assert_bool(HearthFire.reduced_motion_from({"reduce_motion": false}, 0)).is_false()
 	assert_bool(HearthFire.reduced_motion_from({"reduce_motion": false}, 1)).is_true()
 	assert_bool(HearthFire.reduced_motion_from({"reduce_motion": true}, -1)).is_true()
+
+
+# Regression: a rect-mode copy left the shimmer reading an empty back buffer,
+# which showed as glitchy blue lines above the hearth on Apple GPUs.
+func test_heat_shimmer_copies_the_whole_viewport() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var fire: HearthFire = auto_free(HearthFire.new())
+	fire.setup("hearth", {}, false, rng)
+	add_child(fire)
+	var copies: Array[Node] = fire.find_children("*", "BackBufferCopy", false, false)
+	assert_int(copies.size()).is_equal(1)
+	assert_int((copies[0] as BackBufferCopy).copy_mode).is_equal(BackBufferCopy.COPY_MODE_VIEWPORT)
