@@ -481,7 +481,9 @@ func _after_move(dt: float) -> void:
 	_was_on_floor = on_floor
 
 
-## Plays a footstep every [member _step_px] of running on the floor.
+## Plays a footstep every [member _step_px] of running on the floor, and
+## with it a small roll of dust behind the heel when
+## balance.combat.fx.painted.run_dust is on (painted effects only).
 func _tick_steps(dt: float) -> void:
 	if motor.state != PlayerMotor.State.RUN:
 		_step_left = minf(_step_left, _step_px * 0.25)
@@ -490,6 +492,8 @@ func _tick_steps(dt: float) -> void:
 	if _step_left <= 0.0:
 		_step_left += _step_px
 		_play(&"player_step")
+		if PaintedFx.run_dust(PaintedFx.block(fx.cfg, PaintedFx.debug_style())):
+			fx.step_dust(global_position, motor.facing)
 
 
 ## True when the feet rest on one-way platforms only (player-controller.md

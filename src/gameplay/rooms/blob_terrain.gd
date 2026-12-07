@@ -13,8 +13,12 @@ extends RefCounted
 ## [codeblock]
 ## var blob := BlobTerrain.load_biome("act1")   # null when the biome has none
 ## var mask: int = BlobTerrain.mask_at(cell, layout.is_solid)
-## var coords: Vector2i = blob.lookup(mask, variant)
+## var coords: Vector2i = blob.lookup_at(cell, mask, blob.variant_at(cell, hash))
 ## [/codeblock]
+## A set whose art spans more than one cell (the Vault's panels, two tiles
+## wide and two tall) adds a "phases" block: the room is cut into a grid of
+## cols x rows cells and each position in it reads its own set of tops, fills
+## and blob cells lower in the atlas, see [method lookup_at].
 
 const N: int = 1
 const NE: int = 2
@@ -43,10 +47,39 @@ var last_row: int = 0
 var props: Dictionary = {}
 
 
+## Rationed "mark" variants (optional "marks" block of blob47.json): the
+## decorated fills and tops (a drain, a carving, an inlay) that would read as
+## a repeat if every cell could roll them. Empty: all 8 variants are equal.
+var mark_variants: Array[int] = []
+## The variants every other cell picks from (the 8 less [member mark_variants]).
+var plain_variants: Array[int] = []
+## One mark at most per this many cells of a row.
+var mark_window: int = 0
+## The mark sits in one of the first [member mark_span] cells of its window,
+## so two marks in a row are never closer than window - span + 1 cells.
+var mark_span: int = 1
+## Within a window only every [member mark_row_step]-th row may carry the
+## mark, so marks do not stack down a wall.
+var mark_row_step: int = 1
+
+## Width in cells of the repeating art grid ("phases" block; 1 without one).
+var phase_cols: int = 1
+## Height in cells of the repeating art grid.
+var phase_rows: int = 1
+## One entry per grid position (row * [member phase_cols] + column):
+## Vector3i(atlas row of its 8 tops, atlas row of its 8 fills, rows added to
+## a blob cell). Empty without a "phases" block.
+var phase_sets: Array[Vector3i] = []
+
+
 ## Builds the table from the parsed blob47.json [param data]
 ## ({"mask_to_cell": {"<mask>": [col, row]}, optional "props_32": {"<id>":
-## [x, y, w, h]}}). Malformed entries are skipped.
+## [x, y, w, h]}, optional "marks": {"variants": [3, 6], "window": 10,
+## "span": 3, "row_step": 4}, optional "phases": {"cols": 2, "rows": 2,
+## "sets": [[top row, fill row, blob shift], ...]}}). Malformed entries are
+## skipped; a malformed "phases" block is ignored whole.
 func _init(data: Dictionary = {}) -> void:
+	_read_marks(data.get("marks", {}))
 	var table: Variant = data.get("mask_to_cell", {})
 	if not table is Dictionary:
 		return
@@ -64,6 +97,74 @@ func _init(data: Dictionary = {}) -> void:
 			if r is Array and (r as Array).size() == 4:
 				var a: Array = r
 				props[str(id)] = Rect2i(int(a[0]), int(a[1]), int(a[2]), int(a[3]))
+	_read_phases(data.get("phases", {}))
+
+
+func _read_phases(raw: Variant) -> void:
+	if not raw is Dictionary or cells.is_empty():
+		return
+	var block: Dictionary = raw
+	var cols: int = int(block.get("cols", 1))
+	var rows: int = int(block.get("rows", 1))
+	var listed: Variant = block.get("sets", [])
+	if cols < 1 or rows < 1 or cols * rows < 2 or not listed is Array or (listed as Array).size() != cols * rows:
+		return
+	var sets: Array[Vector3i] = []
+	var deepest: int = last_row
+	for item: Variant in (listed as Array):
+		if not (item is Array and (item as Array).size() == 3):
+			return
+		var a: Array = item
+		var one := Vector3i(int(a[0]), int(a[1]), int(a[2]))
+		if one.x < 0 or one.y < 0 or one.z < 0:
+			return
+		sets.append(one)
+		deepest = maxi(deepest, maxi(maxi(one.x, one.y), last_row + one.z))
+	phase_cols = cols
+	phase_rows = rows
+	phase_sets = sets
+	last_row = deepest
+
+
+func _read_marks(raw: Variant) -> void:
+	if not raw is Dictionary:
+		return
+	var block: Dictionary = raw
+	var listed: Variant = block.get("variants", [])
+	var window: int = int(block.get("window", 0))
+	if not listed is Array or window < 1:
+		return
+	for item: Variant in (listed as Array):
+		var id: int = int(item)
+		if id >= 0 and id < VARIANTS and not mark_variants.has(id):
+			mark_variants.append(id)
+	for id: int in VARIANTS:
+		if not mark_variants.has(id):
+			plain_variants.append(id)
+	if mark_variants.is_empty() or plain_variants.is_empty():
+		mark_variants.clear()
+		plain_variants.clear()
+		return
+	mark_window = window
+	mark_span = clampi(int(block.get("span", 1)), 1, window)
+	mark_row_step = maxi(int(block.get("row_step", 1)), 1)
+
+
+## The fill or top variant (0 to 7) for the solid [param cell], from its
+## position hash [param hash_value]. Without a "marks" block this is the hash
+## wrapped to 0 to 7. With one, each row is cut into windows of
+## [member mark_window] cells; one cell near the start of each window takes a
+## mark variant (on every [member mark_row_step]-th row only) and every other
+## cell a plain one, so a decorated tile never shows twice in a short run.
+func variant_at(cell: Vector2i, hash_value: int) -> int:
+	if mark_variants.is_empty():
+		return posmod(hash_value, VARIANTS)
+	var window: int = floori(float(cell.x) / float(mark_window))
+	var slot: int = RoomPalette.hash3(window, cell.y, 17) % mark_span
+	var on_row: bool = posmod(cell.y + RoomPalette.hash3(window, 0, 29), mark_row_step) == 0
+	if on_row and posmod(cell.x, mark_window) == slot:
+		return mark_variants[posmod(hash_value, mark_variants.size())]
+	return plain_variants[posmod(hash_value, plain_variants.size())]
 
 
 ## The blob table for [param biome], or null when the biome ships none (the
@@ -134,3 +235,20 @@ func lookup(mask: int, variant: int) -> Vector2i:
 	if cells.has(mask):
 		return cells[mask]
 	return Vector2i(v, ROW_FILL if mask & N else ROW_TOP)
+
+
+## Atlas cell for the solid tile at room [param cell]: [method lookup], moved
+## to the set of the cell's position in the art grid when the table has a
+## "phases" block. Art that spans several cells (the quarters of a panel) then
+## lines up across a wall whatever the wall's shape. Without the block this
+## is [method lookup].
+func lookup_at(cell: Vector2i, mask: int, variant: int) -> Vector2i:
+	var base: Vector2i = lookup(mask, variant)
+	if phase_sets.is_empty():
+		return base
+	var one: Vector3i = phase_sets[posmod(cell.y, phase_rows) * phase_cols + posmod(cell.x, phase_cols)]
+	if base.y == ROW_TOP:
+		return Vector2i(base.x, one.x)
+	if base.y == ROW_FILL:
+		return Vector2i(base.x, one.y)
+	return Vector2i(base.x, base.y + one.z)

@@ -167,6 +167,15 @@ static func boss_entrance(cfg: Dictionary, a11y: Dictionary) -> MomentPlan:
 	p._values["slam_scale"] = 1.0 if calm else float(c.get("slam_scale", 1.0))
 	p._values["shake_px"] = float(c.get("shake_px", 0.0))
 	p._values["shake_s"] = float(c.get("shake_s", 0.0))
+	# The splash card (MomentSplash) slides in so it lands on the card beat,
+	# the figure a moment behind it. Under Reduce motion nothing slides: the
+	# card fades in place with the name.
+	var sp: Dictionary = MomentSplash.block(cfg)
+	var splash_slide: float = 0.0 if calm else float(sp.get("slide_s", 0.0))
+	p._values["splash_slide_s"] = splash_slide
+	p._values["splash_at_s"] = maxf(float(c.get("card_at_s", 0.0)) - splash_slide, 0.0)
+	p._values["splash_lag_s"] = 0.0 if calm else float(sp.get("figure_lag_s", 0.0))
+	p._values["splash_reach"] = float(sp.get("figure_reach", 1.0))
 	return p
 
 
@@ -185,6 +194,30 @@ func card_alpha() -> float:
 	if id == &"boss_entrance" and timeline.elapsed() >= f("bars_out_at_s"):
 		a *= 1.0 - timeline.progress(f("bars_out_at_s"), f("card_out_s"))
 	return a
+
+
+## 0 to 1: the splash card's opacity (boss entrance). With motion it is
+## whole from the moment it starts to slide in; under Reduce motion it fades
+## in with the name. It leaves with the bars like the name does.
+func splash_alpha() -> float:
+	if f("splash_slide_s") <= 0.0:
+		return card_alpha()
+	if timeline.elapsed() < f("splash_at_s"):
+		return 0.0
+	if timeline.elapsed() >= f("bars_out_at_s"):
+		return 1.0 - timeline.progress(f("bars_out_at_s"), f("card_out_s"))
+	return 1.0
+
+
+## 0 to 1: how far the splash card has slid in (1 at rest; always 1 under
+## Reduce motion). [param lag_s] delays it (the figure layer passes the
+## plan's splash_lag_s). It does not slide back out: the card fades where it
+## stands, with the name on it.
+func splash_slide(lag_s: float = 0.0) -> float:
+	var slide: float = f("splash_slide_s")
+	if slide <= 0.0:
+		return 1.0
+	return CameraPush.ease_out(timeline.progress(f("splash_at_s") + lag_s, slide))
 
 
 ## The name card's scale: from slam_scale down to 1 over slam_s.

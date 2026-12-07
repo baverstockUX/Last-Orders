@@ -39,8 +39,10 @@ PINK = pix.Mat(["W2", "W3", "W4", "W5"], line="W1", light=0.35, shadow=0.25, sid
 GOLD = pix.Mat(["W4", "W5", "F5", "F6"], line="W2", light=0.4, shadow=0.2, side=False)
 BONE = pix.Mat(["N5", "N6", "N7", "N8"], line="N4", light=0.4, shadow=0.15, side=False)
 CORK = pix.Mat(["W2", "W3", "W4", "W5"], line="W1", light=0.4, shadow=0.2, side=False)
+CLAW = pix.Mat(["N8"], line="N8", hl=False, side=False, flat=True)
 RIM = "M6"
 HIP = (150, 186)
+STAND = 7                      # how far the dismounted king stands up off his haunches, px (params "stand")
 
 
 def crown(f, c, ctr, ang, gem=True):
@@ -104,10 +106,32 @@ def tail(f, c, pts, r0=5.0, r1=1.2, knot=True):
     return curve
 
 
+def clawed_foot(f, c, foot, far=False):
+    """A rat's hind foot, side on: a short pink pad under the hock and three
+    long splayed toes, each ending in a pale hooked claw. The far foot shows
+    two toes. Nothing goes below foot y + 3 (the floor row)."""
+    fx, fy = foot
+    pad = c.ellipse(fx - 3, fy + 0.5, 5.5, 3.0)
+    toes = ((-36, 10.0), (-15, 13.0), (5, 11.0))
+    if far:
+        toes = ((-30, 9.0), (-6, 12.0))
+    f.add(pad & c.rect(0, 0, 319, fy + 3), PINK, shadow=0, rim=False)
+    for ang, ln in toes:
+        a = math.radians(ang)
+        ox, oy = fx + 1, fy + 1
+        tip = (ox + ln * math.cos(a), oy + ln * math.sin(a))
+        # each toe is its own part, so the line colour parts it from its neighbours
+        f.add(c.capsule((ox, oy), tip, 1.7, 1.1) & c.rect(0, 0, 319, fy + 3), PINK, shadow=0, rim=False, clean=False)
+        tx, ty = int(round(tip[0])), int(round(tip[1]))
+        claw = c.rect(tx, ty - 1, tx + 2, ty) | c.rect(tx + 1, ty, tx + 3, ty + 1)
+        f.add(claw & c.rect(0, 0, 319, fy + 3), CLAW, shadow=0, rim=False, clean=False, line=False)
+
+
 def draw(p, flash=False, glint_on=False, sm=None):
     f = pix.Frame(320, 224)
     c = f.c
-    bx, by = p.get("bx", 0), p.get("by", 0)
+    stand_px = 0 if p.get("fall") else p.get("stand", STAND)
+    bx, by = p.get("bx", 0), p.get("by", 0) - stand_px
     lean = p.get("lean", 0)
     fall_ang, ftx, fty = p.get("fall", (0.0, 0.0, 0.0))
     hip0 = (HIP[0] + bx, HIP[1] + by)
@@ -142,12 +166,15 @@ def draw(p, flash=False, glint_on=False, sm=None):
             foot = (fq[0], min(fq[1], 218))
         mat = FUR_D if i == 0 else FUR
         hock = (foot[0] - 7, foot[1] - 9)
-        f.add(c.ellipse(haunch_c[0], haunch_c[1], 17, 15, rot=tot) | c.capsule(haunch_c, hock, 10, 5), mat)
-        f.add(c.capsule(hock, (foot[0] - 5, foot[1]), 5, 4), mat, rim=False)
-        toe = c.poly([(foot[0] - 10, foot[1] - 3), (foot[0] + 12, foot[1] - 2), (foot[0] + 16, foot[1] + 1), (foot[0] + 15, foot[1] + 3),
-                      (foot[0] - 10, foot[1] + 3)])
-        f.add(toe, PINK, shadow=0, rim=False)
-        f.over(c.rect(foot[0] + 14, foot[1] + 1, foot[0] + 18, foot[1] + 3), "N7")
+        # standing: the thigh comes forward to a knee and the shin runs back to the hock (a rat's hind leg)
+        knee = (haunch_c[0] + 9 + stand_px * 0.5, min(haunch_c[1] + 9 + stand_px * 0.3, foot[1] - 12))
+        if stand_px > 0 and not fall_ang:
+            leg = c.capsule(haunch_c, knee, 11, 7) | c.capsule(knee, hock, 6.5, 4.5)
+        else:
+            leg = c.capsule(haunch_c, hock, 10, 5)
+        f.add(c.ellipse(haunch_c[0], haunch_c[1], 17, 15, rot=tot) | leg, mat)
+        f.add(c.capsule(hock, (foot[0] - 4, foot[1]), 5, 4), mat, rim=False)
+        clawed_foot(f, c, foot, far=(i == 0))
     # body: a hunched egg, rump low behind, shoulders high in front
     body = c.ellipse(*B(161, 166), 44, 31, rot=tot - 40)
     f.add(body, FUR)
@@ -241,7 +268,7 @@ def draw(p, flash=False, glint_on=False, sm=None):
         f.post(m, "W4")
         f.post(m & ~c.ellipse(p["lash"][0][0], p["lash"][0][1], p["lash"][1] - 3, p["lash"][1] - 3), "W6")
     if glint_on:
-        g = p.get("glint_at") or (int(gp[0]), int(gp[1]))
+        g = (p["glint_at"][0], p["glint_at"][1] - stand_px) if p.get("glint_at") else (int(gp[0]), int(gp[1]))
         glint(f, g[0], g[1], size=4)
     return f.render(rim_key=RIM, rim_px=2, flash=flash, rim_top=0.55, rim_side=0.5)
 

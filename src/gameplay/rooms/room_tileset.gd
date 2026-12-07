@@ -86,6 +86,17 @@ func _init(biome: String, ramp_id: String) -> void:
 	tileset = _build_tileset(texture, rows)
 
 
+## The biome whose tile set dresses a room: the room's own "tileset" when it
+## names one, else the act's "tileset" in [param ambience] (the entry for
+## [param act] under ambience in data/balance/rooms.json), else "act<n>".
+static func biome_for(room: Dictionary, ambience: Dictionary, act: int) -> String:
+	var own: String = str(room.get("tileset", ""))
+	if own != "":
+		return own
+	var by_act: String = str(ambience.get("tileset", ""))
+	return by_act if by_act != "" else "act%d" % act
+
+
 ## A region of the atlas as its own texture (hazard and prop sprites).
 func region(coords: Vector2i) -> AtlasTexture:
 	var t := AtlasTexture.new()

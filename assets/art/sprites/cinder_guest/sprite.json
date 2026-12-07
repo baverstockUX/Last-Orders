@@ -1,31 +1,27 @@
 {
   "cell": [
-    320,
-    224
+    96,
+    80
   ],
   "anchor": [
-    160,
-    223
+    48,
+    79
   ],
   "anims": {
     "idle": {
-      "file": "boss_rat-king_idle_strip08.png",
-      "frames": 8,
-      "fps": 8.33,
+      "file": "enemy_cinder-guest_idle_strip04.png",
+      "frames": 4,
+      "fps": 6.67,
       "loop": true,
       "frame_ms": [
-        120,
-        120,
-        120,
-        120,
-        120,
-        120,
-        120,
-        120
+        150,
+        150,
+        150,
+        150
       ]
     },
     "move": {
-      "file": "boss_rat-king_move_strip06.png",
+      "file": "enemy_cinder-guest_move_strip06.png",
       "frames": 6,
       "fps": 10.0,
       "loop": true,
@@ -39,31 +35,31 @@
       ]
     },
     "windup": {
-      "file": "boss_rat-king_windup_strip04.png",
+      "file": "enemy_cinder-guest_windup_strip04.png",
       "frames": 4,
-      "fps": 6.45,
+      "fps": 7.14,
       "loop": false,
       "frame_ms": [
         60,
-        120,
-        140,
+        100,
+        100,
         300
       ]
     },
     "attack": {
-      "file": "boss_rat-king_attack_strip04.png",
+      "file": "enemy_cinder-guest_attack_strip04.png",
       "frames": 4,
-      "fps": 11.76,
+      "fps": 13.33,
       "loop": false,
       "frame_ms": [
         70,
         70,
         80,
-        120
+        80
       ]
     },
     "hurt": {
-      "file": "boss_rat-king_hurt_strip02.png",
+      "file": "enemy_cinder-guest_hurt_strip02.png",
       "frames": 2,
       "fps": 12.5,
       "loop": false,
@@ -73,9 +69,9 @@
       ]
     },
     "death": {
-      "file": "boss_rat-king_death_strip08.png",
-      "frames": 8,
-      "fps": 7.55,
+      "file": "enemy_cinder-guest_death_strip07.png",
+      "frames": 7,
+      "fps": 7.95,
       "loop": false,
       "frame_ms": [
         80,
@@ -84,8 +80,7 @@
         80,
         80,
         80,
-        80,
-        500
+        400
       ]
     }
   }

@@ -1,0 +1,318 @@
+{
+  "cell": [
+    384,
+    256
+  ],
+  "anchor": [
+    192,
+    255
+  ],
+  "anims": {
+    "idle": {
+      "file": "boss_croupier_idle_strip08.png",
+      "frames": 8,
+      "fps": 8.33,
+      "loop": true,
+      "frame_ms": [
+        120,
+        120,
+        120,
+        120,
+        120,
+        120,
+        120,
+        120
+      ]
+    },
+    "move": {
+      "file": "boss_croupier_move_strip06.png",
+      "frames": 6,
+      "fps": 10.0,
+      "loop": true,
+      "frame_ms": [
+        100,
+        100,
+        100,
+        100,
+        100,
+        100
+      ]
+    },
+    "windup_die_burst": {
+      "file": "boss_croupier_windup-die-burst_strip04.png",
+      "frames": 4,
+      "fps": 6.45,
+      "loop": false,
+      "frame_ms": [
+        60,
+        120,
+        140,
+        300
+      ]
+    },
+    "attack_die_burst": {
+      "file": "boss_croupier_attack-die-burst_strip04.png",
+      "frames": 4,
+      "fps": 12.5,
+      "loop": false,
+      "frame_ms": [
+        60,
+        60,
+        80,
+        120
+      ]
+    },
+    "windup_card_deal": {
+      "file": "boss_croupier_windup-card-deal_strip04.png",
+      "frames": 4,
+      "fps": 6.67,
+      "loop": false,
+      "frame_ms": [
+        60,
+        120,
+        120,
+        300
+      ]
+    },
+    "attack_card_deal": {
+      "file": "boss_croupier_attack-card-deal_strip04.png",
+      "frames": 4,
+      "fps": 12.5,
+      "loop": false,
+      "frame_ms": [
+        60,
+        60,
+        80,
+        120
+      ]
+    },
+    "windup_wheel_sweep": {
+      "file": "boss_croupier_windup-wheel-sweep_strip04.png",
+      "frames": 4,
+      "fps": 5.0,
+      "loop": false,
+      "frame_ms": [
+        60,
+        140,
+        200,
+        400
+      ]
+    },
+    "attack_wheel_sweep": {
+      "file": "boss_croupier_attack-wheel-sweep_strip04.png",
+      "frames": 4,
+      "fps": 8.33,
+      "loop": false,
+      "frame_ms": [
+        80,
+        140,
+        140,
+        120
+      ]
+    },
+    "windup_roulette": {
+      "file": "boss_croupier_windup-roulette_strip04.png",
+      "frames": 4,
+      "fps": 3.57,
+      "loop": false,
+      "frame_ms": [
+        60,
+        160,
+        300,
+        600
+      ]
+    },
+    "attack_roulette": {
+      "file": "boss_croupier_attack-roulette_strip04.png",
+      "frames": 4,
+      "fps": 10.26,
+      "loop": false,
+      "frame_ms": [
+        70,
+        90,
+        110,
+        120
+      ]
+    },
+    "windup_last_wager": {
+      "file": "boss_croupier_windup-last-wager_strip04.png",
+      "frames": 4,
+      "fps": 3.57,
+      "loop": false,
+      "frame_ms": [
+        60,
+        160,
+        300,
+        600
+      ]
+    },
+    "attack_last_wager": {
+      "file": "boss_croupier_attack-last-wager_strip04.png",
+      "frames": 4,
+      "fps": 11.11,
+      "loop": false,
+      "frame_ms": [
+        70,
+        80,
+        90,
+        120
+      ]
+    },
+    "phase": {
+      "file": "boss_croupier_phase_strip06.png",
+      "frames": 6,
+      "fps": 4.55,
+      "loop": false,
+      "frame_ms": [
+        90,
+        130,
+        200,
+        300,
+        300,
+        300
+      ]
+    },
+    "hurt": {
+      "file": "boss_croupier_hurt_strip02.png",
+      "frames": 2,
+      "fps": 12.5,
+      "loop": false,
+      "frame_ms": [
+        80,
+        80
+      ]
+    },
+    "dazed": {
+      "file": "boss_croupier_dazed_strip04.png",
+      "frames": 4,
+      "fps": 4.55,
+      "loop": true,
+      "frame_ms": [
+        220,
+        220,
+        220,
+        220
+      ]
+    },
+    "death": {
+      "file": "boss_croupier_death_strip08.png",
+      "frames": 8,
+      "fps": 5.37,
+      "loop": false,
+      "frame_ms": [
+        90,
+        110,
+        130,
+        130,
+        130,
+        140,
+        160,
+        600
+      ]
+    },
+    "windup": {
+      "file": "boss_croupier_windup-die-burst_strip04.png",
+      "frames": 4,
+      "fps": 6.45,
+      "loop": false,
+      "frame_ms": [
+        60,
+        120,
+        140,
+        300
+      ]
+    },
+    "attack": {
+      "file": "boss_croupier_attack-die-burst_strip04.png",
+      "frames": 4,
+      "fps": 12.5,
+      "loop": false,
+      "frame_ms": [
+        60,
+        60,
+        80,
+        120
+      ]
+    }
+  },
+  "props": {
+    "hand_dice": {
+      "file": "prop_croupier_hand-dice_strip04.png",
+      "frames": 4,
+      "cell": [
+        48,
+        48
+      ],
+      "anchor": [
+        24,
+        24
+      ],
+      "frame_ms": [
+        160,
+        160,
+        160,
+        160
+      ],
+      "loop": true
+    },
+    "hand_cards": {
+      "file": "prop_croupier_hand-cards_strip04.png",
+      "frames": 4,
+      "cell": [
+        48,
+        48
+      ],
+      "anchor": [
+        24,
+        24
+      ],
+      "frame_ms": [
+        160,
+        160,
+        160,
+        160
+      ],
+      "loop": true
+    },
+    "hand_wheel": {
+      "file": "prop_croupier_hand-wheel_strip04.png",
+      "frames": 4,
+      "cell": [
+        48,
+        48
+      ],
+      "anchor": [
+        24,
+        24
+      ],
+      "frame_ms": [
+        100,
+        100,
+        100,
+        100
+      ],
+      "loop": true
+    },
+    "remains": {
+      "file": "prop_croupier_remains_strip01.png",
+      "frames": 1,
+      "cell": [
+        384,
+        256
+      ],
+      "anchor": [
+        192,
+        255
+      ],
+      "frame_ms": [
+        200
+      ],
+      "loop": false
+    }
+  },
+  "hand_at": [
+    -44,
+    -206
+  ],
+  "hand_glow_px": 24
+}

@@ -1,0 +1,14 @@
+{
+  "file": "hazard_flame-wall_strip06.png",
+  "frames": 6,
+  "cell": [
+    64,
+    96
+  ],
+  "frame_s": 0.07,
+  "loop": true,
+  "bed": 8,
+  "cap": 20,
+  "slice": 2,
+  "note": "Tiles sideways. Drawn by FlameWallFx: the bottom `bed` rows (the ember bed) lie on the floor surface and the top h rows of the flames stand on them; over the last `cap` px at each end the flames sink in `slice` px columns so the wall tapers."
+}

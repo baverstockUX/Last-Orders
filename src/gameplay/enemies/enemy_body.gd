@@ -431,7 +431,9 @@ func _update_look(d: float) -> void:
 			anim = &"move" if absf(velocity.x) > 12.0 or not brain.intent.use_gravity and velocity.length() > 12.0 else &"idle"
 	if _hurt_left > 0.0 and (st == EnemyBrain.State.MOVE or st == EnemyBrain.State.RECOVER):
 		anim = &"hurt"
-	visual.play(anim, length)
+	if visual.boss_sheet != null:
+		visual.boss_sheet.sync(brain, self)
+	visual.play(anim, length, EnemyAnimVariants.for_brain(brain))
 	if OS.is_debug_build() and _spawn_left <= 0.0:
 		_debug_squash()
 	visual.tick(d)
@@ -860,6 +862,9 @@ func _tick_death(d: float) -> void:
 	velocity.x = move_toward(velocity.x, 0.0, tune.f("stagger_friction") * d)
 	velocity.y = minf(velocity.y + tune.f("gravity") * d, tune.f("max_fall"))
 	move_and_slide()
+	if visual.boss_sheet != null:
+		visual.boss_sheet.sync(brain, self)
+		visual.play(&"death")
 	visual.tick(d)
 	overlay.tick(d)
 	if bool(def.param("never_killed", false)):
