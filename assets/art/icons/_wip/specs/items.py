@@ -321,8 +321,17 @@ SPECS["weapon/oak_staff"] = dict(
     map=m.rows(),
     mats={"E": ["W3", "F4", "F5", "F6", "F6"], "i": ["N2", "N3", "N4", "N5", "N6"]},
     modes={"o": "bevel", "E": "flat", "i": "flat"},
-    px={"N4": [(20, 7), (20, 8), (22, 10)], "N5": [(19, 9), (20, 9), (18, 10), (19, 10)],
-        "F6": [(18, 11), (19, 11), (20, 11), (18, 12), (19, 12), (20, 12)], "F4": [(22, 12), (21, 13), (22, 13)],
-        "W3": [(19, 3), (19, 4), (20, 4), (20, 5), (20, 6)],
-        "W4": [(4, 18), (7, 15), (10, 12)]},
+    # Polish A loose ends: a Candle hot core in the glass (the icon's one
+    # brightest pixel), a Pewter glint on the cap and an Ash base so the iron
+    # reads on the Soot card backing, and Tan on the top of the hook's
+    # descent, carrying on the highlight of its crown. The glass has no Gold:
+    # with the Candle core it would make the gilded trio, which only crit
+    # items may use (art bible Principle 2), so the flame falls from Spark
+    # straight to Flame.
+    px={"N4": [(20, 7), (20, 8), (22, 10)], "N5": [(20, 9), (18, 10), (19, 10), (19, 14), (20, 14), (21, 14)],
+        "N6": [(19, 9)], "N8": [(19, 11)],
+        "F6": [(18, 11), (20, 11), (18, 12), (19, 12), (20, 12)],
+        "F4": [(21, 11), (22, 11), (21, 12), (22, 12), (18, 13), (19, 13), (20, 13), (21, 13), (22, 13)],
+        "W3": [(19, 4), (20, 4), (20, 5), (20, 6)],
+        "W4": [(4, 18), (7, 15), (10, 12), (19, 3)]},
 )

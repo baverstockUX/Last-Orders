@@ -31,14 +31,16 @@ ANCHOR = hero.ANCHOR
 CLOAK, FAR_BOOT, ROBE, NEAR_BOOT, HOOD, STAFF, NEAR_ARM = range(7)
 
 # Hood and face, facing right (9 x 9): Lichen where the lantern lights it,
-# Moss behind, Moss dark at the nape, a Straw rim along the top of the point;
+# Moss behind, Moss dark at the nape, a Straw rim along the whole top edge of
+# the point, from its tip down to the brow (art bible 4.4: the player's rim
+# light is Straw; an unbroken run, so the tidy pass keeps every pixel of it);
 # Tan face with an Oak jaw and one Ink eye.
 HOOD_ROWS = [
-    "sL.......",
-    "LLLs.....",
+    "ss.......",
+    "LLss.....",
     "mMLLs....",
-    ".mMLLLs..",
-    ".mMMLLLL.",
+    ".mMLLss..",
+    ".mMMLLLs.",
     ".mMMLLtt.",
     ".mMMLtkt.",
     ".mMMLttt.",
@@ -85,7 +87,9 @@ def _streamer(f: hero.Fig, root: tuple[int, int], angle: float, length: int, pha
 
 def _robe(f: hero.Fig, top: int, hem: int, back: int, front: int) -> None:
     """The robe from the shoulders at [top] to [hem]: Arcane, an Arcane
-    light front edge, an Arcane deep fold at the back, a Dark oak belt with
+    light front edge on the chest only (the lantern hangs at the height of
+    her hood, so the skirt's front stays Arcane and does not read as lit
+    from the side), an Arcane deep fold at the back, a Dark oak belt with
     an Oak satchel. Below the belt the skirt runs out to [back] and [front]
     at the hem (a stride spreads it)."""
     belt = top + 5
@@ -101,7 +105,7 @@ def _robe(f: hero.Fig, top: int, hem: int, back: int, front: int) -> None:
                 c = "o" if x in (x0, x0 + 1) else "n"
             elif y == belt + 1 and x in (x0, x0 + 1):
                 c = "o"
-            elif x == x1:
+            elif x == x1 and y < belt:
                 c = "A"
             elif x == x0 or y == hem:
                 c = "q"
@@ -117,12 +121,13 @@ def _boot(f: hero.Fig, ankle: tuple[int, int], near: bool, toe: int = 1) -> None
 
 def _staff(f: hero.Fig, x: int, top: int, foot: int) -> tuple[int, int]:
     """The lantern crook: a 1 px Oak shaft from [foot] up to [top], Tan
-    where the lantern lights its head, bent forward into a hook. Returns the
-    hook's tip (the lantern's bail hangs from the pixel under it)."""
+    where the lantern lights its head, bent forward into a hook whose top
+    carries a Honey rim. Returns the hook's tip, which stays Tan (the
+    lantern's bail hangs from the pixel under it)."""
     for y in range(top + 1, foot + 1):
         f.put(x, y, "t" if y < top + 5 else "o", STAFF)
-    for dx, dy in ((0, 0), (1, -1), (2, -1), (3, -1), (4, 0)):
-        f.put(x + dx, top + dy, "t", STAFF)
+    for dx, dy, c in ((0, 0, "t"), (1, -1, "h"), (2, -1, "h"), (3, -1, "h"), (4, 0, "t")):
+        f.put(x + dx, top + dy, c, STAFF)
     return (x + 4, top)
 
 
@@ -135,10 +140,36 @@ def _arm(f: hero.Fig, shoulder: tuple[int, int], hand: tuple[int, int]) -> None:
         f.put(hx + dx, hy + dy, c, NEAR_ARM)
 
 
-def _finish(f: hero.Fig) -> pix.Canvas:
-    """Tidy single pixels (the eye stays), then the outer Ink outline."""
-    eyes = {q for q, c in f.code.items() if c == "k" and f.part[q] == HOOD}
-    hero._tidy(f, eyes)
+def _trim(f: hero.Fig) -> None:
+    """Clean the streaming cloak's outer edge (art bible 5.4, no
+    single-pixel noise) so that it steps in runs. First the 1 px spikes go:
+    a cloak pixel that the figure touches along one side only (one pass, so
+    a thin tail loses its last pixel and no more). Then the stray tufts: a
+    cloak pixel that nothing touches along a side, hanging off the edge by
+    a corner or cut loose by the outline, repeated until none is left."""
+    sides = ((1, 0), (-1, 0), (0, 1), (0, -1))
+
+    def touching(q: tuple[int, int]) -> int:
+        return sum((q[0] + dx, q[1] + dy) in f.code for dx, dy in sides)
+
+    limit = 1
+    while True:
+        stray = [q for q, part in f.part.items() if part == CLOAK and touching(q) <= limit]
+        if not stray and limit == 0:
+            return
+        for q in stray:
+            del f.code[q]
+            del f.part[q]
+        limit = 0
+
+
+def _finish(f: hero.Fig, tip: tuple[int, int]) -> pix.Canvas:
+    """Trim the cloak's stray tufts, tidy single pixels (the eye and the
+    crook's Tan [tip] stay), then the outer Ink outline."""
+    _trim(f)
+    keep = {q for q, c in f.code.items() if c == "k" and f.part[q] == HOOD}
+    keep.add(tip)
+    hero._tidy(f, keep)
     cv = f.canvas()
     cv.outline("k")
     return cv
@@ -161,7 +192,7 @@ def idle_frames() -> list[pix.Canvas]:
         tip = _staff(f, 23, 6, 34)
         _arm(f, (17, 16 + bob), (23, 19 + bob))
         tips.append(tip)
-        out.append(_finish(f))
+        out.append(_finish(f, tip))
     HANDS["idle"] = tips
     return out
 
@@ -198,7 +229,7 @@ def run_frames() -> list[pix.Canvas]:
         tip = _staff(f, 24, 6 + bob, 30 + bob)
         _arm(f, (18, 16 + bob), (24, 19 + bob))
         tips.append(tip)
-        out.append(_finish(f))
+        out.append(_finish(f, tip))
     HANDS["run"] = tips
     return out
 
@@ -218,7 +249,7 @@ def fall_frames() -> list[pix.Canvas]:
         tip = _staff(f, 23, 6, 31)
         _arm(f, (17, 16), (23, 19))
         tips.append(tip)
-        out.append(_finish(f))
+        out.append(_finish(f, tip))
     HANDS["fall"] = tips
     return out
 

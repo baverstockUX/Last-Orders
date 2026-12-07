@@ -364,14 +364,15 @@
   "off": 0,
   "ramps": [],
   "alpha_bad": 0,
-  "colours": 9,
+  "colours": 10,
   "used": [
    "F4",
-   "F5",
    "F6",
    "N1",
    "N4",
    "N5",
+   "N6",
+   "N8",
    "W2",
    "W3",
    "W4"
@@ -379,7 +380,7 @@
   "trio": false,
   "f3": 0,
   "edge": [],
-  "specks": 2,
+  "specks": 6,
   "bbox": [
    23,
    22
