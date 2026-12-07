@@ -1,5 +1,5 @@
 {
- "_comment": "Prompts for assets/audio/sfx/oneshots (ElevenLabs eleven_text_to_sound_v3, prompt_influence 0.6). files lists each kept take; generation ids are the ElevenLabs flow 'Last Orders SFX pass 1'.",
+ "_comment": "Prompts for assets/audio/sfx/oneshots (ElevenLabs eleven_text_to_sound_v3, prompt_influence 0.6). files lists each kept take; generation ids are the ElevenLabs flow 'Last Orders SFX pass 1'. Pass 2 (veterans and classes, December 2026) entries carry \"pass\": 2; their generation ids are on the ElevenLabs flow 'Last Orders SFX pass 2 (veterans and classes)' (eleven_text_to_sound_v3, prompt_influence 0.6, four takes per prompt), and the takes and loudness targets kept are in tools/audio/sfx_pass2_pick.json.",
  "sounds": {
   "footstep": {
    "prompt": "Single leather boot footstep on damp stone floor, close-mic, short dry scuff",
@@ -602,6 +602,373 @@
     {
      "file": "fumble_clunk.ogg",
      "generation": "mix:land_3.ogg+fumble_sting.ogg"
+    }
+   ]
+  },
+  "tell_keg_hound": {
+   "prompt": "Large dog low menacing snarl and growl, short, close-mic",
+   "pass": 2,
+   "target_rms_dbfs": -19,
+   "files": [
+    {
+     "file": "tell_keg_hound.ogg",
+     "generation": "rXCn0pyvhAC8cMyIXD0U"
+    },
+    {
+     "file": "tell_keg_hound_2.ogg",
+     "generation": "0UVSB1dNPi1dpCtcXiSi"
+    }
+   ]
+  },
+  "hurt_keg_hound": {
+   "prompt": "Large dog single short pained yelp, close-mic",
+   "pass": 2,
+   "target_rms_dbfs": -17,
+   "files": [
+    {
+     "file": "hurt_keg_hound.ogg",
+     "generation": "wswBSOmLblQPUVPOGqsc"
+    },
+    {
+     "file": "hurt_keg_hound_2.ogg",
+     "generation": "QUTpFbhA2fWZT6Kw6yvb"
+    },
+    {
+     "file": "hurt_keg_hound_3.ogg",
+     "generation": "Ozp8F24VkZVWmAL5mxrQ"
+    }
+   ]
+  },
+  "death_keg_hound": {
+   "prompt": "Large dog dying whimper and body collapsing, a small brass tap clinking on stone",
+   "pass": 2,
+   "target_rms_dbfs": -18,
+   "files": [
+    {
+     "file": "death_keg_hound.ogg",
+     "generation": "hhj0Gr0eXZIYSxphIOi9"
+    },
+    {
+     "file": "death_keg_hound_2.ogg",
+     "generation": "sIzeqI9dII0ZHhGvLDQc"
+    }
+   ]
+  },
+  "wax_drip": {
+   "prompt": "Glob of molten candle wax splattering and sizzling on stone, short",
+   "pass": 2,
+   "target_rms_dbfs": -20,
+   "files": [
+    {
+     "file": "wax_drip.ogg",
+     "generation": "qPwHJWup3w4LZhMGorHv"
+    },
+    {
+     "file": "wax_drip_2.ogg",
+     "generation": "AKLRyJbbt39plgK89sMn"
+    }
+   ]
+  },
+  "death_tallow_moth": {
+   "prompt": "Giant moth wings fluttering frantically then a candle flame snuffed out with a soft hiss",
+   "pass": 2,
+   "target_rms_dbfs": -19,
+   "files": [
+    {
+     "file": "death_tallow_moth.ogg",
+     "generation": "vVXf5Hg0YjwXKhLnrlVp"
+    },
+    {
+     "file": "death_tallow_moth_2.ogg",
+     "generation": "cH43ZfL79Kr2sRDMwc9Z"
+    }
+   ]
+  },
+  "tell_bilge_crab": {
+   "prompt": "Large crab claws clacking and snapping twice, hard wet shell, close-mic",
+   "pass": 2,
+   "target_rms_dbfs": -18,
+   "files": [
+    {
+     "file": "tell_bilge_crab.ogg",
+     "generation": "nhYcifTCYs3GLzLx26iO"
+    },
+    {
+     "file": "tell_bilge_crab_2.ogg",
+     "generation": "FTC84pHhP07FUuZhMuJT"
+    }
+   ]
+  },
+  "death_bilge_crab": {
+   "prompt": "Crab shell cracking open with a wet squelch, shell pieces clattering on stone",
+   "pass": 2,
+   "target_rms_dbfs": -18,
+   "files": [
+    {
+     "file": "death_bilge_crab.ogg",
+     "generation": "4fOMjdojBfbE2gAgekQf"
+    },
+    {
+     "file": "death_bilge_crab_2.ogg",
+     "generation": "sJ0vlLYtZgBFEbvVSBKq"
+    }
+   ]
+  },
+  "tell_bell_ringer": {
+   "prompt": "Small cracked brass handbell rung once, dull waterlogged toll",
+   "pass": 2,
+   "target_rms_dbfs": -19,
+   "files": [
+    {
+     "file": "tell_bell_ringer.ogg",
+     "generation": "CnAPchGWTNST1LBrydpe"
+    },
+    {
+     "file": "tell_bell_ringer_2.ogg",
+     "generation": "qoWVlmTnSi2b3dZ424gX"
+    }
+   ]
+  },
+  "death_bell_ringer": {
+   "prompt": "Drowned ghoul gurgling death moan, then a small handbell clanging onto a stone floor",
+   "pass": 2,
+   "target_rms_dbfs": -19,
+   "files": [
+    {
+     "file": "death_bell_ringer.ogg",
+     "generation": "wEixbK1iudKxPrRmrHz8"
+    },
+    {
+     "file": "death_bell_ringer_2.ogg",
+     "generation": "oedGDFq9r3bkGW19f2G3"
+    }
+   ]
+  },
+  "tell_chip_golem": {
+   "prompt": "Tall stack of clay poker chips rattling and grinding as it rears up, heavy clacking",
+   "pass": 2,
+   "target_rms_dbfs": -18,
+   "files": [
+    {
+     "file": "tell_chip_golem.ogg",
+     "generation": "9HZpshujCje7NselFQSG"
+    },
+    {
+     "file": "tell_chip_golem_2.ogg",
+     "generation": "9kLGm8E5L00Er9bvghft"
+    }
+   ]
+  },
+  "death_chip_golem": {
+   "prompt": "Tall stack of clay poker chips collapsing and scattering across a wooden floor",
+   "pass": 2,
+   "target_rms_dbfs": -19,
+   "files": [
+    {
+     "file": "death_chip_golem.ogg",
+     "generation": "mZMItyfh6gOTz45HOo7v"
+    },
+    {
+     "file": "death_chip_golem_2.ogg",
+     "generation": "qOz6kRGlSNzAGcwOnvi8"
+    }
+   ]
+  },
+  "tell_loan_shark": {
+   "prompt": "Heavy leather ledger book snapping shut, sharp slap",
+   "pass": 2,
+   "target_rms_dbfs": -17,
+   "files": [
+    {
+     "file": "tell_loan_shark.ogg",
+     "generation": "z4N2ab3CNiRMmtEChOeV"
+    },
+    {
+     "file": "tell_loan_shark_2.ogg",
+     "generation": "ppZsqTYL3pvbYmTaoq3D"
+    }
+   ]
+  },
+  "tell_loan_shark_repo_hook": {
+   "prompt": "Iron chain with a hook whirling overhead, metallic rattling swing",
+   "pass": 2,
+   "target_rms_dbfs": -18,
+   "files": [
+    {
+     "file": "tell_loan_shark_repo_hook.ogg",
+     "generation": "agUL3TqwkBBAMGRrxxV1"
+    },
+    {
+     "file": "tell_loan_shark_repo_hook_2.ogg",
+     "generation": "lRE4qiQM1tW0cv4hASbM"
+    }
+   ]
+  },
+  "death_loan_shark": {
+   "prompt": "Monster gurgling death snarl, then a purse of coins spilling on stone",
+   "pass": 2,
+   "target_rms_dbfs": -19,
+   "files": [
+    {
+     "file": "death_loan_shark.ogg",
+     "generation": "tVdT3eqjhFU5WA2sXbjs"
+    },
+    {
+     "file": "death_loan_shark_2.ogg",
+     "generation": "OIOiX7UhIRLDZh13nIZh"
+    }
+   ]
+  },
+  "champion_spawn": {
+   "prompt": "Short ominous metallic sting, single low bell strike with a rising fiery shimmer",
+   "pass": 2,
+   "target_rms_dbfs": -17,
+   "files": [
+    {
+     "file": "champion_spawn.ogg",
+     "generation": "tDtfLlvpXETTpla1P3iC"
+    }
+   ]
+  },
+  "boss_form_reveal": {
+   "prompt": "Dark ominous orchestral sting, low brass stab and timpani hit with a deep choir swell",
+   "pass": 2,
+   "target_rms_dbfs": -15,
+   "files": [
+    {
+     "file": "boss_form_reveal.ogg",
+     "generation": "qsNdlUf3tbkwdyXgEP6M"
+    }
+   ]
+  },
+  "unlock_class": {
+   "prompt": "Warm magical flourish, rising harp arpeggio with soft wind chimes and a gentle woodland shimmer",
+   "pass": 2,
+   "target_rms_dbfs": -18,
+   "files": [
+    {
+     "file": "unlock_class.ogg",
+     "generation": "fwGuVbCn3FxhWIhAxGlB"
+    }
+   ]
+  },
+  "unlock_veteran": {
+   "prompt": "Warm folk music sting, short fiddle and lute phrase ending on a hearty resolved chord",
+   "pass": 2,
+   "target_rms_dbfs": -19,
+   "files": [
+    {
+     "file": "unlock_veteran.ogg",
+     "generation": "u360BEs1McmDjWmLdaie"
+    }
+   ]
+  },
+  "new_story_begin": {
+   "prompt": "Gentle warm music sting, solo lute plays a soft rising phrase ending with a small bell chime",
+   "pass": 2,
+   "target_rms_dbfs": -19,
+   "files": [
+    {
+     "file": "new_story_begin.ogg",
+     "generation": "OoWAoflc70BkHcY5dKJ9"
+    }
+   ]
+  },
+  "swing_chain_flail": {
+   "prompt": "Heavy spiked flail swung on an iron chain, chain rattle and deep whoosh, no impact",
+   "pass": 2,
+   "target_rms_dbfs": -16,
+   "files": [
+    {
+     "file": "swing_chain_flail.ogg",
+     "generation": "uNxcidHQwGoOvcqvsC6T"
+    },
+    {
+     "file": "swing_chain_flail_2.ogg",
+     "generation": "F6FyiGcuNDCSXfXHrtzR"
+    },
+    {
+     "file": "swing_chain_flail_3.ogg",
+     "generation": "RZboCozM6M1nFGSCxDFm"
+    }
+   ]
+  },
+  "swing_rapier": {
+   "prompt": "Thin rapier blade swishing fast through the air, light high whistle, no impact",
+   "pass": 2,
+   "target_rms_dbfs": -17,
+   "files": [
+    {
+     "file": "swing_rapier.ogg",
+     "generation": "HCtomZMZSlj0KBbONKSJ"
+    },
+    {
+     "file": "swing_rapier_2.ogg",
+     "generation": "UkOFAC2Whlx7NYm68Sho"
+    },
+    {
+     "file": "swing_rapier_3.ogg",
+     "generation": "zWykEern9og9ofSoZGkx"
+    }
+   ]
+  },
+  "swing_cleaver": {
+   "prompt": "Heavy butcher's cleaver chopping swing through the air, short thick whoosh, no impact",
+   "pass": 2,
+   "target_rms_dbfs": -15,
+   "files": [
+    {
+     "file": "swing_cleaver.ogg",
+     "generation": "I11EHiPMfT36CZfWdmnz"
+    },
+    {
+     "file": "swing_cleaver_2.ogg",
+     "generation": "7oMd3buk8WklQ9eQ9C9p"
+    },
+    {
+     "file": "swing_cleaver_3.ogg",
+     "generation": "UpAPBGeRt4MddM03wJLR"
+    }
+   ]
+  },
+  "net_lob": {
+   "prompt": "Weighted rope net thrown through the air, rope swish and small lead weights rattling",
+   "pass": 2,
+   "target_rms_dbfs": -19,
+   "files": [
+    {
+     "file": "net_lob.ogg",
+     "generation": "MDCGGDJXvek6nUpKNOn2"
+    },
+    {
+     "file": "net_lob_2.ogg",
+     "generation": "T8EwG8j283oZlyzIOcRp"
+    }
+   ]
+  },
+  "player_hurt_hedge_witch": {
+   "prompt": "Short pained grunt of a woman taking a hit, breathy, no words",
+   "pass": 2,
+   "target_rms_dbfs": -17,
+   "files": [
+    {
+     "file": "player_hurt_hedge_witch.ogg",
+     "generation": "9rDTMZvXxG28kibH06xE"
+    },
+    {
+     "file": "player_hurt_hedge_witch_2.ogg",
+     "generation": "8UefGTI5iJ1Sz7zdDaaD"
+    }
+   ]
+  },
+  "player_death_hedge_witch": {
+   "prompt": "Woman collapsing in battle, pained gasp, wooden staff clattering onto a stone floor",
+   "pass": 2,
+   "target_rms_dbfs": -16,
+   "files": [
+    {
+     "file": "player_death_hedge_witch.ogg",
+     "generation": "9niGrGoTx9fV7iuzvKYU"
     }
    ]
   }

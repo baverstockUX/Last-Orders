@@ -22,8 +22,12 @@ sound is shared. A cue with no entry drops its last `_word` until one matches
 | `cast_frost_nova` | `cast_frost` |
 | `levelup_training`, `levelup_perk` | `levelup`; `levelup_boss_relic` plays `levelup_boss` |
 | `arrow_tink`, `arrow_cut` | `arrow` |
+| `swing_chain_flail`, `swing_rapier`, `swing_cleaver` | their own entries (chain whoosh, thin swish, thick chop) |
+| `tell_<enemy>_<attack>` for the six Veteran Nights enemies | `tell_<enemy>` (one tell per enemy); `tell_keg_hound_bowl_over`, `tell_bilge_crab_shell_rush` and `tell_chip_golem_chip_wave` reuse the enemy's tell 14 to 16% lower; `tell_loan_shark_repo_hook` has its own chain whirl; the Tallow Moth's tell stays silent and its `wax_drip` release cue carries the attack |
+| `hurt_keg_hound` | its own yelp; the other new enemies use `hurt` |
+| `player_hurt_hedge_witch`, `player_death_hedge_witch` | ready for a class-aware hook; the player code fires plain `player_hurt` and `player_death` today |
 
-Anything that resolves to nothing (the enemy attack tells, `cast_start`,
+Anything that resolves to nothing (the attack tells of the older enemies, `cast_start`,
 dialogue blips) stays silent. To give one enemy or weapon its own sound, add
 an entry with its full id: nothing in code changes.
 
@@ -47,10 +51,14 @@ an entry with its full id: nothing in code changes.
 | Dice | `dice_tumble`, `dice_land` (3), `dice_rattle`, `dice_knock` |
 | Loot | `coins` (2), `pickup`, `chest_open`, `level_up`, `shop_bell`, `forge_buy`, `anvil_strike` |
 | UI | `ui_move`, `ui_confirm`, `ui_back`, `ui_open`, `ui_denied`, `ui_success`, `ui_failure`, `map_move`, `event_open` |
+| Veteran Nights enemies (pass 2) | `tell_keg_hound` (2), `hurt_keg_hound` (3), `death_keg_hound` (2), `wax_drip` (2), `death_tallow_moth` (2), `tell_bilge_crab` (2), `death_bilge_crab` (2), `tell_bell_ringer` (2), `death_bell_ringer` (2), `tell_chip_golem` (2), `death_chip_golem` (2), `tell_loan_shark` (2), `tell_loan_shark_repo_hook` (2), `death_loan_shark` (2), `net_lob` (2) |
+| Veteran Nights stings and weapons (pass 2) | `champion_spawn`, `boss_form_reveal`, `swing_chain_flail` (3), `swing_rapier` (3), `swing_cleaver` (3) |
+| Hedge Witch and legacy (pass 2) | `player_hurt_hedge_witch` (2), `player_death_hedge_witch`, `unlock_class`, `unlock_veteran`, `new_story_begin` |
 | World | `door_slam`, `door_open`, `door_rattle`, `cellar_door`, `tavern_bell`, `thunder`, `wave_start`, `trap`, `hazard_*` (4), `fire_crackle` |
 
 Prompts for every file are in `tools/audio/sfx_prompts.json`, so any sound can
-be regenerated with a tweak.
+be regenerated with a tweak. Pass 2 takes were processed with
+`python3 tools/audio/sfx_process.py <out> <work dir> tools/audio/sfx_pass2_pick.json`.
 
 ## Format and levels
 

@@ -427,7 +427,7 @@ func _handle_events(ev: int) -> void:
 	if ev & PlayerMotor.EV_CAST_DONE:
 		_fire_spell()
 	if ev & PlayerMotor.EV_DIED:
-		_play(&"player_death")
+		_play(_class_cue("player_death"))
 		died.emit()
 
 
@@ -817,7 +817,7 @@ func _apply_damage_to_hp(dmg: int, info: HitInfo) -> void:
 	visual.flash(CombatPalette.CANDLE * Color(1.6, 1.6, 1.6), 0.05)
 	fx.puff(global_position + Vector2(0, -24), CombatPalette.EMBER_RED * Color(1, 1, 1, 0.8), 16.0)
 	fx.number(global_position + Vector2(0, -params.body_size.y - 4), dmg, false, false, true)
-	_play(&"player_hurt")
+	_play(_class_cue("player_hurt"))
 	_apply_adjustments(adj)
 
 
@@ -882,3 +882,11 @@ func _apply_adjustments(adj: Dictionary) -> void:
 func _play(cue: StringName) -> void:
 	if sfx.is_valid():
 		sfx.call(cue)
+
+
+## The class's own variant of [param base] ("player_hurt_hedge_witch"); the
+## SFX picker falls back to [param base] when the class has no cue.
+func _class_cue(base: String) -> StringName:
+	if run == null or run.class_id.is_empty():
+		return StringName(base)
+	return StringName("%s_%s" % [base, run.class_id])
