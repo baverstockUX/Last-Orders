@@ -1,0 +1,12 @@
+{
+ "tell_fam_vermin": [[1, 0], -24],
+ "tell_fam_brute": [[0, 1], -23],
+ "tell_fam_ranged": [[0], -24],
+ "tell_fam_caster": [[0, 1], -24],
+ "tell_fam_gambling": [[0], -24],
+ "tell_fam_boss": [[0, 1], -20],
+ "boss_dazed": [[0], -20],
+ "cast_start": [[0], -22],
+ "low_hp_heartbeat": [[0], -20],
+ "xp_mote": [[0], -25]
+}

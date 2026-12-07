@@ -1,0 +1,292 @@
+class_name RoomLighting
+extends Node2D
+## The room's readability pass (art bible 4.5 value structure, 4.6 lighting
+## rules 4 and 5), built by [RoomBuilder] under the room's world node:
+## [codeblock]
+## Pools   (z -2) stepped additive pools of warm light on the wall behind
+##                every candle and behind the hero, with a slow stepped flicker
+## Dress   (z -2) corner cobwebs and warm motes drifting in the pools
+## Edges   (z 1)  the lit 1 to 2 px top edge of floors, ledges and planks
+## Drips   (z 1)  the odd drip from a ceiling underside
+## HeroLight      one [PointLight2D], the lantern the Newcomer carries
+## [/codeblock]
+## Everything is a handful of sprites and rectangles: no screen reads, no
+## shaders, one real light. The hero is found by group, so the player scene
+## needs no change; until one exists the hero pool rests at the room centre.
+## Reduce flashing holds every light steady; Reduce motion drops motes and
+## drips. All numbers come from balance.rooms.lighting ([RoomLightingConfig]).
+
+const VIEW_W: float = 640.0
+const Z_BEHIND: int = -2
+const Z_FRONT: int = 1
+
+var _cfg: RoomLightingConfig
+var _act: int = 1
+var _pools: Array[Sprite2D] = []
+var _pool_phase: PackedFloat32Array = PackedFloat32Array()
+var _pool_alpha: float = 0.0
+var _hero_pool: Sprite2D
+var _hero_light: PointLight2D
+var _hero: Node2D
+var _rest: Vector2 = Vector2.ZERO
+var _time: float = 0.0
+var _edges: Array[Dictionary] = []
+var _drips: Array[Dictionary] = []
+var _front: Node2D
+
+
+## Builds the pass for [param layout] in [param act] from [param cfg].
+## [param cobweb_tex] is the atlas cobweb (null skips cobwebs).
+func setup(layout: RoomLayout, act: int, cfg: RoomLightingConfig, cobweb_tex: Texture2D = null) -> void:
+	_cfg = cfg
+	_act = act
+	_rest = layout.bounds_px().get_center()
+	var add := CanvasItemMaterial.new()
+	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	var behind := Node2D.new()
+	behind.name = "Pools"
+	behind.z_index = Z_BEHIND
+	add_child(behind)
+	_add_cobwebs(layout, behind, cobweb_tex)
+	_pool_alpha = cfg.pool_alpha_for(act)
+	var pool_tex: Texture2D = LightPoolTexture.texture(cfg.pool_band_radii(), cfg.band_alpha, cfg.dither_px)
+	for l: Dictionary in layout.lights:
+		var cell: Vector2i = l["cell"]
+		var centre: Vector2 = (layout.cell_px(cell) + cfg.pool_offset_px).round()
+		var s := _pool_sprite(pool_tex, cfg.pool_colour_for(act), _pool_alpha, add)
+		s.position = centre
+		behind.add_child(s)
+		_pools.append(s)
+		_pool_phase.append(float(RoomPalette.hash3(cell.x, cell.y, 17) % 628) / 100.0)
+		_add_motes(behind, centre)
+	_hero_pool = _pool_sprite(LightPoolTexture.texture(cfg.hero_band_radii(), cfg.band_alpha, cfg.dither_px), cfg.hero_colour, cfg.hero_alpha, add)
+	_hero_pool.name = "HeroPool"
+	_hero_pool.position = _rest
+	behind.add_child(_hero_pool)
+	_edges = edge_runs(layout, cfg.edge_px, cfg.oneway_edge_px)
+	_drips = [] if cfg.reduce_motion else drip_sites(layout, cfg.drips_for(act), cfg.drip_period_s)
+	_front = Node2D.new()
+	_front.name = "Edges"
+	_front.z_index = Z_FRONT
+	_front.draw.connect(_draw_front)
+	add_child(_front)
+	set_process(true)
+
+
+## Number of candle pools built (for tests and the evidence notes).
+func pool_count() -> int:
+	return _pools.size()
+
+
+## The node the hero pool follows, or null while none is in the hero group.
+func hero() -> Node2D:
+	return _hero
+
+
+func _pool_sprite(tex: Texture2D, colour: Color, alpha: float, mat: CanvasItemMaterial) -> Sprite2D:
+	var s := Sprite2D.new()
+	s.texture = tex
+	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	s.material = mat
+	s.modulate = Color(colour, alpha)
+	s.visible = alpha > 0.0
+	return s
+
+
+func _add_motes(parent: Node2D, centre: Vector2) -> void:
+	if _cfg.motes_per_pool <= 0 or _cfg.reduce_motion:
+		return
+	var motes := CPUParticles2D.new()
+	motes.position = centre
+	motes.amount = _cfg.motes_per_pool
+	motes.lifetime = 6.0
+	motes.preprocess = 6.0
+	motes.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+	motes.emission_sphere_radius = _cfg.pool_radius_px * 0.55
+	motes.direction = Vector2(0.3, -1.0)
+	motes.spread = 60.0
+	motes.gravity = Vector2.ZERO
+	motes.initial_velocity_min = 1.0
+	motes.initial_velocity_max = 4.0
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(_cfg.mote_colour, 0.0))
+	ramp.add_point(0.25, Color(_cfg.mote_colour, 0.8))
+	ramp.add_point(0.75, Color(_cfg.mote_colour, 0.6))
+	ramp.set_color(ramp.get_point_count() - 1, Color(_cfg.mote_colour, 0.0))
+	motes.color_ramp = ramp
+	parent.add_child(motes)
+
+
+func _add_cobwebs(layout: RoomLayout, parent: Node2D, tex: Texture2D) -> void:
+	if tex == null:
+		return
+	for site: Dictionary in cobweb_sites(layout, _cfg.cobwebs_for(_act)):
+		var s := Sprite2D.new()
+		s.texture = tex
+		s.centered = false
+		s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		s.flip_h = site["flip"]
+		s.position = layout.cell_px(site["cell"])
+		s.modulate = Color(1, 1, 1, _cfg.cobweb_alpha)
+		parent.add_child(s)
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	if _cfg.flicker_enabled():
+		for i: int in _pools.size():
+			_pools[i].modulate.a = _pool_alpha * _cfg.flicker_gain(_time, _pool_phase[i])
+	_follow_hero()
+	if not _drips.is_empty():
+		_front.queue_redraw()
+
+
+## Finds the hero by group and keeps the hero pool (and the carried light)
+## on whole pixels behind them. A hero that already carries a light of its
+## own (the stand-in, or a later player scene) keeps it and gets no second.
+func _follow_hero() -> void:
+	if not is_instance_valid(_hero):
+		_hero = get_tree().get_first_node_in_group(_cfg.hero_group) as Node2D if is_inside_tree() else null
+		if _hero != null and _hero_light == null and _cfg.hero_light_energy > 0.0 and _hero.find_children("*", "PointLight2D", true, false).is_empty():
+			_hero_light = PointLight2D.new()
+			_hero_light.name = "HeroLight"
+			_hero_light.texture = LightPoolTexture.texture(_cfg.hero_band_radii(), _cfg.band_alpha, _cfg.dither_px)
+			_hero_light.color = _cfg.hero_colour
+			_hero_light.energy = _cfg.hero_light_energy
+			_hero_light.blend_mode = Light2D.BLEND_MODE_ADD
+			_hero_light.shadow_enabled = false
+			add_child(_hero_light)
+	var target: Vector2 = _rest
+	if is_instance_valid(_hero):
+		target = to_local(_hero.global_position) + _cfg.hero_offset_px
+	target = target.round()
+	_hero_pool.position = target
+	if _hero_light != null:
+		_hero_light.position = target
+
+
+func _draw_front() -> void:
+	var cols: Array[Color] = _cfg.edge_colours(_act)
+	for run: Dictionary in _edges:
+		var r: Rect2 = run["rect"]
+		_front.draw_rect(Rect2(r.position, Vector2(r.size.x, 1)), cols[0])
+		if r.size.y > 1.0:
+			_front.draw_rect(Rect2(r.position + Vector2(0, 1), Vector2(r.size.x, r.size.y - 1.0)), cols[1])
+	var drip: Color = _cfg.drip_colour(_act)
+	for d: Dictionary in _drips:
+		var y: float = drip_offset(_time + float(d["phase"]), _cfg.drip_period_s, _cfg.drip_gravity, float(d["fall_px"]))
+		if y >= 0.0:
+			var at: Vector2 = d["pos"]
+			_front.draw_rect(Rect2(at.x, at.y + floorf(y), 1, 2), drip)
+
+
+## The lit top edges of [param layout] as merged horizontal runs:
+## [{"rect": Rect2 in room pixels, "oneway": bool}]. A solid cell is lit when
+## the cell above is open air or a plank (not stone, not water, not the
+## ceiling row); a plank is always lit. [param solid_px] and
+## [param oneway_px] are the edge heights (0 skips that kind).
+static func edge_runs(layout: RoomLayout, solid_px: int, oneway_px: int) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var t: int = RoomLayout.TILE_PX
+	for y: int in layout.height:
+		var start: int = -1
+		var kind: int = 0
+		for x: int in layout.width + 1:
+			var k: int = 0
+			var cell := Vector2i(x, y)
+			if x < layout.width:
+				if layout.is_oneway(cell) and oneway_px > 0:
+					k = 2
+				elif y > 0 and solid_px > 0 and layout.is_solid(cell) and not layout.is_solid(cell + Vector2i.UP) and not layout.is_water(cell + Vector2i.UP):
+					k = 1
+			if k != kind:
+				if kind != 0:
+					out.append({"rect": Rect2(start * t, y * t, (x - start) * t, solid_px if kind == 1 else oneway_px), "oneway": kind == 2})
+				start = x
+				kind = k
+	return out
+
+
+## Where drips fall in [param layout]: up to [param per_screen] per 640 px,
+## from ceiling undersides in the upper half with at least three open cells
+## below, spread evenly and chosen without randomness.
+## [{"pos": Vector2 (under the stone), "fall_px": float, "phase": float}].
+static func drip_sites(layout: RoomLayout, per_screen: int, period_s: float) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var want: int = per_screen * maxi(int(ceil(layout.width * RoomLayout.TILE_PX / VIEW_W)), 1)
+	if want <= 0 or layout.width <= 0:
+		return out
+	var t: int = RoomLayout.TILE_PX
+	var span: int = maxi(layout.width / want, 1)
+	for i: int in want:
+		var x0: int = i * span + RoomPalette.hash3(i, layout.width, 5) % span
+		for step: int in span:
+			var x: int = (x0 + step - i * span) % span + i * span
+			var site: Dictionary = _drip_at(layout, x)
+			if not site.is_empty():
+				site["pos"] = Vector2(x * t + 3 + RoomPalette.hash3(x, i, 9) % 10, int(site["row"]) * t)
+				site["phase"] = period_s * float(RoomPalette.hash3(x, i, 13) % 100) / 100.0
+				out.append(site)
+				break
+	return out
+
+
+static func _drip_at(layout: RoomLayout, x: int) -> Dictionary:
+	if x <= 0 or x >= layout.width - 1:
+		return {}
+	for y: int in range(1, layout.height / 2):
+		if _open(layout, Vector2i(x, y)) and layout.is_solid(Vector2i(x, y - 1)):
+			var fall: int = 0
+			while y + fall < layout.height and _open(layout, Vector2i(x, y + fall)):
+				fall += 1
+			if fall >= 3:
+				return {"row": y, "fall_px": float(fall * RoomLayout.TILE_PX)}
+			return {}
+		if not _open(layout, Vector2i(x, y)):
+			continue
+	return {}
+
+
+static func _open(layout: RoomLayout, cell: Vector2i) -> bool:
+	return not layout.is_solid(cell) and not layout.is_oneway(cell) and not layout.is_water(cell)
+
+
+## Pixels a drip has fallen at [param time_s] in a cycle of [param period_s]:
+## it hangs for the first half of the cycle (0), then falls under
+## [param gravity] until it has covered [param fall_px], and is gone (-1)
+## for the rest of the cycle.
+static func drip_offset(time_s: float, period_s: float, gravity: float, fall_px: float) -> float:
+	var t: float = fposmod(time_s, period_s) - period_s * 0.5
+	if t <= 0.0:
+		return 0.0
+	var y: float = 0.5 * gravity * t * t
+	return y if y < fall_px - 2.0 else -1.0
+
+
+## Corner cobwebs for [param layout]: up to [param per_screen] per 640 px, in
+## open cells of the upper half whose ceiling and one side wall are stone.
+## [{"cell": Vector2i, "flip": bool}] (flip mirrors the web into a right
+## corner). Chosen without randomness, left corners and right alternating.
+static func cobweb_sites(layout: RoomLayout, per_screen: int) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var want: int = per_screen * maxi(int(ceil(layout.width * RoomLayout.TILE_PX / VIEW_W)), 1)
+	if want <= 0:
+		return out
+	var found: Array[Dictionary] = []
+	for y: int in range(0, layout.height / 2):
+		for x: int in layout.width:
+			var cell := Vector2i(x, y)
+			if not _open(layout, cell) or not (y == 0 or layout.is_solid(cell + Vector2i.UP)):
+				continue
+			if layout.is_solid(cell + Vector2i.LEFT):
+				found.append({"cell": cell, "flip": false})
+			elif layout.is_solid(cell + Vector2i.RIGHT):
+				found.append({"cell": cell, "flip": true})
+	if found.is_empty():
+		return out
+	var stride: int = maxi(found.size() / want, 1)
+	var i: int = RoomPalette.hash3(layout.width, found.size(), 3) % stride
+	while i < found.size() and out.size() < want:
+		out.append(found[i])
+		i += stride
+	return out

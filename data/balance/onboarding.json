@@ -7,7 +7,7 @@
       "_comment": "Until the player first casts a newly learnt spell, a small reminder plate sits under the HUD's level row in fights (position_px, viewport px). Shows whatever the Tips setting says (a missed spell is the commonest question).",
       "enabled": true,
       "text": "New spell: press {cast} to cast {spell}",
-      "position_px": [8, 56]
+      "position_px": [8, 92]
     },
     "event_outcomes": {
       "_comment": "What each event option does, shown under the plate when it is focused (EventOutcomePreview; playtest 2026-12-06). One phrase per effect type; {amount}, {signed} and {pct} come from the effect. Types not listed (narrate, nothing, set_flag, event_*) say nothing. show_stats: show Might, Finesse, Wits and Charm under the event's choices, the focused check's stat underlined.",

@@ -139,9 +139,3 @@ func test_jersey_faces_are_crisp_with_whole_pixel_caps() -> void:
 	assert_float(UiFonts.cap_px(&"body", UiFonts.JERSEY_STYLE, 100)).is_equal(10.0)
 	assert_float(UiFonts.cap_px(&"body", UiFonts.JERSEY_STYLE, 125)).is_equal(15.0)
 	assert_float(UiFonts.cap_px(&"micro", UiFonts.JERSEY_STYLE, 125)).is_equal(10.0)
-
-
-func test_compact_style_keeps_the_narrow_face_only_for_jersey() -> void:
-	assert_str(String(UiFonts.compact_style(UiFonts.JERSEY_STYLE))).is_equal(String(UiFonts.PIXEL))
-	for s: StringName in [UiFonts.PIXEL, UiFonts.MIXED, UiFonts.SMOOTH]:
-		assert_str(String(UiFonts.compact_style(s))).is_equal(String(s))

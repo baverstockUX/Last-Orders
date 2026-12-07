@@ -10,6 +10,8 @@ var _hz: float = 7.0
 var _phase: float = 0.0
 var _time: float = 0.0
 var _rng: RandomNumberGenerator
+## False holds the light steady (Reduce flashing); set by [RoomBuilder].
+var flicker_enabled: bool = true
 
 
 ## [param params]: balance.rooms.lights.<light_id> ({"color", "energy",
@@ -53,6 +55,9 @@ static func radial_texture(radius: int) -> GradientTexture2D:
 
 
 func _process(delta: float) -> void:
+	if not flicker_enabled:
+		_light.energy = _base_energy
+		return
 	_time += delta
 	var wobble: float = sin(_time * _hz + _phase) * 0.6 + sin(_time * _hz * 2.3 + _phase * 1.7) * 0.4
 	_light.energy = _base_energy * (1.0 + _flicker * wobble)

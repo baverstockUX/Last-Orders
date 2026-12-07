@@ -6,6 +6,10 @@ extends Node2D
 ## for 2 frames, art bible 4.3), the elite Gold rim pulse (1 Hz), status tints
 ## and the death dissolve. Veteran champions pulse a rim in their affix
 ## colour; boss forms tint the boss. Flip with [method set_facing].
+##
+## Squash and stretch ([method kick_squash]) scales the sprite or the
+## procedural art about the feet on whole pixels: a brief squash when hit, a
+## stretch on a lunge or a leap. Visual only; the body's shapes never change.
 
 const FX_SHADER: Shader = preload("res://src/gameplay/enemies/visuals/enemy_fx.gdshader")
 const P = preload("res://src/gameplay/enemies/visuals/enemy_palette.gd")
@@ -25,6 +29,10 @@ var _base_tint: Color = Color.WHITE
 var _base_tint_amount: float = 0.0
 var _status_tint: Color = Color.WHITE
 var _status_tint_amount: float = 0.0
+## Squash and stretch of the look node (world time: holds in a hit-stop).
+var squash: SquashStretch = SquashStretch.new()
+var _look_scale: float = 1.0
+var _body_size: Vector2 = Vector2(24, 32)
 
 
 ## Builds the look for [param def]; [param use_art] false forces the fallback.
@@ -34,7 +42,9 @@ func build(def: EnemyDef, use_art: bool = true) -> void:
 	material_fx.set_shader_parameter(&"flash_color", P.CANDLE)
 	material_fx.set_shader_parameter(&"outline_color", P.GOLD)
 	material_fx.set_shader_parameter(&"dissolve_edge", P.FLAME)
-	if use_art:
+	# Debug builds: --fx-enemy-procedural draws every enemy with the fallback
+	# art (QA captures of the procedural path).
+	if use_art and not (OS.is_debug_build() and OS.get_cmdline_user_args().has("--fx-enemy-procedural")):
 		sprite = SpriteLibrary.make_sprite(def.art_id)
 	if sprite != null:
 		sprite.material = material_fx
@@ -52,6 +62,8 @@ func build(def: EnemyDef, use_art: bool = true) -> void:
 	# Veteran champions wear their affix colour as the rim (veterans-and-classes.md rule 3).
 	if def.is_champion() and def.champion_rim.a > 0.0:
 		material_fx.set_shader_parameter(&"outline_color", def.champion_rim)
+	_look_scale = def.art_scale
+	_body_size = def.body_size
 	if not is_equal_approx(def.art_scale, 1.0):
 		var look: Node2D = sprite if sprite != null else art
 		look.scale = Vector2.ONE * def.art_scale
@@ -129,6 +141,13 @@ func set_dissolve(v: float) -> void:
 	material_fx.set_shader_parameter(&"dissolve", clampf(v, 0.0, 1.0))
 
 
+## Kicks the look to [param shape] (x, y scale about the feet), held
+## [param hold_s] then eased back over [param return_s]. Nothing happens
+## while [code]squash.enabled[/code] is false (Reduce motion).
+func kick_squash(shape: Vector2, hold_s: float, return_s: float) -> void:
+	squash.kick(shape, hold_s, return_s)
+
+
 ## Pauses or resumes sprite animation (hit-stop).
 func set_paused(paused: bool) -> void:
 	if sprite != null:
@@ -143,6 +162,10 @@ func tick(delta: float) -> void:
 	_t += delta
 	if art != null:
 		art.advance(delta)
+	if squash.is_active():
+		squash.advance(delta)
+		var look: Node2D = sprite if sprite != null else art
+		look.scale = SquashStretch.snapped_scale(squash.value(), _body_size) * _look_scale
 	var amount: float = 0.0
 	if _flash_frames > 0:
 		_flash_frames -= 1

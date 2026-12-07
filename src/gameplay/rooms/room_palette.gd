@@ -50,6 +50,11 @@ const STONE: Dictionary = {
 	"V": ["#1A0B1E", "#2E2536", "#3A1238", "#463B4F", "#6A5E6E"],
 }
 
+## Stone step of a walkable surface brick per act: one step above the
+## interior fill, so the play plane sits a clear value above the back wall
+## (art bible 4.5; the wall caps at Dusk under its parallax shade).
+const SURFACE_STEP: Dictionary = {"M": 4, "T": 4, "V": 4}
+
 
 ## Step [param step] (1 to 6) of accent ramp [param ramp] ("H", "M", "T", "V").
 static func ramp(ramp_id: String, step: int) -> Color:
@@ -61,6 +66,17 @@ static func ramp(ramp_id: String, step: int) -> Color:
 static func stone(ramp_id: String, step: int) -> Color:
 	var r: Array = STONE.get(ramp_id, STONE["M"])
 	return Color(r[clampi(step, 1, 5) - 1])
+
+
+## The brick face colour of a walkable surface tile for [param ramp_id].
+static func surface_face(ramp_id: String) -> Color:
+	return stone(ramp_id, int(SURFACE_STEP.get(ramp_id, 4)))
+
+
+## Perceived brightness of [param c] (Rec. 601 luma, 0 to 1 for in-range
+## colours), the measure used for the value hierarchy.
+static func luminance(c: Color) -> float:
+	return c.r * 0.299 + c.g * 0.587 + c.b * 0.114
 
 
 ## A stable pseudo-random integer for pixel art variation (no RNG stream:

@@ -155,14 +155,6 @@ static func family(role: StringName, style: StringName, pct: int = -1) -> String
 	return table.get(role, table[&"body"])
 
 
-## The style the key hint strip falls back to under [param style] when its
-## hints do not fit one row (the combat strip's dozen hints): the jersey
-## style falls back to the pixel style's narrower Pixelify Sans Grid, keys
-## and words together. Every other style is its own compact style.
-static func compact_style(style: StringName) -> StringName:
-	return PIXEL if style == JERSEY_STYLE else style
-
-
 ## True when [param role] is set in a pixel font in [param style].
 static func is_pixel(role: StringName, style: StringName, pct: int = -1) -> bool:
 	return family(role, style, pct) != SMOOTH_FAMILY
