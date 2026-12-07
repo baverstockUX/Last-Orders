@@ -6,6 +6,9 @@ extends RefCounted
 ## freezes together while UI, tweens and audio run on. Engine.time_scale is
 ## never touched (control manifest rule 21).
 ##
+## Staged moments (last kill, death, level-up) add [member time_scale] on
+## top: 0 freezes like a hit-stop, a fraction gives slow motion.
+##
 ## Usage:
 ## [codeblock]
 ## var clock := CombatClock.new(db.balance_float("combat", "stop_cap", 0.3))
@@ -20,6 +23,11 @@ signal stop_ended
 
 ## Longest single hit-stop (combat.md stop_cap).
 var cap_s: float = 0.30
+## World speed outside a hit-stop: 1 normal, a fraction for slow motion, 0
+## frozen (set by the room's staged moments; never below 0 or above 1).
+var time_scale: float = 1.0:
+	set(value):
+		time_scale = clampf(value, 0.0, 1.0)
 var _remaining: float = 0.0
 ## Scaled delta returned by the last [method advance].
 var last_dt: float = 0.0
@@ -60,21 +68,21 @@ func request(duration_s: float) -> void:
 ## part of the tick left over, so no time is lost or gained).
 func advance(real_dt: float) -> float:
 	if _remaining <= 0.0:
-		last_dt = real_dt
+		last_dt = real_dt * time_scale
 		return last_dt
 	_remaining -= real_dt
 	if _remaining > 0.0:
 		last_dt = 0.0
 		return 0.0
-	last_dt = -_remaining
+	last_dt = -_remaining * time_scale
 	_remaining = 0.0
 	stop_ended.emit()
 	return last_dt
 
 
-## True while frozen.
+## True while frozen: by a hit-stop, or by a [member time_scale] of 0.
 func is_stopped() -> bool:
-	return _remaining > 0.0
+	return _remaining > 0.0 or time_scale <= 0.0
 
 
 ## Seconds of freeze left.

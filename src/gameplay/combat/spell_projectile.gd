@@ -64,6 +64,8 @@ func _physics_process(delta: float) -> void:
 		return
 	if clock != null and clock.is_stopped():
 		return
+	if clock != null:
+		delta *= clock.time_scale
 	_age += delta
 	global_position += velocity * delta
 	_trail.append(global_position)

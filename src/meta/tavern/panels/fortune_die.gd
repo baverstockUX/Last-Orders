@@ -4,8 +4,14 @@ extends Control
 ## presentation; art bible 7 "The d20"): the kit's 64 px Velvet die
 ## ([D20Glyph]) tumbles in from the left, hops, squashes on each landing and
 ## settles centred on the felt showing the rolled face. A natural 20 turns
-## the die gold ([code]&"crit"[/code]) with a burst of spark pixels; a natural
-## 1 shows the cracked [code]&"fumble"[/code] die.
+## the die gold ([code]&"crit"[/code]) and pops it under a ring of light, a
+## shower of gold sparks and coins and a warm tint, with cue "nat20"; a
+## natural 1 shows the cracked [code]&"fumble"[/code] die, which drops a
+## pixel or two as the screen greys and dust puffs, with cue "nat1"
+## ([NaturalMoment] and [NaturalBurst]; numbers in balance.d20.moments,
+## gated by Reduce motion and Reduce flashing). [method finish_now] on a
+## landed die ends the moment. Debug builds take
+## [code]--force-natural=<n>[/code] to show a chosen face (evidence).
 ##
 ## It rolls while it travels: [member spin_turns] turns that slow as it
 ## comes to rest, upright when it lands. Everything sits on the game's pixel
@@ -61,6 +67,11 @@ var bounces: int = 3
 var spin_turns: float = 3.0
 ## Face changes per second while tumbling.
 var face_flicker_hz: float = 14.0
+## [code]balance.d20[/code] (the moments section); read from the loaded
+## data at the first landing when left empty.
+var d20_config: Dictionary = {}
+## The player's settings for the moment's gates; the live ones when empty.
+var settings: Dictionary = {}
 
 var _glyph: D20Glyph
 var _face: int = 20
@@ -73,6 +84,9 @@ var _offset: Vector2i = Vector2i.ZERO
 var _squash: float = 0.0
 var _spark: float = 0.0
 var _last_bounce: int = 0
+var _moment: Dictionary = {}
+var _moment_t: float = 0.0
+var _burst: NaturalBurst
 
 
 func _ready() -> void:
@@ -84,15 +98,21 @@ func _ready() -> void:
 	_glyph.face = _face
 	add_child(_glyph)
 	D20Glyph.warm_spin(DIE_PX, &"velvet")
+	# The moment's light covers the screen, not just the cloth.
+	_burst = NaturalBurst.new()
+	_burst.top_level = true
+	add_child(_burst)
 	resized.connect(_place)
 	_place()
 
 
 ## Throws the die so that it lands on [param face] (1 to 20).
 func throw(face: int, rng: RandomNumberGenerator) -> void:
-	_final = clampi(face, 1, FACES)
+	_final = clampi(_debug_face(face), 1, FACES)
 	_rng = rng
 	_rolling = true
+	_end_moment()
+	_moment = {}
 	_t = 0.0
 	_flicker_t = 0.0
 	_spark = 0.0
@@ -113,6 +133,8 @@ func show_face(face: int) -> void:
 	_offset = Vector2i.ZERO
 	_squash = 0.0
 	_spark = 0.0
+	_end_moment()
+	_moment = {}
 	if _glyph != null:
 		_glyph.spin = 0.0
 	_dress(look_for(_final))
@@ -123,10 +145,18 @@ func is_rolling() -> bool:
 	return _rolling
 
 
-## Skips the rest of the tumble.
+## Skips the rest of the tumble; on a die at rest, ends a natural's moment.
 func finish_now() -> void:
 	if _rolling:
 		_t = tumble_s
+	else:
+		_end_moment()
+
+
+## The natural 20 or natural 1 moment now playing ([method
+## NaturalMoment.plan]); empty when there is none.
+func moment() -> Dictionary:
+	return _moment
 
 
 ## The die's look at rest for [param face]: gold on a natural 20, cracked
@@ -200,10 +230,13 @@ func _process(delta: float) -> void:
 			_offset = Vector2i.ZERO
 			_face = _final
 			_squash = 1.0
-			if _final == FACES:
-				_spark = 1.0
 			_dress(look_for(_final))
+			_start_moment()
 			landed.emit(_final)
+	elif not _moment.is_empty() and _moment_t < float(_moment["duration_s"]):
+		_moment_t += delta
+		if _moment_t >= float(_moment["duration_s"]):
+			_end_moment()
 	if _squash > 0.0:
 		_squash = maxf(0.0, _squash - delta * 4.0)
 	if _spark > 0.0:
@@ -219,6 +252,40 @@ func _dress(look: StringName) -> void:
 	_place()
 
 
+# The landing of a natural 20 or 1: cue, light and the die's pop or drop.
+func _start_moment() -> void:
+	var d20: Dictionary = d20_config
+	if d20.is_empty():
+		d20 = NaturalBurst.shipped_d20()
+	var live: Dictionary = settings if not settings.is_empty() else UiThemeBuilder.live_settings()
+	_moment = NaturalMoment.plan(NaturalMoment.kind_of(_final), NaturalMoment.FORTUNE, d20, live)
+	_moment_t = 0.0
+	if _moment.is_empty():
+		return
+	NaturalBurst.play_cue(_moment["cue"])
+	if _burst != null:
+		var centre: Vector2 = global_position + Vector2(rest_corner(size)) + Vector2(HALF_PX, HALF_PX)
+		_burst.play(_moment, centre - _burst.global_position, HALF_PX)
+
+
+# Ends the moment: the light goes; the die keeps its look and its drop.
+func _end_moment() -> void:
+	if _burst != null:
+		_burst.stop()
+	_moment_t = float(_moment.get("duration_s", 0.0))
+	if _glyph != null:
+		_glyph.pop_px = 0
+
+
+# Debug builds: --force-natural=<n> lands on face n (evidence captures).
+static func _debug_face(face: int) -> int:
+	if OS.is_debug_build():
+		for a: String in OS.get_cmdline_user_args():
+			if a.begins_with("--force-natural="):
+				return int(a.get_slice("=", 1))
+	return face
+
+
 func _start_dx() -> int:
 	return maxi(0, rest_corner(size).x - SIDE_GAP)
 
@@ -232,7 +299,11 @@ func _place() -> void:
 		return
 	var sq: int = squash_px_for(_squash) if _offset.y == 0 else 0
 	_glyph.squash_px = sq
-	_glyph.position = Vector2(rest_corner(size) + _offset)
+	var drop: int = 0
+	if not _rolling and not _moment.is_empty():
+		_glyph.pop_px = NaturalMoment.pop_px_at(_moment_t, _moment) if sq == 0 else 0
+		drop = NaturalMoment.drop_px_at(_moment_t, _moment)
+	_glyph.position = Vector2(rest_corner(size) + _offset + Vector2i(0, drop))
 	queue_redraw()
 
 
@@ -246,11 +317,3 @@ func _draw() -> void:
 	for row: int in 3:
 		var w: int = half - [4, 0, 4][row]
 		draw_rect(Rect2(centre_x - w, floor_y - 1 + row, w * 2, 1), SHADOW)
-	if _spark > 0.0:
-		var c := Vector2i(rest.x + HALF_PX, rest.y + HALF_PX)
-		var reach: int = HALF_PX + roundi((1.0 - _spark) * float(SPARK_TRAVEL))
-		for i: int in SPARKS:
-			var a: float = TAU * float(i) / float(SPARKS)
-			var p := Vector2i(roundi(cos(a) * float(reach)), roundi(sin(a) * float(reach)))
-			var colour: Color = UiPalette.SPARK if i % 2 == 0 else UiPalette.GOLD
-			draw_rect(Rect2(Vector2(c + p), Vector2(SPARK_PX, SPARK_PX)), colour)

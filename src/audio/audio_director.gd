@@ -33,6 +33,12 @@ extends Node
 ## [method music_duck_db]) while any reason is held, for example dialogue.
 ## Ambience ducks too, by its own smaller amount ([method ambience_duck_db]).
 ##
+## Stingers: [method play_stinger] plays a short musical one-shot (the run
+## results' "stinger_victory" or "stinger_defeat") and holds the "stinger"
+## duck for [code]balance.audio.stinger.duck_s[/code], so the music that
+## carries on under the results screen dips by volume and comes back. No
+## bus effect is involved, so it works on the web build.
+##
 ## Ambience: the rain is one looping bed ([AmbienceBed]) that lives here, so
 ## it carries across scene changes. Each scene's entry in
 ## [code]balance.audio.ambience.rain.scenes[/code] gives its level and its
@@ -101,6 +107,7 @@ var _amb_duck_db: float = 0.0
 var _rain := AmbienceBed.new()
 var _rain_player: AudioStreamPlayer
 var _rain_lowpass: AudioEffectLowPassFilter
+var _stinger_left: float = 0.0
 
 
 func _ready() -> void:
@@ -168,15 +175,34 @@ func use_data(db: GameDb) -> void:
 ## [code]pitch[/code] (base pitch scale), [code]pitch_jitter[/code] and [code]min_interval_s[/code] (data/audio.json)
 ## pick the file, vary the pitch and drop repeats that come too fast.
 func play_sfx(cue: StringName) -> void:
+	_play_one_shot(cue)
+
+
+## Plays the stinger [param cue] ([StingerChoice]) as a one-shot and ducks
+## the music under it by [code]balance.audio.duck.stinger_db[/code] for
+## [code]balance.audio.stinger.duck_s[/code] seconds (by volume, never a bus
+## effect). An empty or missing cue, or one played again inside its
+## [code]min_interval_s[/code], does nothing.
+func play_stinger(cue: StringName) -> void:
+	if cue == &"" or not _play_one_shot(cue):
+		return
+	var cfg: Dictionary = _cfg.get("stinger", {}) if _cfg.get("stinger") is Dictionary else {}
+	_stinger_left = StingerChoice.duck_seconds(cfg)
+	if _stinger_left > 0.0:
+		duck(&"stinger", true)
+
+
+# Plays a one-shot; false when nothing played (no cue, no file, too soon).
+func _play_one_shot(cue: StringName) -> bool:
 	var id: StringName = cues.resolve_sfx(cue)
 	if id == &"":
-		return
+		return false
 	var streams: Array[AudioStream] = cues.sfx_streams(id)
 	if streams.is_empty():
-		return
+		return false
 	var e: Dictionary = cues.entry(id)
 	if not _picker.allow(id, Time.get_ticks_msec() / 1000.0, float(e.get("min_interval_s", 0.0))):
-		return
+		return false
 	var p: AudioStreamPlayer = _sfx[_next_sfx]
 	_next_sfx = (_next_sfx + 1) % _sfx.size()
 	p.stream = streams[_picker.variant(id, streams.size(), _sfx_rng)]
@@ -184,6 +210,7 @@ func play_sfx(cue: StringName) -> void:
 	p.volume_db = float(e.get("volume_db", 0.0)) + scene_sfx_trim_db(_cfg, _scene_id)
 	p.pitch_scale = float(e.get("pitch", 1.0)) * SfxPicker.pitch(float(e.get("pitch_jitter", 0.0)), _sfx_rng)
 	p.play()
+	return true
 
 
 ## Crossfades music to [param cue] over [param crossfade_s] seconds (a
@@ -429,6 +456,10 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	var d: Dictionary = _cfg.get("duck", {}) if _cfg.get("duck") is Dictionary else {}
+	if _stinger_left > 0.0:
+		_stinger_left -= delta
+		if _stinger_left <= 0.0:
+			duck(&"stinger", false)
 	_duck_db = _ease_duck(_duck_db, _ducks, delta, d)
 	_amb_duck_db = _ease_duck(_amb_duck_db, _amb_ducks, delta, d)
 	for deck: int in _xfade.step(delta):
@@ -596,6 +627,7 @@ func _silence_deck(d: int) -> void:
 
 func _on_transition_started(id: StringName) -> void:
 	_scene_id = id
+	_stinger_left = 0.0
 	_ducks.clear()
 	_amb_ducks.clear()
 	set_scene_ambience(id)

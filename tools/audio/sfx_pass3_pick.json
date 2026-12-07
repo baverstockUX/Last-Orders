@@ -1,0 +1,18 @@
+{
+ "nat20": [[2], -18],
+ "nat1": [[1], -17],
+ "moment_last_kill": [[1], -18],
+ "moment_death": [[1], -19],
+ "moment_boss_card": [[1], -15],
+ "moment_levelup": [[1], -19],
+ "stinger_victory": [[1], -17],
+ "stinger_defeat": [[1], -18],
+ "transition_iris": [[0], -23],
+ "transition_page": [[0], -26],
+ "transition_shutter": [[1], -24],
+ "transition_ember": [[0], -25],
+ "transition_stairs_step": [[0, 1], -24],
+ "_sequences": {
+  "transition_stairs": {"files": ["transition_stairs_step.ogg", "transition_stairs_step_2.ogg", "transition_stairs_step.ogg"], "offsets_s": [0.0, 0.13, 0.26], "gains_db": [0.0, -2.0, -4.0], "max_s": 0.48}
+ }
+}

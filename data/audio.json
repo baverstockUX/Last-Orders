@@ -138,6 +138,25 @@
     {"id": "player_death_hedge_witch", "stream": "res://assets/audio/sfx/oneshots/player_death_hedge_witch.ogg", "bus": "SFX", "volume_db": 0},
     {"id": "unlock_class", "stream": "res://assets/audio/sfx/oneshots/unlock_class.ogg", "bus": "SFX", "volume_db": -2},
     {"id": "unlock_veteran", "stream": "res://assets/audio/sfx/oneshots/unlock_veteran.ogg", "bus": "SFX", "volume_db": -2},
-    {"id": "new_story_begin", "stream": "res://assets/audio/sfx/oneshots/new_story_begin.ogg", "bus": "SFX", "volume_db": -2}
+    {"id": "new_story_begin", "stream": "res://assets/audio/sfx/oneshots/new_story_begin.ogg", "bus": "SFX", "volume_db": -2},
+    {"id": "nat20", "stream": "res://assets/audio/sfx/oneshots/nat20.ogg", "bus": "SFX", "volume_db": -2},
+    {"id": "nat20_combat", "stream": "res://assets/audio/sfx/oneshots/nat20.ogg", "bus": "SFX", "volume_db": -8, "min_interval_s": 0.2},
+    {"id": "nat1", "stream": "res://assets/audio/sfx/oneshots/nat1.ogg", "bus": "SFX", "volume_db": -2},
+    {"id": "nat1_combat", "stream": "res://assets/audio/sfx/oneshots/nat1.ogg", "bus": "SFX", "volume_db": -8, "min_interval_s": 0.2},
+    {"id": "moment_last_kill", "stream": "res://assets/audio/sfx/oneshots/moment_last_kill.ogg", "bus": "SFX", "volume_db": -2},
+    {"id": "moment_death", "stream": "res://assets/audio/sfx/oneshots/moment_death.ogg", "bus": "SFX", "volume_db": 0},
+    {"id": "moment_boss_card", "stream": "res://assets/audio/sfx/oneshots/moment_boss_card.ogg", "bus": "SFX", "volume_db": -1},
+    {"id": "moment_levelup", "stream": "res://assets/audio/sfx/oneshots/moment_levelup.ogg", "bus": "SFX", "volume_db": -3},
+    {"id": "stinger_victory", "stream": "res://assets/audio/sfx/oneshots/stinger_victory.ogg", "bus": "SFX", "volume_db": -1, "min_interval_s": 15.0},
+    {"id": "stinger_defeat", "stream": "res://assets/audio/sfx/oneshots/stinger_defeat.ogg", "bus": "SFX", "volume_db": -1},
+    {"id": "transition_door", "stream": "res://assets/audio/sfx/oneshots/transition_iris.ogg", "bus": "SFX", "volume_db": -6, "min_interval_s": 0.2},
+    {"id": "transition_boss_door", "stream": "res://assets/audio/sfx/oneshots/transition_iris.ogg", "bus": "SFX", "volume_db": -3, "pitch": 0.85, "min_interval_s": 0.2},
+    {"id": "transition_glint", "stream": "res://assets/audio/sfx/oneshots/transition_iris.ogg", "bus": "SFX", "volume_db": -9, "pitch": 1.2, "min_interval_s": 0.2},
+    {"id": "transition_glint_calm", "stream": "res://assets/audio/sfx/oneshots/transition_iris.ogg", "bus": "SFX", "volume_db": -9, "pitch": 1.2, "min_interval_s": 0.2},
+    {"id": "transition_iris", "stream": "res://assets/audio/sfx/oneshots/transition_iris.ogg", "bus": "SFX", "volume_db": -6, "min_interval_s": 0.2},
+    {"id": "transition_page", "stream": "res://assets/audio/sfx/oneshots/transition_page.ogg", "bus": "SFX", "volume_db": -6, "min_interval_s": 0.2},
+    {"id": "transition_shutter", "stream": "res://assets/audio/sfx/oneshots/transition_shutter.ogg", "bus": "SFX", "volume_db": -6, "min_interval_s": 0.2},
+    {"id": "transition_ember", "stream": "res://assets/audio/sfx/oneshots/transition_ember.ogg", "bus": "SFX", "volume_db": -6, "min_interval_s": 0.2},
+    {"id": "transition_stairs", "stream": "res://assets/audio/sfx/oneshots/transition_stairs.ogg", "bus": "SFX", "volume_db": -6, "min_interval_s": 0.2}
   ]
 }

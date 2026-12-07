@@ -2,6 +2,7 @@ extends GdUnitTestSuite
 ## CombatClock hit-stop rules (combat.md R12, acceptance 12).
 
 const DT: float = 1.0 / 60.0
+const SLOW_SCALE: float = 0.25
 
 
 func test_freeze_returns_zero_then_leftover() -> void:
@@ -40,6 +41,38 @@ func test_bind_listens_to_bus_like_signal() -> void:
 	c.clear()
 	fake.hit_stop_requested.emit(0.1)
 	assert_bool(c.is_stopped()).is_false()
+
+
+func test_time_scale_slows_the_delta() -> void:
+	var c := CombatClock.new(0.30)
+	c.time_scale = SLOW_SCALE
+	assert_float(c.advance(DT)).is_equal_approx(DT * SLOW_SCALE, 0.000001)
+	assert_bool(c.is_stopped()).is_false()
+	c.time_scale = 1.0
+	assert_float(c.advance(DT)).is_equal_approx(DT, 0.000001)
+
+
+func test_time_scale_zero_reads_as_stopped() -> void:
+	var c := CombatClock.new(0.30)
+	c.time_scale = 0.0
+	assert_float(c.advance(DT)).is_equal(0.0)
+	assert_bool(c.is_stopped()).is_true()
+	assert_float(c.remaining()).is_equal(0.0)
+
+
+func test_time_scale_is_clamped() -> void:
+	var c := CombatClock.new(0.30)
+	c.time_scale = 3.0
+	assert_float(c.time_scale).is_equal(1.0)
+	c.time_scale = -1.0
+	assert_float(c.time_scale).is_equal(0.0)
+
+
+func test_hit_stop_leftover_is_scaled_too() -> void:
+	var c := CombatClock.new(0.30)
+	c.time_scale = SLOW_SCALE
+	c.request(DT * 0.5)
+	assert_float(c.advance(DT)).is_equal_approx(DT * 0.5 * SLOW_SCALE, 0.000001)
 
 
 func test_shake_state_caps_and_halves() -> void:

@@ -25,6 +25,8 @@ sound is shared. A cue with no entry drops its last `_word` until one matches
 | `swing_chain_flail`, `swing_rapier`, `swing_cleaver` | their own entries (chain whoosh, thin swish, thick chop) |
 | `tell_<enemy>_<attack>` for the six Veteran Nights enemies | `tell_<enemy>` (one tell per enemy); `tell_keg_hound_bowl_over`, `tell_bilge_crab_shell_rush` and `tell_chip_golem_chip_wave` reuse the enemy's tell 14 to 16% lower; `tell_loan_shark_repo_hook` has its own chain whirl; the Tallow Moth's tell stays silent and its `wax_drip` release cue carries the attack |
 | `hurt_keg_hound` | its own yelp; the other new enemies use `hurt` |
+| `nat20_combat`, `nat1_combat` | their own entries: the `nat20` and `nat1` files 6 dB lower, under the crit ring or fumble clunk |
+| `moment_<x>`, `transition_<x>`, `stinger_<x>` with no entry | nothing: there is no `moment`, `transition` or `stinger` entry to fall back to, and there must never be one (`tests/unit/audio/moment_cues_test.gd`) |
 | `player_hurt_hedge_witch`, `player_death_hedge_witch` | ready for a class-aware hook; the player code fires plain `player_hurt` and `player_death` today |
 
 Anything that resolves to nothing (the attack tells of the older enemies, `cast_start`,
@@ -54,11 +56,18 @@ an entry with its full id: nothing in code changes.
 | Veteran Nights enemies (pass 2) | `tell_keg_hound` (2), `hurt_keg_hound` (3), `death_keg_hound` (2), `wax_drip` (2), `death_tallow_moth` (2), `tell_bilge_crab` (2), `death_bilge_crab` (2), `tell_bell_ringer` (2), `death_bell_ringer` (2), `tell_chip_golem` (2), `death_chip_golem` (2), `tell_loan_shark` (2), `tell_loan_shark_repo_hook` (2), `death_loan_shark` (2), `net_lob` (2) |
 | Veteran Nights stings and weapons (pass 2) | `champion_spawn`, `boss_form_reveal`, `swing_chain_flail` (3), `swing_rapier` (3), `swing_cleaver` (3) |
 | Hedge Witch and legacy (pass 2) | `player_hurt_hedge_witch` (2), `player_death_hedge_witch`, `unlock_class`, `unlock_veteran`, `new_story_begin` |
+| Dice moments (pass 3) | `nat20` (chime and coins), `nat1` (crack and thud) |
+| Moments (pass 3) | `moment_last_kill` (whoosh into a ring), `moment_death` (low bell and a breath), `moment_boss_card` (slam and drum), `moment_levelup` (rising chime) |
+| Stingers (pass 3) | `stinger_victory` (lute and hand drum flourish, 3.4 s), `stinger_defeat` (falling lute phrase, 3.4 s); played by `AudioDirector.play_stinger`, which ducks the music by volume (`balance.audio.duck.stinger_db` for `balance.audio.stinger.duck_s`) |
+| Transitions (pass 3) | `transition_iris` (door thud), `transition_page` (page turn), `transition_shutter` (wooden shutter), `transition_ember` (fire whoosh), `transition_stairs` (three steps on stone, a sequence of two single-step takes); each under 0.5 s, 6 dB down |
 | World | `door_slam`, `door_open`, `door_rattle`, `cellar_door`, `tavern_bell`, `thunder`, `wave_start`, `trap`, `hazard_*` (4), `fire_crackle` |
 
 Prompts for every file are in `tools/audio/sfx_prompts.json`, so any sound can
 be regenerated with a tweak. Pass 2 takes were processed with
-`python3 tools/audio/sfx_process.py <out> <work dir> tools/audio/sfx_pass2_pick.json`.
+`python3 tools/audio/sfx_process.py <out> <work dir> tools/audio/sfx_pass2_pick.json`,
+pass 3 takes with `tools/audio/sfx_pass3_pick.json` (its `_sequences` entry
+builds `transition_stairs`). Pass 3 takes were chosen from measurements
+(length, level, spectrum), not by ear: listen to them before shipping.
 
 ## Format and levels
 

@@ -26,6 +26,9 @@ const LAYER: int = 96
 const DIALOGUE_GROUP: StringName = &"dialogue_view"
 
 ## The decisions (context, hints, fit).
+## Set while a staged moment owns the screen edges (letterbox bars): the strip hides.
+static var cinematic: bool = false
+
 var model: KeyHintModel = KeyHintModel.new()
 
 var _root: Control
@@ -90,6 +93,8 @@ func _process(delta: float) -> void:
 
 ## True when the strip should be on screen for the device in use.
 func wants_visible() -> bool:
+	if cinematic:
+		return false
 	return model.visible_for(_scheme(), _touch_device, _seen_key)
 
 

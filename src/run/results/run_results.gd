@@ -10,6 +10,13 @@ extends Control
 ## Embers, a wax seal drawn on whole pixels and the kit primary button. The
 ## table under the page is drawn on the 640x360 grid in palette steps.
 ##
+## As it opens it plays the run's stinger ([StingerChoice]): the falling
+## lute of "stinger_defeat" after a death, the flourish of "stinger_victory"
+## after a win (once: the cue's min_interval_s stops a repeat when the
+## ending has just played it), nothing after an abandoned run. The scene
+## keeps the run's music (balance.audio.scene_music "keep");
+## [method AudioDirector.play_stinger] ducks it under the stinger.
+##
 ## Debug builds routed here with no result show a sample night; with
 ## [code]--shot=<png> --seconds=<s>[/code] they save a screenshot and quit
 ## ([code]--demo=victory[/code] or [code]--demo=abandon[/code] pick the outcome).
@@ -45,6 +52,7 @@ func _ready() -> void:
 			return
 		_result = _demo_result(RunShot.arg("demo"))
 	_build()
+	AudioDirector.play_stinger(StingerChoice.for_outcome(str(_result.get("outcome", StingerChoice.OUTCOME_DEATH))))
 	_show_class_reveal()
 	RunShot.arm(self)
 

@@ -93,6 +93,9 @@ func fire(trigger: String, vars: Dictionary = {}, suffix: String = "") -> void:
 
 
 func _tips_on() -> bool:
+	# Evidence: -- --no-tips keeps tip cards off debug-route screenshots.
+	if OS.is_debug_build() and OS.get_cmdline_user_args().has("--no-tips"):
+		return false
 	var settings: Dictionary = Profile.data.effective_settings()
 	return model.active(bool(settings.get("tips", true)), int(Profile.data.get_flag("runs_started", 0)))
 
