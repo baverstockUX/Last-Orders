@@ -142,6 +142,8 @@ func open(choice: Dictionary, db: GameDb, run: RunData) -> void:
 	# Hearthlight one (UiKit.RIBBONS: red keeps meaning harm).
 	_set_ribbon(&"blood" if _kind == "boss_relic" else &"hearth")
 	var cards: Array[ChoiceCard] = []
+	# Which stat each offer buffs, for its stat mark (hud-and-menus.md rule 16).
+	var tags: StatTags = StatTags.of(db)
 	match _kind:
 		"training":
 			_title.text = "Level %d" % int(choice.get("level", 0))
@@ -149,13 +151,18 @@ func open(choice: Dictionary, db: GameDb, run: RunData) -> void:
 			var avail: Array = choice.get("available", [])
 			for s: Variant in choice.get("options", []):
 				var stat_id: String = str(s)
-				var c := _card(stat_id.capitalize(), "+1 %s\nNow %+d" % [stat_id.capitalize(), int(run.stat_mods.get(stat_id, 0))], STAT_CARD, stat_id)
+				var now: int = int(run.stat_mods.get(stat_id, 0))
+				# The gain itself ("+1 Might") is on the stat mark below.
+				var c := _card(stat_id.capitalize(), "Now %+d" % now, STAT_CARD, stat_id)
 				c.stat_name = stat_id
 				# A stat has no rarity: the neutral oak card (decision 7).
 				c.rarity = OakCard.RARITY
 				c.icon_texture = StatIcons.texture(StringName(stat_id))
 				c.set_footer("CAPPED" if not avail.has(stat_id) else "TRAINING")
 				c.disabled = not avail.has(stat_id)
+				# The gain in the stat's colour (hud-and-menus.md rule 16).
+				var trained: Array[StringName] = [StringName(stat_id)]
+				c.set_stats(trained, "+1 %s" % stat_id.capitalize())
 				c.refresh_look()
 				cards.append(c)
 		"perk":
@@ -167,6 +174,7 @@ func open(choice: Dictionary, db: GameDb, run: RunData) -> void:
 				c.rarity = "boon"
 				c.icon_texture = PixelIcon.make_texture(&"heart")
 				c.set_footer("SEASONED")
+				c.set_stats(tags.for_effects([{"type": "build_modifier", "key": "max_hp", "value": db.balance_int("progression", "seasoned_max_hp", 10)}]))
 				cards.append(c)
 			else:
 				_subtitle.text = "Choose a perk"
@@ -177,6 +185,7 @@ func open(choice: Dictionary, db: GameDb, run: RunData) -> void:
 					c.rarity = db.balance_string("progression", "perk_rarity." + str(id), "common")
 					c.icon_texture = IconLibrary.texture_or_fallback(&"perk", str(id))
 					c.set_footer("%s  %d of %d" % [c.rarity.to_upper(), int(counts.get(str(id), 0)) + 1, int(p.get("max_stacks", 1))])
+					c.set_stats(tags.for_entry(p))
 					cards.append(c)
 		"boss_relic":
 			_title.text = "Spoils"
@@ -192,6 +201,7 @@ func open(choice: Dictionary, db: GameDb, run: RunData) -> void:
 				c.icon_texture = IconLibrary.texture_or_fallback(&"relic", str(id))
 				c.dice_badge = (r.get("tags", []) as Array).has("dice")
 				c.set_footer("%s RELIC" % c.rarity.to_upper())
+				c.set_stats(tags.for_entry(r))
 				cards.append(c)
 			var skip_gold: int = int(choice.get("skip_gold", 0))
 			var skip_text: String = "Take %d gold instead" % skip_gold if skip_gold > 0 else "Leave it on the floor"

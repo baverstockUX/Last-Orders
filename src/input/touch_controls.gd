@@ -5,9 +5,14 @@ extends Control
 ## ADR-0006).
 ##
 ## Each finger is tracked by its touch index, so moving and attacking at once
-## works. A finger sliding between the slide actions (move_left, move_right,
-## move_down) switches between them; other buttons do not follow a slide, and
-## dragging off a button releases it. Buttons press and release real InputMap
+## works. A finger sliding between the slide actions (controls.json
+## "slide_actions": move_left and move_right) switches between them; other
+## buttons, move_down among them, do not follow a slide, and dragging off a
+## button releases it ([method drag_target]). Down drops through a one-way
+## platform, so it takes its own touch: a thumb drifting up off an arrow onto
+## it lets go instead of dropping. An optional "slide_into_actions" list
+## (default: the slide actions) narrows what a slide may move onto, so down
+## could be a slide action that a thumb leaves but never enters. Buttons press and release real InputMap
 ## actions with [method Input.action_press], so gameplay reads actions only.
 ##
 ## Layout comes from controls.json "touch": anchor corner plus offset in
@@ -34,6 +39,7 @@ var _buttons: Array[Dictionary] = []    # {action, centre, radius, hit, label, c
 var _shown: Dictionary = {}             # action -> bool for contextual buttons
 var _touches: Dictionary = {}           # touch index -> action String ("" for none)
 var _slide: PackedStringArray = PackedStringArray()
+var _slide_into: PackedStringArray = PackedStringArray()
 var _reach: float = 8.0
 var _idle: Color = Color(1, 1, 1, 0.16)
 var _ring: Color = Color(1, 1, 1, 0.45)
@@ -63,7 +69,8 @@ func setup(touch: Dictionary, settings: Dictionary = {}, viewport_size: Vector2 
 	_release_all()
 	_buttons.clear()
 	_reach = float(touch.get("reach_px", 8.0))
-	_slide = PackedStringArray(touch.get("slide_actions", ["move_left", "move_right", "move_down"]))
+	_slide = PackedStringArray(touch.get("slide_actions", ["move_left", "move_right"]))
+	_slide_into = PackedStringArray(touch.get("slide_into_actions", _slide))
 	_idle.a = float(touch.get("idle_opacity", 0.16))
 	_ring.a = float(touch.get("ring_opacity", 0.45))
 	var pc: Array = touch.get("pressed_colour", [])
@@ -93,6 +100,22 @@ func setup(touch: Dictionary, settings: Dictionary = {}, viewport_size: Vector2 
 		if contextual and not _shown.has(action):
 			_shown[action] = false
 	queue_redraw()
+
+
+## What a finger holding [param current] ("" for nothing) holds after it
+## drags over [param hit] ("" for no button): it moves between the
+## [param slide] actions but only onto the [param slide_into] ones, and lets
+## go when it leaves its button for anything else.
+## [codeblock]
+## TouchControls.drag_target("move_left", "move_down", slide, ["move_left", "move_right"])  # ""
+## TouchControls.drag_target("move_down", "move_left", slide, ["move_left", "move_right"])  # "move_left"
+## [/codeblock]
+static func drag_target(current: String, hit: String, slide: PackedStringArray, slide_into: PackedStringArray) -> String:
+	if (current.is_empty() or slide.has(current)) and (hit.is_empty() or slide_into.has(hit)):
+		return hit
+	if not current.is_empty() and hit != current:
+		return ""
+	return current
 
 
 ## Touch layout scale c (input-and-controls.md): the larger of the player's
@@ -232,11 +255,7 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventScreenDrag and _active:
 		var dr: InputEventScreenDrag = event
 		var current: String = _touches.get(dr.index, "")
-		var hit: String = _button_at(dr.position)
-		if (current.is_empty() or _slide.has(current)) and (hit.is_empty() or _slide.has(hit)):
-			_press(dr.index, hit)
-		elif not current.is_empty() and hit != current:
-			_press(dr.index, "")
+		_press(dr.index, drag_target(current, _button_at(dr.position), _slide, _slide_into))
 		if not current.is_empty():
 			get_viewport().set_input_as_handled()
 

@@ -16,6 +16,10 @@ var arena: Rect2 = Rect2(-640, -720, 1280, 720)
 var hp_ratio: float = 1.0
 ## Summons of this enemy still alive.
 var summons_alive: int = 0
+## True when no solid terrain blocks the line from the shooter's bow to the
+## target's body centre (filled by the body for enemies with aimed shots;
+## always true for the rest).
+var line_of_sight: bool = true
 
 
 ## Horizontal offset to the target.

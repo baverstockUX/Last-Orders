@@ -51,6 +51,7 @@ Usage (from the repo root; needs ffmpeg with libvorbis and numpy):
   python3 -I tools/audio/music_loops.py --search-transition NAME
                                                         song change candidates
   python3 -I tools/audio/music_loops.py --check         seam metrics, JSON
+  python3 -I tools/audio/music_loops.py --grid NAME [C]  eighth-note grids at a join
 
 Build writes assets/audio/music/<name>.ogg, sets loop and loop_offset in
 <name>.ogg.import (a new track gets a fresh .import; run the Godot import
@@ -95,6 +96,22 @@ TRACKS = {
                        "bpm": 128.0},
     "last_stand": {"src": "last_stand.mp3", "cue": "music_elite_act2", "shape": "power", "S": 2.01, "a": 1.5, "X": 1.85, "C": 154.812,
                    "bpm": 129.0},
+    # Act 3 (2026-12-06). Both open with a one-beat pickup (a drum roll, a
+    # riser) into a downbeat hit; the pre-roll keeps the pickup in the loop.
+    # Both joins sit on bar 100 (at the full tempo), where each song drops
+    # into a breakdown that sounds like its intro, so the intro takes its
+    # place. C is where the song's eighth-note grid meets the opening's
+    # (--grid: between the tracked and the fitted estimate, 124.745 to
+    # 124.768 and 123.243 to 123.245), towards the earlier because the
+    # opening is slower (about 188 against 195 to 197 bpm), which keeps the
+    # offset smallest on the beats where the old song is still loud. The
+    # search's onset alignment (centred on the blend's middle) put
+    # Battling 18 to 26 ms early: the intro's onsets correlate only weakly
+    # with the song's.
+    "battling_the_shadow": {"src": "battling_the_shadow.mp3", "cue": "music_act3", "shape": "hit", "S": 0.562, "a": 0.3, "X": 1.27,
+                            "C": 124.75, "bpm": 188.5, "pulse": 188.5},
+    "dark_lords_tavern": {"src": "dark_lords_tavern.mp3", "cue": "music_elite_act3", "shape": "hit", "S": 0.41, "a": 0.3, "X": 1.26,
+                          "C": 123.243, "bpm": 191.0, "pulse": 191.0},
 }
 
 # Song changes for Tobin: from one song's late bar into the other's opening.
@@ -214,11 +231,12 @@ def frame(t: float) -> int:
     return int(round(t * SR / HOP))
 
 
-def track_beats(onset: np.ndarray, bpm: float, tightness: float = 100.0) -> np.ndarray:
+def track_beats(onset: np.ndarray, bpm: float, tightness: float = 100.0, hop: int = HOP) -> np.ndarray:
     """Beat times (s) by dynamic programming (Ellis 2007): the onset envelope
     plus a penalty for beat gaps away from the expected period, so the track
-    follows the song's slow tempo drift."""
-    fps = SR / HOP
+    follows the song's slow tempo drift. hop: the envelope's hop (FINE_HOP
+    for Feats.fine)."""
+    fps = SR / hop
     period = fps * 60 / bpm
     n = len(onset)
     score = onset.astype(np.float64).copy()
@@ -575,19 +593,31 @@ def search(name: str, top: int = 14, beats_ahead: int = 16) -> list:
     timbre and onset pattern, so the song's tempo drift does not blur it),
     with a bonus for whole 4-bar phrases; the best get a small onset
     alignment (20 ms) and the seam metrics. The final pick is made by ear for
-    the numbers: see the loop table in production/qa/evidence/audio/loops/."""
+    the numbers: see the loop table in production/qa/evidence/audio/loops/.
+
+    A spec may pin "pulse" (bpm), the beat level to count in. Without it the
+    tracker follows bpm, halved above 150, which suits most of the songs; the
+    Act 3 songs (about 190 bpm) need the full tempo, because the half-tempo
+    track slips by an eighth note now and then. With "pulse" the anchor's
+    beat is also placed from the grid of the 4 to 12 beats after it (where
+    the tracker has settled) instead of the first tracked beat, and a bar is
+    4 beats of that pulse, so the score looks twice as many beats ahead."""
     spec = dict(TRACKS[name])
     x = decode(os.path.join(SRC, spec["src"]))
     f = Feats(x)
     s, a, xl, bpm = spec["S"], spec["a"], spec["X"], spec["bpm"]
-    pulse = bpm if bpm < 150 else bpm / 2
+    pulse = spec.get("pulse", bpm if bpm < 150 else bpm / 2)
     beats = track_beats(f.onset, pulse)
     ch, tb, rh = beat_sync(f, beats)
     i_s = int(np.argmin(np.abs(beats - s)))
     lead_off = s - beats[i_s]
+    k = beats_ahead
+    if "pulse" in spec:
+        period = float(np.median(np.diff(beats[i_s + 4:i_s + 13])))
+        lead_off = s - (beats[i_s + 4] - 4 * period)
+        k = 2 * beats_ahead
     lo = 0.55 * len(x) / SR
     hi = ending_start(f) - (xl - a) - twin_s() - 1.0
-    k = beats_ahead
     rows = []
     for j in range(i_s + 4, len(beats) - k - 1, 4):
         if not lo <= beats[j] + lead_off <= hi:
@@ -641,6 +671,57 @@ def search_transition(name: str, top: int = 10) -> list:
     return res
 
 
+def _fine_peaks(f: Feats, t0: float, t1: float, thr: float) -> np.ndarray:
+    fps = SR / FINE_HOP
+    o = f.fine
+    i0, i1 = max(1, int(t0 * fps)), min(len(o) - 1, int(t1 * fps))
+    return np.array([i / fps for i in range(i0, i1) if o[i] > o[i - 1] and o[i] >= o[i + 1] and o[i] > thr])
+
+
+def _fit_grid(p: np.ndarray, ref: float, step: float) -> tuple:
+    """Least-squares eighth-note grid through onset peaks p (step: a first
+    guess of the eighth): the eighth and the grid point nearest ref."""
+    k = np.round((p - ref) / step)
+    a = np.vstack([k, np.ones_like(k)]).T
+    per, t0 = np.linalg.lstsq(a, p, rcond=None)[0]
+    return float(per), float(t0)
+
+
+def grid_join(name: str, c: float = 0.0) -> dict:
+    """Beat check for a join at c (default: the pinned C), for songs whose
+    opening is too unlike the song around the join for fine_align (the Act 3
+    songs: a sparse intro against a busy late section). Two estimates of
+    where the song's eighth-note grid and the opening's meet: the eighths of
+    a DP beat track on the 2.5 ms onset envelope (the beat nearest the join
+    and the one nearest S), and least-squares grids through the strong onset
+    peaks of the 2.5 to 3.5 s before the blend and after S (windows placed
+    from the tracked eighths, so they do not move with c). The two can differ
+    by 10 to 50 ms in a busy passage; the pick goes between them, and for a
+    hit blend a few ms earlier when the opening is the slower of the two, so
+    the offset is smallest on the first beats, where the old song is still
+    loud."""
+    spec = TRACKS[name]
+    c = c or spec["C"]
+    s, a = spec["S"], spec["a"]
+    f = Feats(decode(os.path.join(SRC, spec["src"])))
+    beats = track_beats(f.fine, 2 * spec.get("pulse", spec["bpm"]), hop=FINE_HOP)
+    bc = float(beats[np.argmin(np.abs(beats - c))])
+    bs = float(beats[np.argmin(np.abs(beats - s))])
+    e_song = float(np.mean(np.diff(beats[(beats > bc - 4.0) & (beats <= bc)])))
+    e_open = float(np.mean(np.diff(beats[(beats >= bs) & (beats < bs + 4.0)])))
+    song, opening = [], []
+    for thr in (3.0, 4.0, 5.0):
+        for win in (2.5, 3.5):
+            p = _fine_peaks(f, bc - a - win, bc - a + 0.05, thr)
+            q = _fine_peaks(f, bs + 0.25, bs + win, thr)
+            if len(p) >= 4 and len(q) >= 4:
+                song.append(_fit_grid(p, bc, e_song)[1])
+                opening.append(_fit_grid(q, bs, e_open)[1])
+    return {"name": name, "C": c, "tracked_eighth_at_join": round(bc, 4), "tracked_eighth_at_S": round(bs, 4),
+            "meet_tracked": round(s + bc - bs, 4), "meet_fitted": round(s + float(np.median(song)) - float(np.median(opening)), 4),
+            "song_bpm_at_join": round(30.0 / e_song, 1), "opening_bpm": round(30.0 / e_open, 1)}
+
+
 def check(names: list) -> list:
     """Seam metrics of the pinned joins, plus the twin and wrap of each built file."""
     out = []
@@ -677,6 +758,9 @@ def main(argv: list) -> None:
             print(name)
             for r in search_transition(name):
                 print("  " + json.dumps(r))
+        return
+    if argv[:1] == ["--grid"]:
+        print(json.dumps(grid_join(argv[1], float(argv[2]) if len(argv) > 2 else 0.0)))
         return
     if argv[:1] == ["--check"]:
         print(json.dumps(check(argv[1:] or list(TRACKS)), indent=1))

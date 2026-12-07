@@ -663,7 +663,9 @@ func _rebuild_relics(relics: Array[Dictionary], newest_pulses: bool) -> void:
 	for i: int in shown:
 		var id: String = str(order[i].get("id", ""))
 		var icon := RelicIcon.new()
-		icon.setup(id, _db.relic(id) if _db != null else {}, _safe)
+		var entry: Dictionary = _db.relic(id) if _db != null else {}
+		# The stat the relic buffs: a coloured lip and the tooltip's stat chip.
+		icon.setup(id, entry, _safe, StatTags.of(_db).for_entry(entry))
 		if newest_pulses and order[i] == relics.back():
 			icon.pulse_s = _f("relic_new_pulse_s", 2.0)
 		_relic_box.add_child(icon)

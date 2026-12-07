@@ -5,7 +5,9 @@ level either side, how far into the twin the new voice started, how often
 it was realigned, and the slip (how far the heard song moved, from the
 recorded audio matched against the file it was playing). check2.js is the
 recorder used for the shipped evidence (AudioWorklet taps that keep frame
-indices); check.js was the first, ScriptProcessor, version.
+indices); check.js was the first, ScriptProcessor, version; check_act3.js
+records an Act 3 room. output_rms gives the output level between each mark
+and the next.
 
 Usage (from the repo root; needs numpy, matplotlib and ffmpeg):
   python3 -I production/qa/evidence/audio/loops/scripts/web_seams.py RUN_DIR OUT_DIR
@@ -20,7 +22,7 @@ import numpy as np
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), *[".."] * 6))
 MUSIC = os.path.join(ROOT, "assets", "audio", "music")
 FILES = ["title", "tavern_lute", "tavern_lute_2", "cellar", "elites", "drowned_cellar", "last_stand",
-         "tavern_lute_1to2", "tavern_lute_2to1"]
+         "battling_the_shadow", "dark_lords_tavern", "tavern_lute_1to2", "tavern_lute_2to1"]
 SILENT = 2.0 / 32767.0
 GAP_MIN_S = 0.0005
 
@@ -135,13 +137,19 @@ def main(run: str, out: str) -> None:
     if starts and "frames" in meta:
         # The recorder counts frames from its own first block, not from the
         # context's start: find where the first song is heard 10 s into the
-        # recording and line the recording up with the context's clock.
-        e0 = starts[0]
+        # recording and line the recording up with the context's clock. The
+        # first song is the fresh start that matches best (a debug route
+        # starts the act 1 cue at the scene change and replaces it in the
+        # same frame, so the first start is not always the one heard).
         r = 10.0
-        ref0 = decode(os.path.join(MUSIC, e0["file"] + ".ogg"), rate)
         seg = x[int(r * rate):int((r + 0.5) * rate)]
-        p0, _s0 = match(seg, ref0, len(ref0) // 2, len(ref0))
-        t0 = e0["t"] + (p0 / rate - e0["offset"]) - r
+        best = None
+        for e0 in [e for e in starts if e["offset"] == 0.0 and e["file"]]:
+            ref0 = decode(os.path.join(MUSIC, e0["file"] + ".ogg"), rate)
+            p0, s0 = match(seg, ref0, len(ref0) // 2, len(ref0))
+            if best is None or s0 > best[0]:
+                best = (s0, e0["t"] + (p0 / rate - e0["offset"]) - r, e0["file"])
+        t0 = best[1]
     # Group the starts: a splice is a start with an offset while another
     # music voice plays; a start of the same file within 0.8 s of the last
     # is that splice's realignment (the new voice moved while still silent).
@@ -203,7 +211,7 @@ def main(run: str, out: str) -> None:
     m0 = int((starts[0]["t"] - t0 + 3.0) * rate) if starts else 0
     all_gaps = gaps(x[m0:], rate)
     out_rms = meta["out"]
-    marks = {m["name"]: m["t"] for m in meta["marks"]}
+    marks = [(m["name"], m["t"]) for m in meta["marks"]]
 
     def level(a: float, b: float) -> float:
         v = [r for t, r in out_rms if a <= t < b]
@@ -211,8 +219,7 @@ def main(run: str, out: str) -> None:
     summary = {"rate": rate, "recorded_s": round(len(x) / rate, 1), "lost_chunks": lost, "recording_starts_at_s": round(t0, 4),
                "music_starts": [{"t": round(e["t"], 3), "file": e["file"], "offset": round(e["offset"], 4)} for e in starts],
                "splices": rows, "gaps_while_music_plays": [(round((m0 + s) / rate + t0, 3), round(n / rate * 1000, 2)) for s, n in all_gaps][:50],
-               "output_rms": {"title": level(marks["title"], marks["new_night"]),
-                              "tavern": level(marks["tavern"], marks["end"])}}
+               "output_rms": {marks[i][0]: level(marks[i][1], marks[i + 1][1]) for i in range(len(marks) - 1)}}
     os.makedirs(out, exist_ok=True)
     with open(os.path.join(out, "web_seams.json"), "w", encoding="utf-8") as f:
         json.dump(summary, f, indent=1)

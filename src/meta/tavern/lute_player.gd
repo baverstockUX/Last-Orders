@@ -48,6 +48,8 @@ var music: PositionalMusic = null
 var songs: Array[Dictionary] = []
 
 var _art: AnimatedSprite2D = null
+## The lute art's opaque box, node-local and facing right (empty without art).
+var _lute_box: Rect2 = Rect2()
 var _frames: Array[ImageTexture] = []
 var _frame: int = -1
 var _clock: float = 0.0
@@ -63,6 +65,7 @@ func _ready() -> void:
 		move_child(_art, 0)
 		_art.play(&"idle_play")
 		_art.animation_finished.connect(_on_art_finished)
+		_lute_box = _lute_art_box(_art.sprite_frames)
 		idle_action.connect(func(_id: String) -> void: _nod())
 	else:
 		if _art != null:
@@ -117,9 +120,20 @@ func fade_music(seconds: float) -> void:
 		music.fade_out(seconds)
 
 
-## The tap target: the seated figure with its lute.
+## The figure's box in the parent's coordinates (the tap target and where
+## his name tag sits): the lute art's real opaque bounds, mirrored with his
+## facing, or the procedural figure on its stool when there is no art.
 func body_rect() -> Rect2:
+	if _lute_box.size != Vector2.ZERO:
+		return Rect2(position + PatronView.flip_box(_lute_box, _sprite.flip_h).position, _lute_box.size)
 	return Rect2(position + Vector2(-ORIGIN_X, -FIG_H), Vector2(FIG_W - 4, FIG_H))
+
+
+## The lute art's box ([method PatronView.art_box]), measured once.
+func _lute_art_box(sf: SpriteFrames) -> Rect2:
+	if not _box_cache.has(ART_ID):
+		_box_cache[ART_ID] = PatronView.art_box(SpriteLibrary.spec(ART_ID), sf)
+	return _box_cache[ART_ID]
 
 
 ## The songs in [param cfg] ([code]balance.audio.lute.songs[/code]: a list of

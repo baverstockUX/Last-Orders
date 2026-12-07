@@ -26,6 +26,11 @@ const GRID_GAP_V: int = 2
 ## The info plate's height: the name line and two lines of description
 ## (the longest stock text wraps to two), ending clear of the status strip.
 const INFO_H: float = 44.0
+## The stat mark's inset from a tile's bottom-right corner (clear of the
+## frame's corner ornaments), game px.
+const TILE_CHIP_INSET := Vector2(9, 8)
+## Space between the price, the note and the stat chip on a tile, game px.
+const TILE_NOTE_GAP: float = 3.0
 
 var _db: GameDb
 var _run: RunData
@@ -34,6 +39,7 @@ var _shop: MerchantStock
 var _counter: ShopCounterView
 var _grid: GridContainer
 var _info_title: Label
+var _info_chip: StatChip
 var _info_body: Label
 var _info_price: Label
 var _status: Label
@@ -119,9 +125,17 @@ func _build() -> void:
 	info.add_child(col)
 	var top := HBoxContainer.new()
 	col.add_child(top)
+	top.add_theme_constant_override(&"separation", 6)
 	_info_title = NodeUiKit.label("", NodeUiKit.STRAW, &"body")
-	_info_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(_info_title)
+	# The focused item's stat mark, with its name (hud-and-menus.md rule 16).
+	_info_chip = StatChip.new()
+	_info_chip.visible = false
+	top.add_child(_info_chip)
+	var fill := Control.new()
+	fill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(fill)
 	_info_price = NodeUiKit.label("", NodeUiKit.GOLD, &"micro")
 	top.add_child(_info_price)
 	_info_body = NodeUiKit.label("", NodeUiKit.BONE, &"micro")
@@ -222,6 +236,26 @@ func _make_card(slot: int) -> Button:
 	note_l.size = price_l.size
 	note_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	b.add_child(note_l)
+	# The stat mark, bands and icons only, in the bottom-right corner; the
+	# note ("short", "haggled") steps left of it. The info plate names it.
+	var stats: Array[StringName] = tile_stats(_db, _run, it)
+	var chip: StatChip = null
+	if not stats.is_empty():
+		chip = StatChip.new()
+		chip.setup(stats, "", true)
+		chip.dimmed = sold
+		# Pinned to the corner, growing up and to the left at its own size.
+		chip.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+		chip.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		chip.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		chip.offset_right = -TILE_CHIP_INSET.x
+		chip.offset_bottom = -TILE_CHIP_INSET.y
+		chip.offset_left = chip.offset_right
+		chip.offset_top = chip.offset_bottom
+		b.add_child(chip)
+		var chip_x: float = TILE.x - TILE_CHIP_INSET.x - StatChip.compact_width(stats.size())
+		note_l.size.x = maxf(0.0, chip_x - note_l.position.x - TILE_NOTE_GAP)
+		b.set_meta(&"stats", stats)
 	var price_text: String = ""
 	if sold:
 		price_text = "Sold"
@@ -235,12 +269,21 @@ func _make_card(slot: int) -> Button:
 		elif not str(it.get("haggle", "")).is_empty():
 			note_l.text = "haggled" if str(it["haggle"]) != "fumble" else "marked up"
 	price_l.text = price_text
+	if chip != null and not note_l.text.is_empty():
+		# Measured once the theme reaches the tile (and again when the text
+		# size changes): the chip slims to its bands if the row is too full.
+		b.theme_changed.connect(func() -> void: _fit_tile_row.call_deferred(price_l, note_l, chip))
 	b.disabled = sold
 	if sold:
 		for l: Label in [name_l, price_l, note_l]:
 			l.add_theme_color_override(&"font_color", UiPalette.readable_on(UiPalette.DUSK, face))
 	b.tooltip_text = _shop.description(slot) + ("" if reason.is_empty() else "\n" + reason)
 	b.accessibility_name = "%s, %s" % [_shop.display_name(slot), price_text]
+	if not stats.is_empty():
+		var words := PackedStringArray()
+		for st: StringName in stats:
+			words.append(StatChip.stat_name(st))
+		b.accessibility_name += ", " + " and ".join(words)
 	b.pressed.connect(_on_card.bind(slot))
 	b.focus_entered.connect(_show_info.bind(slot))
 	b.mouse_entered.connect(_show_info.bind(slot))
@@ -248,6 +291,55 @@ func _make_card(slot: int) -> Button:
 		sig.connect(_light_tile.bind(b))
 	_light_tile(b)
 	return b
+
+
+# Fits a tile's bottom row: the price on the left, the stat chip in the
+# corner and the note between. When the price, the note and the chip with
+# its icons do not all fit, the chip slims to its colour bands; the info
+# plate still shows it in full.
+func _fit_tile_row(price_l: Label, note_l: Label, chip: StatChip) -> void:
+	if not is_instance_valid(chip) or not chip.is_inside_tree():
+		return
+	var n: int = chip.stats.size()
+	var room: float = TILE.x - TILE_CHIP_INSET.x - StatChip.compact_width(n) - price_l.position.x
+	var need: float = _text_width(price_l) + TILE_NOTE_GAP + _text_width(note_l) + TILE_NOTE_GAP
+	var want_slim: bool = need > room
+	if want_slim != chip.slim:
+		chip.setup(chip.stats, "", true, want_slim)
+		# Re-pin to the corner so the chip takes its new size.
+		chip.offset_left = chip.offset_right
+		chip.offset_top = chip.offset_bottom
+	var chip_w: int = StatChip.slim_width(n) if want_slim else StatChip.compact_width(n)
+	note_l.size.x = maxf(0.0, TILE.x - TILE_CHIP_INSET.x - chip_w - note_l.position.x - TILE_NOTE_GAP)
+
+
+# The width of [param l]'s text in its theme font, game px.
+static func _text_width(l: Label) -> float:
+	var font: Font = l.get_theme_font(&"font")
+	if font == null or l.text.is_empty():
+		return 0.0
+	return font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, l.get_theme_font_size(&"font_size")).x
+
+
+## The stats a stock item buffs, for its stat mark (hud-and-menus.md rule
+## 16): a relic, scroll, potion or weapon by its own data; a whetstone by
+## the weapon it sharpens (the one carried); Luck none.
+static func tile_stats(db: GameDb, run: RunData, it: Dictionary) -> Array[StringName]:
+	var tags: StatTags = StatTags.of(db)
+	var id: String = str(it.get("id", ""))
+	match str(it.get("kind", "")):
+		MerchantStock.KIND_RELIC, MerchantStock.KIND_DEBT:
+			return tags.for_id(db, &"relics", id)
+		MerchantStock.KIND_SCROLL:
+			return tags.for_id(db, &"spells", id)
+		MerchantStock.KIND_CONSUMABLE:
+			return tags.for_id(db, &"consumables", id)
+		MerchantStock.KIND_WEAPON:
+			return tags.for_id(db, &"weapons", id)
+		MerchantStock.KIND_WHET:
+			return tags.for_id(db, &"weapons", run.weapon_id if run != null else "")
+	var none: Array[StringName] = []
+	return none
 
 
 ## The card frame of a stock tile of [param kind]: a relic takes its
@@ -288,6 +380,8 @@ func _show_info(slot: int) -> void:
 	if it.is_empty():
 		return
 	_info_title.text = _shop.display_name(slot)
+	var stats: Array[StringName] = tile_stats(_db, _run, it)
+	_info_chip.setup(stats)
 	var reason: String = _shop.unavailable_reason(slot)
 	_info_body.text = _shop.description(slot) + ("" if reason.is_empty() or reason == "Sold" else "  (%s)" % reason)
 	if str(it["kind"]) == "debt":

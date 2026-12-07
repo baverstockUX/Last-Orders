@@ -166,6 +166,23 @@ func attack(attack_id: String) -> EnemyAttack:
 	return null
 
 
+## True when any attack needs a clear sight line ([method EnemyAttack.needs_sight]).
+func needs_sight() -> bool:
+	for a: EnemyAttack in attacks:
+		if a.needs_sight():
+			return true
+	return false
+
+
+## The first attack that needs a sight line, or null (its muzzle sets the
+## height the body checks sight from).
+func sight_attack() -> EnemyAttack:
+	for a: EnemyAttack in attacks:
+		if a.needs_sight():
+			return a
+	return null
+
+
 ## A behaviour parameter; a Tale variant value overrides the base value.
 func param(key: String, fallback: Variant = null) -> Variant:
 	if _variant.has(key):

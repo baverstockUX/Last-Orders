@@ -1,0 +1,207 @@
+class_name NameTags
+extends Node2D
+## The tavern regulars' name tags (owner playtest 2026-12-06: "Put names
+## above the NPCs"): each patron's name over their head in the micro text
+## role's font and size, Straw, drawn with
+## [method UiThemeBuilder.draw_world_text] (on the pixel font a true 1 game
+## px Ink outline, so a name stays readable where it crosses a lit hearth,
+## as Ysolde's does). [NameTagLayout] decides where each sits and how
+## strongly it shows; this node only applies it.
+##
+## The names live on their own camera-following [CanvasLayer], like the
+## [InteractionPrompt]s, so the room's night CanvasModulate never greys them.
+## A tag shows only while the Newcomer is walking: modest across the room,
+## full beside its patron. It fades out while that patron's own prompt is up
+## (the prompt names them), in conversations and panels, and while the
+## patron is hidden (Hal before he is found). It sits on the figure's real
+## top, never moves with the idle bob, and follows Pip's patrol and every
+## turn. The patron's fresh-line candle is stood over the name.
+##
+## Usage (the tavern composition root):
+## [codeblock]
+## var tags := NameTags.new()
+## tags.cfg = NameTagLayout.config(ui_tavern.get("names", {}))
+## add_child(tags)
+## tags.add_tag("mara", mara_view, "Mara")
+## # every frame, before the prompts read stack_top():
+## tags.layout()
+## tags.fade(delta, hero.position.x, walking, {"mara": prompt_up})
+## [/codeblock]
+
+## The text role (sizes follow the player's Text size setting).
+const ROLE: StringName = &"micro"
+## The name colour: warm and quieter than the prompts' Candle.
+const COLOUR: Color = UiPalette.STRAW
+## Canvas layer of the names: the prompts' layer, under the HUD (10).
+const LAYER: int = 1
+
+## Tuning (balance.ui.tavern.names through [method NameTagLayout.config]).
+var cfg: Dictionary = NameTagLayout.config({})
+
+var _layer: CanvasLayer
+## Mirrors this node's world placement on [member _layer].
+var _root: Node2D
+## id -> {"node": Node2D (draws the name), "text": String,
+## "patron": PatronView, "alpha": float, "size": Vector2, "rect": Rect2,
+## "top": float}
+var _tags: Dictionary = {}
+## The role's live font and size, and its line metrics.
+var _font: Font
+var _px: int = 11
+var _ascent: float = 10.0
+var _line_h: float = 13.0
+## Rows from the top of a line box to the top of its capitals.
+var _cap_offset: float = 3.0
+
+
+func _init() -> void:
+	_layer = CanvasLayer.new()
+	_layer.layer = LAYER
+	_layer.follow_viewport_enabled = true
+	add_child(_layer)
+	_root = Node2D.new()
+	_layer.add_child(_root)
+	_measure_font()
+
+
+func _process(_delta: float) -> void:
+	_layer.visible = is_visible_in_tree()
+	_root.transform = get_global_transform()
+
+
+## Adds a tag reading [param text] over [param patron], keyed by
+## [param id] (the station id). An empty [param text] adds nothing.
+func add_tag(id: String, patron: PatronView, text: String) -> void:
+	if text.is_empty() or patron == null:
+		return
+	var n := Node2D.new()
+	n.name = "Name_%s" % id
+	n.modulate.a = 0.0
+	n.visible = false
+	n.draw.connect(_draw_tag.bind(id))
+	_root.add_child(n)
+	_tags[id] = {"node": n, "text": text, "patron": patron, "alpha": 0.0, "size": Vector2.ZERO, "rect": Rect2(), "top": INF}
+	_measure(id)
+
+
+## Measures every name again (the Text size or font style setting changed).
+func restyle() -> void:
+	_measure_font()
+	for id: String in _tags:
+		_measure(id)
+
+
+## Places every tag over its patron's figure and stands the patron's candle
+## over the name. Call once a frame, before the prompts read
+## [method stack_top].
+func layout() -> void:
+	var ids: Array[String] = []
+	var rects: Array[Rect2] = []
+	for id: String in _tags:
+		var t: Dictionary = _tags[id]
+		var p: PatronView = t["patron"]
+		if not is_instance_valid(p):
+			continue
+		var clear: float = NameTagLayout.clearance(cfg, p.bob_reach())
+		ids.append(id)
+		rects.append(Rect2(NameTagLayout.label_position(p.body_rect(), t["size"], clear), t["size"]))
+	# Neighbours that would touch (a large Text size) step apart; hidden
+	# patrons (Hal before he is found) take no room.
+	var offs: Array[float] = []
+	offs.resize(ids.size())
+	offs.fill(0.0)
+	var shown: Array[int] = []
+	var room: Array[Rect2] = []
+	for i: int in ids.size():
+		if (_tags[ids[i]]["patron"] as PatronView).visible:
+			shown.append(i)
+			room.append(rects[i])
+	var nudge: Array[float] = NameTagLayout.separate(room, float(cfg["separate_px"]))
+	for k: int in shown.size():
+		offs[shown[k]] = nudge[k]
+	for i: int in ids.size():
+		var t: Dictionary = _tags[ids[i]]
+		var p: PatronView = t["patron"]
+		var r := Rect2(rects[i].position + Vector2(offs[i], 0), rects[i].size)
+		t["rect"] = r
+		(t["node"] as Node2D).position = r.position
+		var candle: Vector2 = NameTagLayout.candle_position(r, _cap_offset, float(cfg["candle_gap_px"]), PatronView.CANDLE_DOWN_PX)
+		p.set_marker_position(candle - p.position)
+		t["top"] = NameTagLayout.stack_top(candle, PatronView.CANDLE_UP_PX)
+
+
+## Fades each tag toward its opacity for this frame: hidden unless
+## [param walking] and its patron shows, and while [param prompts] says
+## its prompt is up (id -> bool); otherwise by its patron's distance from
+## [param hero_x]. [param delta] in seconds.
+func fade(delta: float, hero_x: float, walking: bool, prompts: Dictionary = {}) -> void:
+	for id: String in _tags:
+		var t: Dictionary = _tags[id]
+		var p: PatronView = t["patron"]
+		var n: Node2D = t["node"]
+		var shown: bool = walking and is_instance_valid(p) and p.is_visible_in_tree() and not bool(prompts.get(id, false))
+		var centre: float = (t["rect"] as Rect2).get_center().x
+		var target: float = NameTagLayout.target_alpha(shown, hero_x - centre, cfg)
+		var a: float = NameTagLayout.fade(float(t["alpha"]), target, delta, cfg)
+		t["alpha"] = a
+		n.modulate.a = a
+		n.visible = a > 0.0
+
+
+## The ids that have a tag.
+func ids() -> PackedStringArray:
+	return PackedStringArray(_tags.keys())
+
+
+## The name shown over [param id] ("" when it has no tag).
+func text(id: String) -> String:
+	return str(_tags[id]["text"]) if _tags.has(id) else ""
+
+
+## The tag's line box over [param id] in the patrons' parent coordinates
+## (empty when it has no tag).
+func label_rect(id: String) -> Rect2:
+	return _tags[id]["rect"] if _tags.has(id) else Rect2()
+
+
+## True while the tag over [param id] is drawn at all.
+func is_showing(id: String) -> bool:
+	return _tags.has(id) and (_tags[id]["node"] as Node2D).visible
+
+
+## The tag's opacity now (0 when it has no tag).
+func alpha(id: String) -> float:
+	return float(_tags[id]["alpha"]) if _tags.has(id) else 0.0
+
+
+## The top of the name and candle stack over [param id] in the patrons'
+## parent coordinates (INF when it has no tag): the prompt stays above it.
+func stack_top(id: String) -> float:
+	return float(_tags[id]["top"]) if _tags.has(id) else INF
+
+
+## The name's line box: its advance by the font's line height.
+func _measure(id: String) -> void:
+	var t: Dictionary = _tags[id]
+	t["size"] = Vector2(ceilf(UiThemeBuilder.text_width(str(t["text"]), _px, _font)), _line_h)
+	(t["node"] as Node2D).queue_redraw()
+
+
+## The micro role's live font and size (the player's Text size), its line
+## metrics, and its cap offset (ascent less cap height), so the candle can
+## stand clear of the capitals rather than the line box.
+func _measure_font() -> void:
+	_font = UiFonts.font_for(ROLE)
+	_px = UiThemeBuilder.live_role_size(ROLE)
+	if _font == null:
+		return
+	_ascent = roundf(_font.get_ascent(_px))
+	_line_h = roundf(_font.get_height(_px))
+	_cap_offset = maxf(0.0, roundf(_ascent - UiFonts.font_cap(_font, _px)))
+
+
+func _draw_tag(id: String) -> void:
+	if not _tags.has(id) or _font == null:
+		return
+	var n: Node2D = _tags[id]["node"]
+	UiThemeBuilder.draw_world_text(n, Vector2(0, _ascent), str(_tags[id]["text"]), _px, COLOUR, -1.0, HORIZONTAL_ALIGNMENT_LEFT, _font)

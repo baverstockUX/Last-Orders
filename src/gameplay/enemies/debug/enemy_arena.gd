@@ -9,6 +9,10 @@ extends Node2D
 ##   --intro                 play the boss intro first
 ##   --debug                 state labels over enemies
 ##   --suite                 run the evidence suite, save screenshots, quit
+##   --archers               run the shooter evidence suite in real rooms (facing,
+##                           sight line, shots stopping on terrain), then quit
+##   --room=<room id>        fight in a real room from data/rooms.json (same
+##                           builder, tiles and backdrop as a combat room)
 ##   --smoke                 spawn every enemy id for a few seconds, then quit
 ##   --out=<res path>        screenshot folder (default production/qa/evidence/enemies)
 
@@ -25,6 +29,11 @@ var db: GameDb
 var streams: RngStreams
 var ctx: EnemyContext
 var world: Node2D
+## Room geometry (flat arena or a real room); rebuilt by [method _load_room].
+var room_root: Node2D
+## Arena rectangle and floor surface of the current room.
+var arena: Rect2 = ARENA
+var floor_y: float = FLOOR_Y
 var dummy: EnemyArenaDummy
 var caption: Label
 var cam: Camera2D
@@ -51,8 +60,13 @@ func _ready() -> void:
 	Bus.hit_stop_requested.connect(func(s: float) -> void: ctx.clock.request(s))
 	Bus.camera_shake_requested.connect(_on_shake)
 	_new_context(1)
+	if args.has("room") and not args.has("archers"):
+		await _load_room(String(args["room"]))
 	if args.has("suite"):
 		await _suite()
+		get_tree().quit()
+	elif args.has("archers"):
+		await _archer_suite()
 		get_tree().quit()
 	elif args.has("smoke"):
 		await _smoke()
@@ -92,20 +106,10 @@ func _report_data() -> void:
 # --- Room -----------------------------------------------------------------------------
 
 func _build_room() -> void:
-	for path: String in BG:
-		if ResourceLoader.exists(path):
-			var s := Sprite2D.new()
-			s.texture = load(path)
-			s.centered = false
-			s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			add_child(s)
-	var art := ArenaArt.new()
-	art.tiles = load(TILES) if ResourceLoader.exists(TILES) else null
-	add_child(art)
-	_solid(Rect2(0, FLOOR_Y, 640, 32), PhysicsLayers.WORLD_SOLID, false)
-	_solid(Rect2(-32, -200, 48, 560), PhysicsLayers.WORLD_SOLID, false)
-	_solid(Rect2(624, -200, 48, 560), PhysicsLayers.WORLD_SOLID, false)
-	_solid(Rect2(264, 248, 112, 8), PhysicsLayers.WORLD_ONEWAY, true)
+	room_root = Node2D.new()
+	room_root.name = "Room"
+	add_child(room_root)
+	_build_flat()
 	world = Node2D.new()
 	world.name = "World"
 	add_child(world)
@@ -121,6 +125,57 @@ func _build_room() -> void:
 	layer.add_child(caption)
 
 
+func _build_flat() -> void:
+	for path: String in BG:
+		if ResourceLoader.exists(path):
+			var s := Sprite2D.new()
+			s.texture = load(path)
+			s.centered = false
+			s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			room_root.add_child(s)
+	var art := ArenaArt.new()
+	art.tiles = load(TILES) if ResourceLoader.exists(TILES) else null
+	room_root.add_child(art)
+	_solid(Rect2(0, FLOOR_Y, 640, 32), PhysicsLayers.WORLD_SOLID, false)
+	_solid(Rect2(-32, -200, 48, 560), PhysicsLayers.WORLD_SOLID, false)
+	_solid(Rect2(624, -200, 48, 560), PhysicsLayers.WORLD_SOLID, false)
+	_solid(Rect2(264, 248, 112, 8), PhysicsLayers.WORLD_ONEWAY, true)
+	arena = ARENA
+	floor_y = FLOOR_Y
+
+
+## Replaces the room with [param room_id] from data/rooms.json, built by
+## [RoomBuilder] with the act's tiles and backdrop like a combat room (no
+## hazards, doors open). The floor is the row the player spawns on.
+func _load_room(room_id: String) -> void:
+	var entry: Dictionary = db.room(room_id) if db.has_entry(&"rooms", room_id) else {}
+	if entry.is_empty():
+		push_warning("enemy_arena: unknown room '%s'; keeping the flat arena" % room_id)
+		return
+	for c: Node in room_root.get_children():
+		c.queue_free()
+	await get_tree().physics_frame
+	var act: int = int(entry.get("act", 1))
+	var ramp: String = ["M", "T", "V"][clampi(act, 1, 3) - 1]
+	var tuning: Dictionary = db.balance("rooms")
+	var ambience: Dictionary = tuning.get("ambience", {}).get(str(act), {})
+	var layout: RoomLayout = RoomParser.parse(entry, false)
+	layout.hazards.clear()
+	var backdrop := RoomBackdrop.new()
+	room_root.add_child(backdrop)
+	backdrop.setup(str(entry.get("backdrop", "act%d" % act)), ramp, tuning.get("parallax", {}), ambience,
+		layout.bounds_px(), false, 1.0)
+	var geo := Node2D.new()
+	room_root.add_child(geo)
+	var tiles := RoomTileset.new(str(entry.get("tileset", "act%d" % act)), ambience.get("fallback_ramp", ramp))
+	var hctx := HazardContext.new()
+	hctx.cosmetic = streams.cosmetic()
+	RoomBuilder.new(tiles, {}, act, false, hctx).build(layout, geo)
+	arena = layout.bounds_px()
+	floor_y = layout.feet_px(layout.player_spawn).y
+	cam.position = Vector2(arena.get_center().x, arena.end.y - 180.0)
+
+
 func _solid(r: Rect2, layer: int, one_way: bool) -> void:
 	var b := StaticBody2D.new()
 	b.collision_layer = layer
@@ -132,12 +187,12 @@ func _solid(r: Rect2, layer: int, one_way: bool) -> void:
 	cs.position = r.get_center()
 	cs.one_way_collision = one_way
 	b.add_child(cs)
-	add_child(b)
+	room_root.add_child(b)
 
 
 func _new_context(act: int) -> void:
 	ctx = EnemyFactory.make_context(act, db, streams, String(args.get("tale", "")))
-	ctx.arena = ARENA
+	ctx.arena = arena
 	ctx.has_arena = true
 	ctx.spawn_parent = world
 	ctx.bus = Bus
@@ -154,7 +209,7 @@ func _reset(act: int, dummy_x: float = 200.0) -> void:
 	await get_tree().physics_frame
 	_new_context(act)
 	dummy = EnemyArenaDummy.new()
-	dummy.position = Vector2(dummy_x, FLOOR_Y)
+	dummy.position = Vector2(dummy_x, floor_y)
 	world.add_child(dummy)
 
 
@@ -164,7 +219,7 @@ func _spawn(id: String, x: float, act: int = -1, options: Dictionary = {}) -> Ar
 	var group: Array[EnemyBody] = EnemyFactory.create_group(id, a, db, streams, options, ctx)
 	for b: EnemyBody in group:
 		var flyer: bool = String(b.def.param("move", "")) == "flyer"
-		b.position = Vector2(x + b.position.x, FLOOR_Y - (120.0 if flyer else 0.0))
+		b.position = Vector2(x + b.position.x, floor_y - (120.0 if flyer else 0.0))
 		b.set_target(dummy)
 		world.add_child(b)
 	return group
@@ -338,6 +393,99 @@ func _suite() -> void:
 	print("SUITE DONE shots=%d" % _shots)
 
 
+# --- Shooter evidence (play-test fixes) ---------------------------------------------------
+
+## Shooters in real rooms: the archer faces the target while drawing and
+## looses from the bow on either side, holds its draw while the cask stack
+## blocks the line from its bow to the target, and its arrow stops on the
+## stack when the target ducks behind it mid-draw; the Act 2 wisp faces what
+## it casts at; the Barrel Brute's barrel rolls on the floor surface.
+func _archer_suite() -> void:
+	if not args.has("out"):
+		out_dir = "res://production/qa/evidence/enemies/archers"
+	await _load_room("a1_fight_cask_hall")
+
+	# 1. Target on the left: draws facing left, looses from the bow side.
+	await _reset(1, 400.0)
+	var a: Array[EnemyBody] = _spawn("cellar_archer", 600.0)
+	_add_sight_line(a[0])
+	await _wait_tell(a[0], 0.75)
+	await _shot("archer_draw_facing_left.png", "Cellar Archer, target on its left: faces it while drawing; the aim line leaves the bow")
+	await _wait_projectile(1.0)
+	await _wait(0.06)
+	await _shot("archer_loose_facing_left.png", "The arrow leaves from the bow side, towards the target")
+
+	# 2. Target on the right.
+	await _reset(1, 250.0)
+	a = _spawn("cellar_archer", 40.0)
+	_add_sight_line(a[0])
+	await _wait_tell(a[0], 0.75)
+	await _shot("archer_draw_facing_right.png", "Cellar Archer, target on its right: faces it while drawing")
+
+	# 3. No sight line: the cask stack hides the target, so the archer holds its draw.
+	await _reset(1, 250.0)
+	ctx.debug_draw = true
+	a = _spawn("cellar_archer", 600.0)
+	_add_sight_line(a[0])
+	var tells: Array = [0]
+	a[0].telegraphed.connect(func(_b: EnemyBody, _at: EnemyAttack, _t: float) -> void: tells[0] += 1)
+	await _wait(3.0)
+	await _shot("archer_holds_without_sight.png", "Stack between bow and target (dashed red): no shot in 3 s (%d tells); the archer closes in and waits" % int(tells[0]))
+	dummy.position.x = 420.0
+	await _wait_tell(a[0], 0.6, 4.0)
+	await _shot("archer_draws_when_sight_returns.png", "Target steps into view (solid line): the archer draws at once, 0.75 s tell unchanged")
+
+	# 4. The target ducks behind the stack mid-draw: the arrow stops on it with a puff.
+	await _reset(1, 420.0)
+	a = _spawn("cellar_archer", 600.0)
+	await _wait_tell(a[0], 0.8)
+	dummy.position.x = 250.0
+	var p: EnemyProjectile = await _wait_projectile(1.0)
+	var near_shot: bool = false
+	var w: float = 0.0
+	while is_instance_valid(p) and not p.is_queued_for_deletion() and w < 2.0:
+		if not near_shot and p.global_position.x < 392.0:
+			near_shot = true
+			await _shot("arrow_flying_at_wall.png", "Target ducked behind the cask stack after the draw: the arrow flies on at the stack")
+		await get_tree().physics_frame
+		w += 1.0 / 60.0
+	await _shot("arrow_stopped_at_wall.png", "The arrow stops on the stack with a puff; nothing passes through")
+
+	# 5. Act 2: the Choir Wisp faces what it casts at.
+	await _load_room("a2_fight_sluice_gate")
+	await _reset(2, 180.0)
+	var wisp: Array[EnemyBody] = _spawn("choir_wisp", 460.0)
+	await _wait_tell(wisp[0], 0.7)
+	await _shot("wisp_cast_facing_left.png", "Choir Wisp (Act 2), target on its left: faces it while the orb gathers")
+
+	# 6. The Barrel Brute's barrel rolls on the floor surface of a real room.
+	await _load_room("a1_elite_brute_den")
+	await _reset(1, 200.0)
+	var brute: Array[EnemyBody] = _spawn("barrel_brute", 600.0)
+	for o: EnemyAttack in brute[0].def.attacks:
+		brute[0].brain.set_cooldown(o.id, 0.0 if o.id == "barrel_roll" else 99.0)
+	await _wait_tell(brute[0], 1.0, 4.0, "barrel_roll")
+	await _wait(0.35)
+	await _shot("barrel_roll_on_floor.png", "Barrel Brute: the barrel rolls on the floor surface (rooms keep bedrock rows below it)")
+	print("ARCHER SUITE DONE shots=%d" % _shots)
+
+
+## Waits up to [param timeout_s] for an enemy projectile and returns the newest, or null.
+func _wait_projectile(timeout_s: float) -> EnemyProjectile:
+	var waited: float = 0.0
+	while ctx.projectiles.is_empty() and waited < timeout_s:
+		await get_tree().physics_frame
+		waited += 1.0 / 60.0
+	return ctx.projectiles.back() as EnemyProjectile if not ctx.projectiles.is_empty() else null
+
+
+func _add_sight_line(b: EnemyBody) -> void:
+	var line := SightLine.new()
+	line.body = b
+	line.target = dummy
+	world.add_child(line)
+
+
 func _gallery(ids: Array[String], file: String, text: String, mode: int) -> void:
 	await _reset(1, -100.0)
 	var step: float = 608.0 / float(ids.size())
@@ -377,6 +525,33 @@ func _smoke() -> void:
 			_hit(b, b.health.hp, [&"heavy"])
 			await _wait(1.5)
 		print("SMOKE ok %s alive_bodies=%d projectiles=%d" % [id, ctx.bodies.size(), ctx.projectiles.size()])
+
+
+## Evidence overlay: the sight line an archer checks (bow height on its
+## centre line to the target's body centre), solid when clear, dashed Ember
+## red when terrain blocks it. Debug arena only.
+class SightLine:
+	extends Node2D
+	var body: EnemyBody = null
+	var target: Node2D = null
+
+	func _process(_delta: float) -> void:
+		queue_redraw()
+
+	func _draw() -> void:
+		if not is_instance_valid(body) or not is_instance_valid(target) or body.is_dead():
+			return
+		var pal = preload("res://src/gameplay/enemies/visuals/enemy_palette.gd")
+		var atk: EnemyAttack = body.def.sight_attack()
+		if atk == null:
+			return
+		var from: Vector2 = EnemyAim.sight_from(body.global_position, atk.pv("muzzle", EnemyAim.DEFAULT_MUZZLE))
+		var to: Vector2 = EnemyAim.body_centre(target.global_position)
+		if body.has_line_of_sight():
+			draw_line(from, to, Color(pal.FROST, 0.55), 1.0)
+		else:
+			draw_dashed_line(from, to, pal.TELL, 1.0, 4.0)
+		draw_rect(Rect2(to - Vector2(1, 1), Vector2(2, 2)), pal.CANDLE)
 
 
 ## Draws the cellar floor, walls and platform from the Act 1 tile sheet (or palette blocks).

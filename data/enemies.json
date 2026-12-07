@@ -226,10 +226,11 @@
             "life_s": 3.0,
             "radius": 4,
             "muzzle": [
-              16,
-              -28
+              22,
+              -23
             ],
-            "aim_line": 520
+            "aim_line": 520,
+            "los": true
           }
         }
       ]
@@ -611,7 +612,8 @@
             "muzzle": [
               0,
               -12
-            ]
+            ],
+            "los": true
           }
         }
       ]

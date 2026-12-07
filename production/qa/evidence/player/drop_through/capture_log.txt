@@ -1,0 +1,18 @@
+keys plank: DROPCAP placed: pos=(120.0, 222.0) on_floor=true oneway_mask=true state=0
+keys plank: DROPCAP shot /tmp/drop_shots2/keys_1_before_on_plank.png 640x360: pos=(120.0, 223.9826) on_floor=true oneway_mask=true state=0
+keys plank: DROPCAP down pressed: pos=(120.0, 223.9826) on_floor=true oneway_mask=true state=0
+keys plank: DROPCAP shot /tmp/drop_shots2/keys_2_falling_through.png 640x360: pos=(120.0, 244.2382) on_floor=false oneway_mask=false state=3
+keys plank: DROPCAP shot /tmp/drop_shots2/keys_3_after_on_floor.png 640x360: pos=(120.0, 319.9807) on_floor=true oneway_mask=true state=0
+keys plank: DROPCAP done: pos=(120.0, 319.9807) on_floor=true oneway_mask=true state=0
+keys stone: DROPCAP placed: pos=(320.0, 270.0) on_floor=true oneway_mask=true state=0
+keys stone: DROPCAP shot /tmp/drop_shots_stone/keys_1_before_on_plank.png 640x360: pos=(320.0, 271.9826) on_floor=true oneway_mask=true state=0
+keys stone: DROPCAP down pressed: pos=(320.0, 271.9826) on_floor=true oneway_mask=true state=0
+keys stone: DROPCAP shot /tmp/drop_shots_stone/keys_2_falling_through.png 640x360: pos=(320.0, 271.9826) on_floor=true oneway_mask=true state=0
+keys stone: DROPCAP shot /tmp/drop_shots_stone/keys_3_after_on_floor.png 640x360: pos=(320.0, 271.9826) on_floor=true oneway_mask=true state=0
+keys stone: DROPCAP done: pos=(320.0, 271.9826) on_floor=true oneway_mask=true state=0
+pad plank: DROPCAP placed: pos=(120.0, 222.0) on_floor=true oneway_mask=true state=0
+pad plank: DROPCAP shot /tmp/drop_shots2/pad_1_before_on_plank.png 640x360: pos=(120.0, 223.9826) on_floor=true oneway_mask=true state=0
+pad plank: DROPCAP down pressed: pos=(120.0, 223.9826) on_floor=true oneway_mask=true state=0
+pad plank: DROPCAP shot /tmp/drop_shots2/pad_2_falling_through.png 640x360: pos=(120.0, 249.3972) on_floor=false oneway_mask=false state=3
+pad plank: DROPCAP shot /tmp/drop_shots2/pad_3_after_on_floor.png 640x360: pos=(120.0, 319.9807) on_floor=true oneway_mask=true state=0
+pad plank: DROPCAP done: pos=(120.0, 319.9807) on_floor=true oneway_mask=true state=0

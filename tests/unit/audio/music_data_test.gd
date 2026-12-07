@@ -44,23 +44,50 @@ func test_act_two_dungeon_plays_the_drowned_cellar_everywhere() -> void:
 		assert_str(_stream_of(scene, 2, "fight")).is_equal("drowned_cellar.ogg")
 
 
-func test_act_one_and_three_dungeon_keep_the_cellar() -> void:
+func test_act_one_dungeon_keeps_the_cellar() -> void:
 	assert_str(_stream_of(&"run_map", 1, "")).is_equal("cellar.ogg")
 	assert_str(_stream_of(&"combat_room", 1, "fight")).is_equal("cellar.ogg")
-	assert_str(_stream_of(&"run_map", 3, "")).is_equal("cellar.ogg")
-	assert_str(_stream_of(&"combat_room", 3, "fight")).is_equal("cellar.ogg")
+
+
+func test_act_three_dungeon_plays_battling_the_shadow_everywhere() -> void:
+	for scene: StringName in [&"run_map", &"combat_room", &"event", &"merchant", &"hearth", &"treasure"]:
+		assert_str(_stream_of(scene, 3, "fight")).is_equal("battling_the_shadow.ogg")
 
 
 func test_elite_fights_per_act() -> void:
 	assert_str(_stream_of(&"combat_room", 1, "elite")).is_equal("elites.ogg")
 	assert_str(_stream_of(&"combat_room", 2, "elite")).is_equal("last_stand.ogg")
-	assert_str(_stream_of(&"combat_room", 3, "elite")).is_equal("elites.ogg")
+	assert_str(_stream_of(&"combat_room", 3, "elite")).is_equal("dark_lords_tavern.ogg")
 
 
 func test_bosses_per_act() -> void:
 	assert_str(_stream_of(&"boss_room", 1, "boss")).is_equal("elites.ogg")
 	assert_str(_stream_of(&"boss_room", 2, "boss")).is_equal("last_stand.ogg")
-	assert_str(_stream_of(&"boss_room", 3, "boss")).is_equal("cellar.ogg")
+	assert_str(_stream_of(&"boss_room", 3, "boss")).is_equal("dark_lords_tavern.ogg")
+
+
+func test_combat_room_boss_request_in_act_three_plays_the_dark_lords_tavern() -> void:
+	# combat_room.gd asks for music_boss_act{act} itself on a boss node; the
+	# director leaves that request alone (only elite fights are remapped).
+	var got: String = Director.remap_request(_audio, &"boss_room", 3, "boss", "music_boss_act3")
+	assert_str(got).is_equal("music_boss_act3")
+	assert_str(str(_cues[got]["stream"]).get_file()).is_equal("dark_lords_tavern.ogg")
+
+
+func test_act_three_music_is_its_own() -> void:
+	var others: Array[String] = []
+	for id: String in ["music_act1", "music_elite_act1", "music_boss_act1", "music_act2", "music_elite_act2", "music_boss_act2"]:
+		others.append(str(_cues[id]["stream"]))
+	for id: String in ["music_act3", "music_elite_act3", "music_boss_act3"]:
+		assert_bool(others.has(str(_cues[id]["stream"]))).is_false()
+
+
+func test_act_three_cues_sit_at_the_level_of_their_counterparts() -> void:
+	# The files are all baked to the same loudness; the cue trims match the
+	# other acts' dungeon (-1.5 dB) and elite or boss (-1.0 dB) cues.
+	assert_float(float(_cues["music_act3"]["volume_db"])).is_equal(float(_cues["music_act2"]["volume_db"]))
+	assert_float(float(_cues["music_elite_act3"]["volume_db"])).is_equal(float(_cues["music_elite_act2"]["volume_db"]))
+	assert_float(float(_cues["music_boss_act3"]["volume_db"])).is_equal(float(_cues["music_boss_act2"]["volume_db"]))
 
 
 func test_elite_room_request_for_act_music_keeps_the_elite_track_in_shipped_data() -> void:

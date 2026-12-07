@@ -37,7 +37,7 @@
         "sections": [
           {
             "heading": "Moving",
-            "text": "Run with {move}. Press {jump} to jump and press it again in mid-air for a double jump; let go early for a short hop. Press {drop} to drop through a thin platform."
+            "text": "Run with {move}. Press {jump} to jump and press it again in mid-air for a double jump; let go early for a short hop. Standing on a thin wooden platform, press {drop} to drop down through it. Stone floors never give way."
           },
           {
             "heading": "Dodging",
@@ -210,7 +210,7 @@
     ],
     "controls": [
       {"id": "move", "label": "Move", "join": " / ", "actions": ["move_left", "move_right"], "pad": "Left stick / D-pad", "touch": "Arrow buttons"},
-      {"id": "drop", "label": "Drop down", "join": " + ", "actions": ["move_down", "jump"], "pad": "Down + A / Cross", "touch": "Down + JUMP"},
+      {"id": "drop", "label": "Drop down", "actions": ["move_down"], "pad": "D-pad or stick down", "touch": "Down arrow"},
       {"label": "Jump", "actions": ["jump"], "pad": "A / Cross", "touch": "JUMP"},
       {"label": "Light attack", "actions": ["attack"], "pad": "X / Square", "touch": "ATK"},
       {"label": "Heavy attack", "actions": ["heavy"], "pad": "Y / Triangle", "touch": "HVY"},

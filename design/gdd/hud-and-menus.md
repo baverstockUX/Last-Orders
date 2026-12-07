@@ -40,6 +40,7 @@ A glance tells me how hurt I am, how much mana I have and how close the next lev
 | Critical / fumble | Spark / grey | "CRIT" / "FUMBLE" word, 8-ray crit star and starburst / cracked die icon |
 | Check success / failure | green / red | "SUCCESS" with tick icon / "FAIL" with cross icon |
 | Relic rarity | grey, green, blue, gold | rarity word on every card; border with 0, 1, 2 notches, boss relics a crown |
+| Stat an item builds (rule 16) | Flame, Frost, Arcane light, Honey | stat icon (fist, feather, eye, tankard) and the stat's name on every chip; the HUD relic lip is colour only, its tooltip shows the chip |
 | Map nodes | per type | unique icon silhouette per type, name in the focus tooltip |
 | Reachable / unreachable node | bright / dim | outline ring and pulse / no ring, 50% opacity |
 | Can / cannot afford | normal / red price | lock icon and "Not enough gold" |
@@ -90,6 +91,15 @@ Palettes must also pass a deuteranopia, protanopia and tritanopia simulation (ar
 
 **15. How to Play (added 2026-12-06, owner request).** A How to Play item on the title menu, between New night and Settings, opens an oak panel of eight short pages for new players: Basics (the night, start to finish), Fighting, Dice (crits, fumbles, checks, saves, advantage, Luck, the four stats), Tavern (who does what, the cellar door's three requirements), Cellars (the map and chamber types), Growth (XP, perks, weapons, relics, magic, gold and Embers), Foes (elites and bosses) and Controls (a table of every action for keyboard, controller and touch). Words live in `data/balance/how_to_play.json` and follow these GDDs; a `{token}` in the text names the input on the player's current device (keys from the live InputMap, so rebinds show; pad and touch names from the controls rows). Left and right, Q and E or the bumpers turn pages; up and down scroll; confirm reads on and closes after the last page; cancel, pause, the corner close button, a tap outside the panel and the back gesture close it. Footer Previous, Next and Back are for mouse and touch and never take focus. Implementation: `HowToPlayScreen`, `HowToPlayModel`.
 
+**16. Stat colours (added 2026-12-06, owner request).** Everything the player can take in a run says at a glance which of the four stats it builds, in one colour per stat everywhere: Might Flame, Finesse Frost, Wits Arcane light, Charm Honey (`UiPalette.STAT_COLOURS`, art bible 4.3). The mark is the **stat chip**: a Soot plate in a 1 px Ink outline holding, for each stat, a 3 px band of the stat colour, the 16 px stat icon (fist, feather, eye, tankard) and the stat's name in its colour; a Training card says the gain instead ("+1 Might"). The stat colour never sits on parchment or touches a rarity frame: the chip brings its own Soot ground, so the frame keeps meaning rarity, the oak card keeps meaning a neutral choice, and Finesse's Frost cannot be read as the Uncommon frame (shape, icon and word tell them apart).
+- *Where it shows.* Level-up perk, Training, Seasoned and spoils (boss relic) cards: centred between the description and the footer. Treasure kit cards: top right (icons only when two stats). Merchant: each tile at the bottom right (icons only; when the price row also carries a note such as "short" or "haggled" and the icons do not fit, the chip slims to its colour bands) and the info plate beside the name, always in full. Tavern Background panel: the stat icon on each open background and a "+1 Might" chip in the detail well. HUD relic strip: a 3 px lip of the stat colour under each relic icon (two halves with an Ink seam for two stats), and the relic tooltip shows name, rarity line, chip and description. A dimmed card (a capped Training stat, a sold tile) dims its chip. The accessibility name of a card or tile ends with the stat names ("Keen Edge, Might").
+- *Text.* Names use the LabelMicro theme variation (the font switch and Text size reach them); only the font colour is overridden.
+- *Tagging rule.* An item's stats come from its effects, not hand-written tags (`StatTags`). Each effect counts once, for: its own `stat` field ("trap" reads as Wits, "all" as all four), else its modifier key's stat (`ui.stat_marks.modifier_keys`), else its effect type's stat (spell casts and mana are Wits), else its buff id's. Only buffs count: a positive value, or a negative one for keys where lower is better (price, dash cooldown, damage taken). A penalty or a disadvantage never marks the stat it hurts. Stats are ordered by how many effects name them, ties in the fixed order Might, Finesse, Wits, Charm. A weapon reads its `scaling`: every stat at 0.4 or more, heaviest first. Seasoned is Might (max HP); a merchant whetting takes the carried weapon's stats; a Luck token is neutral.
+- *Neutral rule.* An item that builds no stat, or more than two (the Twin-Faced Coin builds all four), shows no chip and no lip: it reads as neutral, like the oak card. Two stats show two segments.
+- *Override.* An entry may carry `stat_tag` (a stat id, a list of up to two, or "none") when its effects cannot say it; the data schemas must list the field before an entry uses it. No shipped item needs one.
+
+Implementation: `StatTags` (pure, unit tested), `StatChip`, `UiPalette.stat()`; config `ui.stat_marks`.
+
 ### States and Transitions
 
 | Screen | Opens from | Pauses game | Closes to |
@@ -130,6 +140,9 @@ Reads player HP, mana, XP and level (`player-controller.md`, `progression.md`), 
 - **UI scale 150% on a 568x320 phone**: perk cards stack 1 visible plus side arrows (carousel) instead of 3 across.
 - **Window resized mid-run**: layouts recompute on the next frame; the touch layout and text scale re-evaluate.
 - **Pad disconnects on the end-of-night screen**: it already waits for accept, so nothing extra happens.
+- **An item builds no stat, or three or four** (rule 16): no chip and no HUD lip; it reads as neutral. An item whose only stat effect is a penalty (a higher price, disadvantage) is neutral too.
+- **A two-stat weapon on a merchant tile**: the tile chip shows the two bands and icons only; the info plate's chip and the accessibility name give both names. If the tile is also too dear ("short") or haggled, the price, the note and the icons cannot share the row, so the tile keeps the note and its chip slims to the two bands (measured in the live font, so a larger text size slims sooner).
+- **A new modifier key with no stat row in `ui.stat_marks`**: the item shows no mark for that effect, and the shipped-data unit test fails until the key is given a stat or listed as neutral.
 
 ## Dependencies
 
@@ -171,6 +184,9 @@ All in `data/balance.json` section `ui` unless stated.
 | Damage number hold | `combat.fx.number_hold_s` | 0.25 | 0.1 to 0.5 | How long a number stays after it stops rising |
 | Damage number stacking | `combat.fx.number_stagger_x_px`, `number_stagger_y_px`, `number_gap_px`, `number_rows` | 8, 10, 3, 4 | n/a | Where a new number goes when its spot is taken |
 | Boss bar width | `ui.hud.boss_bar_w`, `ui.hud.boss_bar_min_w` | 300, 120 | 200 to 300 | Widest boss bar, and the narrowest before it drops under the clusters |
+| Most stats on one mark | `stat_marks.max_marks` | 2 | 1 to 2 | Items building more stats than this read as neutral (rule 16) |
+| Weapon scaling threshold | `stat_marks.weapon_scaling_min` | 0.4 | 0.3 to 0.6 | Which of a weapon's scaling stats it is marked with |
+| Stat of each effect | `stat_marks.modifier_keys`, `effect_types`, `buff_ids`, `stat_aliases`, `lower_is_better`, `never_buffs` | see data | n/a | Which stat each effect marks, and which effects never mark |
 
 ## Visual/Audio Requirements
 
@@ -208,8 +224,12 @@ This document is the UI requirement. Per-screen UX specs may follow in `design/u
 16. In a Boss room at UI scale 100%, 125% and 150%, at text size 150% and in a 640x360 window, the boss name, bar and phase studs sit at the top centre (or, when the top is too full, centred under the clusters) and overlap none of the health, mana and XP rows, the XP badge, the Luck tokens, the relic strip or the room banner (unit tests of `HudLayout.boss_box` and `HudLayout.banner_top`, plus screenshots in `production/qa/evidence/ui/hud/round3/`).
 17. Six damage numbers on one spot within 0.3 s give six numbers whose rects, and the space they still rise through, never overlap (unit test of `CombatFx.free_offset`); each fades as one piece.
 18. A save shows exactly one readout, the HUD save card, and it names what the save was against when the source has a name (screenshot).
+19. Every shipped perk, relic, spell, consumable and weapon resolves to one or two stats or to neutral, the same on every call; every buffing modifier key in the data has a stat or is listed as neutral; Keen Edge is Might, Eagle Eye Finesse, Cellar Lantern Wits, the Shortsword Might and Finesse, the Twin-Faced Coin neutral (unit tests `stat_tags_test.gd`, `merchant_stat_tile_test.gd`).
+20. The four stat colours are distinct, none is a reserved colour (Gold, Spark, Candle, Ember red, Lichen, and the crit, failure, success, hostile and damage colours), and each reads at 4.5:1 or better on the chip's Soot (unit test `stat_colours_test.gd`).
+21. With a greyscale filter, a tester names the stat of every level-up, Training, spoils, treasure and merchant offer from its icon and word alone (playtest checklist); screenshots in `production/qa/evidence/ui/stat_colours/` show the chip on each, and the stat lip on the HUD relic strip.
 
 ## Open Questions
 
 - Should odds show by default, or only after the first event (to keep early mystery)? Recommended: both on by default (Pillar 2).
 - Damage numbers on by default? Recommended on; Christian to confirm.
+- Stat marks (rule 16) are not yet on the hearth weapon upgrade card, a HUD perk readout or the pause Build view (rule 9), because those do not exist or are owned elsewhere; when built they should use `StatChip` and `StatTags`.

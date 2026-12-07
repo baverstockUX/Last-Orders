@@ -7,6 +7,10 @@ plays in the Act 1 boss fight; Tobin gets a second song, chosen at random
 against the first, at the same positional level, changing seamlessly; Act 3
 stays as it is.
 
+Owner request (Christian, 2026-12-06, wave 4): Act 3 ("The Vault") gets
+Battling_the_Shadow for its dungeon levels and The_Dark_Lords_Tavern for its
+elites and boss, built and looped the same way. See "Act 3" below.
+
 ## Which cue plays where
 
 | Where | Cue | File |
@@ -19,7 +23,9 @@ stays as it is.
 | Act 2 map, fights, events, merchant, hearth, treasure | music_act2 | drowned_cellar.ogg |
 | Act 2 elites | music_elite_act2 | last_stand.ogg |
 | Act 2 boss | music_boss_act2 | last_stand.ogg |
-| Act 3 (unchanged) | music_act3, music_elite_act3, music_boss_act3 | cellar.ogg, elites.ogg, cellar.ogg |
+| Act 3 map, fights, events, merchant, hearth, treasure | music_act3 | battling_the_shadow.ogg |
+| Act 3 elites | music_elite_act3 | dark_lords_tavern.ogg |
+| Act 3 boss | music_boss_act3 | dark_lords_tavern.ogg |
 
 Elite fights: `balance.audio.scene_music_by_kind.combat_room.elite` is now
 `music_elite_act{act}`. `combat_room.gd` asks for the act music after the scene
@@ -45,6 +51,8 @@ peak at most -1.3 dBFS, Vorbis 128 kb/s at 48 kHz.
 | elites | music_elite_act1/3, music_boss_act1 | 127 | 181.330 | 0.090 | hit, 1.9 s | 2.900 | 184.140 | 181.240 |
 | drowned_cellar | music_act2 | 128 | 171.285 | 1.900 (pre-roll 1.5) | equal power, 1.85 s | 2.895 | 172.280 | 169.385 |
 | last_stand | music_elite_act2, music_boss_act2 | 129 | 154.812 | 2.010 (pre-roll 1.5) | equal power, 1.85 s | 3.360 | 156.162 | 152.802 |
+| battling_the_shadow | music_act3 | 188.5 (194 by the join) | 124.750 | 0.562 (pre-roll 0.3) | hit, 1.27 s | 2.270 | 126.458 | 124.188 |
+| dark_lords_tavern | music_elite_act3, music_boss_act3 | 191 (197 by the join) | 123.243 | 0.410 (pre-roll 0.3) | hit, 1.26 s | 2.260 | 125.093 | 122.833 |
 | tavern_lute_1to2 | music_tavern_1to2 | | 156.2525 in song 1 | song 2 at 0.105 | hit, 1.4 s | none (3.4 s, plays once) | 3.400 | |
 | tavern_lute_2to1 | music_tavern_2to1 | | 129.985 in song 2 | song 1 at 0.100 | hit, 1.4 s | none (3.4 s, plays once) | 3.400 | |
 
@@ -80,6 +88,8 @@ adds no click.
 | elites | -5.0 | 0.57 | 0.39 | -20.9 |
 | drowned_cellar | -5.3 | 0.17 | 0.42 | -20.4 |
 | last_stand | -8.1 | 0.07 | 0.50 | -18.0 |
+| battling_the_shadow | -8.4 | 0.01 | 0.57 | -22.5 |
+| dark_lords_tavern | -5.0 | 0.04 | 0.57 | -21.8 |
 
 The level steps on elites, drowned_cellar and last_stand are the songs
 themselves: each ends at full strength and opens quietly, so the loop drops back
@@ -215,6 +225,113 @@ now does, gave the clean final run. Earlier runs with the
 first clock showed the same failure (runs 5 and 6: 135 and 164 ms gaps) or,
 before the drain, 160 ms gaps at each of Tobin's splices (run 2).
 
+## Act 3 (wave 4)
+
+Sources: `assets/audio/music/source/battling_the_shadow.mp3` (Christian's
+"Act 3 standard music", Battling_the_Shadow, 159.6 s) and
+`dark_lords_tavern.mp3` ("Boss and Elites for Act 3",
+The_Dark_Lords_Tavern, 182.0 s), copied byte for byte from the uploads.
+Built with `python3 -I tools/audio/music_loops.py battling_the_shadow
+dark_lords_tavern` (pinned in `TRACKS`), then the Godot import. Both files
+are -16.1 and -16.2 LUFS integrated (the others: -16.0 to -16.2), sample peak
+-2.4 and -2.3 dBFS; the cue trims match their Act 2 counterparts (dungeon
+-1.5 dB, elite and boss -1.0 dB). Wiring needed no change in
+`data/balance/audio.json`: `scene_music` and `scene_music_by_kind` already
+name `music_act{act}`, `music_elite_act{act}` and `music_boss_act{act}`;
+only the three Act 3 cues in `data/audio.json` moved to the new files.
+
+**The songs.** Two Suno songs in the same mould: about 188 to 190 bpm at the
+start, drifting up to 194 to 197 bpm by two minutes in. Each opens with a
+one-beat pickup (a drum roll, a riser) into a downbeat hit, then a sparse
+intro (the bass drops out for three bars, comes in for one or two, drops
+out again, and the full groove starts about 10 s in). Both songs end at full
+level (Battling stops dead at 158 s).
+
+**Beat level.** The search's usual half-tempo track (bpm halved above 150)
+slips by an eighth note five times in Battling (at 78, 98, 100, 134 and
+152 s), which put its bar counts off by up to two beats. A spec may now pin
+`pulse`: the search then tracks at the full tempo (no slips in either
+song), places the anchor's beat from the settled grid 4 to 12 beats after
+it, and scores twice as many beats ahead. The pre-roll (`a` = 0.3 s) keeps
+the pickup in the loop; the blend is a one-bar "hit" (the opening at full
+level after 15 ms, the song's tail fading out under it).
+
+**The join.** Bar 100 in both songs (C = 124.750 and 123.243 s). There each
+song drops into a breakdown that is a reprise of its intro: the opening's
+first 4 s against the song's own next 4 s differ by 0.0037 and 0.0014 in
+spectral distance (other bars in the search range: 0.005 to 0.028), and
+the beat-by-beat score is the best of all candidates (0.70 and 0.70; next
+0.60 and 0.64). So the intro takes the breakdown's place and the loop
+sounds like the song's own section change. The cost: the songs' last 35 s
+(Battling, 124 to 159 s) and 59 s (Dark Lords, 123 to 182 s) are never
+heard, and the loop drops to the quiet intro (level step -8.4 and -5.0 dB;
+the songs' own step into their breakdowns there is -3.5 and -3.3 dB, so the
+intro is 4.8 and 1.0 dB quieter than the breakdown it replaces). Joins a
+bar or two into the breakdown have smaller steps (Battling bar 102: -4.4 dB;
+Dark Lords bar 102: -0.5 dB) but run the breakdown straight into the intro,
+a longer lull, and cut the breakdown's own return of the bass. Later joins
+(bars 112 to 126) keep more of the song but step -7 to -11 dB from full
+groove into the intro.
+
+**Beat alignment.** The seam check's onset match is near zero for both
+(0.01 and 0.04): the intro's onsets correlate only weakly with the busy song
+anywhere (0.06 to 0.14 at the best lag), so `fine_align` cannot place the
+join, and it had put Battling 18 to 26 ms early. `--grid` (new) measures it
+instead: the eighths of a DP beat track on the 2.5 ms onset envelope, and
+least-squares grids through the strong onsets before the join and after S
+(`act3_grid_check.json`). They put the song's grid onto the opening's at
+124.745 to 124.768 s and 123.243 to 123.245 s; the pins sit between, towards
+the earlier, because the opening is about 4 % slower than the song at the
+join (11 ms a beat), which keeps the offset smallest on the first beats,
+where the old song is still loud. Taking the middle of Battling's two
+estimates, the offset is about 6 ms on the downbeat and the next beat and
+16 ms on the one after, where the old song is 7.5 dB down; the estimates
+themselves differ by 23 ms there (2 ms for Dark Lords), which is the
+uncertainty that remains.
+
+Plots: `battling_the_shadow.png`, `dark_lords_tavern.png` (no "before" row:
+Act 3 had no files of its own). Seam metrics: the two new rows in
+`seam_check.json` and the tables above. Twin match -22.5 and -21.8 dB, wrap
+step 0.014 and 0.011 against a typical step of 0.11: the native wrap adds no
+click.
+
+### Act 3 web smoke (`web/act3/`)
+
+Debug web export (`--export-debug "Web"` to `/tmp/act3_web`), served with
+`python3 -m http.server` on a fresh port (8747; server log: 14 requests, all
+200, `web/act3/server.log`), headless Chromium with
+`scripts/check_act3.js`. Two copies of `index.html` pass user args to the
+engine: `--route=combat_room --act=3 --kind=fight` and `--route=boss_room
+--act=3 --kind=boss` (debug builds only). Each run recorded the music voices
+for 150 and 140 s, across the track's first loop, and `scripts/web_seams.py`
+(file list extended, the first heard voice now found by matching) measured:
+
+| Run | Track heard (match) | Splice | Realigns | Slip | Gaps | Output RMS |
+|---|---|---|---|---|---|---|
+| Act 3 fight room | battling_the_shadow (0.999) | at 130.41 s, 0.42 s into the twin | 2 | -27.7 ms | none | 0.047 |
+| Act 3 boss room | dark_lords_tavern (0.998) | at 131.72 s, 0.28 s into the twin | 1 | +2.65 ms | none | 0.049 |
+
+- The scene change at boot starts the Act 1 cue (the router asks before the
+  room is built, and a debug route has no run, so act 1); the room's own
+  request replaces it in the same frame (fight room) or 49 ms later (boss
+  room). In play the act comes from the run, so the scene change already
+  asks for the Act 3 cue.
+- The fight room's -27.7 ms is the boot start of finding 5 (a voice that
+  starts late keeps a stale clock): its voice started at boot, in the same
+  frame as the replaced Act 1 voice. The boss room's voice started a frame
+  later and spliced within 3 ms. In play Act 3's music starts on a scene
+  change, not at boot.
+- The HUD reads "Act 1" in the fight room shots for the same reason (it
+  reads the run, which a debug route does not have); the room itself is
+  built as Act 3 (the Vault's curtains and wheel).
+- Elite fights cannot be reached this way (the elite track is chosen from
+  the run's node kind), so `music_elite_act3` is covered by the unit tests
+  (`music_data_test.gd`: shipped data, `scene_music_test.gd`: the lookup).
+- Screenshots: `web_act3_room_start.png`, `web_act3_room_after_seam.png`,
+  `web_act3_boss_start.png`, `web_act3_boss_after_seam.png`. Splice plots:
+  `web_seam_room_battling_the_shadow.png`,
+  `web_seam_boss_dark_lords_tavern.png`.
+
 ## Open issues
 
 - **A voice that starts late keeps a stale clock.** When the audio starts
@@ -236,3 +353,11 @@ before the drain, 160 ms gaps at each of Tobin's splices (run 2).
 - **last_stand's loop drops 8 dB** back into its quiet opening (the song's
   shape, not a fault of the join). If it reads as a dip in play, the fix is a
   join earlier in the song or an opening that starts after the swell.
+- **Act 3's loops leave out the songs' endings** (Battling's last 35 s,
+  Dark Lords' last 59 s, including their loudest stretch) and drop into the
+  quiet intro: -8.4 dB for Battling, whose intro is 4.8 dB quieter than the
+  breakdown it replaces. If that reads as a dip in play, Battling's bar 102
+  join (124 to 127 s, -4.4 dB) is the gentler choice, at the cost of a
+  longer lull; `--search battling_the_shadow` lists it.
+- **A boot start slips the first Act 3 loop** (-27.7 ms in the debug
+  route): the stale clock above, seen only when the music starts at boot.

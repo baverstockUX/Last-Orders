@@ -48,6 +48,8 @@ func _choose_attack(s: EnemySenses) -> EnemyAttack:
 
 
 func _attack_allowed(a: EnemyAttack, s: EnemySenses) -> bool:
+	if a.needs_sight() and not s.line_of_sight:
+		return false
 	if a.kind == &"summon":
 		return s.summons_alive < _summon_cap(a)
 	return true

@@ -2,7 +2,7 @@
 
 > **Status**: Designed
 > **Author**: Christian + Claude agents
-> **Last Updated**: 2026-12-05
+> **Last Updated**: 2026-12-06
 > **Last Verified**: 2026-12-05
 > **Implements Pillar**: Every hit lands (crisp, readable, fair movement and avoidance)
 
@@ -36,7 +36,12 @@ All distances in px and speeds in px/s at the final scale: a 24 x 48 px body (th
 
 **R5. Double jump.** One air jump, velocity -580, refreshed on landing. It fires from the buffer when coyote time has expired. A puff of dust marks it.
 
-**R6. Drop-through.** Holding down while a buffered jump fires and standing on a one-way platform drops instead of jumping: one-way collision is disabled for 0.22 s and the body is nudged 4 px down. On solid floor, down plus jump is a normal jump.
+**R6. Drop-through (changed 2026-12-06, owner play-test: "press down to drop down ledges like most platformers").** Standing on a one-way platform, pressing down drops through it: one-way collision is disabled for `drop_through_time` 0.22 s and the body is nudged `drop_nudge_px` 4 px down, so the hero falls to the platform or floor below (rooms keep stacked surfaces 80 px apart, so only the plank underfoot is passed). Down plus jump drops too (the old gesture still works), and the unbound `drop` action drops on one press.
+- *What counts as down:* `move_down` held and pointing at least `drop_stick_ratio` (1.0) times as much down as sideways. Keys, the d-pad and the touch arrow always count; a stick must point 45 degrees or more below level, so running with the stick a little low never drops. The stick's dead zone is unchanged.
+- *Press, not carry-over:* a down already held when the hero lands, or held through a menu or a lock, does not drop until it is let go and pressed again, so holding down to pogo, or through one drop, never carries through the next plank. A down pressed during attack startup or active frames, a cast or hurt stun waits, and drops on the first free frame if still held (the jump lock).
+- *Never solid floor:* the drop needs every floor contact to be a one-way platform and no solid tile within the nudge plus 1 px under any part of the feet, so where a plank meets stone at the same height the hero only drops once their feet are well onto the plank.
+- *Jump after a drop:* dropping spends coyote time, as a jump does, so a jump after letting go of down is the double jump. A jump pressed while falling through with down still held is ignored, so "down, then jump" (the old gesture done in that order) never fires a double jump.
+- On solid floor down does nothing, and down plus jump is a normal jump.
 
 **R7. Ground roll.** Dash input on the floor starts a roll: horizontal speed 540 x `dash_speed_mult` (F2) for 0.28 s, facing set to input direction if any, invulnerable for the full 0.28 s, gravity applies (a roll can carry off a ledge). Cancels Attack and Cast.
 
@@ -137,6 +142,9 @@ Example: Finesse +2 gives 0.12 s of the 0.14 s dash.
 - **Dash pressed while stunned**: ignored; not buffered.
 - **Hit during air dash after i-frames end** (0.10 to 0.14 s): Hurt interrupts the dash.
 - **Drop-through while an enemy stands below**: allowed; no collision with enemies.
+- **Down held when landing on a plank** (falling from a higher plank, or a missed pogo): no drop until down is let go and pressed again (R6).
+- **Plank meeting stone at the same height**: no drop while any part of the feet rests on the stone; once the feet are about 10 px onto the plank the hero drops and slides off the stone's corner.
+- **Drop pressed during attack startup**: waits, like a jump, and drops on the first recovery frame if down is still held; the swing's recovery plays out in the air.
 - **Drop-through on a one-way platform directly above another**: collision returns after 0.22 s, by which time the body has fallen about 66 px (4 px nudge plus 0.5 x 2565 x 0.22²), so a lower one-way platform closer than that is skipped. Rooms must space stacked one-way platforms at least 72 px apart (`rooms-and-floors.md` uses 5 tiles, 80 px).
 - **Ceiling hit while rising**: vertical velocity becomes 0; Fall begins.
 - **HP reaches 0 during hit-stop**: Dead is entered when hit-stop ends; inputs during hit-stop are ignored.
@@ -172,7 +180,9 @@ All in `data/balance.json`, section `player`. Safe ranges keep the prototype fee
 | `jump_velocity` / `double_jump_velocity` | -660 / -580 | -600 to -760 / -500 to -660 | Heights (F1) |
 | `jump_cut` | 0.45 | 0.3 to 0.6 | Short-hop control |
 | `coyote_time` / `jump_buffer` | 0.10 / 0.12 | 0.06 to 0.15 | Forgiveness |
-| `drop_through_time` | 0.22 | 0.15 to 0.3 | Drop reliability |
+| `drop_through_time` | 0.22 | 0.15 to 0.3 | Drop window: how long one-way collision is off after a drop (the hero falls about 66 px in 0.22 s; must clear the 48 px body plus the 6 px plank) |
+| `drop_nudge_px` | 4 | 2 to 6 | Push down that starts the drop; also the depth of the solid-floor probe |
+| `drop_stick_ratio` | 1.0 | 0.6 to 1.5 | How much more down than sideways a stick must point to drop (1.0 is 45 degrees); keys always count |
 | `roll_speed` / `roll_time` | 540 / 0.28 | 440 to 640 / 0.22 to 0.34 | Dodge distance and window |
 | `air_dash_speed` / `air_dash_time` | 760 / 0.14 | 600 to 900 / 0.10 to 0.20 | Air mobility |
 | `dash_cooldown` | 0.35 | roll_time + 0.07 to 0.6 | Dodge spam (guard F4) |
@@ -206,11 +216,12 @@ Dash cooldown is not shown (0.35 s is shorter than a glance); HP bar per `design
 6. A roll at Finesse +0 covers 151 px plus or minus 4 px and the player cannot be damaged on any frame of it.
 7. Holding dash produces rolls no closer than 0.35 s apart, with a vulnerable window of at least 0.07 s between them.
 8. Air dash is usable once per airtime and refreshes on landing; it is invulnerable for 0.10 s at Finesse +0 and 0.14 s at Finesse +4.
-9. Down plus jump on a one-way platform drops through; on solid floor it jumps.
+9. Pressing down alone on a one-way platform drops through it to the floor below; down plus jump does the same; on solid floor down does nothing and down plus jump jumps (unit and room integration tests).
 10. After a hit the player ignores input for 0.25 s and takes no further damage for 0.8 s.
 11. At HP 0 the controller emits `player_died` exactly 1.5 s later and accepts no input meanwhile.
 12. A data file with `dash_cooldown` below `roll_time + 0.07` fails validation with a named error.
 13. The data file has no `world_scale` key; a `data/balance.json` containing one fails validation with "unknown key world_scale" (guards against the retired knob).
+14. Holding down while landing on a plank does not drop until down is pressed again; a stick held 30 degrees below level while running never drops; with the feet 6 px short of a stone edge on a plank that meets it, down does not start a drop; the one-way window ends `drop_through_time` after it starts (plus or minus 1 frame).
 
 ## Open Questions
 

@@ -44,6 +44,15 @@ const ROLES: Dictionary = {
 }
 ## The ghostly patrons' tint (translucent, cold and bright).
 const GHOST_TINT := Color(1.5, 1.8, 1.9, 0.55)
+## Where the fresh-line candle stands (node-local) until the tavern places
+## it over a name tag ([method set_marker_position]).
+const MARKER_HOME := Vector2(0, -70)
+## The candle's reach from where it stands, its 1 px bob included (see
+## [method _draw_candle]): the flame's top row is [constant CANDLE_UP_PX]
+## rows above, and the first clear row under its base
+## [constant CANDLE_DOWN_PX] rows below. Its faint glow is not counted.
+const CANDLE_UP_PX: float = 7.0
+const CANDLE_DOWN_PX: float = 7.0
 
 ## Art id -> its node-local box, so a box read back from the textures is
 ## measured once per id (the two ghosts share one).
@@ -81,6 +90,8 @@ var _one_shot: String = ""
 var _one_shot_left: float = 0.0
 var _moving: bool = false
 var _candle: Node2D
+## Where the candle stands, node-local (it bobs 1 px about this).
+var _marker_at: Vector2 = MARKER_HOME
 var _t: float = 0.0
 var _phase: float = 0.0
 var _idle_left: float = 0.0
@@ -113,7 +124,7 @@ func _ready() -> void:
 		if _anim != null:
 			_anim.modulate = GHOST_TINT
 	_candle = Node2D.new()
-	_candle.position = Vector2(0, -70)
+	_candle.position = _marker_at
 	_candle.visible = false
 	_candle.draw.connect(_draw_candle)
 	add_child(_candle)
@@ -126,6 +137,25 @@ func set_fresh(fresh: bool) -> void:
 	_fresh = fresh
 	if _candle != null:
 		_candle.visible = fresh
+
+
+## Stands the "something new to say" candle at [param local] (node-local
+## pixels, its base): the tavern puts it over the patron's name tag.
+func set_marker_position(local: Vector2) -> void:
+	_marker_at = local.round()
+	if _candle != null:
+		_candle.position = _marker_at
+
+
+## Where the candle stands now (node-local, before its bob).
+func marker_position() -> Vector2:
+	return _marker_at
+
+
+## The most, in whole pixels, the idle bob lifts the figure above its rest
+## (a ghost drifts twice as far): a label over the head clears it by this.
+func bob_reach() -> float:
+	return ceilf(absf(bob_px) * (2.0 if ghostly else 1.0))
 
 
 ## Holds the patron still (in conversation): no patrol, faces the Newcomer,
@@ -279,7 +309,7 @@ func _process(delta: float) -> void:
 		_anim.position = _sprite.position
 		_anim.scale = _sprite.scale
 	if _candle.visible:
-		_candle.position.y = -70 + roundf(sin(_t * 3.0) * 1.0)
+		_candle.position.y = _marker_at.y + roundf(sin(_t * 3.0) * 1.0)
 		_candle.queue_redraw()
 	var near: bool = watch != null and absf(watch.global_position.x - global_position.x) < notice_px
 	if near:

@@ -78,6 +78,9 @@ var _body_shape: CollisionShape2D = null
 var _hit_shape: CollisionShape2D = null
 var _particles: CPUParticles2D = null
 var _burst_done: bool = false
+## The aimed attack whose muzzle sets the sight-line height, or null when no
+## attack needs a sight line (then [member EnemySenses.line_of_sight] stays true).
+var _sight_attack: EnemyAttack = null
 
 
 ## Builds the body for [param p_def] with [param p_brain]. Called by [EnemyFactory].
@@ -98,6 +101,8 @@ func setup(p_def: EnemyDef, p_brain: StandardBrain, p_tune: EnemyTuning, p_ctx: 
 	health = Health.new(def.max_hp)
 	_poise = PoiseMeter.new(def.poise, tune.f("poise_reset_s"))
 	_build_nodes()
+	_sight_attack = def.sight_attack()
+	set_facing(brain.facing)
 	health.died.connect(_on_died)
 	health.changed.connect(_on_health_changed)
 	brain.attack_started.connect(_on_attack_started)
@@ -318,6 +323,7 @@ func _fill_senses() -> void:
 		senses.target_alive = _target_alive()
 	else:
 		senses.target_alive = false
+	senses.line_of_sight = has_line_of_sight() if senses.has_target else true
 	var alive: int = 0
 	for s: EnemyBody in summons:
 		if is_instance_valid(s) and not s.is_dead():
@@ -345,12 +351,30 @@ func _target_alive() -> bool:
 	return true
 
 
+## Faces right (1) or left (-1): the sprite, the melee pivot and the tell
+## glint flip together, so what the player sees always matches the side the
+## brain attacks towards (art faces right; [SpriteLibrary]).
+func set_facing(f: int) -> void:
+	facing = 1 if f >= 0 else -1
+	visual.set_facing(facing)
+	attack_pivot.scale.x = float(facing)
+	telegraph.facing = facing
+
+
+## True when no solid terrain lies between this enemy's bow (its centre line
+## at the aimed attack's muzzle height) and the target's body centre. One-way
+## planks never block. Always true for enemies without an aimed attack.
+func has_line_of_sight() -> bool:
+	if _sight_attack == null or target == null or not is_instance_valid(target) or not is_inside_tree():
+		return true
+	var from: Vector2 = EnemyAim.sight_from(global_position, _sight_attack.pv("muzzle", EnemyAim.DEFAULT_MUZZLE))
+	var to: Vector2 = EnemyAim.body_centre(target.global_position, _sight_attack.pf("aim_dy", EnemyAim.DEFAULT_AIM_DY))
+	return EnemyAim.has_sight(get_world_2d().direct_space_state, from, to)
+
+
 func _apply_intent(it: EnemyIntent, d: float) -> void:
 	if it.facing != facing:
-		facing = it.facing
-		visual.set_facing(facing)
-		attack_pivot.scale.x = float(facing)
-		telegraph.facing = facing
+		set_facing(it.facing)
 	if it.use_gravity:
 		velocity.x = move_toward(velocity.x, it.move_x, it.accel * d) if it.accel > 0.0 else velocity.x
 		velocity.y = minf(velocity.y + tune.f("gravity") * d, tune.f("max_fall"))
@@ -545,6 +569,8 @@ func _on_state_changed(_from: EnemyBrain.State, to: EnemyBrain.State) -> void:
 
 
 func _on_attack_started(a: EnemyAttack, tell_s: float) -> void:
+	# The brain turned to the target this tick; show it before the tell draws.
+	set_facing(brain.facing)
 	visual.flash_frames(P.CANDLE, tune.i("tell_flash_frames"))
 	telegraph.begin(tell_s, a.save_stat)
 	ctx.play_cue(StringName(String(a.params.get("tell_cue", "tell_" + enemy_id + "_" + a.id))))
@@ -562,6 +588,9 @@ func _on_attack_started(a: EnemyAttack, tell_s: float) -> void:
 
 
 func _on_attack_released(_a: EnemyAttack) -> void:
+	# A target that crossed over on the release tick: the shot still leaves
+	# from the side the brain faces now, not last tick's.
+	set_facing(brain.facing)
 	telegraph.end()
 	if _current_action != null:
 		_current_action.release()
@@ -696,7 +725,7 @@ func summon(summon_id: String, count: int) -> void:
 		for s: EnemyBody in group:
 			var side: float = -1.0 if k % 2 == 0 else 1.0
 			var x: float = clampf(global_position.x + side * (60.0 + 30.0 * float(k)), ctx.arena.position.x + 24.0, ctx.arena.end.x - 24.0)
-			s.position = Vector2(x, ctx.arena.end.y if String(s.def.param("move", "")) != "flyer" else global_position.y - 120.0)
+			s.position = Vector2(x, ShotAction.floor_under(self, x) if String(s.def.param("move", "")) != "flyer" else global_position.y - 120.0)
 			s.is_summon = true
 			s.set_target(target)
 			summons.append(s)
@@ -758,7 +787,7 @@ func _on_died() -> void:
 		collected_gold = 0
 	var patch: Variant = def.param("death_patch", null)
 	if patch is Dictionary:
-		_spawn_world(HazardPatch.make(self, patch, Vector2(global_position.x, ctx.arena.end.y if is_on_floor() else global_position.y)))
+		_spawn_world(HazardPatch.make(self, patch, Vector2(global_position.x, global_position.y if is_on_floor() else ShotAction.floor_under(self, global_position.x))))
 	if is_boss:
 		shake(6.0, 0.6)
 		for s: EnemyBody in summons:

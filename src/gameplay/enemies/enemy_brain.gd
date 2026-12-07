@@ -82,6 +82,8 @@ func tick(s: EnemySenses, delta: float) -> EnemyIntent:
 	match state:
 		State.SPAWNING:
 			_brake(tune.f("brake"))
+			if s.engaged():
+				_face_target(s)
 			if state_left <= 0.0:
 				_enter(State.MOVE, 0.0)
 		State.INTRO, State.DEAD:
@@ -419,8 +421,13 @@ func _speed() -> float:
 
 
 func _face_target(s: EnemySenses) -> void:
-	if absf(s.dx()) > 1.0:
-		facing = 1 if s.dx() > 0.0 else -1
+	facing = EnemyAim.facing_toward(s.dx(), facing)
+
+
+## True while an enemy with aimed shots cannot see the target: it then closes
+## to its near range to find a line instead of holding at long range.
+func _blind(s: EnemySenses) -> bool:
+	return not s.line_of_sight and def.needs_sight()
 
 
 ## Walks towards the target until within [param stop_px] (prototype grunt).
@@ -432,9 +439,13 @@ func _approach(s: EnemySenses, stop_px: float) -> void:
 	intent.accel = tune.f("accel")
 
 
-## Keeps [param near_px] to [param far_px] away; stands when cornered (prototype archer).
+## Keeps [param near_px] to [param far_px] away; stands when cornered (prototype
+## archer). Faces the target throughout, so backing off never turns it away.
+## Without a sight line it closes to [param near_px] to look for one.
 func _kite(s: EnemySenses, near_px: float, far_px: float) -> void:
 	_face_target(s)
+	if _blind(s):
+		far_px = near_px
 	var dist: float = absf(s.dx())
 	var want: float = 0.0
 	if dist < near_px:
@@ -449,9 +460,12 @@ func _kite(s: EnemySenses, near_px: float, far_px: float) -> void:
 	intent.accel = tune.f("accel")
 
 
-## Floats at [param near_px] to [param far_px] away and [param hover_px] above the target.
+## Floats at [param near_px] to [param far_px] away and [param hover_px] above
+## the target; without a sight line it closes to [param near_px].
 func _fly(s: EnemySenses, near_px: float, far_px: float, hover_px: float) -> void:
 	_face_target(s)
+	if _blind(s):
+		far_px = near_px
 	intent.use_gravity = false
 	var dist: float = absf(s.dx())
 	var want_x: float = 0.0

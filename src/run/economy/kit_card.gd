@@ -10,11 +10,14 @@ extends Button
 ## Disabled cards take the greyed kit frame. A choice with no rarity (a
 ## Hearth comfort) takes the neutral oak card ([constant OakCard.RARITY]).
 ## Every icon slot is [constant SLOT] px, so a row of cards lines up whatever
-## the icon size; text sizes come from theme variations only.
+## the icon size; text sizes come from theme variations only. A [StatChip]
+## at the top right names the stat the item buffs (hud-and-menus.md rule 16;
+## none for a neutral item), so the frame keeps meaning rarity alone.
 ## [codeblock]
 ## var c := KitCard.new()
 ## c.setup(Vector2(148, 104), "common", icon, "Rest", "", "Heal 30 HP")
 ## c.set_note("Luck full", UiPalette.EMBER_RED)
+## c.set_stats([&"wits"])
 ## [/codeblock]
 
 ## Content margins inside the card frame (its corner trims sit in 16 px
@@ -28,6 +31,7 @@ var _name_label: Label
 var _tag_label: Label
 var _body_label: Label
 var _note_label: Label
+var _chip: StatChip
 
 
 ## Builds the card at [param card_size] with the frame of [param rarity]
@@ -77,6 +81,10 @@ func setup(card_size: Vector2, rarity: String, icon: Texture2D, title: String, t
 	_note_label = _label("", &"LabelInkMicro", UiPalette.DARK_OAK)
 	_note_label.visible = false
 	col.add_child(_note_label)
+	_chip = StatChip.new()
+	_chip.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_chip.visible = false
+	top.add_child(_chip)
 	focus_entered.connect(_refresh)
 	focus_exited.connect(_refresh)
 	mouse_entered.connect(_refresh)
@@ -91,6 +99,22 @@ func set_note(note: String, colour: Color = UiPalette.DARK_OAK) -> void:
 	_note_label.visible = not note.is_empty()
 	var face: Color = UiKit.surface(&"card_disabled" if disabled else &"card")
 	_note_label.add_theme_color_override(&"font_color", UiPalette.readable_on(colour, face))
+
+
+## Shows the stat mark for [param stat_ids] at the top right (one stat with
+## its name, two as bands and icons only; an empty list shows none). The
+## stats join the accessibility name.
+func set_stats(stat_ids: Array[StringName]) -> void:
+	_chip.setup(stat_ids, "", stat_ids.size() > 1)
+	if not stat_ids.is_empty() and not accessibility_name.ends_with(_chip.text_shown()):
+		accessibility_name = "%s, %s" % [accessibility_name, _chip.text_shown()]
+	_refresh()
+
+
+## The stats the card's mark shows (empty for a neutral card).
+func stats_shown() -> Array[StringName]:
+	var none: Array[StringName] = []
+	return _chip.stats if _chip != null and _chip.visible else none
 
 
 ## Re-reads [member BaseButton.disabled]; call after changing it.
@@ -124,6 +148,8 @@ func _refresh() -> void:
 	else:
 		remove_theme_stylebox_override(&"normal")
 	var dim: Color = UiPalette.readable_on(UiPalette.DUSK, UiKit.surface(&"card_disabled"))
+	if _chip != null:
+		_chip.dimmed = disabled
 	for l: Label in [_name_label, _tag_label, _body_label]:
 		if disabled:
 			l.add_theme_color_override(&"font_color", dim)

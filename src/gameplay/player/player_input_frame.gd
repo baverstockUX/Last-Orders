@@ -7,6 +7,11 @@ extends RefCounted
 
 var move_x: float = 0.0
 var down: bool = false
+## How far down is pushed, 0 to 1 past the dead zone (keys, d-pad and touch
+## read 1). [DropThrough] compares it with [member move_x], so a stick held
+## a little low while running never drops. 0 with [member down] set (a
+## scripted frame) counts as a full press.
+var down_strength: float = 0.0
 var jump_pressed: bool = false
 var jump_held: bool = false
 var jump_released: bool = false
@@ -36,6 +41,7 @@ func consume() -> void:
 func read_actions() -> void:
 	move_x = Input.get_axis(&"move_left", &"move_right")
 	down = Input.is_action_pressed(&"move_down")
+	down_strength = Input.get_action_strength(&"move_down")
 	jump_held = Input.is_action_pressed(&"jump")
 	jump_pressed = jump_pressed or Input.is_action_just_pressed(&"jump")
 	if _prev_jump_held and not jump_held:
@@ -54,5 +60,6 @@ func clear() -> void:
 	consume()
 	move_x = 0.0
 	down = false
+	down_strength = 0.0
 	jump_held = false
 	_prev_jump_held = false

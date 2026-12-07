@@ -1,0 +1,121 @@
+extends SceneTree
+## Evidence harness for the drop-through lane (not shipped). Boots the game
+## into a real combat room, stands the Newcomer on a one-way plank, takes a
+## 1x shot, presses down through the real InputMap (keys) or a synthetic
+## gamepad stick (pad), and takes shots while falling and after landing.
+##
+## godot --path . -s /tmp/drop_evidence/drop_capture.gd --resolution 640x360 -- \
+##   --route=combat_room --room=a1_fight_wine_racks --seed=3 --cap_out=DIR --cap_mode=keys|pad --cap_x=120 --cap_y=224
+
+const ROOM_SCENE: String = "res://src/gameplay/rooms/combat_room.tscn"
+
+var _out: String = "/tmp/drop_shots"
+var _mode: String = "keys"
+var _at: Vector2 = Vector2(120, 224)
+var _t: float = -1.0
+var _step: int = 0
+var _busy: bool = false
+var _player: Node2D = null
+
+
+func _initialize() -> void:
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--cap_out="):
+			_out = a.trim_prefix("--cap_out=")
+		elif a.begins_with("--cap_mode="):
+			_mode = a.trim_prefix("--cap_mode=")
+		elif a.begins_with("--cap_x="):
+			_at.x = a.trim_prefix("--cap_x=").to_float()
+		elif a.begins_with("--cap_y="):
+			_at.y = a.trim_prefix("--cap_y=").to_float()
+	DirAccess.make_dir_recursive_absolute(_out)
+	change_scene_to_file("res://src/app/boot.tscn")
+
+
+func _process(delta: float) -> bool:
+	var room: Node = current_scene
+	if room == null or room.scene_file_path != ROOM_SCENE:
+		return false
+	_player = room.get("_player") as Node2D
+	if _player == null:
+		return false
+	if _t < 0.0:
+		_t = 0.0
+	_t += delta
+	if _busy:
+		return false
+	match _step:
+		0:
+			if _t > 0.3:
+				_place()
+				_step = 1
+		1:
+			# Hold the hero on the plank while the wave banner clears.
+			if _t > 3.2:
+				_shot("1_before_on_plank", 2)
+		2:
+			_press_down(true)
+			_log_state("down pressed")
+			_step = 3
+			_t = 0.0
+		3:
+			if _t > 0.12:
+				_shot("2_falling_through", 4)
+		4:
+			if _t > 0.75:
+				_shot("3_after_on_floor", 5)
+		5:
+			_press_down(false)
+			_log_state("done")
+			quit()
+	return false
+
+
+func _place() -> void:
+	_player.global_position = _at + Vector2(0, -2)
+	_player.set(&"velocity", Vector2.ZERO)
+	var motor: Object = _player.get(&"motor")
+	if motor != null:
+		motor.set(&"velocity", Vector2.ZERO)
+	if _mode == "pad":
+		# An unbound right-stick nudge makes the pad the active device, so the
+		# hint strip shows pad glyphs before the drop.
+		for v: float in [0.8, 0.0]:
+			var e := InputEventJoypadMotion.new()
+			e.device = 0
+			e.axis = JOY_AXIS_RIGHT_X
+			e.axis_value = v
+			Input.parse_input_event(e)
+	_log_state("placed")
+
+
+func _press_down(on: bool) -> void:
+	if _mode == "pad":
+		var e := InputEventJoypadMotion.new()
+		e.device = 0
+		e.axis = JOY_AXIS_LEFT_Y
+		e.axis_value = 1.0 if on else 0.0
+		Input.parse_input_event(e)
+	elif on:
+		Input.action_press(&"move_down")
+	else:
+		Input.action_release(&"move_down")
+
+
+func _shot(name: String, next: int) -> void:
+	_busy = true
+	await RenderingServer.frame_post_draw
+	var img: Image = root.get_texture().get_image()
+	var path: String = _out.path_join("%s_%s.png" % [_mode, name])
+	img.save_png(path)
+	_log_state("shot %s %dx%d" % [path, img.get_width(), img.get_height()])
+	_step = next
+	_t = 0.0 if next == 2 else _t
+	_busy = false
+
+
+func _log_state(what: String) -> void:
+	var body := _player as CharacterBody2D
+	var mask_oneway: bool = body.get_collision_mask_value(PhysicsLayers.BIT_WORLD_ONEWAY) if body != null else false
+	print("DROPCAP %s: pos=%s on_floor=%s oneway_mask=%s state=%s" % [what, _player.global_position,
+		body.is_on_floor() if body != null else false, mask_oneway, _player.get(&"motor").get(&"state") if _player.get(&"motor") != null else -1])

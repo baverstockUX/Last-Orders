@@ -86,6 +86,8 @@ var ward_time: float = 0.0
 var last_safe_position: Vector2 = Vector2.ZERO
 
 var frame := PlayerInputFrame.new()
+## Collision layers of this tick's floor contacts (reused, no per-tick allocation).
+var _floor_layers := PackedInt32Array()
 var _swing_info: HitInfo = null
 var _swing_presented: bool = false
 var _pending_death: bool = false
@@ -346,6 +348,7 @@ func _copy_scripted() -> void:
 	var s: PlayerInputFrame = scripted_input
 	frame.move_x = s.move_x
 	frame.down = s.down
+	frame.down_strength = s.down_strength
 	frame.jump_held = s.jump_held
 	frame.jump_pressed = frame.jump_pressed or s.jump_pressed
 	frame.jump_released = frame.jump_released or s.jump_released
@@ -419,14 +422,30 @@ func _after_move(dt: float) -> void:
 	_was_on_floor = on_floor
 
 
+## True when the feet rest on one-way platforms only (player-controller.md
+## R6): every floor contact of the last move is a plank, and no solid tile
+## lies just under any part of the feet. The slide reports only what it
+## touched, so where a plank meets stone at the same height the probe is what
+## keeps solid floor from ever giving way.
 func _standing_on_one_way() -> bool:
+	_floor_layers.clear()
 	for i: int in get_slide_collision_count():
 		var c: KinematicCollision2D = get_slide_collision(i)
 		if c.get_normal().y < -0.5:
-			var layer: int = PhysicsServer2D.body_get_collision_layer(c.get_collider_rid())
-			if layer & PhysicsLayers.WORLD_ONEWAY and not (layer & PhysicsLayers.WORLD_SOLID):
-				return true
-	return false
+			_floor_layers.append(PhysicsServer2D.body_get_collision_layer(c.get_collider_rid()))
+	if not DropThrough.floor_is_one_way(_floor_layers):
+		return false
+	return not _solid_under_feet()
+
+
+## True when moving down by the drop nudge (plus a pixel) would touch solid
+## floor, one-way platforms ignored.
+func _solid_under_feet() -> bool:
+	var mask: int = collision_mask
+	collision_mask = PhysicsLayers.WORLD_SOLID
+	var hit: bool = test_move(global_transform, Vector2(0.0, params.drop_nudge_px + 1.0))
+	collision_mask = mask
+	return hit
 
 
 func _update_blink(dt: float) -> void:

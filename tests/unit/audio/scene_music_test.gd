@@ -15,11 +15,13 @@ const CFG: Dictionary = {
 func test_elite_fight_plays_the_elite_cue_of_its_act() -> void:
 	assert_str(Director.resolve_scene_cue(CFG, &"combat_room", 2, "elite")).is_equal("music_elite_act2")
 	assert_str(Director.resolve_scene_cue(CFG, &"combat_room", 1, "elite")).is_equal("music_elite_act1")
+	assert_str(Director.resolve_scene_cue(CFG, &"combat_room", 3, "elite")).is_equal("music_elite_act3")
 
 
 func test_ordinary_fight_plays_the_act_cue() -> void:
 	assert_str(Director.resolve_scene_cue(CFG, &"combat_room", 2, "fight")).is_equal("music_act2")
 	assert_str(Director.resolve_scene_cue(CFG, &"combat_room", 1, "")).is_equal("music_act1")
+	assert_str(Director.resolve_scene_cue(CFG, &"combat_room", 3, "fight")).is_equal("music_act3")
 
 
 func test_kind_table_only_applies_to_its_scene() -> void:
@@ -46,6 +48,7 @@ func test_missing_kind_table_falls_back() -> void:
 func test_elite_room_asking_for_act_music_keeps_the_elite_track() -> void:
 	assert_str(Director.remap_request(CFG, &"combat_room", 1, "elite", "music_act1")).is_equal("music_elite_act1")
 	assert_str(Director.remap_request(CFG, &"combat_room", 2, "elite", "music_act2")).is_equal("music_elite_act2")
+	assert_str(Director.remap_request(CFG, &"combat_room", 3, "elite", "music_act3")).is_equal("music_elite_act3")
 
 
 func test_ordinary_fight_request_is_left_alone() -> void:

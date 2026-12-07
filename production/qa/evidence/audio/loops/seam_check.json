@@ -89,5 +89,31 @@
   "twin_match_db": -18.0,
   "wrap_step": 0.0058,
   "typical_step": 0.1089
+ },
+ {
+  "name": "battling_the_shadow",
+  "level_step_db": -8.36,
+  "dip_excess_db": -1.34,
+  "spectral_step": 0.023,
+  "spectral_song_p90": 0.0066,
+  "onset_match": 0.014,
+  "onset_contrast": -0.069,
+  "harmony_match": 0.572,
+  "twin_match_db": -22.5,
+  "wrap_step": 0.0137,
+  "typical_step": 0.1126
+ },
+ {
+  "name": "dark_lords_tavern",
+  "level_step_db": -4.99,
+  "dip_excess_db": 1.36,
+  "spectral_step": 0.0149,
+  "spectral_song_p90": 0.0045,
+  "onset_match": 0.042,
+  "onset_contrast": -0.064,
+  "harmony_match": 0.567,
+  "twin_match_db": -21.8,
+  "wrap_step": 0.0114,
+  "typical_step": 0.1121
  }
 ]

@@ -8,7 +8,10 @@ extends Button
 ## a dark inset slot of one size for every card holding the 1x pixel icon;
 ## the name in dark ink (a long name wraps and pushes the rules text down);
 ## a brass divider; the rules text and a footer (stacks "1 of 3", or the
-## rarity). Disabled cards use the greyed kit frame. Text sizes come from the
+## rarity). Above the footer, a [StatChip] names the stat the item buffs
+## (hud-and-menus.md rule 16; none for a neutral item): the stat colour sits
+## on the chip, never on the frame, so the frame keeps meaning rarity.
+## Disabled cards use the greyed kit frame. Text sizes come from the
 ## theme variations only (LabelInk, LabelInkMicro), so the font switch
 ## reaches them. A Button, so keyboard, gamepad, mouse and touch all select and
 ## press it. Nothing scales: focus is told by the lit frame and the ring.
@@ -18,6 +21,7 @@ extends Button
 ## c.setup("Keen Edge", "+8% damage.", Vector2(132, 184))
 ## c.rarity = "rare"
 ## c.icon_texture = IconLibrary.texture_or_fallback(&"perk", "keen_edge")
+## c.set_stats(StatTags.of(GameData.db).for_entry(GameData.db.perk("keen_edge")))
 ## [/codeblock]
 
 ## Content margins inside the kit card frame (the frame's corner trims sit
@@ -63,6 +67,8 @@ var _name_label: Label
 var _body_label: Label
 var _foot_label: Label
 var _badge: D20Glyph
+var _chip_row: CenterContainer
+var _chip: StatChip
 var _lit: bool = false
 
 
@@ -108,6 +114,12 @@ func setup(title: String, body: String, card_size: Vector2) -> void:
 	_body_label = _label(body, &"LabelInkMicro", UiPalette.SOOT)
 	_body_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_col.add_child(_body_label)
+	_chip_row = CenterContainer.new()
+	_chip_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_chip_row.visible = false
+	_col.add_child(_chip_row)
+	_chip = StatChip.new()
+	_chip_row.add_child(_chip)
 	_foot_label = _label(footer, &"LabelInkMicro", UiPalette.DARK_OAK)
 	_col.add_child(_foot_label)
 	_badge = D20Glyph.new()
@@ -147,6 +159,30 @@ func resize_card(card_size: Vector2) -> void:
 	size = card_size
 	if _badge != null:
 		_badge.position = Vector2(card_size.x - PAD.z - 18, PAD.y + 2)
+
+
+## Shows the stat mark for [param stat_ids] above the footer (one or two
+## stats; an empty list shows none). [param text] replaces the stat's name
+## ("+1 Might" on a Training card). The stats join the accessibility name.
+func set_stats(stat_ids: Array[StringName], text: String = "") -> void:
+	if _chip == null:
+		return
+	_chip.setup(stat_ids, text)
+	_chip_row.visible = not stat_ids.is_empty()
+	var base: String = title_text()
+	accessibility_name = base if stat_ids.is_empty() else "%s, %s" % [base, _chip.text_shown()]
+	_tint_text()
+
+
+## The stats the card's mark shows (empty for a neutral card).
+func stats_shown() -> Array[StringName]:
+	var none: Array[StringName] = []
+	return _chip.stats if _chip != null and _chip_row.visible else none
+
+
+## The stat mark (for bots, tests and evidence).
+func stat_chip() -> StatChip:
+	return _chip
 
 
 ## Updates the footer line.
@@ -210,6 +246,8 @@ func _tint_text() -> void:
 	if _name_label == null:
 		return
 	var dim: bool = disabled
+	if _chip != null:
+		_chip.dimmed = dim
 	for l: Label in [_name_label, _body_label, _foot_label]:
 		if dim:
 			l.add_theme_color_override(&"font_color", UiPalette.readable_on(UiPalette.DUSK, UiKit.surface(&"card_disabled")))

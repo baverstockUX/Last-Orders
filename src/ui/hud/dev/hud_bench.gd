@@ -17,7 +17,8 @@ extends Node
 ## reduce_motion,reduce_flashing,colourblind_palette), --off=<setting>[,...]
 ## (switch toggles off, e.g. damage_numbers), --roll-speed=normal|fast|instant,
 ## --player-x=<px> (stand the player there first), --banner=<text> (crit_save
-## with a room banner up),
+## with a room banner up), --hover-relic=<n> (normal: point at relic n of the
+## strip so its tooltip shows),
 ## --at=<s,s,...> (shot
 ## times in seconds after the moment), --name=<prefix>, --shots=<dir>.
 
@@ -156,6 +157,8 @@ func _stage(moment: String) -> void:
 		"normal":
 			RunState.data.luck += 1
 			RunState.data.gold += 9
+			if _args.has("hover-relic"):
+				await _hover_relic(int(_args["hover-relic"]))
 	var times: PackedStringArray = str(_args.get("at", "0.12,0.5")).split(",", false)
 	var t_prev: float = 0.0
 	var i: int = 0
@@ -206,6 +209,24 @@ func _stage_hits(player: Node) -> void:
 		foe.call(&"roll_save", &"finesse", 14, 0, &"half")
 	var pp: Vector2 = (player as Node2D).global_position
 	fx.number(pp + Vector2(0, -40), 9, false, false, true)
+
+
+# Points the mouse at relic [param index] of the HUD strip, so its tooltip
+# (name, rarity, stat chip, rules) opens for the shot.
+func _hover_relic(index: int) -> void:
+	var icons: Array[Node] = _hud.find_children("*", "RelicIcon", true, false)
+	if icons.is_empty():
+		return
+	var icon: Control = icons[clampi(index, 0, icons.size() - 1)] as Control
+	await get_tree().process_frame
+	var at: Vector2 = icon.get_global_rect().get_center()
+	var xf: Transform2D = icon.get_viewport().get_final_transform()
+	get_viewport().warp_mouse(xf * at)
+	var move := InputEventMouseMotion.new()
+	move.position = at
+	move.global_position = at
+	get_viewport().push_input(move)
+	await get_tree().create_timer(float(_args.get("hover-wait", "1.2"))).timeout
 
 
 func _shot(name: String) -> void:

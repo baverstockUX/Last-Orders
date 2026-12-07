@@ -26,6 +26,26 @@ static func archer() -> Dictionary:
 			"recover_s": 1.1, "cooldown_s": 1.5, "range": [0, 640], "range_dy": 280, "weight": 1, "save": null}]})
 
 
+## The Cellar Archer as shipped for play-test fixes: the arrow needs a clear
+## sight line ([code]los[/code]) and leaves from the bow ([code]muzzle[/code]).
+static func archer_with_sight() -> Dictionary:
+	var e: Dictionary = archer()
+	var atk: Dictionary = (e["attacks"] as Array)[0].duplicate(true)
+	atk["params"] = {"speed": 480, "style": "arrow", "cuttable": true, "life_s": 3.0, "radius": 4,
+		"muzzle": [22, -23], "aim_line": 520, "los": true}
+	e["attacks"] = [atk]
+	return e
+
+
+## A Choir Wisp shape: a flyer with a homing orb that needs a sight line.
+static func wisp_with_sight() -> Dictionary:
+	return grunt({"id": "choir_wisp", "ai": "choir_wisp", "hp": 20,
+		"params": {"move": "flyer", "near_px": 200, "far_px": 400, "hover_px": 96},
+		"attacks": [{"id": "orb", "kind": "projectile", "damage": 12, "telegraph_s": 0.7, "active_s": 0.05,
+			"recover_s": 0.9, "cooldown_s": 2.2, "range": [0, 520], "range_dy": 400, "weight": 1, "save": null,
+			"params": {"speed": 220, "style": "orb", "radius": 8, "muzzle": [0, -12], "los": true}}]})
+
+
 ## An elite with three attacks that are always in range (Barrel Brute shape).
 static func elite() -> Dictionary:
 	var atk: Callable = func(id: String, w: int) -> Dictionary:
