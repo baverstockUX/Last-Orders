@@ -60,7 +60,7 @@ Derived from `player-controller.md` F1 at the final 48 px scale (body 24 × 48 p
 | Max mandatory gap | 8 tiles (128 px) | 66% of the 194 px running jump |
 | Max optional gap | 12 tiles (192 px) | Needs double jump or air dash |
 | Platform tiers (one-way surface row) | Tier 1: row 13 or 14; Tier 2: row 7 or 8. No Tier 3 | 6 to 7 tiles per tier (96 to 112 px), within the single-jump step-up and the grunt's 128 px hop limit |
-| One-way platform width | 4 to 12 tiles, 1 tile thick | Drop-through (`move_down` + jump) |
+| One-way platform width | 4 to 12 tiles, 1 tile thick | Drop-through: press down (`move_down`, S) while standing on it; down plus jump also drops (`player-controller.md` R6) |
 | Stacked one-way spacing | ≥ 5 tiles (80 px) between surfaces | Drop-through falls 66 px before collision returns (`player-controller.md`) |
 | Solid cover blocks | 3 to 4 tiles high | Taller than the 48 px body, so they block arrows; grunts hop them |
 | Headroom, solid tiles | ≥ 8 tiles between a walkable surface and a solid tile above | A full jump under a solid ceiling does not bump |

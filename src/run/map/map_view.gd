@@ -6,7 +6,7 @@ extends Control
 ## joined by ladders, rope drops, stairs and crawl tunnels. The hero's
 ## lantern lights the chambers near them; visited chambers keep a dim glow
 ## and a chalk mark; chambers more than two rows ahead sit in darkness as
-## silhouettes marked "?". The hero (the Newcomer's 1x map figure, see
+## silhouettes marked "?". The hero (the 1x map figure of the run's class, see
 ## [method MapArt.hero_frames]) walks the passage to the chosen chamber, and
 ## any confirm skips the walk. Nothing is drawn over the hero: the darkness
 ## leaves the lantern's pool clear and the footprints keep off his spot.
@@ -58,6 +58,8 @@ var plan: CutawayLayout
 var cursor: CutawayCursor
 
 var _info: Dictionary = {}
+## Sprite entity of the run's class; picks the map figure ([method MapArt.hero_figure]).
+var _hero_entity: String = ""
 var _th: CutawayTheme
 var _tiers: Dictionary = {}
 var _states: Dictionary = {}
@@ -105,13 +107,16 @@ var _last_drag_y: float = 0.0
 ## "start_label", "lantern_rows" (int, default 2: rows the lantern reveals),
 ## "flame_fps", "pulse_hz", "arrow_bob_px", "lantern_lift", "lantern_glow_px"
 ## "lantern_pool_px", "max_dark" (look tuning, ui.json section map),
-## "boss_label" (what the lair is called: [method BossTeaser.label]) and
-## "boss_teaser" (the ui.map.boss_teaser block).
+## "boss_label" (what the lair is called: [method BossTeaser.label]),
+## "boss_teaser" (the ui.map.boss_teaser block) and "hero_entity" (the
+## class's sprite entity, [method PlayerClasses.sprite_entity]: the map
+## figure the hero wears; the Newcomer's when absent or unknown).
 func setup(p_graph: MapGraph, p_visited: Array[String], p_current: String, p_reachable: Array[MapNode], info: Dictionary) -> void:
 	graph = p_graph
 	visited = p_visited.duplicate()
 	current_id = p_current
 	_info = info
+	_hero_entity = str(info.get("hero_entity", ""))
 	_lantern_rows = int(info.get("lantern_rows", CutawayCursor.LANTERN_ROWS))
 	_flame_fps = float(info.get("flame_fps", _flame_fps))
 	_pulse_hz = float(info.get("pulse_hz", _pulse_hz))
@@ -223,7 +228,7 @@ func _build_layers() -> void:
 		_front.add_child(_hero)
 		# The map figure at 1x, on the same pixel grid as every prop.
 		_sprite = AnimatedSprite2D.new()
-		_sprite.sprite_frames = MapArt.hero_frames()
+		_sprite.sprite_frames = MapArt.hero_frames(_hero_entity)
 		_sprite.centered = false
 		_sprite.offset = MapArt.hero_offset()
 		_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -688,13 +693,13 @@ func _draw_fx() -> void:
 
 # --- The lantern (above the darkness, with the hero) ------------------------------
 
-## The hero's lantern hangs from his leading hand ([method MapArt.hero_hand],
-## one anchor per map figure frame) on a 1 px bail, and swings a whole pixel
+## The hero's lantern hangs from the figure's anchor ([method MapArt.hero_hand],
+## one per map figure frame: the Newcomer's leading hand, the Witch's crook) on a 1 px bail, and swings a whole pixel
 ## at most. Drawn in the hero's own space, mirrored with the sprite.
 func _draw_lamp() -> void:
 	if _sprite == null:
 		return
-	var hand: Vector2i = MapArt.hero_hand(_sprite.animation, _sprite.frame)
+	var hand: Vector2i = MapArt.hero_hand(_sprite.animation, _sprite.frame, _hero_entity)
 	var swing: int = roundi(sin(_time * 3.0) * 0.6 + (sin(_time * 14.0) * 0.9 if _walking else 0.0))
 	for part: Array in MapArt.lantern_rects(hand, swing):
 		var r: Rect2i = part[0]

@@ -29,10 +29,11 @@ const C4 := Color("#4C7F94")  ## Damp: mana
 const C5 := Color("#7FB3B8")  ## Frost: Finesse
 const L2 := Color("#4F6B2E")  ## Moss
 const L3 := Color("#94B04A")  ## Lichen: heal, success
-const A2 := Color("#6B3F8C")  ## Arcane: Wits
-const A3 := Color("#A574C9")  ## Arcane light
+const A2 := Color("#6B3F8C")  ## Arcane
+const A3 := Color("#A574C9")  ## Arcane light: Wits
 
-## Stat colours (art bible 4.3).
-const STAT_COLOURS: Dictionary = {"might": F4, "finesse": C5, "wits": A2, "charm": W5}
+## Stat colours (art bible 4.3): the one table in [UiPalette], so the map,
+## level-up panel and results agree with every other screen.
+const STAT_COLOURS: Dictionary[StringName, Color] = UiPalette.STAT_COLOURS
 ## Rarity frame colours (progression.md Visual: Common pewter, Uncommon green-bronze, Rare gold).
 const RARITY_COLOURS: Dictionary = {"common": N6, "uncommon": Color("#8A8F3A"), "rare": F5, "boss": F3}

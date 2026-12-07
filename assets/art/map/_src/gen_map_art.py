@@ -22,6 +22,8 @@ Outputs (art bible 8.4 names, sizes in the file names):
   char_newcomer-map_{idle,run,fall}_stripNN.png  the Newcomer's map figure, hand-placed
                                             on whole pixels (idle 4, run 8, fall 2),
                                             32 x 36 cells, feet at (16, 35)
+  char_hedge-witch-map_{idle,run,fall}_stripNN.png  the Hedge Witch's map figure, same cell,
+                                            anchor and frame counts (witch.py)
 
 Checks (observations, printed): palette (master plus the act's one ramp),
 binary alpha, the gilded trio (Gold, Spark and Candle never together), orphans.
@@ -39,6 +41,10 @@ import icons
 import pix
 import props
 import ui_art
+import witch
+
+#: Map figures: file stem -> module (ANIMS, strip, CELL), one per class sprite.
+FIGURES = {"char_newcomer-map": hero, "char_hedge-witch-map": witch}
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.dirname(HERE)
@@ -98,9 +104,10 @@ def build() -> None:
         marks.append(cv.image(1))
     save(MARKS_NAME, sheet(marks, fx.MARK_CELL, fx.MARK_CELL, len(marks)), None)
     save("icon_map-chambers_160x16.png", sheet([icons.icon(n).image(1) for n, _ in icons.ICONS], 16, 16, len(icons.ICONS)), None)
-    for anim in hero.ANIMS:
-        im = hero.strip(anim)
-        save("char_newcomer-map_%s_strip%02d.png" % (anim, im.width // hero.CELL[0]), im, None)
+    for stem, fig in FIGURES.items():
+        for anim in fig.ANIMS:
+            im = fig.strip(anim)
+            save("%s_%s_strip%02d.png" % (stem, anim, im.width // fig.CELL[0]), im, None)
     save("icon_map-rewards_96x12.png", sheet([icons.reward(n).image(1) for n, _ in icons.REWARDS], 12, 12, len(icons.REWARDS)), None)
 
 
@@ -154,11 +161,11 @@ def clean_old() -> None:
     an older mark count, and map figure strips left at an older frame count
     (and their imports)."""
     keep = ("_%dx%d.png" % (SIGN[0], SIGN[1]), "_%dx%d.png" % (CARD[0], CARD[1]))
-    strips = {"char_newcomer-map_%s_strip%02d.png" % (a, hero.strip(a).width // hero.CELL[0]) for a in hero.ANIMS}
+    strips = {"%s_%s_strip%02d.png" % (stem, a, fig.strip(a).width // fig.CELL[0]) for stem, fig in FIGURES.items() for a in fig.ANIMS}
     for f in os.listdir(OUT):
         if not f.endswith(".png"):
             continue
-        if (f.startswith("char_newcomer-map_") and f not in strips) or (f.startswith("prop_map-marks_") and f != MARKS_NAME):
+        if (f.startswith(tuple(stem + "_" for stem in FIGURES)) and f not in strips) or (f.startswith("prop_map-marks_") and f != MARKS_NAME):
             os.remove(os.path.join(OUT, f))
             imp = os.path.join(OUT, f + ".import")
             if os.path.exists(imp):

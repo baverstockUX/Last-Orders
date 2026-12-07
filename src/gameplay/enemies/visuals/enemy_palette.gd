@@ -49,16 +49,7 @@ const ELITE_RIM := GOLD
 
 ## Save-stat colour (4.3 Stats): Might Flame, Finesse Frost, Wits Arcane, Charm Honey.
 static func stat_color(stat: StringName) -> Color:
-	match stat:
-		&"might":
-			return FLAME
-		&"finesse":
-			return FROST
-		&"wits":
-			return ARCANE_LIGHT
-		&"charm":
-			return HONEY
-	return EMBER_RED
+	return UiPalette.STAT_COLOURS.get(stat, EMBER_RED)
 
 
 ## Rim colour by act (4.6 rule 3): Act 1 Bone, Act 2 Teal 6, Act 3 Velvet 6.

@@ -135,15 +135,15 @@ highlights lean warm and yellow. IDs are used in specs and critic notes.
 | L2 | `#4F6B2E` | Moss | Moss: moss, herbs |
 | L3 | `#94B04A` | Lichen | Moss: healing, success ticks, poison (always shape-backed) |
 | A1 | `#3D2459` | Arcane deep | Arcane: magic shadow |
-| A2 | `#6B3F8C` | Arcane | Arcane: Blink, Wits stat |
-| A3 | `#A574C9` | Arcane light | Arcane: spell highlights, mana sparkles |
+| A2 | `#6B3F8C` | Arcane | Arcane: Blink, shading of the Wits icon |
+| A3 | `#A574C9` | Arcane light | Arcane: spell highlights, mana sparkles, Wits stat |
 
 ### 4.2 Accent ramps (6 colours each)
 
 | Ramp | Step 1 | Step 2 | Step 3 | Step 4 | Step 5 | Step 6 | Where allowed |
 |:-|:-|:-|:-|:-|:-|:-|:-|
 | H: Hearthlight | `#2A140F` | `#5E2A12` | `#A84A18` | `#E07B23` | `#FFB54D` | `#FFE8B0` | Tavern, patrons, portraits, UI, Hearth nodes, Ember Wedding rooms |
-| M: Cellar Mould | `#1B1A10` | `#36341C` | `#5C5A2A` | `#8A8638` | `#B8B254` | `#DCD98E` | Act 1 environment and enemies |
+| M: Cellar Mould | `#1B1A10` | `#36341C` | `#5C5A2A` | `#8A8638` | `#B8B254` | `#DCD98E` | Act 1 environment and enemies; the title screen's cellar threat layers |
 | T: Drowned Teal | `#08181C` | `#0F3036` | `#175058` | `#23787A` | `#4FA9A0` | `#A6E0CC` | Act 2 environment and enemies |
 | V: Velvet | `#1A0B1E` | `#3A1238` | `#631C55` | `#8E2C6E` | `#C04F8A` | `#F08CB4` | Act 3 environment and enemies; the Croupier; Ysolde (2 colours only, see 5.3) |
 
@@ -175,7 +175,7 @@ asset.
 | Failure | Ember red F3 | Cross glyph and the word "FAIL" |
 | Elite enemy | Gold F5 rim light pulsing at 1 Hz | Horned crest pip above its health bar |
 | Interactable | Candle N8 1px outline when in range | Bobbing prompt glyph above |
-| Stats | Might F4, Finesse C5, Wits A2, Charm W5 | Icons: fist, feather, eye, tankard |
+| Stats | Might F4, Finesse C5, Wits A3, Charm W5 (`UiPalette.STAT_COLOURS`, the one source for every screen) | Icons: fist, feather, eye, tankard |
 
 Red and green never carry meaning alone: every semantic use above has a shape or word backup, so
 the game is readable under deuteranopia, protanopia and tritanopia simulation.
@@ -214,6 +214,10 @@ a luminance contrast of at least 3:1 against the background directly behind them
    areas; they are the only exception to the shadow-ramp order.
 7. Glow (bloom) is permitted at low strength on light sources and emissive VFX only. Implementation
    belongs to the technical-artist.
+8. **Room lighting (as shipped).** The play plane (solid and plank layers) is lifted in brightness
+   above the back wall; floors, ledges and planks carry a lit top edge of 1 to 2 px in the act's
+   colours; each candle throws a stepped warm pool of three bands on the wall behind it; and a hero
+   light follows the player. Values live in `data/balance/rooms.json` under `lighting`.
 
 ## 5. Character Design Direction
 
@@ -354,20 +358,21 @@ outline), pressed (shifted down 1 px).
 
 | Use | Font | Licence | Size |
 |:-|:-|:-|:-|
-| Titles, boss names, act cards (4 words or fewer) | Jacquard 12 (pixel blackletter, Google Fonts) | SIL Open Font License 1.1 | 12 px or 24 px only |
-| Body, dialogue, tooltips, buttons, numbers in UI | Jersey 10, 15 and 20 (pixel sans by the designer of Jacquard 12, Google Fonts), rebuilt as "Jersey N Grid" by `assets/art/ui/_source/prep_jersey_font.py` | SIL Open Font License 1.1 | Native size only: Jersey 10 (cap 10 px) for everyday text, Jersey 15 (cap 15 px) and Jersey 20 (cap 20 px) where larger text is needed, never scaled |
-| The key hint strip (keys and words) only when its hints would not fit one row in Jersey, as in combat | Pixelify Sans Grid (rebuilt by `prep_pixel_fonts.py`) | SIL Open Font License 1.1 | Native size and integer multiples only |
+| Large titles only: screen titles, boss names, act cards (4 words or fewer) | Jacquard 12 (pixel blackletter, Google Fonts) | SIL Open Font License 1.1 | 2x (cap 24 px) or larger, never 1x (12 px) |
+| All body text, labels, buttons, headings, dialogue, tooltips, numbers in UI and the key hint strip | Jersey 10, 15 and 20 (pixel sans by the designer of Jacquard 12, Google Fonts), rebuilt as "Jersey N Grid" by `assets/art/ui/_source/prep_jersey_font.py` | SIL Open Font License 1.1 | Native size only: Jersey 10 (cap 10 px) for everyday text, Jersey 15 (cap 15 px) and Jersey 20 (cap 20 px) where larger text is needed, never scaled |
 | Damage numbers and die faces | Custom bitmap numerals, 5 x 7 px (2x for crits) with Ink outline | Ours | 1x or 2x |
 
 Store each licence file next to the font in `assets/art/ui/fonts/` and recheck it at download time.
 Amended 2026-12-07: monogram was never reachable from the build machines and its stand-in,
 Pixelify Sans at 1x (cap 7 px), read too small and thin, so Christian chose Jersey (config
 `ui.fonts.style: "jersey"`; "pixel", "mixed" and "smooth" remain for comparison). Text is Candle N8
-on dark panels or Soot N2 on parchment. Minimum readable size: Jersey 10 at native size (cap 10 px);
-only the combat key hint strip goes smaller.
+on dark panels or Soot N2 on parchment. Minimum readable size: Jersey 10 at native size (cap 10 px),
+the key hint strip included. Two typefaces, never three: Pixelify Sans is not used in the shipped
+style (rule and roles: `ui.fonts` in `data/balance/ui.json`).
 
 **Art versus readability decision.** Blackletter suits the tavern but is hard to read, so it is
-restricted to short titles at 12 px or larger; all numbers, rules text and modifiers use Jersey.
+restricted to short, large titles at 2x (cap 24 px) or larger; at 12 px it is hard to read and is
+not used. All body text, labels, buttons, headings, numbers, rules text and modifiers use Jersey.
 Dark moody rooms versus readable fights is resolved by the value cap in 4.5.
 
 **HUD visuals.** HP bar Blood F2 over Wine F1 in an oak frame (about 96 x 8 px); mana Damp C4
@@ -391,6 +396,12 @@ tags beside the die, each with its stat icon and a signed value (for example "+2
 **UI motion.** Snappy and physical: panels swing in like hanging signs in 120 to 160 ms with a 1 px
 overshoot; the d20 tumbles 8 frames at 50 ms, lands with a 2-frame squash, then reveals its numeral
 with a 1-frame Candle flash. No easing or scaling that produces non-integer pixel sizes.
+As shipped: every modal panel swings in from its top rail over `ui.panel_swing_s` and closes with a
+quick reverse (`ui.panels`); buttons lift 1 px on hover or focus and sink 1 px on press
+(`ui.buttons`); scene transitions are themed per destination (door for fights, a heavier door for
+bosses, page for events, shutter for the Merchant, ember for the Hearth, glint for Treasure, stairs
+back to the map; `ui.transitions`), stepped on whole pixels in flat palette colours. With Reduce
+motion on, panels and transitions fall back to plain fades and buttons do not move.
 
 **Feedback VFX.** All VFX are hand-cleaned frame sprites at 1x, master palette, 40 to 60 ms frames,
 at most 4 colours plus Candle.

@@ -19,9 +19,15 @@ extends Node
 ## 1 HP before the Act 1 boss, so one run always reaches it).
 ## Saves go to [code]user://autoplay/[/code], started fresh, so the real
 ## profile is never touched.
+##
+## First-night tip cards ([TipOverlay], a paused modal) are closed the way a
+## player closes them: the bot reads the card for [constant TIP_READ_S] and
+## presses its "Got it" button, so a fresh profile needs no --no-tips.
 
 const SAVE_DIR: String = "user://autoplay/"
 const TICK_S: float = 0.35
+## Seconds a tip card stays up before the bot presses "Got it".
+const TIP_READ_S: float = 0.6
 
 var seconds_limit: float = 600.0
 var shots_dir: String = ""
@@ -50,6 +56,8 @@ var _errors: int = 0
 var _summary: Array[String] = []
 var _quitting: bool = false
 var _last_node_log: String = ""
+var _tip_t: float = 0.0
+var _tips_closed: int = 0
 
 
 func _ready() -> void:
@@ -94,13 +102,44 @@ func _process(delta: float) -> void:
 	_scene_t += delta
 	if _t >= seconds_limit and not _quitting:
 		_finish("time limit")
+	_watch_tips(delta)
+
+
+## Counts how long a tip card has been up and closes it after
+## [constant TIP_READ_S] (real time: the card pauses the tree).
+func _watch_tips(delta: float) -> void:
+	var tips: TipOverlay = TipOverlay.current()
+	if _quitting or tips == null or not tips.is_showing():
+		_tip_t = 0.0
+		return
+	_tip_t += delta
+	if _tip_t < TIP_READ_S:
+		return
+	_tip_t = 0.0
+	var key: String = tips.showing_key()
+	if try_dismiss_tip():
+		_tips_closed += 1
+		_log("tip %s: Got it" % key)
+
+
+## Presses the "Got it" button of the tip card that is showing, as a player
+## would. Returns false when no card is up.
+func try_dismiss_tip() -> bool:
+	var tips: TipOverlay = TipOverlay.current()
+	if tips == null:
+		return false
+	var ok: Button = tips.ok_button()
+	if ok == null or ok.disabled:
+		return false
+	ok.pressed.emit()
+	return true
 
 
 func _finish(reason: String) -> void:
 	_quitting = true
 	_release_all()
-	_log("done (%s): runs_finished=%d act1_boss_reached=%s bosses=%s scenes=%s" % [
-		reason, _runs_done, _act1_boss_reached, _bosses, _visits])
+	_log("done (%s): runs_finished=%d act1_boss_reached=%s bosses=%s tips_closed=%d scenes=%s" % [
+		reason, _runs_done, _act1_boss_reached, _bosses, _tips_closed, _visits])
 	for s: String in _summary:
 		_log("summary " + s)
 	get_tree().quit()

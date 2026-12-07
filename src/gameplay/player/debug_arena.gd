@@ -6,6 +6,8 @@ extends Node2D
 ## Run: godot --path . res://src/gameplay/player/debug_arena.tscn -- [args]
 ##   --weapon=<id>     weapon from data/weapons.json (default: the starting weapon)
 ##   --spell=<id>      spell from data/spells.json (default firebolt)
+##   --wall=<x>        a solid stone pillar with its near face at x, and the dummy
+##                     moved behind it (evidence: a Firebolt stops on the wall)
 ##   --seed=<int>      run seed for the attack stream
 ##   --autoplay=<name> combo, heavy, crit, spells, moves (scripted input)
 ##   --force_crit      debug only: every non-1 swing crits (crit_min 2), for crit evidence
@@ -32,6 +34,10 @@ var streams: RngStreams
 var args: Dictionary = {}
 var script_frame := PlayerInputFrame.new()
 var platforms: Array[Rect2] = [Rect2(160, 204, 96, 8), Rect2(620, 188, 112, 8)]
+## The --wall pillar (zero size without it), in whole tiles.
+var pillar := Rect2()
+const PILLAR_TILES := Vector2i(2, 7)
+const PILLAR_DUMMY_GAP: float = 56.0
 var _t: float = 0.0
 var _hits: int = 0
 var _shot_pending: int = -1
@@ -57,6 +63,8 @@ func _ready() -> void:
 	_build_world()
 	dummy = TrainingDummy.new()
 	dummy.position = Vector2(520, FLOOR_Y)
+	if pillar.has_area():
+		dummy.position.x = pillar.end.x + PILLAR_DUMMY_GAP
 	add_child(dummy)
 	player = PLAYER_SCENE.instantiate()
 	player.position = Vector2(462, FLOOR_Y)
@@ -111,6 +119,10 @@ func _build_world() -> void:
 	_solid(Rect2(-64, FLOOR_Y, ROOM_W + 128, 96))
 	_solid(Rect2(-64, -200, 64, FLOOR_Y + 300))
 	_solid(Rect2(ROOM_W, -200, 64, FLOOR_Y + 300))
+	if args.has("wall"):
+		var size := Vector2(PILLAR_TILES * TILE)
+		pillar = Rect2(Vector2(float(args["wall"]), FLOOR_Y - size.y), size)
+		_solid(pillar)
 	for r: Rect2 in platforms:
 		var body := StaticBody2D.new()
 		body.collision_layer = PhysicsLayers.WORLD_ONEWAY
@@ -244,6 +256,14 @@ func _draw() -> void:
 			draw_rect(Rect2(x, FLOOR_Y, TILE, 3), p.ASH)
 		x += TILE
 		i += 1
+	if pillar.has_area():
+		for ty: int in PILLAR_TILES.y:
+			for tx: int in PILLAR_TILES.x:
+				var cell := Rect2(pillar.position + Vector2(tx, ty) * TILE, Vector2(TILE, TILE))
+				if _tiles != null:
+					draw_texture_rect_region(_tiles, cell, Rect2(((tx + ty * 3) % 8) * TILE, (0 if ty == 0 else 1) * TILE, TILE, TILE))
+				else:
+					draw_rect(cell, p.ASH if ty == 0 else p.UMBRA)
 	for r: Rect2 in platforms:
 		var n: int = int(r.size.x / TILE)
 		for k: int in n:

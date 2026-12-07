@@ -305,18 +305,33 @@ SPECS["weapon/spear"] = dict(
     px={"N8": [(17, 5), (18, 4)]},
 )
 
-# 64. Oak Staff: a gnarled oak staff, its forked head cradling an amber stone.
+# 64. Oak Staff: the Hedge Witch's lantern crook (veterans-and-classes.md rule 8; her sprite sheet), an oak
+# staff bent over at the head into a hook, a small iron lantern hanging from
+# its tip.
 m = Map()
-m.line(2, 20, 13, 9, "o", 3)
-m.poly([(12, 11), (13, 4), (15, 3), (15, 9)], "o")
-m.poly([(15, 12), (21, 10), (22, 7), (19, 9)], "o")
-m.ellipse(17.5, 6.5, 3.2, 3.2, "E")
-for x, y in [(5, 16), (6, 16), (9, 12), (10, 12)]:
-    m.put(x, y, "o")
+m.line(2, 20, 13, 9, "o", 2)
+for y, xs in ((2, (16, 17, 18)), (3, (15, 16, 17, 18, 19)), (4, (14, 15, 19, 20)), (5, (14, 15, 20)), (6, (13, 14, 20)), (7, (13, 14)), (8, (13, 14))):
+    for x in xs:
+        m.put(x, y, "o")
+m.rect(19, 9, 21, 9, "i")
+m.rect(18, 10, 22, 10, "i")
+m.rect(18, 11, 22, 13, "E")
+m.rect(18, 14, 22, 14, "i")
 SPECS["weapon/oak_staff"] = dict(
     map=m.rows(),
-    mats={"E": ["W3", "F4", "F5", "F6", "F6"]},
-    modes={"o": "bevel", "E": "round"},
-    px={"W1": [(4, 19), (7, 16), (10, 13)], "W4": [(5, 16), (9, 12)]},
-    post={"F6": [(16, 5)]},
+    mats={"E": ["W3", "F4", "F5", "F6", "F6"], "i": ["N2", "N3", "N4", "N5", "N6"]},
+    modes={"o": "bevel", "E": "flat", "i": "flat"},
+    # Polish A loose ends: a Candle hot core in the glass (the icon's one
+    # brightest pixel), a Pewter glint on the cap and an Ash base so the iron
+    # reads on the Soot card backing, and Tan on the top of the hook's
+    # descent, carrying on the highlight of its crown. The glass has no Gold:
+    # with the Candle core it would make the gilded trio, which only crit
+    # items may use (art bible Principle 2), so the flame falls from Spark
+    # straight to Flame.
+    px={"N4": [(20, 7), (20, 8), (22, 10)], "N5": [(20, 9), (18, 10), (19, 10), (19, 14), (20, 14), (21, 14)],
+        "N6": [(19, 9)], "N8": [(19, 11)],
+        "F6": [(18, 11), (20, 11), (18, 12), (19, 12), (20, 12)],
+        "F4": [(21, 11), (22, 11), (21, 12), (22, 12), (18, 13), (19, 13), (20, 13), (21, 13), (22, 13)],
+        "W3": [(19, 4), (20, 4), (20, 5), (20, 6)],
+        "W4": [(4, 18), (7, 15), (10, 12), (19, 3)]},
 )
