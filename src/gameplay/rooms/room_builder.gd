@@ -33,6 +33,12 @@ var light_params: Dictionary = {}
 var water_speed_mult: float = 1.0
 ## Seconds between neighbouring spike traps' cycles.
 var spike_phase_step: float = 0.0
+## balance.rooms.lighting (the readability pass, [RoomLightingConfig]). Left
+## empty, it is read from the GameData autoload when the room is built.
+var lighting_params: Dictionary = {}
+## The effective settings (Reduce flashing, Reduce motion). Left empty, they
+## are read from the Profile autoload when the room is built.
+var settings: Dictionary = {}
 
 
 func _init(tiles: RoomTileset, hazard_section: Dictionary, act: int, elite: bool, ctx: HazardContext) -> void:
@@ -45,7 +51,8 @@ func _init(tiles: RoomTileset, hazard_section: Dictionary, act: int, elite: bool
 
 ## Builds the room under [param root]. Returns {"solid", "oneway", "decor":
 ## TileMapLayer, "entry", "exit": RoomDoor or null, "hazards": Array[RoomHazard],
-## "markers": [{"pos": Vector2, "group", "kind"}], "lights": Array[Node2D]}.
+## "markers": [{"pos": Vector2, "group", "kind"}], "lights": Array[Node2D],
+## "lighting": RoomLighting}.
 func build(layout: RoomLayout, root: Node2D) -> Dictionary:
 	_ctx.layout = layout
 	_ctx.tiles = _tiles
@@ -55,13 +62,20 @@ func build(layout: RoomLayout, root: Node2D) -> Dictionary:
 	decor.collision_enabled = false
 	_paint_tiles(layout, solid, oneway)
 	_paint_decor(layout, decor)
+	var lighting_cfg := RoomLightingConfig.new(_lighting_block(), _settings())
+	solid.self_modulate = Color(lighting_cfg.plane_gain, lighting_cfg.plane_gain, lighting_cfg.plane_gain)
+	oneway.self_modulate = Color(lighting_cfg.oneway_gain, lighting_cfg.oneway_gain, lighting_cfg.oneway_gain)
+	var lighting := RoomLighting.new()
+	lighting.name = "Lighting"
+	root.add_child(lighting)
+	lighting.setup(layout, _act, lighting_cfg, _tiles.region(RoomTileset.DECOR["cobweb"]))
 	var water: Node2D = WATER_SCRIPT.new()
 	water.name = "Water"
 	root.add_child(water)
 	water.call("setup", layout, water_speed_mult)
 	_add_bounds(layout, root)
 	var out: Dictionary = {"solid": solid, "oneway": oneway, "decor": decor, "entry": null, "exit": null,
-		"hazards": [] as Array[RoomHazard], "markers": [] as Array[Dictionary], "lights": [] as Array[Node2D]}
+		"hazards": [] as Array[RoomHazard], "markers": [] as Array[Dictionary], "lights": [] as Array[Node2D], "lighting": lighting}
 	if not layout.entry_cells.is_empty():
 		out["entry"] = _door(root, "EntryDoor", layout.entry_cells, false)
 	if not layout.exit_cells.is_empty():
@@ -93,6 +107,7 @@ func build(layout: RoomLayout, root: Node2D) -> Dictionary:
 		var light: Node2D = LIGHT_SCRIPT.new()
 		lights_root.add_child(light)
 		light.call("setup", _tiles.region(RoomTileset.DECOR["candle"]), layout.cell_px(l["cell"]), light_params.get(l["light_id"], {}), _ctx.cosmetic)
+		light.set("flicker_enabled", not lighting_cfg.reduce_flashing)
 		(out["lights"] as Array[Node2D]).append(light)
 	var spawns := Node2D.new()
 	spawns.name = "Spawns"
@@ -105,6 +120,34 @@ func build(layout: RoomLayout, root: Node2D) -> Dictionary:
 		spawns.add_child(marker)
 		(out["markers"] as Array[Dictionary]).append({"pos": marker.position, "group": m["group"], "kind": m["kind"]})
 	return out
+
+
+## The lighting block: the injected one, else balance.rooms.lighting from the
+## GameData autoload, else empty (every key then takes its fallback).
+func _lighting_block() -> Dictionary:
+	if not lighting_params.is_empty():
+		return lighting_params
+	var db: Node = _autoload(^"GameData")
+	if db != null and db.has_method(&"balance"):
+		var v: Variant = (db.call(&"balance", "rooms") as Dictionary).get("lighting", {})
+		return v if v is Dictionary else {}
+	return {}
+
+
+## The effective settings: the injected ones, else the Profile autoload's.
+func _settings() -> Dictionary:
+	if not settings.is_empty():
+		return settings
+	var profile: Node = _autoload(^"Profile")
+	var data: Variant = profile.get(&"data") if profile != null else null
+	if data is Object and (data as Object).has_method(&"effective_settings"):
+		return (data as Object).call(&"effective_settings")
+	return {}
+
+
+static func _autoload(path: NodePath) -> Node:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	return tree.root.get_node_or_null(path) if tree != null else null
 
 
 func _layer(root: Node2D, layer_name: String, z: int) -> TileMapLayer:

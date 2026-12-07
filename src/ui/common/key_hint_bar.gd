@@ -16,10 +16,15 @@ extends CanvasLayer
 ## the decisions are [KeyHintModel]'s.
 ##
 ## The look (art bible 7, critic r2): kit keycaps ([KeyCap]) with a clear
-## gap before each word, on a faint Ink backing band so the strip reads over
-## bright scene art. When the hints do not fit one row (big Text sizes), the
-## strip first tightens the gaps between hints, then wraps onto a second
-## row, and only then drops hints from the end ([method plan]).
+## gap before each word, in the theme's own face, on a faint Ink backing
+## band so the strip reads over bright scene art. When the hints do not fit
+## one row (big Text sizes), the strip first tightens the gaps between
+## hints, then wraps onto a second row, and only then drops hints from the
+## end ([method plan]).
+##
+## In combat the full list teaches the first night (and stays while tip
+## cards are on); after that the scene's "short_context" shows only the
+## essentials, and Cast and Item only while a spell or a belt item is held.
 
 const LAYER: int = 96
 ## Group the dialogue box joins so the strip can tell a conversation is open.
@@ -34,9 +39,6 @@ var model: KeyHintModel = KeyHintModel.new()
 var _root: Control
 ## The rows of hints (one, or more when they do not fit one row).
 var _row: VBoxContainer
-## The key names' face when the style sets them apart from the words (null:
-## the theme's Label font).
-var _strip_font: Font = null
 ## The faint backing band behind [member _row].
 var _band: Control
 var _context: String = "\u0000"
@@ -46,6 +48,9 @@ var _touch_device: bool = false
 var _poll: float = 0.0
 var _text_pct: int = 100
 var _look: String = ""
+var _onboarding: OnboardingModel
+## Debug stand-in for the runs_started flag (-1: read the profile).
+var _debug_nights: int = -1
 
 
 func _ready() -> void:
@@ -55,6 +60,10 @@ func _ready() -> void:
 	var cfg: Variant = ui.get("key_hints", {})
 	model = KeyHintModel.new(cfg as Dictionary if cfg is Dictionary else {})
 	_touch_device = DisplayServer.is_touchscreen_available() or OS.get_cmdline_user_args().has("--touch")
+	if OS.is_debug_build():
+		for arg: String in OS.get_cmdline_user_args():
+			if arg.begins_with("--hint-nights="):
+				_debug_nights = arg.trim_prefix("--hint-nights=").to_int()
 	_root = Control.new()
 	_root.name = "Root"
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -108,9 +117,11 @@ func refresh(force: bool) -> void:
 		_context = "\u0000"
 		return
 	var sid: StringName = SceneRouter.current_id() if SceneRouter != null else &""
-	var ctx: String = model.context_for(sid, get_tree().paused, _dialogue_open(), _menu_focus())
+	var ctx: String = model.context_for(sid, get_tree().paused, _dialogue_open(), _menu_focus(),
+		model.wants_full(_nights(), _tips_on()))
 	var pct: int = UiThemeBuilder.live_text_pct()
-	var look: String = "%s/%s" % [_scheme(), _family()]
+	var held: Dictionary = _held()
+	var look: String = "%s/%s/%s/%s" % [_scheme(), _family(), held["spell"], held["item"]]
 	if not force and ctx == _context and sid == _scene and pct == _text_pct and look == _look:
 		return
 	_context = ctx
@@ -244,32 +255,23 @@ func _build(ctx: String, sid: StringName) -> void:
 		_row.remove_child(c)
 		c.queue_free()
 	var pad: bool = _scheme() == InputService.SCHEME_GAMEPAD
-	var hints: Array[Dictionary] = model.pad_hints_for(ctx, KeyHintModel.pad_for_action) if pad \
-		else model.hints_for(ctx, KeyHintModel.key_for_action)
+	var held: Dictionary = _held()
+	var hints: Array[Dictionary] = model.pad_hints_for(ctx, KeyHintModel.pad_for_action, held) if pad \
+		else model.hints_for(ctx, KeyHintModel.key_for_action, held)
 	if hints.is_empty():
 		_row.visible = false
 		_band.visible = false
 		return
 	var style: StringName = UiFonts.live_style()
 	var word_px: int = UiThemeBuilder.role_size(&"micro", _text_pct)
+	# The strip is set in the theme's own face (Jersey), like the rest of the
+	# UI. The combat strip stays one row by listing fewer hints once the
+	# player knows the basics (KeyHintModel.wants_full), not by a narrower face.
 	var font: Font = _root.get_theme_font(&"font", &"Label")
 	if font == null:
 		font = ThemeDB.fallback_font
 	# Key names one step under the words; a pixel font snaps to its own size.
 	var cap_px: int = UiFonts.crisp_size(font, maxi(UiThemeBuilder.MIN_FONT_SIZE, word_px - 1))
-	# When the hints do not fit one row in the style's face (the combat
-	# strip's dozen hints), a style may set the whole strip in a narrower
-	# face (UiFonts.compact_style), so it stays one row above the floor
-	# instead of wrapping over the player. Keys and words always share a face.
-	_strip_font = null
-	var word_font: Font = null
-	var compact: StringName = UiFonts.compact_style(style)
-	if compact != style and not _fits_one_row(hints, font, word_px, font, cap_px, pad, sid):
-		word_font = UiFonts.font_for(&"micro", compact, _text_pct)
-		_strip_font = word_font
-		font = word_font
-		word_px = UiThemeBuilder.role_size(&"micro", _text_pct, compact)
-		cap_px = UiFonts.crisp_size(font, maxi(UiThemeBuilder.MIN_FONT_SIZE, word_px - 1))
 	var cap_gap: int = int(model.cfg.get("cap_gap_px", 3))
 	var pixel: bool = UiFonts.is_pixel(&"micro", style)
 	var place: Dictionary = model.placement(sid)
@@ -291,15 +293,13 @@ func _build(ctx: String, sid: StringName) -> void:
 			w += _add_pad_caps(keys, h["pad"], cap_px, font)
 		else:
 			for k: String in h["keys"]:
-				keys.add_child(KeyCap.make(k, cap_px, UiPalette.BONE, _strip_font))
+				keys.add_child(KeyCap.make(k, cap_px, UiPalette.BONE))
 				w += KeyCap.cap_size(k, cap_px, font).x + 1.0
 		w = maxf(w - 1.0, 0.0) + float(cap_gap)
 		var label := Label.new()
 		label.text = tr(str(h["text"]))
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		label.add_theme_font_size_override(&"font_size", word_px)
-		if word_font != null:
-			label.add_theme_font_override(&"font", word_font)
 		label.add_theme_color_override(&"font_color", UiPalette.BONE)
 		# The smooth font keeps its thin Ink outline; a pixel font sits on the
 		# band without one (an engine outline on a pixel font is drawn off-grid).
@@ -340,7 +340,7 @@ func _add_pad_caps(item: HBoxContainer, positions: Array, cap_px: int, font: Fon
 		var cap: Dictionary = KeyHintModel.pad_cap(str(pos), family)
 		var tex: Texture2D = InputPrompts.texture(str(cap["glyph"]))
 		if tex == null:
-			var text_cap: KeyCap = KeyCap.make(str(cap["label"]), cap_px, UiPalette.BONE, _strip_font)
+			var text_cap: KeyCap = KeyCap.make(str(cap["label"]), cap_px, UiPalette.BONE)
 			text_cap.set_meta(&"pad_glyph", "")
 			item.add_child(text_cap)
 			w += KeyCap.cap_size(str(cap["label"]), cap_px, font).x + 1.0
@@ -427,6 +427,42 @@ func _family() -> StringName:
 	return svc.prompt_family() if svc != null else PadGlyphs.XBOX
 
 
+# What the hero holds now, for hints with a "when": a spell in the slot, a
+# consumable on the belt. Outside a run nothing is held.
+func _held() -> Dictionary:
+	var run: RunData = RunState.data if RunState != null and RunState.has_run() else null
+	var item: bool = false
+	if run != null:
+		# Belt slots are a fixed length: an empty slot is null.
+		for slot: Variant in run.consumables:
+			if slot != null and str(slot) != "":
+				item = true
+				break
+	return {"spell": run != null and not run.spell_id.is_empty(), "item": item}
+
+
+# Nights begun (the runs_started flag). Evidence: -- --hint-nights=<n> stands
+# in for it on debug-route screenshots.
+func _nights() -> int:
+	if _debug_nights >= 0:
+		return _debug_nights
+	return int(Profile.data.get_flag("runs_started", 0))
+
+
+# True while first-night tip cards may show (the Tips setting and the
+# onboarding window), which keeps the full hint list. Evidence: -- --no-tips
+# switches tips off on debug-route screenshots, as it does for TipOverlay.
+func _tips_on() -> bool:
+	if OS.is_debug_build() and OS.get_cmdline_user_args().has("--no-tips"):
+		return false
+	if _onboarding == null:
+		var db: GameDb = GameData.db
+		var cfg: Dictionary = db.balance("onboarding") if db != null and db.balance_sections().has("onboarding") else {}
+		_onboarding = OnboardingModel.new(cfg, Profile.data.onboarding)
+	_onboarding.record = Profile.data.onboarding
+	return _onboarding.active(bool(Profile.data.effective_settings().get("tips", true)), _nights())
+
+
 func _dialogue_open() -> bool:
 	for n: Node in get_tree().get_nodes_in_group(DIALOGUE_GROUP):
 		if n.has_method(&"is_open") and bool(n.call(&"is_open")):
@@ -437,21 +473,3 @@ func _dialogue_open() -> bool:
 func _menu_focus() -> bool:
 	var f: Control = get_viewport().gui_get_focus_owner()
 	return f != null and f.is_visible_in_tree()
-
-
-# True when every hint fits one row at the normal gap with its words in
-# [param font] at [param word_px] and its key names in [param cap_font].
-func _fits_one_row(hints: Array[Dictionary], font: Font, word_px: int, cap_font: Font, cap_px: int, pad: bool, sid: StringName) -> bool:
-	var cap_gap: float = float(model.cfg.get("cap_gap_px", 3))
-	var total: float = 0.0
-	for h: Dictionary in hints:
-		var w: float = cap_gap + ceilf(font.get_string_size(tr(str(h["text"])), HORIZONTAL_ALIGNMENT_LEFT, -1, word_px).x)
-		if pad:
-			w += float(cap_px) * 2.0
-		else:
-			for k: String in h["keys"]:
-				w += KeyCap.cap_size(k, cap_px, font).x + 1.0
-		total += w
-	total += float(model.gap_px()) * float(maxi(hints.size() - 1, 0))
-	var place: Dictionary = model.placement(sid)
-	return total <= _root.get_viewport_rect().size.x - float(place["side_px"]) * 2.0

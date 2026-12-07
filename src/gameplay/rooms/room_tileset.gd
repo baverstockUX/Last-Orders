@@ -132,7 +132,7 @@ static func paint_atlas(ramp_id: String) -> Image:
 	img.fill(Color(0, 0, 0, 0))
 	for v: int in COLS:
 		_paint_bricks(img, Vector2i(v * CELL, ROW_FILL * CELL), ramp_id, v + COLS)
-		_paint_bricks(img, Vector2i(v * CELL, ROW_TOP * CELL), ramp_id, v)
+		_paint_bricks(img, Vector2i(v * CELL, ROW_TOP * CELL), ramp_id, v, int(RoomPalette.SURFACE_STEP.get(ramp_id, 4)) - 3)
 		_paint_lip(img, Vector2i(v * CELL, ROW_TOP * CELL), ramp_id, v)
 	for i: int in 3:
 		_paint_plank(img, Vector2i(i * CELL, ROW_PROPS * CELL), i, ramp_id)
@@ -155,7 +155,9 @@ static func _px(img: Image, o: Vector2i, x: int, y: int, c: Color) -> void:
 
 ## Two courses of 8 px bricks, the second offset by half a brick; each brick
 ## gets a light top edge, a shadow bottom edge and a few stable speckles.
-static func _paint_bricks(img: Image, o: Vector2i, ramp_id: String, variant: int) -> void:
+## [param lift] raises the brick tones by that many stone steps (walkable
+## surface tiles sit one step above the interior fill; the joints stay dark).
+static func _paint_bricks(img: Image, o: Vector2i, ramp_id: String, variant: int, lift: int = 0) -> void:
 	_rect(img, o, 0, 0, CELL, CELL, RoomPalette.stone(ramp_id, 1))
 	for course: int in 2:
 		var y0: int = course * 8
@@ -163,14 +165,14 @@ static func _paint_bricks(img: Image, o: Vector2i, ramp_id: String, variant: int
 		for b: int in range(-1, 2):
 			var x0: int = b * 8 + shift
 			var x1: int = x0 + 7
-			var face: Color = RoomPalette.stone(ramp_id, 3 if RoomPalette.hash3(variant, course, b) % 4 else 2)
+			var face: Color = RoomPalette.stone(ramp_id, (3 if RoomPalette.hash3(variant, course, b) % 4 else 2) + lift)
 			for x: int in range(maxi(x0, 0), mini(x1, CELL)):
 				for y: int in range(y0, y0 + 7):
 					var c: Color = face
 					if y == y0:
-						c = RoomPalette.stone(ramp_id, 4)
+						c = RoomPalette.stone(ramp_id, 4 + lift)
 					elif y == y0 + 6 or x == x1 - 1:
-						c = RoomPalette.stone(ramp_id, 2)
+						c = RoomPalette.stone(ramp_id, 2 + lift)
 					_px(img, o, x, y, c)
 	for i: int in 3:
 		var hx: int = RoomPalette.hash3(variant, i, 7) % CELL

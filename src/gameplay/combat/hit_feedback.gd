@@ -89,6 +89,28 @@ func moment_shake(info: HitInfo) -> float:
 	return float(NaturalMoment.plan(kind, NaturalMoment.COMBAT, _db.balance("d20"), gates).get("shake_px", 0.0))
 
 
+## True when an outgoing hit earns the camera zoom punch
+## (balance.combat.fx.zoom_punch): a crit or a heavy that connects, never a
+## fumble, and never with Reduce motion on.
+func wants_zoom_punch(info: HitInfo) -> bool:
+	if info == null or info.is_fumble:
+		return false
+	if not (info.is_crit or info.has_tag(&"heavy")):
+		return false
+	return not motion_reduced()
+
+
+## Reduced motion in effect (the setting or the system preference): no
+## squash and stretch, no zoom punch, no vignette pulse.
+func motion_reduced() -> bool:
+	return AccessibilityApplier.motion_reduced({"reduce_motion": _setting("reduce_motion", false)})
+
+
+## Reduce flashing in effect.
+func flashing_reduced() -> bool:
+	return AccessibilityApplier.reduce_flashing({"reduce_flashing": _setting("reduce_flashing", false)})
+
+
 ## Emits the requests for an outgoing player hit.
 func on_outgoing(info: HitInfo) -> void:
 	_emit(scaled_stop(stop_for(info)), minf(scaled_shake(shake_for(info)) + moment_shake(info), _c("shake_cap", 8.0)))

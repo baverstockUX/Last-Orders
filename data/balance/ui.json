@@ -77,7 +77,39 @@
       "popup_gap_px": 2,
       "popup_max": 4,
       "banner_drop_px": 8,
-      "hit_flash_s": 0.08
+      "hit_flash_s": 0.08,
+      "xp_motes": {
+        "_comment": "XP motes (XpMotes, Hud.xp_motes): a kill sends ceil(xp / xp_per_mote) motes, at least min_per_kill and at most max_per_kill, from the enemy to the level badge; cosmetic, the XP is granted at once and the ring fills a share as each mote lands (cue xp_mote). At most spawn_per_frame start in one frame (the rest queue) and max_live fly at once (extra are dropped and their share lands at once). A mote fans out burst_px over burst_s (spread_deg between neighbours), then flies to the badge over fly_s, each stagger_s after the last. size_px: the mote's square inside its 1 px Ink outline, HUD px. None with Reduce motion.",
+        "xp_per_mote": 4,
+        "min_per_kill": 1,
+        "max_per_kill": 5,
+        "max_live": 20,
+        "spawn_per_frame": 2,
+        "burst_px": 20,
+        "burst_s": 0.18,
+        "spread_deg": 32,
+        "fly_s": 0.45,
+        "stagger_s": 0.05,
+        "size_px": 3
+      },
+      "status": {
+        "_comment": "Status icons under the level badge (StatusModel, StatusIcon): the hero's timed states, each a 12 px glyph over a pip that drains with the time left. order: which states show and in what order (ward: the Ward spell's shield, read from the player; mana_regen and tipsy: belt buffs, ids of consumables.json buff effects). max_shown caps the row. gap_px between icons, pip_h_px the pip's height. ending_s: under this many seconds left the pip turns the warning colour. glyph and name per state (name is the tooltip and the screen reader's word).",
+        "order": ["ward", "mana_regen", "tipsy"],
+        "max_shown": 4,
+        "gap_px": 3,
+        "pip_h_px": 2,
+        "ending_s": 2.0,
+        "states": {
+          "ward": {"glyph": "shield", "name": "Ward"},
+          "mana_regen": {"glyph": "regen", "name": "Mana Tonic"},
+          "tipsy": {"glyph": "tankard", "name": "Tipsy"}
+        }
+      },
+      "spell": {
+        "_comment": "Spell readiness beside the mana bar (SpellBadge): the held spell's 12 px glyph, lit while mana covers its cost and dimmed while it does not. Spells have no cooldown (spells.json cooldown_s is 0 for all), so readiness is mana only and no cooldown is drawn. glint_s: the one-off glint when the spell becomes ready (not with Reduce flashing); a 1 px hop goes with it (not with Reduce motion). glyphs: spell id to glyph, default for any other.",
+        "glint_s": 0.24,
+        "glyphs": {"firebolt": "flame", "frost_nova": "frost", "ward": "shield", "blink": "blink", "default": "spark"}
+      }
     },
     "screens": {
       "_comment": "Screens lane (level-up, Training and Spoils cards; merchant, treasure, hearth; results). card_reveal: the choice cards drop in like hanging signs (art bible 7 UI motion): duration_s per card, stagger_s between cards, drop_px start height above the slot and overshoot_px swing past it, whole game px only. Reduce motion turns it into a plain fade of duration_s. verdict_stamp_s: how long a roll's verdict plaque shows at twice its size before it settles (a stamp; whole scales only; none with Reduce motion).",
@@ -95,7 +127,7 @@
       "focus_pulse_low": 0.78
     },
     "fonts": {
-      "_comment": "The UI font switch (UiFonts, art bible 7 typography). style: \"jersey\" (default, chosen 2026-12-07: Jersey 10 pixel font for everyday text, Pixelify Sans for big counters, the key strip and tight captions, Jacquard 12 for short titles), \"pixel\" (the bible: Pixelify Sans for body text and numbers, Jacquard 12 for short titles at 12 or 24 px), \"mixed\" (Jacquard 12 titles and pixel numbers, smooth body text) or \"smooth\" (the old smooth font everywhere). Applied whenever the theme is built or the Text size changes.",
+      "_comment": "The UI font switch (UiFonts, art bible 7 typography). style: \"jersey\" (default, chosen 2026-12-07: Jersey 10 pixel font for everyday text, Pixelify Sans for big counters and tight captions (the key strip is Jersey too), Jacquard 12 for short titles), \"pixel\" (the bible: Pixelify Sans for body text and numbers, Jacquard 12 for short titles at 12 or 24 px), \"mixed\" (Jacquard 12 titles and pixel numbers, smooth body text) or \"smooth\" (the old smooth font everywhere). Applied whenever the theme is built or the Text size changes.",
       "style": "jersey"
     },
     "gamepad": {
@@ -121,8 +153,9 @@
       {"max": 99, "name": "Heroic"}
     ],
     "key_hints": {
-      "_comment": "Control hints along the bottom of the screen (KeyHintBar, hud-and-menus.md rule 'Key hints'). Keycaps on keyboard and mouse; on a gamepad (show_on_pad) the same hints show the pad's own glyphs: actions map to their bound pad buttons, arrow keys to the d-pad, Enter and Escape to the ui_accept and ui_cancel buttons; pad lists the positions to show instead (stick_left for Move). Hidden on touch. A hint lists live actions (rebinds show) or fixed keys; prefer picks one of an action's keys. Hints that do not fit drop from the end.",
+      "_comment": "Control hints along the bottom of the screen (KeyHintBar, hud-and-menus.md rule 'Key hints'). Keycaps on keyboard and mouse; on a gamepad (show_on_pad) the same hints show the pad's own glyphs: actions map to their bound pad buttons, arrow keys to the d-pad, Enter and Escape to the ui_accept and ui_cancel buttons; pad lists the positions to show instead (stick_left for Move). Hidden on touch. A hint lists live actions (rebinds show) or fixed keys; prefer picks one of an action's keys. Hints that do not fit drop from the end. A hint with when (spell, item) shows only while the hero holds that thing. full_nights: how many nights a scene's context (the full list) stays before its short_context (the essentials) takes over; the full list also stays while tip cards are on (the Tips setting within balance.onboarding.max_runs nights).",
       "enabled": true,
+      "full_nights": 1,
       "show_on_pad": true,
       "alpha": 0.6,
       "poll_s": 0.2,
@@ -144,8 +177,8 @@
         "title": {"context": "title", "align": "left", "side_px": 10},
         "tavern": {"context": "tavern", "focus_context": "menu"},
         "run_map": {"context": "map", "align": "left", "side_px": 10},
-        "combat_room": {"context": "combat", "focus_context": "menu"},
-        "boss_room": {"context": "combat", "focus_context": "menu"},
+        "combat_room": {"context": "combat", "short_context": "combat_short", "focus_context": "menu"},
+        "boss_room": {"context": "combat", "short_context": "combat_short", "focus_context": "menu"},
         "event": {"context": "run_menu", "align": "right", "bottom_px": 8, "side_px": 26},
         "merchant": {"context": "run_menu", "align": "right", "bottom_px": 8, "side_px": 26},
         "hearth": {"context": "run_menu", "align": "right", "bottom_px": 8, "side_px": 26},
@@ -172,11 +205,18 @@
           {"actions": ["attack"], "text": "Attack"},
           {"actions": ["heavy"], "text": "Heavy"},
           {"actions": ["dash"], "text": "Dash"},
-          {"actions": ["cast"], "text": "Cast"},
-          {"actions": ["use_item"], "text": "Item"},
+          {"actions": ["cast"], "text": "Cast", "when": "spell"},
+          {"actions": ["use_item"], "text": "Item", "when": "item"},
           {"actions": ["interact"], "prefer": "E", "text": "Use"},
           {"actions": ["map"], "text": "Map"},
           {"actions": ["pause"], "text": "Pause"}
+        ],
+        "combat_short": [
+          {"actions": ["attack"], "text": "Attack"},
+          {"actions": ["heavy"], "text": "Heavy"},
+          {"actions": ["dash"], "text": "Dash"},
+          {"actions": ["cast"], "text": "Cast", "when": "spell"},
+          {"actions": ["use_item"], "text": "Item", "when": "item"}
         ],
         "map": [
           {"keys": ["Left", "Right"], "text": "Choose path"},

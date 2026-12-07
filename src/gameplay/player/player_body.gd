@@ -105,6 +105,17 @@ var _step_left: float = 0.0
 var _blink_t: float = 0.0
 var _ghost_t: float = 0.0
 var _wired: bool = false
+## Swing trail of the current move (a child, so it travels with a lunge).
+var trail: SwingTrailFx = null
+## Screen-edge hurt and low-health vignette (not in the hub).
+var vignette: HurtVignette = null
+var _squash_cfg: Dictionary = {}
+var _trail_cfg: Dictionary = {}
+var _punch_cfg: Dictionary = {}
+## Downward speed going into the last move (the landing squash scales by it).
+var _fall_speed: float = 0.0
+var _debug_fx: Dictionary = {}
+var _debug_t: float = 0.0
 var _setup_done: bool = false
 
 @onready var visual: PlayerAnimator = $Visual
@@ -153,9 +164,16 @@ func _ready() -> void:
 		_apply_setup()
 	if not Bus.data_reloaded.is_connected(_on_data_reloaded):
 		Bus.data_reloaded.connect(_on_data_reloaded)
+	if not Bus.settings_changed.is_connected(_on_settings_changed):
+		Bus.settings_changed.connect(_on_settings_changed)
+	if OS.is_debug_build():
+		_parse_debug_fx()
 
 
 func _exit_tree() -> void:
+	# Room exit: the vignette and the heartbeat stop at once.
+	if vignette != null:
+		vignette.clear()
 	if clock != null:
 		clock.unbind(bus)
 
@@ -272,6 +290,7 @@ func _apply_setup() -> void:
 	caster.mana_changed.connect(_on_mana_changed)
 	caster.fizzled.connect(func(_id: String) -> void: _play(&"spell_fizzle"))
 	fx.cfg = db.balance_value("combat", "fx", {})
+	_setup_motion_fx()
 	show_damage_numbers = bool(settings_lookup.call("damage_numbers", bool(fx.cfg.get("damage_numbers_default", false))))
 	_apply_look()
 	_load_weapon()
@@ -291,6 +310,7 @@ func _apply_setup() -> void:
 	last_safe_position = global_position
 	hp_changed.emit(health.hp, health.max_hp)
 	mana_changed.emit(caster.mana, caster.max_mana)
+	_sync_low_health()
 
 
 func _max_hp() -> int:
@@ -345,6 +365,7 @@ func _physics_process(delta: float) -> void:
 	var frozen: bool = clock.is_stopped()
 	_tick_ward(dt)
 	caster.regen(dt)
+	_tick_low_health(delta)
 	if frozen:
 		hurtbox.invulnerable = motor.is_invulnerable()
 		visual.update_visual(motor, runner, delta, true, false)
@@ -361,6 +382,7 @@ func _physics_process(delta: float) -> void:
 	frame.consume()
 	_handle_events(ev)
 	velocity = motor.move_velocity
+	_fall_speed = maxf(velocity.y, 0.0)
 	move_and_slide()
 	motor.absorb_collision(velocity)
 	_after_move(dt)
@@ -369,6 +391,7 @@ func _physics_process(delta: float) -> void:
 	_update_blink(dt)
 	visual.update_visual(motor, runner, delta, false, _blink_hidden())
 	_spawn_dash_ghosts(dt)
+	trail.advance(dt)
 	_sync_run()
 
 
@@ -398,11 +421,13 @@ func _handle_events(ev: int) -> void:
 		set_collision_mask_value(PhysicsLayers.BIT_WORLD_ONEWAY, true)
 	if ev & PlayerMotor.EV_JUMPED:
 		jumped.emit(false)
+		_squash(&"jump")
 		fx.dust(global_position, -motor.facing)
 		_play(&"player_jump")
 	if ev & PlayerMotor.EV_DOUBLE_JUMPED:
 		jumped.emit(true)
 		visual.restart()
+		_squash(&"double_jump")
 		fx.puff(global_position + Vector2(0, -4), CombatPalette.CANDLE * Color(1, 1, 1, 0.5), 14.0)
 		fx.ring(global_position + Vector2(0, -2), 18.0, CombatPalette.BONE, 0.25)
 		_play(&"player_double_jump")
@@ -411,6 +436,8 @@ func _handle_events(ev: int) -> void:
 		dashed.emit(air)
 		hitbox.deactivate()
 		_swing_info = null
+		trail.clear()
+		_squash(&"dash")
 		fx.dust(global_position + Vector2(-motor.facing * 12, 0), motor.facing)
 		_ghost_t = 0.0
 		_play(&"player_air_dash" if air else &"player_roll")
@@ -437,6 +464,7 @@ func _after_move(dt: float) -> void:
 		if not _was_on_floor:
 			var fall_px: float = global_position.y - _air_top_y
 			landed.emit(fall_px)
+			_squash_landing(_fall_speed)
 			if fall_px > params.landing_dust_fall_px:
 				fx.dust(global_position, 0)
 				_play(&"player_land")
@@ -540,6 +568,9 @@ func _prepare_swing() -> void:
 		hit_back.shape = back
 		hit_back.position = Vector2(-m.offset.x, m.offset.y)
 	attacked.emit(m.id)
+	if m.is_heavy:
+		# Coil for the whole wind-up, then spring out on the first active frame.
+		_squash(&"heavy_windup", m.startup)
 	_play(StringName("swing_" + runner.weapon_id))
 
 
@@ -585,6 +616,10 @@ func _begin_swing() -> void:
 	_swing_info = info
 	_swing_presented = false
 	hitbox.activate(info, m.active + 1.0 / float(Engine.physics_ticks_per_second))
+	if m.is_heavy:
+		_squash(&"heavy_release")
+	trail.start(m, motor.facing, SwingTrail.colour(_trail_cfg, runner.weapon_id, info.is_crit),
+		SwingTrail.thickness(_trail_cfg, runner.weapon_id, m.is_finisher), float(fx.cfg.get("swing_trail_s", 0.12)))
 
 
 func _on_hit_landed(target: Hurtbox, info: HitInfo) -> void:
@@ -613,6 +648,8 @@ func on_enemy_killed() -> void:
 
 func _land_feedback(target: Hurtbox, info: HitInfo, at: Vector2) -> void:
 	feedback.on_outgoing(info)
+	if feedback.wants_zoom_punch(info):
+		_zoom_punch()
 	var dir: int = 1 if at.x >= global_position.x else -1
 	var buffed: bool = float(mods.get("damage_pct", 0.0)) > 0.0 or float(mods.get("damage_mult", 1.0)) > 1.0
 	fx.spark(at, HitFeedback.spark_style(info, buffed), dir)
@@ -809,6 +846,9 @@ func _apply_damage_to_hp(dmg: int, info: HitInfo) -> void:
 		motor.grant_invuln(float(adj.get("invuln_s", db.balance_float("combat", "last_stand_invuln_s", 1.0))))
 	health.apply(dmg)
 	hurtbox.invulnerable = true
+	trail.clear()
+	if vignette != null and not health.is_dead():
+		vignette.hurt()
 	var src_x: float = info.source.global_position.x if info != null and info.source != null and is_instance_valid(info.source) else global_position.x - motor.facing
 	var from_dir: int = 1 if global_position.x >= src_x else -1
 	if not health.is_dead():
@@ -823,6 +863,8 @@ func _apply_damage_to_hp(dmg: int, info: HitInfo) -> void:
 
 func _on_health_died() -> void:
 	hurtbox.invulnerable = true
+	if vignette != null:
+		vignette.clear()
 	if clock.is_stopped():
 		_pending_death = true
 	else:
@@ -831,6 +873,7 @@ func _on_health_died() -> void:
 
 func _on_health_changed(hp: int, max_hp: int) -> void:
 	hp_changed.emit(hp, max_hp)
+	_sync_low_health()
 
 
 func _on_mana_changed(value: int, max_value: int) -> void:
@@ -855,6 +898,116 @@ func _on_data_reloaded(_file: String) -> void:
 	_load_weapon()
 	caster.configure(caster.spell_id, mods, weapon)
 	fx.cfg = db.balance_value("combat", "fx", {})
+	_setup_motion_fx()
+
+
+func _on_settings_changed(_key: StringName) -> void:
+	if db != null and motor != null:
+		_setup_motion_fx()
+
+
+# ---------------------------------------------------------------- motion fx
+
+# Squash and stretch, the swing trail, the zoom punch and the vignette:
+# builds the nodes once and (re)reads their config and the accessibility
+# settings (Reduce motion: no squash, no punch, no vignette pulse).
+func _setup_motion_fx() -> void:
+	var squash_cfg: Variant = db.balance_value("player", "squash", {})
+	_squash_cfg = squash_cfg if squash_cfg is Dictionary else {}
+	var trail_cfg: Variant = fx.cfg.get("swing_trail", {})
+	_trail_cfg = trail_cfg if trail_cfg is Dictionary else {}
+	var punch_cfg: Variant = fx.cfg.get("zoom_punch", {})
+	_punch_cfg = punch_cfg if punch_cfg is Dictionary else {}
+	visual.squash.enabled = not feedback.motion_reduced()
+	visual.squash_size = params.body_size
+	if trail == null:
+		trail = SwingTrailFx.new()
+		trail.name = "SwingTrail"
+		add_child(trail)
+	trail.cfg = _trail_cfg
+	if vignette == null and not hub_mode:
+		vignette = HurtVignette.new()
+		vignette.name = "HurtVignette"
+		add_child(vignette)
+	if vignette != null:
+		var vig_cfg: Variant = fx.cfg.get("vignette", {})
+		vignette.configure(vig_cfg if vig_cfg is Dictionary else {}, db.balance_float("ui", "low_hp_pulse_hz", 1.0),
+			feedback.motion_reduced(), feedback.flashing_reduced())
+		if health != null:
+			_sync_low_health()
+
+
+# Kicks the figure to balance.player.squash.<key>; [param hold_s] below 0
+# uses the shared hold.
+func _squash(key: StringName, hold_s: float = -1.0) -> void:
+	if not _squash_cfg.has(String(key)):
+		return
+	var shape: Vector2 = SquashStretch.pair(_squash_cfg[String(key)], Vector2.ONE)
+	visual.squash.kick(shape, hold_s if hold_s >= 0.0 else float(_squash_cfg.get("hold_s", 0.03)), float(_squash_cfg.get("return_s", 0.12)))
+
+
+# Landing squash, deeper the faster the fall.
+func _squash_landing(fall_speed: float) -> void:
+	if not _squash_cfg.has("land_heavy"):
+		return
+	var heavy: Vector2 = SquashStretch.pair(_squash_cfg["land_heavy"], Vector2.ONE)
+	var light: Vector2 = SquashStretch.pair(_squash_cfg.get("land_light"), heavy)
+	var shape: Vector2 = SquashStretch.landing(fall_speed, light, heavy, float(_squash_cfg.get("land_speed_min", 250.0)), float(_squash_cfg.get("land_speed_max", 840.0)))
+	visual.squash.kick(shape, float(_squash_cfg.get("hold_s", 0.03)), float(_squash_cfg.get("return_s", 0.12)))
+
+
+# The camera zoom punch for a crit or a heavy that connects. The room camera
+# drops it while a staged moment's push is in progress.
+func _zoom_punch() -> void:
+	var cam: Camera2D = get_viewport().get_camera_2d() if is_inside_tree() else null
+	if cam is RoomCamera:
+		(cam as RoomCamera).punch(float(_punch_cfg.get("zoom", 1.04)), float(_punch_cfg.get("in_s", 0.03)), float(_punch_cfg.get("out_s", 0.09)))
+
+
+# Low health (the HUD's own threshold, balance.ui.low_hp_pct) turns the slow
+# vignette pulse on; a heal, death or leaving the room turns it off at once.
+func _sync_low_health() -> void:
+	if vignette == null or health == null:
+		return
+	vignette.set_low(not hub_mode and UiFormat.is_low(health.hp, health.max_hp, db.balance_float("ui", "low_hp_pct", 0.25)))
+
+
+# One "low_hp_heartbeat" cue per slow pulse while health is low. Real time:
+# the heart keeps beating through a hit-stop.
+func _tick_low_health(delta: float) -> void:
+	if not _debug_fx.is_empty():
+		_tick_debug_fx(delta)
+	if vignette != null and vignette.state.take_beat():
+		_play(&"low_hp_heartbeat")
+
+
+# Debug builds only, for QA captures: --fx-low-hp (start at low health),
+# --fx-hurt-at=N (the hurt pulse N seconds in), --fx-hurt-hold=N (hold it
+# at its peak from N seconds in), --fx-punch-at=N (the zoom
+# punch N seconds in), --fx-punch-hold=N (hold the punch from N seconds in), --fx-squash=<key> with --fx-squash-at=N (hold that
+# squash shape from N seconds in).
+func _parse_debug_fx() -> void:
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--fx-"):
+			var kv: PackedStringArray = a.trim_prefix("--fx-").split("=", true, 1)
+			_debug_fx[kv[0]] = kv[1] if kv.size() > 1 else "true"
+
+
+func _tick_debug_fx(delta: float) -> void:
+	var before: float = _debug_t
+	_debug_t += delta
+	if _debug_fx.has("low-hp") and before == 0.0 and health != null:
+		health.apply(health.hp - maxi(1, int(float(health.max_hp) * 0.2)))
+	if _debug_fx.has("hurt-at") and before < float(_debug_fx["hurt-at"]) and _debug_t >= float(_debug_fx["hurt-at"]) and vignette != null:
+		vignette.hurt()
+	if _debug_fx.has("hurt-hold") and _debug_t >= float(_debug_fx["hurt-hold"]) and vignette != null:
+		vignette.hurt()
+	if _debug_fx.has("punch-at") and before < float(_debug_fx["punch-at"]) and _debug_t >= float(_debug_fx["punch-at"]):
+		_zoom_punch()
+	if _debug_fx.has("punch-hold") and _debug_t >= float(_debug_fx["punch-hold"]):
+		_zoom_punch()
+	if _debug_fx.has("squash") and _debug_t >= float(_debug_fx.get("squash-at", "0")):
+		_squash(StringName(String(_debug_fx["squash"])), 0.2)
 
 
 # ---------------------------------------------------------------- hooks

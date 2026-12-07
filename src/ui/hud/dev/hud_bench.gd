@@ -12,7 +12,14 @@ extends Node
 ## the same frame, then a level up), boss (the boss room with its bar, a
 ## phase change), banner (a room banner), hits (a crit with its starburst
 ## and damage numbers on the nearest enemy, three quick hits that stack, and
-## an enemy hit on the player that forces a save). Options: --hud-scale=125|150,
+## an enemy hit on the player that forces a save), statuses (a Ward and both
+## timed belt buffs showing under the level badge), spell (mana set to
+## --mana=<n>, then to --mana-to=<n> so the ready glint plays), motes (XP
+## motes from the nearest enemy to the level badge; --mote-xp=<n>).
+## Options: --spell=<id>|none (the held spell), --belt=<consumable id> (an
+## item on the belt), --hint-nights=<n> (the key strip's night count, read by
+## KeyHintBar), --reminder (keep the "New spell" reminder plate, hidden
+## otherwise), --hud-scale=125|150,
 ## --text=125|150, --on=<setting>[,<setting>] (switch toggles on, e.g.
 ## reduce_motion,reduce_flashing,colourblind_palette), --off=<setting>[,...]
 ## (switch toggles off, e.g. damage_numbers), --roll-speed=normal|fast|instant,
@@ -24,6 +31,7 @@ extends Node
 
 var _args: Dictionary = {}
 var _hud: Hud
+var _buffs: ConsumableBuffs
 
 
 func _ready() -> void:
@@ -74,7 +82,18 @@ func _boot() -> void:
 	run.hp = 110
 	run.max_hp = 110
 	run.weapon_id = "shortsword"
-	run.spell_id = "firebolt"
+	var spell: String = str(_args.get("spell", "firebolt"))
+	run.spell_id = "" if spell == "none" else spell
+	# The "New spell" reminder plate (TipOverlay) stays off the evidence
+	# unless asked for: the spell counts as already cast once.
+	if not _args.has("reminder") and not run.spell_id.is_empty():
+		var cast: Variant = Profile.data.onboarding.get("cast")
+		if not (cast is Dictionary):
+			cast = {}
+			Profile.data.onboarding["cast"] = cast
+		(cast as Dictionary)[run.spell_id] = true
+	if _args.has("belt"):
+		run.consumables = [str(_args["belt"]), null]
 	run.relics = [{"id": "weighted_die", "state": {}}, {"id": "cellar_lantern", "state": {}},
 		{"id": "tavern_tankard", "state": {}}]
 	run.node_state = {"kind": "boss" if boss else "fight", "act": 1, "row": run.row}
@@ -154,6 +173,38 @@ func _stage(moment: String) -> void:
 			_stage_hits(player)
 		"banner":
 			_hud.show_banner("Room cleared")
+		"statuses":
+			# The hero's real timed states: the Ward's own fields on the
+			# player, and a room's belt buffs bound the way CombatRoom does.
+			if player != null:
+				player.set(&"ward_left", 30)
+				player.set(&"ward_time", float(_args.get("ward-s", "5")))
+			_buffs = ConsumableBuffs.new(GameData.db.balance_value("economy", "belt.buff_stats", {}))
+			_buffs.add("mana_regen", 50.0, 10.0)
+			_buffs.add("tipsy", -10.0, 20.0)
+			_hud.bind_buffs(_buffs)
+			# Let the HUD see each state at its full length, then spend some.
+			await get_tree().process_frame
+			await get_tree().process_frame
+			_buffs.tick(float(_args.get("buff-elapsed", "4")))
+			if player != null:
+				player.set(&"ward_time", float(_args.get("ward-left", "1.5")))
+		"spell":
+			var caster: Object = player.get(&"caster") as Object if player != null else null
+			if caster != null:
+				_set_mana(caster, int(_args.get("mana", "10")))
+				if _args.has("mana-to"):
+					await get_tree().create_timer(0.4).timeout
+					_set_mana(caster, int(_args["mana-to"]))
+		"motes":
+			var from: Vector2 = get_viewport().get_visible_rect().size * Vector2(0.6, 0.6)
+			for e: Node in get_tree().get_nodes_in_group(&"enemies"):
+				if e is Node2D:
+					from = (e as Node2D).get_global_transform_with_canvas().origin + Vector2(0, -16)
+					break
+			var xp: int = int(_args.get("mote-xp", "20"))
+			RunState.data.xp += xp
+			_hud.xp_motes(from, xp)
 		"normal":
 			RunState.data.luck += 1
 			RunState.data.gold += 9
@@ -173,6 +224,12 @@ func _stage(moment: String) -> void:
 		await RenderingServer.frame_post_draw
 		_shot("%s_%d" % [str(_args.get("name", moment)), i])
 		i += 1
+
+
+# Sets the caster's mana to [param value] and tells its listeners.
+func _set_mana(caster: Object, value: int) -> void:
+	caster.set(&"mana", value)
+	caster.emit_signal(&"mana_changed", value, int(caster.get(&"max_mana")))
 
 
 # A crit on the nearest enemy through the player's own CombatFx (starburst,
