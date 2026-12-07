@@ -81,7 +81,8 @@ func _e() -> RunFlowEnv:
 ## (belt array), [code]relic_ids[/code], [code]max_hp_bonus[/code] (forge),
 ## [code]stat[/code] (overrides the background's stat),
 ## [code]fortune_effects[/code] (Array; default: the fortune.json band
-## containing fortune_value), [code]route[/code] (false: do not route).
+## containing fortune_value), [code]route[/code] (false: do not route),
+## [code]veteran[/code] (true forces the Veteran Nights gate open).
 func start_run(options: Dictionary) -> void:
 	var e: RunFlowEnv = _e()
 	var db: GameDb = e.db()
@@ -119,6 +120,10 @@ func start_run(options: Dictionary) -> void:
 		run.consumables = (options["consumables"] as Array).duplicate()
 	run.data_fingerprint = db.fingerprint()
 	run.run_flags = {"hands_won_at_start": int(profile.get_flag("hands_won", 0)), FLAG_ACT_INTRO: 1}
+	# Veteran Nights (veterans-and-classes.md rule 2): read once, after this
+	# night is counted, and kept on the run so a resume never changes it.
+	var veteran: bool = VeteranGate.refresh(db, profile, null, _set_flag, VeteranGate.debug_forced() or bool(options.get("veteran", false)))
+	run.run_flags[VeteranGate.RUN_FLAG] = veteran
 	var streams: RngStreams = e.streams()
 	streams.begin_run(run.run_seed)
 	e.begin(run)
@@ -183,7 +188,8 @@ func current_graph() -> MapGraph:
 ## the same contents even if story flags changed since.
 func graph_for(run: RunData, act: int) -> MapGraph:
 	var final_hand: bool = _final_hand_available(run)
-	var key: String = "%d:%d:%s:%s:%s" % [run.run_id, run.map_seed, act, run.tale_id, final_hand]
+	var veteran: bool = VeteranGate.run_is_veteran(run)
+	var key: String = "%d:%d:%s:%s:%s:%s" % [run.run_id, run.map_seed, act, run.tale_id, final_hand, veteran]
 	if _graph != null and _graph_key == key:
 		return _graph
 	var e: RunFlowEnv = _e()
@@ -195,7 +201,7 @@ func graph_for(run: RunData, act: int) -> MapGraph:
 		used.append_array(by_act.get(str(a), []))
 	var gen := MapGenerator.new(db, func(f: String) -> Variant: return profile.get_flag(f))
 	var tale: Dictionary = db.tale(run.tale_id) if run.tale_id != "" else {}
-	var graph: MapGraph = gen.generate(run.map_seed, act, tale, {"final_hand": final_hand, "used_events": used})
+	var graph: MapGraph = gen.generate(run.map_seed, act, tale, {"final_hand": final_hand, "used_events": used, "veteran": veteran})
 	if not (run.run_flags.get(FLAG_MAP_CONTENT) is Dictionary):
 		run.run_flags[FLAG_MAP_CONTENT] = {}
 	var stored: Dictionary = run.run_flags[FLAG_MAP_CONTENT]
@@ -208,7 +214,7 @@ func graph_for(run: RunData, act: int) -> MapGraph:
 		var snap: Dictionary = {}
 		for n: MapNode in graph.all_nodes():
 			var keep: Dictionary = {}
-			for k: String in ["event_id", "room_id", "boss_id"]:
+			for k: String in ["event_id", "room_id", "boss_id", "boss_form"]:
 				if n.content.has(k):
 					keep[k] = n.content[k]
 			if not keep.is_empty():
@@ -283,9 +289,15 @@ func _node_state(run: RunData, node: MapNode) -> Dictionary:
 		"kind": String(node.type), "act": run.act, "row": node.row, "node_id": node.id(),
 		"seed": int(node.content.get("seed", 0)), "tale_id": run.tale_id,
 	}
-	for k: String in ["room_id", "boss_id", "event_id", "loot_seed"]:
+	for k: String in ["room_id", "boss_id", "boss_form", "event_id", "loot_seed"]:
 		if node.content.has(k):
 			state[k] = node.content[k]
+	# A Tale's elite slot (act<N>_first, e.g. the Hollow Cantor under The
+	# Drowned Choir) names the first elite of the act; later elites use the pool.
+	if node.type == MapNode.ELITE and run.tale_id != "" and _elites_entered(run) <= 1:
+		var forced: String = TaleRules.new(db, run.tale_id).elite_override("act%d_first" % run.act, "")
+		if forced != "":
+			state["elite_id"] = forced
 	if node.content.get("tale_pin", false):
 		state["tale_pin"] = true
 	if run.tale_id != "":
@@ -305,6 +317,18 @@ func _node_state(run: RunData, node: MapNode) -> Dictionary:
 		if relic_id == "":
 			state["relic_gold"] = offer.exhausted_gold(run.act)
 	return state
+
+
+## Elite nodes of the current act in [member RunData.visited] (the one being
+## entered included).
+func _elites_entered(run: RunData) -> int:
+	var graph: MapGraph = graph_for(run, run.act)
+	var n: int = 0
+	for id: Variant in run.visited:
+		var node: MapNode = graph.node(str(id))
+		if node != null and node.act == run.act and node.type == MapNode.ELITE:
+			n += 1
+	return n
 
 
 ## Re-enters the saved node after a resume (phase node_entered): routes to
@@ -514,6 +538,17 @@ func on_enemy_killed(enemy_id: String, xp: int, gold: int) -> void:
 	run.run_stats["gold_earned"] = int(run.run_stats.get("gold_earned", 0)) + g
 	if enemy_id != "":
 		run.run_stats["last_kill"] = enemy_id
+	run_changed.emit()
+
+
+## Extra Embers from a kill (a Gilded champion, veterans-and-classes.md rule
+## 3), kept in run_stats.bonus_embers and banked with the run (EmberTally).
+func add_bonus_embers(amount: int) -> void:
+	var run: RunData = _e().run()
+	if amount <= 0 or not run.is_active():
+		return
+	run.run_stats[EmberTally.STAT_BONUS] = int(run.run_stats.get(EmberTally.STAT_BONUS, 0)) + amount
+	run.embers_pending = EmberTally.accrued(run, _e().db())
 	run_changed.emit()
 
 

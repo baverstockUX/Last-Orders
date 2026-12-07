@@ -78,7 +78,9 @@ Blessing total: 300. Value: the relic outcome (14 or more) rises from 35% to 40%
 | Lapsed Acolyte (`lapsed_acolyte`) | +1 Wits | Ward scroll and Mana Tonic | 50 spells cast (`stats.spells_cast`) |
 | Debtor (`debtor`) | +1 Charm | 60 gold; the first Merchant of the run charges +10% | `tale_completed.debt_called_in >= 1` |
 
-**Tales.** Content, unlock conditions and the Ledger offer are owned by `tales.md` (Unlock order table). Meta progression contributes only the first-completion Embers above. A fresh profile has one Tale (The Missing Brewer); The Rat Court's Wager and A Debt Called In unlock after the first run.
+**Classes and the legacy block** (`veterans-and-classes.md` rule 8; data in `data/classes.json`). The Newcomer is the default class. The first time `final_hand_won` is true, the story is counted once (`legacy.stories_completed` +1, guarded by the story flag `story_counted`) and the Hedge Witch joins `legacy.classes_unlocked`; the results screen (or the next tavern visit, for older saves) shows the reveal card. Mara's menu and the title menu then offer "Begin a new story as the Hedge Witch": after a plain-words confirmation the profile is reset (Embers, forge, unlocks, Tales, story flags, stats, dialogue history, tavern and Fortune state) while `legacy`, settings and first-night tips are kept, `legacy.class_select_open` becomes true, `veteran_open` stays set and the Witch is selected for the first night. From then on the class is chosen in the tavern's background panel and applied at run start before the background (`MetaRunStart`). `legacy` survives every reset except a full wipe.
+
+ and the Ledger offer are owned by `tales.md` (Unlock order table). Meta progression contributes only the first-completion Embers above. A fresh profile has one Tale (The Missing Brewer); The Rat Court's Wager and A Debt Called In unlock after the first run.
 
 **Post-forge sinks.**
 

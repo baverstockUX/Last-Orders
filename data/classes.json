@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "_comment": "Playable classes (design/gdd/veterans-and-classes.md rule 8). MetaRunStart applies the class at run start before the background: stat_changes (each stat floored at stat_floor before the background bonus), max_hp (replaces the base max HP), weapon_id at weapon_tier, spell_id, then effects. unlock is start (always open) or final_hand (added to profile.legacy.classes_unlocked the first time final_hand_won is true). sprite is the hero's sprite.json; a missing file falls back to the default class's sheet. kit is the one-line kit shown in the tavern's class row. British English, no em dashes.",
+  "classes": [
+    {
+      "id": "newcomer",
+      "name": "The Newcomer",
+      "default": true,
+      "unlock": "start",
+      "blurb": "Came in out of the rain with a borrowed sword and nowhere else to be.",
+      "kit": "Shortsword, no spell, 100 health.",
+      "max_hp": 100,
+      "stat_changes": {},
+      "stat_floor": 0,
+      "effects": [],
+      "sprite": "res://assets/art/sprites/newcomer/sprite.json"
+    },
+    {
+      "id": "hedge_witch",
+      "name": "The Hedge Witch",
+      "default": false,
+      "unlock": "final_hand",
+      "blurb": "A stranger in a moss-green cloak, smelling of woodsmoke and rain. She knows the cellars by their weeds.",
+      "kit": "Oak Staff and Firebolt, Wits +2, Might -1, 80 health. Hedgecraft: kills restore 5 mana, spells cost 15% less.",
+      "max_hp": 80,
+      "weapon_id": "oak_staff",
+      "weapon_tier": 0,
+      "spell_id": "firebolt",
+      "stat_changes": {"wits": 2, "might": -1},
+      "stat_floor": 0,
+      "effects": [
+        {"type": "run_modifier", "key": "kill_mana", "value": 5, "act": 0, "uses": 0},
+        {"type": "run_modifier", "key": "spell_cost_pct", "value": -15, "act": 0, "uses": 0}
+      ],
+      "sprite": "res://assets/art/sprites/hedge_witch/sprite.json"
+    }
+  ]
+}

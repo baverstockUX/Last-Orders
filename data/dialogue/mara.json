@@ -633,6 +633,34 @@
           ],
           "once": false,
           "effects": []
+        },
+        {
+          "id": "mara_witch_first",
+          "text": "Moss on the cloak, smoke in the hair. You've the look of someone who's heard this story before. Sit anyway. The rain doesn't care who you were.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "hero_class",
+              "op": "==",
+              "value": "hedge_witch"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "mara_witch_idle",
+          "text": "Keep that staff off my bar. Last time a witch leaned one there, the ale came out green for a week.",
+          "priority": 1,
+          "conditions": [
+            {
+              "flag": "hero_class",
+              "op": "==",
+              "value": "hedge_witch"
+            }
+          ],
+          "once": false,
+          "effects": []
         }
       ]
     }

@@ -44,6 +44,8 @@ var health: Health = null
 var mana: int:
 	get:
 		return caster.mana if caster != null else 0
+# The SpriteLibrary sheet the visual was last built from.
+var _look: String = ""
 ## Hub mode (player-controller.md R13b): attack, heavy, cast and dash ignored.
 var hub_mode: bool = false:
 	set(value):
@@ -90,6 +92,8 @@ var frame := PlayerInputFrame.new()
 var _floor_layers := PackedInt32Array()
 var _swing_info: HitInfo = null
 var _swing_presented: bool = false
+## swing_id of the last swing whose crit refunded dash cooldown (Rapier).
+var _refund_swing: int = -1
 var _pending_death: bool = false
 var _safe_t: float = 0.0
 var _air_top_y: float = 0.0
@@ -143,6 +147,7 @@ func _ready() -> void:
 		sfx = func(cue: StringName) -> void: AudioDirector.play_sfx(cue)
 	fx.rng = Rng.streams.cosmetic() if Rng.streams != null else null
 	visual.build(ENTITY_ID)
+	_look = ENTITY_ID
 	_wired = true
 	if _setup_done:
 		_apply_setup()
@@ -226,6 +231,23 @@ func facing() -> int:
 	return motor.facing if motor != null else 1
 
 
+# The class's sprite sheet (veterans-and-classes.md rule 8), from the run's
+# saved class so a resumed run keeps it; falls back to the Newcomer's sheet
+# while the class's art is missing (PlayerClasses.sprite_entity).
+func _apply_look() -> void:
+	# Debug scenes with no run (--route=combat_room --class=hedge_witch) wear
+	# the class's whole kit, for screenshots.
+	if run.run_id == 0 and run.class_id.is_empty() and not PlayerClasses.debug_class_id().is_empty():
+		if run.max_hp <= 0:
+			run.max_hp = params.base_max_hp
+			run.hp = run.max_hp
+		PlayerClasses.new(db, null).apply(run, PlayerClasses.debug_class_id())
+	var look: String = PlayerClasses.sprite_entity(db, run.class_id)
+	if look != _look:
+		visual.build(look)
+		_look = look
+
+
 func _apply_setup() -> void:
 	params = PlayerParams.from_db(db)
 	_step_px = maxf(4.0, db.balance_float("audio", "footsteps.stride_px", 96.0))
@@ -251,6 +273,7 @@ func _apply_setup() -> void:
 	caster.fizzled.connect(func(_id: String) -> void: _play(&"spell_fizzle"))
 	fx.cfg = db.balance_value("combat", "fx", {})
 	show_damage_numbers = bool(settings_lookup.call("damage_numbers", bool(fx.cfg.get("damage_numbers_default", false))))
+	_apply_look()
 	_load_weapon()
 	_apply_stats()
 	var max_hp: int = _max_hp()
@@ -404,7 +427,7 @@ func _handle_events(ev: int) -> void:
 	if ev & PlayerMotor.EV_CAST_DONE:
 		_fire_spell()
 	if ev & PlayerMotor.EV_DIED:
-		_play(&"player_death")
+		_play(_class_cue("player_death"))
 		died.emit()
 
 
@@ -546,7 +569,7 @@ func _begin_swing() -> void:
 	info.damage = calc.clamp_damage(info.raw_damage)
 	info.knockback = calc.knockback(m.knock, roll, motor.facing)
 	info.can_stagger = not roll.is_fumble
-	info.poise_damage = calc.poise_points(m.damage, m.is_heavy, roll)
+	info.poise_damage = DamageCalc.poise_through(calc.poise_points(m.damage, m.is_heavy, roll), float(weapon_traits.get("poise_threshold_mult", 1.0)))
 	info.hit_stop_s = m.hit_stop
 	info.shake = m.shake
 	info.stagger_base = db.balance_float("combat", "stagger_base", 0.22)
@@ -554,6 +577,11 @@ func _begin_swing() -> void:
 	info.tags = [&"melee", &"heavy" if m.is_heavy else &"light", StringName(runner.weapon_id)]
 	if m.is_pogo:
 		info.tags.append(&"pogo")
+	# Butcher's Cleaver: every chop_every-th hit on one enemy deals more (EnemyBody counts).
+	if int(weapon_traits.get("chop_every", 0)) > 0:
+		info.tags.append(&"chop")
+		info.set_meta(&"chop_every", int(weapon_traits["chop_every"]))
+		info.set_meta(&"chop_bonus_pct", float(weapon_traits.get("chop_bonus_pct", 0.0)))
 	_swing_info = info
 	_swing_presented = false
 	hitbox.activate(info, m.active + 1.0 / float(Engine.physics_ticks_per_second))
@@ -568,6 +596,19 @@ func _on_hit_landed(target: Hurtbox, info: HitInfo) -> void:
 		var per_hit: int = int(weapon_traits.get("mana_per_hit", 0))
 		if per_hit > 0:
 			caster.add_mana(per_hit)
+		# Rapier: a crit refunds part of the dash cooldown, once per swing.
+		var refund: float = float(weapon_traits.get("crit_dash_refund_pct", 0.0))
+		if refund > 0.0 and info.is_crit and info.swing_id != _refund_swing:
+			_refund_swing = info.swing_id
+			motor.dash_cooldown = maxf(0.0, motor.dash_cooldown - refund * params.effective_dash_cooldown())
+
+
+## A kill by anyone in the room: the Hedgecraft run modifier kill_mana
+## restores that much mana (veterans-and-classes.md rule 8). Called by the room.
+func on_enemy_killed() -> void:
+	var amount: int = int(mods.get("kill_mana", 0))
+	if amount > 0 and caster != null and health != null and not health.is_dead():
+		caster.add_mana(amount)
 
 
 func _land_feedback(target: Hurtbox, info: HitInfo, at: Vector2) -> void:
@@ -776,7 +817,7 @@ func _apply_damage_to_hp(dmg: int, info: HitInfo) -> void:
 	visual.flash(CombatPalette.CANDLE * Color(1.6, 1.6, 1.6), 0.05)
 	fx.puff(global_position + Vector2(0, -24), CombatPalette.EMBER_RED * Color(1, 1, 1, 0.8), 16.0)
 	fx.number(global_position + Vector2(0, -params.body_size.y - 4), dmg, false, false, true)
-	_play(&"player_hurt")
+	_play(_class_cue("player_hurt"))
 	_apply_adjustments(adj)
 
 
@@ -841,3 +882,11 @@ func _apply_adjustments(adj: Dictionary) -> void:
 func _play(cue: StringName) -> void:
 	if sfx.is_valid():
 		sfx.call(cue)
+
+
+## The class's own variant of [param base] ("player_hurt_hedge_witch"); the
+## SFX picker falls back to [param base] when the class has no cue.
+func _class_cue(base: String) -> StringName:
+	if run == null or run.class_id.is_empty():
+		return StringName(base)
+	return StringName("%s_%s" % [base, run.class_id])

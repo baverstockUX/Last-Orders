@@ -132,6 +132,33 @@ func spell_cost(base_cost: int, arcane_echo: int = 0, relic_reduction: float = 0
 	return ceili(base_cost * f - 0.000001)
 
 
+## Butcher's Cleaver trait (weapons-and-relics.md, veterans-and-classes.md
+## rule 7): the [param hit_index]-th hit (1 based) on the same enemy deals
+## [param dmg] x (1 + [param extra_pct]) when it is a multiple of
+## [param every]; otherwise [param dmg]. [param every] 0 disables it.
+static func chop_damage(hit_index: int, every: int, extra_pct: float, dmg: int) -> int:
+	if every <= 0 or hit_index <= 0 or hit_index % every != 0:
+		return dmg
+	return roundi(float(dmg) * (1.0 + extra_pct))
+
+
+## Chain Flail trait: poise points that ignore part of the threshold. A hit
+## against a threshold scaled by [param threshold_mult] (0.5 = half) is the
+## same as the points divided by it.
+static func poise_through(points: float, threshold_mult: float) -> float:
+	return points / threshold_mult if threshold_mult > 0.0 else points
+
+
+## Hedgecraft spell cost (veterans-and-classes.md Formulas): the cost after
+## the existing floor, changed by [param pct] percent (-15 is 15% cheaper)
+## and floored again: max(ceil(base x spell_cost_floor), round(cost x (1 + pct / 100))).
+func class_spell_cost(base_cost: int, cost: int, pct: int) -> int:
+	if pct == 0:
+		return cost
+	var floor_cost: int = ceili(float(base_cost) * _c("spell_cost_floor", 0.5) - 0.000001)
+	return maxi(floor_cost, roundi(float(cost) * (1.0 + float(pct) / 100.0)))
+
+
 ## F5 knockback before the enemy multiplier: K_move x k_R.
 func knockback(knock_move: Vector2, roll: RollResult, facing: int) -> Vector2:
 	return Vector2(knock_move.x * facing, knock_move.y) * knock_factor(roll)

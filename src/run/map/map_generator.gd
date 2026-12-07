@@ -49,7 +49,9 @@ func act_entry(act: int) -> Dictionary:
 ## Generates the map of [param act]. [param tale] is the run's tales.json
 ## entry ({} for none). [param options]: [code]final_hand[/code] (bool, adds
 ## the Final Hand above the Act 3 boss), [code]used_events[/code] (event ids
-## already met this run, excluded when [code]once_per_run[/code]).
+## already met this run, excluded when [code]once_per_run[/code]),
+## [code]veteran[/code] (bool, Veteran Nights: boss pool and boss forms, see
+## [method apply_veteran]).
 func generate(map_seed: int, act: int, tale: Dictionary = {}, options: Dictionary = {}) -> MapGraph:
 	_rng = RngStreams.new()
 	_rng.begin_run(StableHash.fnv1a64("%d:act%d" % [map_seed, act]))
@@ -71,6 +73,8 @@ func generate(map_seed: int, act: int, tale: Dictionary = {}, options: Dictionar
 		push_warning("MapGenerator: act %d seed %d used the fallback map after %d attempts" % [act, map_seed, attempt])
 	graph.attempts = attempt
 	_apply_overrides(graph, act, entry, tale, bool(options.get("final_hand", false)))
+	if bool(options.get("veteran", false)):
+		apply_veteran(graph, map_seed, act, entry, tale)
 	_assign_content(graph, act, tale, options.get("used_events", []))
 	_layout(graph)
 	return graph
@@ -475,6 +479,39 @@ func _apply_overrides(graph: MapGraph, act: int, entry: Dictionary, tale: Dictio
 		boss.children = [0]
 		fin.parents = [0]
 		graph.rows.append([fin])
+
+
+## Veteran Nights on the boss node (veterans-and-classes.md rules 4 and 5):
+## with no Tale boss for the act, the boss is drawn from
+## balance.veteran.boss_pools; then boss_form_chance rolls one of its forms
+## into [code]content["boss_form"][/code]. Draws come from a private stream
+## seeded from (map_seed, act, "veteran"), so the layout and the rooms of
+## the map are the same as on any other night.
+func apply_veteran(graph: MapGraph, map_seed: int, act: int, entry: Dictionary, tale: Dictionary) -> void:
+	var boss: MapNode = graph.boss()
+	if boss == null:
+		return
+	var rng := RngStreams.new()
+	rng.begin_run(StableHash.fnv1a64("%d:act%d:veteran" % [map_seed, act]))
+	var default_boss: String = str(entry.get("default_boss_id", ""))
+	var boss_id: String = str(boss.content.get("boss_id", default_boss))
+	if boss_id == default_boss and not _tale_names_boss(tale, act):
+		var pool: Dictionary = VeteranMods.boss_pool(_db, act)
+		var i: int = rng.pick_weighted(&"map", pool["weights"])
+		if i >= 0:
+			boss_id = str(pool["ids"][i])
+			boss.content["boss_id"] = boss_id
+	var form_id: String = VeteranMods.roll_form(_db, boss_id, rng, &"map")
+	if form_id != "":
+		boss.content["boss_form"] = form_id
+
+
+func _tale_names_boss(tale: Dictionary, act: int) -> bool:
+	for key: String in ["boss_overrides", "planned_boss_overrides"]:
+		var o: Variant = tale.get(key, {})
+		if o is Dictionary and ((o as Dictionary).has("act%d" % act) or (o as Dictionary).has(str(act))):
+			return true
+	return false
 
 
 func _assign_content(graph: MapGraph, act: int, tale: Dictionary, used_events: Array) -> void:

@@ -43,6 +43,19 @@ var gold_value: int = 0
 ## Members this one body stands for: 1, or pack_size when the art draws the
 ## whole pack in one cell (a Rat Swarm with art, see [method EnemyFactory.create_group]).
 var pack_count: int = 1
+## Veteran champion affix id ("" for none) and its shown name and rim colour
+## (veterans-and-classes.md rule 3, see [VeteranMods]).
+var champion_id: String = ""
+var champion_name: String = ""
+var champion_rim: Color = Color.TRANSPARENT
+## Extra Embers on the kill (Gilded champions).
+var bonus_embers: int = 0
+## Veteran boss form id ("" for none), its tint and tint strength (rule 4).
+var form_id: String = ""
+var form_tint: Color = Color.TRANSPARENT
+var form_tint_amount: float = 0.0
+## Draw scale of the art (Bloated champions are 1.15).
+var art_scale: float = 1.0
 var _params: Dictionary = {}
 var _variant: Dictionary = {}
 
@@ -119,6 +132,18 @@ static func from_entry(raw_entry: Dictionary, p_act: int, tune: EnemyTuning, opt
 	for p: Variant in entry.get("phases", []):
 		d.phases.append(float(p))
 	d._params = entry.get("params", {})
+	d.champion_id = String(d._params.get("champion", ""))
+	d.champion_name = String(d._params.get("champion_name", ""))
+	var rim: String = String(d._params.get("champion_rim", ""))
+	if d.champion_id != "" and Color.html_is_valid(rim):
+		d.champion_rim = Color.html(rim)
+	d.bonus_embers = int(d._params.get("bonus_embers", 0))
+	d.form_id = String(d._params.get("boss_form", ""))
+	var tint: String = String(d._params.get("form_tint", ""))
+	if d.form_id != "" and Color.html_is_valid(tint):
+		d.form_tint = Color.html(tint)
+		d.form_tint_amount = float(d._params.get("form_tint_amount", 0.3))
+	d.art_scale = float(d._params.get("art_scale", 1.0))
 	var variants: Dictionary = entry.get("variants", {})
 	d._variant = variants.get(d.tale, {})
 	d.pack_count = maxi(1, int(options.get("pack", 1)))
@@ -146,6 +171,11 @@ static func from_entry(raw_entry: Dictionary, p_act: int, tune: EnemyTuning, opt
 		d.xp_value = EnemyScaling.kill_xp(d.base_xp, d.act, tune.list("xp_act_mult")) * d.pack_count
 		d.gold_value = EnemyScaling.kill_gold(d.gold_tier, d.act, tune.f("gold_act_step")) * d.pack_count
 	return d
+
+
+## True for a Veteran champion.
+func is_champion() -> bool:
+	return champion_id != ""
 
 
 ## True for bosses.

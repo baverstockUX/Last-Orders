@@ -35,6 +35,11 @@ A nobody with a borrowed sword who, by the third act, carries a weapon that fits
 | Twin Daggers | 5 hits: 7, 7, 7, 7, 14 | Cross Cut: 2 hits of 12 | 48 x 40 px | Finesse 0.10 | +1 | **Roll Out**: a light hit started within 0.15 s of a roll ending gets a further +1 crit range for that swing | Forge, 75 Embers, 25 lifetime crits |
 | Spear | 3 thrusts: 12, 12, 22 | Running Thrust: 38, pierces up to 3 enemies, lunge 400 px/s | 104 x 28 px | Finesse 0.06 + Might 0.06 | 0 | **Pogo**: down + attack in the air deals 12 and, on hit, bounces you up at 600 px/s and refreshes the double jump | Forge, 100 Embers, Act 2 reached |
 | Oak Staff | 3 hits: 7, 7, 12 | Staff Sweep: 20, hits both sides | 68 x 44 px | Wits 0.10 | 0 | **Channel**: spell power +50%; every melee hit restores 2 mana | Forge, 100 Embers, 20 lifetime spells cast |
+| Chain Flail | 2 hits: 16, 27 | 40, hits both sides | 104 x 48 px | Might-led (data share 0.8 Might, 0.2 Finesse) | 0 | **Wide Arc**: heavy hits both sides; poise damage counts double against the stagger threshold (`poise_threshold_mult` 0.5) | Forge, 90 Embers, 5 runs started |
+| Rapier | 4 thrusts: 8, 8, 8, 14 | Lunge: 28, lunge 420 px/s | 100 x 20 px | Finesse (data share 1.0) | +1 | **Riposte**: a crit refunds 30% of the dash cooldown, once per swing | Forge, 110 Embers, 5 runs started |
+| Butcher's Cleaver | 3 chops: 11, 11, 18 | 36 | 68 x 48 px | Might 0.6, Finesse 0.4 (data share) | 0 | **Chop**: every third hit on the same enemy deals +50% damage | Forge, 100 Embers, 5 runs started |
+
+The Chain Flail, Rapier and Butcher's Cleaver came with the veteran update (`veterans-and-classes.md`). Their full light combos sit between 0.85 and 1.0 of the Shortsword's light DPS, so none replaces it outright; move tables are in `data/weapons.json`, traits in `data/balance/combat.json` `weapon_traits`, prices in `data/forge.json`. Their unlock is meant to be "5 runs started or the `veteran_open` story flag"; until that flag is registered in `data/flags.json` the data uses runs started only.
 
 Frame data (startup / active / recovery, seconds):
 

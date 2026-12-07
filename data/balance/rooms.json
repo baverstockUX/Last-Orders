@@ -39,19 +39,31 @@
         "cellar_grunt": {"cost": 2, "weight": 40},
         "rat_swarm": {"cost": 3, "weight": 25, "bodies": 3},
         "cellar_archer": {"cost": 2, "weight": 25, "ranged": true},
-        "mould_caster": {"cost": 3, "weight": 10, "ranged": true, "max_per_wave": 1}
+        "mould_caster": {"cost": 3, "weight": 10, "ranged": true, "max_per_wave": 1},
+        "keg_hound": {"cost": 2, "weight": 20},
+        "tallow_moth": {"cost": 2, "weight": 15, "ranged": true, "max_per_wave": 2}
       },
       "2": {
         "drowned_thrall": {"cost": 3, "weight": 35},
         "eel_lurker": {"cost": 2, "weight": 25, "requires_tag": "water"},
-        "choir_wisp": {"cost": 2, "weight": 40, "ranged": true}
+        "choir_wisp": {"cost": 2, "weight": 40, "ranged": true},
+        "bilge_crab": {"cost": 3, "weight": 25},
+        "bell_ringer": {"cost": 3, "weight": 20, "ranged": true, "max_per_wave": 1}
       },
       "3": {
         "card_knight": {"cost": 3, "weight": 35},
         "dice_imp": {"cost": 2, "weight": 30, "ranged": true},
         "cellar_archer": {"cost": 2, "weight": 15, "ranged": true},
-        "choir_wisp": {"cost": 2, "weight": 20, "ranged": true}
+        "choir_wisp": {"cost": 2, "weight": 20, "ranged": true},
+        "chip_golem": {"cost": 3, "weight": 25},
+        "loan_shark": {"cost": 3, "weight": 20}
       }
+    },
+    "elite_pools": {
+      "_comment": "Elite node pools per act, every night (veterans-and-classes.md rule 6). The elite of an elite room is drawn here on the rooms stream; a Tale elite_overrides slot (act<N>_first) wins for the first elite node of that act. Ids missing from enemies.json are skipped; an empty pool keeps the room's authored elite.",
+      "1": {"barrel_brute": 100},
+      "2": {"siren_matron": 60, "hollow_cantor": 40},
+      "3": {"debt_collector": 100}
     },
     "tale_hooks": {
       "_comment": "tales.md hooks read by the wave planner: spawn weight multipliers and enemy swaps per act, and the room theme.",

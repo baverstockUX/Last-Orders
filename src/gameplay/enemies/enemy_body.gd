@@ -36,6 +36,8 @@ var enemy_id: String = ""
 var health: Health = null
 var xp_value: int = 0
 var gold_value: int = 0
+## Extra Embers this kill gives (a Gilded champion); read by the room on the kill.
+var bonus_embers: int = 0
 var is_boss: bool = false
 var is_elite: bool = false
 ## Name for boss and elite bars.
@@ -78,6 +80,8 @@ var _body_shape: CollisionShape2D = null
 var _hit_shape: CollisionShape2D = null
 var _particles: CPUParticles2D = null
 var _burst_done: bool = false
+## Hits taken from a weapon with the chop trait (Butcher's Cleaver).
+var _chop_hits: int = 0
 ## The aimed attack whose muzzle sets the sight-line height, or null when no
 ## attack needs a sight line (then [member EnemySenses.line_of_sight] stays true).
 var _sight_attack: EnemyAttack = null
@@ -98,6 +102,7 @@ func setup(p_def: EnemyDef, p_brain: StandardBrain, p_tune: EnemyTuning, p_ctx: 
 	is_elite = def.is_elite()
 	xp_value = def.xp_value
 	gold_value = def.gold_value
+	bonus_embers = def.bonus_embers if not def.no_xp else 0
 	health = Health.new(def.max_hp)
 	_poise = PoiseMeter.new(def.poise, tune.f("poise_reset_s"))
 	_build_nodes()
@@ -142,6 +147,8 @@ func play_intro(seconds: float = -1.0) -> void:
 	visual.play(&"windup")
 	ctx.emit_bus(&"camera_shake_requested", [3.0, 0.6])
 	ctx.play_cue(StringName("boss_intro_" + enemy_id))
+	if def.form_id != "":
+		ctx.play_cue(&"boss_form_reveal")
 	var t: float = tune.f("intro_s") if seconds < 0.0 else seconds
 	get_tree().create_timer(t, false).timeout.connect(finish_intro)
 
@@ -183,6 +190,8 @@ func _ready() -> void:
 	ctx.bodies.append(self)
 	if brain.state == EnemyBrain.State.SPAWNING:
 		visual.set_dissolve(1.0)
+	if def.is_champion():
+		ctx.play_cue(&"champion_spawn")
 
 
 func _exit_tree() -> void:
@@ -255,6 +264,9 @@ func _build_nodes() -> void:
 	overlay.crest = is_elite
 	overlay.hp = def.max_hp
 	overlay.max_hp = def.max_hp
+	if def.is_champion():
+		overlay.tag = def.champion_name
+		overlay.tag_color = def.champion_rim if def.champion_rim.a > 0.0 else P.GOLD
 	add_child(overlay)
 
 	if String(def.param("tint", "")) == "ember":
@@ -471,6 +483,9 @@ func _on_hurt(info: HitInfo) -> void:
 		_guard_block(info, src)
 		return
 	var dmg: int = EnemyScaling.damage_taken(info.damage, def.damage_taken_mult, brain.damage_taken_extra())
+	if info.has_tag(&"chop"):
+		_chop_hits += 1
+		dmg = DamageCalc.chop_damage(_chop_hits, int(info.get_meta(&"chop_every", 0)), float(info.get_meta(&"chop_bonus_pct", 0.0)), dmg)
 	dmg = brain.clamp_damage(dmg, health.hp, health.max_hp)
 	if brain.state == EnemyBrain.State.DOWNED:
 		visual.flash(P.CANDLE, tune.f("flash_s"))
@@ -803,6 +818,7 @@ func collapse() -> void:
 		return
 	xp_value = 0
 	gold_value = 0
+	bonus_embers = 0
 	health.apply(health.hp)
 
 

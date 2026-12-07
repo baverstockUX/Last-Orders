@@ -5,7 +5,10 @@ extends Node2D
 ## call a save on entry (fire: Finesse D 12, half; mould: Wits D 8, negate the
 ## poison), re-checked at most once per [code]recheck_s[/code]; fire deals its
 ## damage every interval while inside, mould applies refreshing poison
-## (rooms-and-floors.md Hazards). Outlives its owner.
+## (rooms-and-floors.md Hazards). A net (the Ratcatcher Warden's form,
+## veterans-and-classes.md rule 4) deals nothing and slows: it carries an
+## Area2D in group water_zone with metadata speed_mult, which the combat room
+## already applies as wading. Outlives its owner.
 
 const P = preload("res://src/gameplay/enemies/visuals/enemy_palette.gd")
 
@@ -56,7 +59,28 @@ static func make(owner_body: EnemyBody, spec: Dictionary, at: Vector2) -> Hazard
 		h.on_save = &"negate"
 	h.target = owner_body.target
 	h.target_hurtbox = owner_body.target_hurtbox()
+	if h.kind == &"net":
+		h.add_child(_slow_zone(h.half_width, float(spec.get("speed_mult", 0.6))))
 	return h
+
+
+## The wading zone a net patch slows the player with.
+static func _slow_zone(half_w: float, mult: float) -> Area2D:
+	var zone := Area2D.new()
+	zone.name = "NetZone"
+	zone.collision_layer = 0
+	zone.collision_mask = 0
+	zone.monitoring = false
+	zone.monitorable = false
+	zone.add_to_group(&"water_zone")
+	zone.set_meta(&"speed_mult", mult)
+	var cs := CollisionShape2D.new()
+	var r := RectangleShape2D.new()
+	r.size = Vector2(half_w * 2.0, 24.0)
+	cs.shape = r
+	cs.position = Vector2(0, -10)
+	zone.add_child(cs)
+	return zone
 
 
 func _physics_process(delta: float) -> void:
@@ -72,6 +96,9 @@ func _physics_process(delta: float) -> void:
 	var was: bool = _inside
 	_inside = _target_inside()
 	if not _inside:
+		queue_redraw()
+		return
+	if kind == &"net":
 		queue_redraw()
 		return
 	var recheck: float = tune.f("mould_recheck_s")
@@ -111,6 +138,13 @@ func _target_inside() -> bool:
 func _draw() -> void:
 	var fade: float = clampf((duration - _t) / 0.4, 0.0, 1.0)
 	var w: float = half_width
+	if kind == &"net":
+		for i: int in int(w / 6.0) + 1:
+			var x: float = -w + float(i) * 12.0
+			draw_line(Vector2(x, 0), Vector2(x + 12.0, -10), Color(P.TAN, fade), 1.0)
+			draw_line(Vector2(x + 12.0, 0), Vector2(x, -10), Color(P.TAN, fade), 1.0)
+		draw_line(Vector2(-w, -10), Vector2(w, -10), Color(P.HONEY, fade), 1.0)
+		return
 	if kind == &"mould":
 		draw_rect(Rect2(-w, -4, w * 2.0, 4), Color(P.MOULD[2], 0.9 * fade))
 		draw_rect(Rect2(-w, -5, w * 2.0, 1), Color(P.LICHEN, fade))

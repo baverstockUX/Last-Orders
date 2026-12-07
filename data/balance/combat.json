@@ -43,7 +43,10 @@
       "warhammer": {"run_speed": 270},
       "twin_daggers": {"roll_out_window_s": 0.15, "roll_out_crit_bonus": 1},
       "spear": {"pogo_bounce_velocity": -600, "pogo_refreshes_double_jump": true},
-      "oak_staff": {"mana_per_hit": 2, "heavy_both_sides": true}
+      "oak_staff": {"mana_per_hit": 2, "heavy_both_sides": true},
+      "chain_flail": {"heavy_both_sides": true, "poise_threshold_mult": 0.5},
+      "rapier": {"crit_dash_refund_pct": 0.3},
+      "cleaver": {"chop_every": 3, "chop_bonus_pct": 0.5}
     },
     "fx": {
       "spark_s": 0.2,

@@ -202,6 +202,10 @@ func _ready() -> void:
 	Bus.settings_changed.connect(_on_settings_changed)
 	if not _is_demo():
 		_record_last_run()
+		# A finished story counts once and unlocks its class; this also
+		# catches saves that won the Final Hand before classes existed.
+		if not Legacy.new(db, profile, flags).record_story_end().is_empty():
+			_save(&"class_unlock")
 	director = TavernDirector.new(db, profile, flags)
 	director.ensure_visit(_cosmetic)
 	forge = Forge.new(db, profile, flags, effects)
@@ -216,6 +220,8 @@ func _ready() -> void:
 	_build_ui()
 	_refresh()
 	_arrive()
+	if not _is_demo():
+		_show_legacy_cards.call_deferred()
 	if _demo.has("shot"):
 		_run_demo.call_deferred()
 	elif _demo.has("autoplay"):
@@ -561,7 +567,10 @@ func _build_people() -> void:
 	_player.z_index = 3
 	add_child(_player)
 	if _player is PlayerBody:
-		(_player as PlayerBody).setup(RunData.new(), db, Rng.streams, {})
+		# The hub run only carries the class, so the hero wears tonight's class.
+		var hub_run := RunData.new()
+		hub_run.class_id = PlayerClasses.new(db, profile).selected()
+		(_player as PlayerBody).setup(hub_run, db, Rng.streams, {})
 	for p: Node in _patrons.values():
 		(p as PatronView).watch = _player
 	if _patrons.get("tobin") is LutePlayer:
@@ -1020,7 +1029,10 @@ func _on_choice(index: int) -> void:
 	if not _service_menu.is_empty():
 		var picked: Array = _service_menu[index] if index < _service_menu.size() else []
 		_service_menu = []
-		if picked.size() > 1 and str(picked[1]) != "leave":
+		if picked.size() > 1 and str(picked[1]) == "new_story":
+			_close_talk()
+			_ask_new_story()
+		elif picked.size() > 1 and str(picked[1]) != "leave":
 			var action: String = str(picked[1])
 			_close_talk()
 			_open_panel(action)
@@ -1036,6 +1048,12 @@ func _after_talk() -> void:
 		if s[1] == "blessing" and forge.items("ysolde").filter(func(e: Dictionary) -> bool: return forge.state(str(e["id"])) != Forge.HIDDEN).is_empty():
 			continue
 		services.append(s)
+	if _talking == "mara":
+		# A finished story's class, until the class choice opens
+		# (veterans-and-classes.md rule 8).
+		var legacy := Legacy.new(db, profile, flags)
+		if legacy.new_story_offered():
+			services.append([legacy.text("new_story.offer", legacy.offered_class(), "Begin a new story"), "new_story"])
 	if services.is_empty():
 		_end_talk()
 		return
@@ -1072,7 +1090,12 @@ func _open_panel(kind: String) -> TavernPanel:
 	var panel: TavernPanel = null
 	match kind:
 		"background":
-			var bp := BackgroundPanel.new(unlocks, flags.get_string("background"))
+			var classes := PlayerClasses.new(db, profile)
+			var bp := BackgroundPanel.new(unlocks, flags.get_string("background"), classes,
+				Legacy.new(db, profile, flags).text("class_row.title", "", "Who are you tonight?"))
+			bp.class_chosen.connect(func(class_id: String) -> void:
+				director.choose_class(class_id)
+				_wear_class(class_id))
 			bp.chosen.connect(func(bg: String) -> void:
 				director.choose_background(bg)
 				_hud.bark(_pick_line("background_barks", "Mara nods. \"That'll do. Nobody goes down nameless.\""))
@@ -1116,6 +1139,61 @@ func _open_panel(kind: String) -> TavernPanel:
 	panel.closed.connect(_on_panel_closed)
 	panel.popup()
 	return panel
+
+
+# --- Classes and the legacy cards (veterans-and-classes.md rules 2 and 8) ----------
+
+## The hero wears [param class_id]'s sheet (the default's while its art is missing).
+func _wear_class(class_id: String) -> void:
+	if _player is PlayerBody:
+		(_player as PlayerBody).visual.build(PlayerClasses.sprite_entity(db, class_id))
+
+
+## On arrival: the class a finished story unlocked, then the Veteran Nights
+## card, each once. The hero stands still while a card is up.
+func _show_legacy_cards() -> void:
+	while SceneRouter.is_transitioning():
+		await get_tree().process_frame
+	var card: RevealCard = LegacyCards.class_reveal(db, profile)
+	if card != null:
+		_save(&"legacy_card")
+		await _show_card(card)
+	card = LegacyCards.veteran_reveal(db, profile)
+	if card != null:
+		_save(&"legacy_card")
+		await _show_card(card)
+
+
+func _show_card(card: RevealCard) -> void:
+	var was: Mode = _mode
+	_set_mode(Mode.PANEL)
+	_hud.set_quiet(true)
+	_overlay.add_child(card)
+	await card.closed
+	_hud.set_quiet(false)
+	_set_mode(was if was != Mode.PANEL else Mode.WALK)
+
+
+## Mara's "Begin a new story as ...": the confirmation, then a fresh first
+## night (NewStoryFlow routes back to the tavern).
+func _ask_new_story() -> void:
+	_set_mode(Mode.PANEL)
+	_hud.set_quiet(true)
+	var began: bool = false
+	if _is_demo():
+		var d := ConfirmDialog.new()
+		_overlay.add_child(d)
+		var legacy := Legacy.new(db, profile, flags)
+		var cid: String = legacy.offered_class()
+		d.ask(legacy.text("new_story.question", cid), legacy.text("new_story.yes", cid), legacy.text("new_story.no", cid))
+		began = await d.answered
+	else:
+		began = await NewStoryFlow.ask(_overlay, db, profile)
+	if began:
+		return
+	_hud.set_quiet(false)
+	_set_mode(Mode.WALK)
+	_refresh()
 
 
 func _on_panel_closed() -> void:
@@ -1395,6 +1473,9 @@ func _save(reason: StringName) -> void:
 ## [code]--tavern-runs=<n>[/code] [code]--tavern-hands=<n>[/code] [code]--tavern-embers=<n>[/code]
 ## seed the in-memory profile; [code]--tavern-hal[/code] has Hal found (he
 ## stands beside Brenna); [code]--tavern-x=<px>[/code] spawn x.
+## Classes (veterans-and-classes.md): [code]--tavern-legacy=unlocked|open[/code]
+## seeds the legacy block (open shows the class row in the background panel);
+## [code]--tavern-demo=class_reveal|veteran_reveal|new_story[/code] shows that card or question.
 func _read_demo_args() -> void:
 	if not OS.is_debug_build():
 		return
@@ -1456,6 +1537,14 @@ func _demo_profile() -> ProfileData:
 		f.set_value("last_run.tale", "missing_brewer")
 	if _demo.has("hal"):
 		f.set_value("brenna_brother_found", true)
+	# --tavern-legacy=unlocked: the Hedge Witch won but no new story yet;
+	# --tavern-legacy=open: a new story began, the class row shows.
+	match str(_demo.get("legacy", "")):
+		"unlocked":
+			p.legacy = {"classes_unlocked": ["hedge_witch"], "stories_completed": 1, "veteran_seen": true}
+		"open":
+			p.legacy = {"classes_unlocked": ["hedge_witch"], "stories_completed": 1, "veteran_seen": true, "class_select_open": true}
+			p.tavern[PlayerClasses.TAVERN_KEY] = "hedge_witch"
 	var hands: int = int(_demo.get("hands", "0"))
 	if hands > 0:
 		f.set_value("hands_won", hands)
@@ -1470,6 +1559,13 @@ func _run_demo() -> void:
 		"dialogue":
 			_player.position.x = _station_x("mara") - 34.0
 			_talk("mara")
+		"class_reveal":
+			_show_card(LegacyCards.class_reveal(db, profile, "hedge_witch"))
+		"veteran_reveal":
+			_show_card(LegacyCards.veteran_reveal(db, profile, true))
+		"new_story":
+			_player.position.x = _station_x("mara") - 34.0
+			_ask_new_story()
 		"forge", "fortune", "tales", "background", "pip", "blessing":
 			_player.position.x = _station_x({"forge": "brenna", "fortune": "ysolde", "tales": "tale_board", "background": "mara", "pip": "pip", "blessing": "ysolde"}[what]) - 30.0
 			var panel: TavernPanel = _open_panel(what)

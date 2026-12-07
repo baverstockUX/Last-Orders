@@ -179,6 +179,9 @@ static func combat_mods(run: RunData, db: GameDb) -> Dictionary:
 	out["hearth_rest_pct"] = s.value("hearth_rest_pct")
 	out["hearth_rest_luck"] = int(s.value("hearth_rest_luck"))
 	out["act_transition_heal_pct"] = s.value("act_transition_heal_pct")
+	# Hedgecraft (veterans-and-classes.md rule 8), granted as run_modifier effects.
+	out["kill_mana"] = maxi(0, RunModifiers.value(run, "kill_mana"))
+	out["class_spell_cost_pct"] = RunModifiers.value(run, "spell_cost_pct")
 	out["level"] = run.level
 	out["luck_max"] = db.balance_int("progression", "luck_max", 3)
 	return out

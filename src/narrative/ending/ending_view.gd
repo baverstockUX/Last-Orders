@@ -82,6 +82,9 @@ func _record_final_hand() -> bool:
 	var info: Dictionary = {"flow_recorded": true, "final_hand": final, "tale_completed": bool(result.get("tale_completed", false)),
 		"tale_first": bool(result.get("first_tale_completion", false))}
 	StoryRecorder.new(db, flags, profile, GameData.effects).record_run_end(run, str(result.get("outcome", "victory")), "", info)
+	# The story is finished: count it once and unlock its class; the results
+	# screen shows the reveal card (veterans-and-classes.md rule 8).
+	Legacy.new(db, profile, flags).record_story_end()
 	SaveService.request_save(&"ending")
 	return final
 

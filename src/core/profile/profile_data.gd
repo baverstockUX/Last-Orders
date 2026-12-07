@@ -50,6 +50,11 @@ var dialogue_history: Dictionary = {}
 ## (true after the player switched tips back on, so they show again past the
 ## first nights). Owned by [OnboardingModel].
 var onboarding: Dictionary = {}
+## What outlives a new story (veterans-and-classes.md rule 8): "classes_unlocked"
+## (Array of class ids), "stories_completed" (int), "class_select_open" (bool),
+## "veteran_seen" (bool, the Veteran Nights reveal card was shown).
+## [method reset] keeps it; only [method wipe_all] clears it.
+var legacy: Dictionary = {}
 ## Settings: key to value. Missing keys fall back to [member setting_defaults].
 var settings: Dictionary = {}
 ## Defaults for settings, set at boot from balance.settings.defaults.
@@ -75,6 +80,12 @@ func reset() -> void:
 	settings = {}
 	last_concluded_run_id = 0
 	modified_outside_game = false
+
+
+## [method reset] plus the [member legacy] block: a truly blank profile.
+func wipe_all() -> void:
+	reset()
+	legacy = {}
 
 
 # ---------------------------------------------------------------- embers
@@ -212,13 +223,14 @@ func to_dict() -> Dictionary:
 		"onboarding": onboarding.duplicate(true),
 		"settings": settings.duplicate(true),
 		"last_concluded_run_id": last_concluded_run_id,
+		"legacy": legacy.duplicate(true),
 	}
 
 
 ## Restores from [method to_dict] output. Unknown keys are ignored, missing or
 ## mistyped values take fresh defaults, numbers are clamped.
 func from_dict(d: Dictionary) -> void:
-	reset()
+	wipe_all()
 	var meta: Dictionary = d.get("meta", {}) if d.get("meta") is Dictionary else {}
 	embers = clampi(_int(meta.get("embers")), 0, ember_cap)
 	embers_lifetime = maxi(_int(meta.get("embers_lifetime")), 0)
@@ -233,6 +245,7 @@ func from_dict(d: Dictionary) -> void:
 	onboarding = _dict(d.get("onboarding"))
 	settings = _dict(d.get("settings"))
 	last_concluded_run_id = _int(d.get("last_concluded_run_id"))
+	legacy = _dict(d.get("legacy"))
 
 
 static func _int(v: Variant) -> int:

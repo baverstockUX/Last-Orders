@@ -45,7 +45,21 @@ func _ready() -> void:
 			return
 		_result = _demo_result(RunShot.arg("demo"))
 	_build()
+	_show_class_reveal()
 	RunShot.arm(self)
+
+
+# After the ending, the class the finished story unlocked
+# (veterans-and-classes.md rule 8). Debug: --demo=reveal shows it.
+func _show_class_reveal() -> void:
+	var demo: String = "hedge_witch" if OS.is_debug_build() and RunShot.arg("demo") == "reveal" else ""
+	var card: RevealCard = LegacyCards.class_reveal(GameData.db, Profile.data, demo)
+	if card == null:
+		return
+	add_child(card)
+	card.closed.connect(func() -> void: _button.grab_focus())
+	if demo.is_empty():
+		SaveService.request_save(&"class_reveal")
 
 
 func _demo_result(kind: String) -> Dictionary:

@@ -18,6 +18,8 @@ extends RefCounted
 ## hearth_heal_pct     the first Rest heals N % instead (Cold Hearth, Second Wind)
 ## extra_grunt         N Cellar Grunts join the first Fight (Bad Company)
 ## patrons_gift        a choice of Common relics (Patron's Gift)
+## kill_mana           +N mana per kill (Hedgecraft)         -> combat mods kill_mana
+## spell_cost_pct      +-N % spell cost after the floor (Hedgecraft) -> combat mods class_spell_cost_pct
 ## [/codeblock]
 ## Forge keys (belt_slots, hearth_brew, merchant_relic_slot,
 ## found_weapon_tier) are read by the economy from the profile's forge levels.

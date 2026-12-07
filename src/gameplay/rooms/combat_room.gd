@@ -9,14 +9,17 @@ extends Node2D
 ## [method RunFlow.player_died] on death.
 ##
 ## node_state keys read: room_id, kind ("fight", "elite", "boss"), act, row,
-## flipped, boss_id (Tale boss swap), extra_wave_enemy_id (A Debt Called In),
+## flipped, boss_id (Tale boss swap), boss_form and elite_id (Veteran
+## Nights), extra_wave_enemy_id (A Debt Called In),
 ## first_room (scripted first fight). Missing keys fall back to RunData and,
 ## for the room id, to [RoomPicker].
 ##
 ## Debug builds accept user args after [code]--[/code]: --room=<id>, --act=N,
 ## --kind=fight|elite|boss, --row=N, --seed=N, --tale=<id>,
 ## --room-shot=<png path> --room-seconds=N (screenshot, then quit; named apart
-## from the UI module's --shot so the two never race), --room-autoclear (smoke
+## from the UI module's --shot so the two never race), --champion=<affix>
+## (every non-boss spawn is that Veteran champion), --boss-form=<form id>,
+## --veteran (Veteran champion rolls, see [VeteranGate]), --room-autoclear (smoke
 ## test: every enemy dies shortly after spawning and the player is walked to
 ## the open exit; prints each step).
 
@@ -278,10 +281,18 @@ func _setup_waves() -> void:
 		"budget": int(ns.get("fight_budget", 0)), "extra_tags": ns.get("fight_tags", []),
 		"extra_grunt": int(ns.get("extra_grunt", 0)),
 		"boss_id": str(ns.get("boss_id", "")),
+		"boss_form": str(_args.get("boss_form", ns.get("boss_form", ""))),
+		"elite_id": str(ns.get("elite_id", "")),
+		"veteran": VeteranGate.run_is_veteran(_run),
 		"extra_wave_enemy_id": str(ns.get("extra_wave_enemy_id", "")),
 		"first_room": bool(ns.get("first_room", act == 1 and _row() == 1 and int(Profile.data.get_flag("runs_started", 0)) == 1 and not _args.has("room"))),
 	}
 	var waves: Array[Dictionary] = WavePlanner.new(_db, _streams).plan(_room, ctx)
+	if _args.has("champion"):
+		for w: Dictionary in waves:
+			for s: Dictionary in w["spawns"]:
+				if str(_db.enemy(str(s["enemy_id"])).get("tier", "")) != "boss":
+					s["champion"] = str(_args["champion"])
 	var size: String = RoomValidator.size_class(kind, layout.width, t.get("size_widths", {}))
 	director = WaveDirector.new(waves, {
 		"entry_s": float(t.get("entry_delay_s", 1.0)),
@@ -477,7 +488,7 @@ func _on_spawn_requested(enemy_id: String, spawn_point: String, bodies: int) -> 
 	var view := Rect2(_camera.get_screen_center_position() - get_viewport_rect().size * 0.5, get_viewport_rect().size)
 	var marker: Dictionary = _selector.choose(_built.get("markers", [] as Array[Dictionary]), spawn_point, _player.global_position, _hazard_centres, view)
 	var pos: Vector2 = marker.get("pos", layout.feet_px(layout.player_spawn) + Vector2(256, 0))
-	var group: Array[Node2D] = _make_enemies(enemy_id)
+	var group: Array[Node2D] = _make_enemies(enemy_id, director.last_spawn)
 	if group.is_empty():
 		director.adjust_alive(1 - bodies)
 		director.on_enemy_died()
@@ -530,10 +541,14 @@ func _boss_intro(body: Node2D) -> void:
 
 ## The bodies for one spawn draw: [method EnemyFactory.create_group] with the
 ## room's shared context (a Rat Swarm is a pack), else one stand-in.
-func _make_enemies(enemy_id: String) -> Array[Node2D]:
+func _make_enemies(enemy_id: String, spawn: Dictionary = {}) -> Array[Node2D]:
 	var out: Array[Node2D] = []
 	if _factory != null and _db.has_entry(&"enemies", enemy_id):
 		var opts: Dictionary = {}
+		# Veteran Nights: the planned champion affix and boss form (veterans-and-classes.md).
+		for k: String in ["champion", "boss_form"]:
+			if str(spawn.get(k, "")) != "":
+				opts[k] = str(spawn[k])
 		var scale: float = float(_run.node_state.get("enemy_scale", {}).get(enemy_id, 0.0)) if _run.node_state.get("enemy_scale") is Dictionary else 0.0
 		if scale > 0.0:
 			opts["scale"] = scale
@@ -566,6 +581,11 @@ func _on_enemy_killed(_signal_body: Node, body: Node2D) -> void:
 	if bool(body.get(&"is_boss")):
 		RunState.flow.on_boss_killed(str(body.get(&"enemy_id")))
 	RunState.flow.on_enemy_killed(str(body.get(&"enemy_id")), xp, gold)
+	var embers: Variant = body.get(&"bonus_embers")
+	if embers != null and int(embers) > 0:
+		RunState.flow.add_bonus_embers(int(embers))
+	if _player != null and is_instance_valid(_player) and _player.has_method(&"on_enemy_killed"):
+		_player.call(&"on_enemy_killed")
 	_coin_burst(body.global_position + Vector2(0, -16), gold)
 	if bool(body.get(&"is_boss")):
 		if _hud != null and _hud.has_method(&"hide_boss"):
@@ -679,8 +699,10 @@ func _debug_args() -> Dictionary:
 			continue
 		var kv: PackedStringArray = arg.trim_prefix("--").split("=", true, 1)
 		match kv[0]:
-			"room", "kind", "tale":
+			"room", "kind", "tale", "champion":
 				out[kv[0]] = kv[1]
+			"boss-form":
+				out["boss_form"] = kv[1]
 			"room-shot":
 				out["shot"] = kv[1]
 			"act", "row", "seed":

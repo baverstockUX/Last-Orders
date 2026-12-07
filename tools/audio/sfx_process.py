@@ -1,8 +1,13 @@
 # Trims, fades and levels raw ElevenLabs SFX takes into assets/audio/sfx/oneshots.
-# Usage: python3 tools/audio/sfx_process.py <out dir>  (reads /tmp/sfxgen/analysis.json and raw/*.mp3)
+# Usage: python3 tools/audio/sfx_process.py <out dir> [<work dir> <pick json>]
+#   Pass 1 (no extra args): reads /tmp/sfxgen/analysis.json and raw/*.mp3, uses PICK below,
+#   then builds the two mixes (crit_ring, fumble_clunk).
+#   Later passes: <work dir> holds analysis.json ({label: [{gid}, ...]}) and raw/<gid>.mp3;
+#   <pick json> is {label: [[take indices], target RMS dBFS]}. No mixes; the manifest goes to <work dir>.
 # PICK: cue -> (take indices, target RMS dBFS of the audible part).
 import json, subprocess, numpy as np, sys, os
-a=json.load(open('/tmp/sfxgen/analysis.json'))
+WORK=sys.argv[2] if len(sys.argv)>3 else '/tmp/sfxgen'
+a=json.load(open(f'{WORK}/analysis.json'))
 OUT=sys.argv[1]; os.makedirs(OUT,exist_ok=True)
 # label: ([take indices], target active RMS dBFS)
 PICK={
@@ -18,9 +23,12 @@ PICK={
 'cellar_door':([0],-18),'tavern_bell':([0],-19),'thunder':([0],-21),'wave_start':([0],-17),'trap':([0],-17),
 'hazard_spike_rattle':([0],-20),'hazard_spike_extend':([0],-17),'hazard_barrel_creak':([0],-21),'hazard_barrel_burst':([0],-16),
 'fire_crackle':([0],-21)}
+PASS1=len(sys.argv)<=3
+if not PASS1:
+    PICK={k:(v[0],v[1]) for k,v in json.load(open(sys.argv[3])).items()}
 SR=44100
 def load(gid):
-    raw=subprocess.run(['ffmpeg','-v','error','-i',f'/tmp/sfxgen/raw/{gid}.mp3','-f','f32le','-ac','2','-ar',str(SR),'-'],capture_output=True).stdout
+    raw=subprocess.run(['ffmpeg','-v','error','-i',f'{WORK}/raw/{gid}.mp3','-f','f32le','-ac','2','-ar',str(SR),'-'],capture_output=True).stdout
     return np.frombuffer(raw,dtype=np.float32).reshape(-1,2).copy()
 def proc(x,target):
     m=np.abs(x).max(axis=1); peak=m.max()
@@ -60,9 +68,9 @@ def mix(a,b,off,gb):
 def load2(f):
     raw=subprocess.run(['ffmpeg','-v','error','-i',f'{OUT}/{f}','-f','f32le','-ac','2','-ar',str(SR),'-'],capture_output=True).stdout
     return np.frombuffer(raw,dtype=np.float32).reshape(-1,2).copy()
-for name,a_,b_,off,gb in [('crit_ring.ogg','hit_crit.ogg','crit_sting.ogg',0.08,-3),('fumble_clunk.ogg','land_3.ogg','fumble_sting.ogg',0.05,-1)]:
+for name,a_,b_,off,gb in ([] if not PASS1 else [('crit_ring.ogg','hit_crit.ogg','crit_sting.ogg',0.08,-3),('fumble_clunk.ogg','land_3.ogg','fumble_sting.ogg',0.05,-1)]):
     o=mix(a_,b_,off,gb)
     subprocess.run(['ffmpeg','-v','error','-y','-f','f32le','-ac','2','-ar',str(SR),'-i','-','-c:a','libvorbis','-q:a','5',f'{OUT}/{name}'],input=o.tobytes())
     manifest[name[:-4]]=[dict(file=name,gid='mix:'+a_+'+'+b_,dur=round(len(o)/SR,2))]
-json.dump(manifest,open(f'{OUT}/../manifest.json','w'),indent=1)
+json.dump(manifest,open(f'{OUT}/../manifest.json' if PASS1 else f'{WORK}/manifest.json','w'),indent=1)
 for k,v in manifest.items(): print(k,[(f['file'],f['dur'],f['peak_db']) for f in v])

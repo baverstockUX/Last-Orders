@@ -50,6 +50,7 @@ const SCRIPTS: Dictionary[StringName, GDScript] = {
 	&"dialogue": preload("res://src/core/data/schemas/dialogue_schema.gd"),
 	&"controls": preload("res://src/core/data/schemas/controls_schema.gd"),
 	&"audio": preload("res://src/core/data/schemas/audio_schema.gd"),
+	&"classes": preload("res://src/core/data/schemas/classes_schema.gd"),
 }
 
 ## Folder (data-relative) holding one file per balance section.

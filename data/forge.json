@@ -79,7 +79,10 @@
         "warhammer",
         "twin_daggers",
         "spear",
-        "oak_staff"
+        "oak_staff",
+        "chain_flail",
+        "rapier",
+        "cleaver"
       ]
     },
     {
@@ -352,6 +355,111 @@
           "flag": "stats.spells_cast",
           "op": ">=",
           "value": 20
+        }
+      ]
+    },
+    {
+      "id": "chain_flail",
+      "name": "Chain Flail",
+      "max_level": 1,
+      "cost_embers": [
+        90
+      ],
+      "effects_per_level": [
+        {
+          "type": "unlock",
+          "category": "weapons",
+          "item": "chain_flail"
+        }
+      ],
+      "category": "weapon",
+      "kind": "Weapon",
+      "desc": "Two wide arcs and a spinning heavy that hits both sides; breaks an elite's poise twice as fast. Scales with Might.",
+      "vendor": "brenna",
+      "unlock": [
+        {
+          "any": [
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 5
+            },
+            {
+              "flag": "veteran_open",
+              "op": "==",
+              "value": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rapier",
+      "name": "Rapier",
+      "max_level": 1,
+      "cost_embers": [
+        110
+      ],
+      "effects_per_level": [
+        {
+          "type": "unlock",
+          "category": "weapons",
+          "item": "rapier"
+        }
+      ],
+      "category": "weapon",
+      "kind": "Weapon",
+      "desc": "Four quick thrusts with long reach and a wider crit range; a crit hurries your next dash. Scales with Finesse.",
+      "vendor": "brenna",
+      "unlock": [
+        {
+          "any": [
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 5
+            },
+            {
+              "flag": "veteran_open",
+              "op": "==",
+              "value": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cleaver",
+      "name": "Butcher's Cleaver",
+      "max_level": 1,
+      "cost_embers": [
+        100
+      ],
+      "effects_per_level": [
+        {
+          "type": "unlock",
+          "category": "weapons",
+          "item": "cleaver"
+        }
+      ],
+      "category": "weapon",
+      "kind": "Weapon",
+      "desc": "Three chops; every third hit on the same foe bites half again as hard. Might and Finesse.",
+      "vendor": "brenna",
+      "unlock": [
+        {
+          "any": [
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 5
+            },
+            {
+              "flag": "veteran_open",
+              "op": "==",
+              "value": true
+            }
+          ]
         }
       ]
     },

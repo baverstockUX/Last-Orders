@@ -137,7 +137,7 @@ func _build() -> void:
 	var boss: MapNode = graph.boss()
 	var info: Dictionary = {
 		"act": run.act, "act_name": _act_name(run.act),
-		"boss_name": str(db.enemy(str(boss.content.get("boss_id", ""))).get("name", "")) if boss != null else "",
+		"boss_name": VeteranMods.node_boss_name(db, boss.content) if boss != null else "",
 		"final_name": "The Croupier",
 		"move_time": db.balance_float("progression", "map.move_time_s", 0.4),
 		"look_seed": run.map_seed ^ run.act,
@@ -530,7 +530,7 @@ class _InfoCard:
 		_title.text = ChamberCopy.title(type)
 		var blurb: String = ChamberCopy.flavour(type)
 		if node != null and (type == MapNode.BOSS or type == MapNode.FINAL) and db != null:
-			var boss_name: String = str(db.enemy(str(node.content.get("boss_id", ""))).get("name", ""))
+			var boss_name: String = VeteranMods.node_boss_name(db, node.content)
 			if boss_name != "":
 				_title.text = boss_name
 		elif node != null and node.content.get("tale_pin", false):
@@ -668,3 +668,4 @@ class _ActIntro:
 		var p := Vector2(roundf(area.get_center().x - w * 0.5), roundf(y))
 		draw_string(font, p + Vector2(0, 1), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, RunPalette.W1)
 		draw_string(font, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+

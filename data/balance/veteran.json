@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "veteran": {
+    "_comment": "Veteran Nights (design/gdd/veterans-and-classes.md rules 2 to 5). The gate opens at runs_required nights or stories_required finished stories; it is read once at run start into run_flags.veteran. Champion chances are per act (index 0 is Act 1). Cooldown multipliers never go below cooldown_floor and nothing here shortens a telegraph.",
+    "runs_required": 5,
+    "stories_required": 1,
+    "champion_chance": [0.08, 0.12, 0.16],
+    "champion_max_per_wave": 1,
+    "elite_champion_chance": 0.25,
+    "champion_xp_mult": 1.5,
+    "cooldown_floor": 0.75,
+    "affixes": {
+      "_comment": "One affix per champion, drawn by weight on the rooms stream. rim is the outline colour (art bible palette).",
+      "ironhide": {"name": "Ironhide", "weight": 25, "rim": "#988C94", "damage_taken_mult": 0.7, "poise_add": 20, "knock_mult": 0.5},
+      "quick": {"name": "Quick", "weight": 25, "rim": "#94B04A", "speed_mult": 1.3, "cooldown_mult": 0.8, "after_images": true},
+      "embered": {"name": "Embered", "weight": 20, "rim": "#E0602F", "death_patch_from": "cinder_guest", "embers_fx": true},
+      "bloated": {"name": "Bloated", "weight": 20, "rim": "#4F6B2E", "hp_mult": 1.6, "size_mult": 1.15},
+      "gilded": {"name": "Gilded", "weight": 10, "rim": "#FFE27A", "gold_mult": 3, "bonus_embers": 1}
+    },
+    "boss_form_chance": 0.5,
+    "boss_pools": {
+      "_comment": "Act boss pools for veteran runs with no Tale override or planned boss for that act. Acts not listed keep acts.json default_boss_id.",
+      "1": {"cellar_warden": 60, "rat_king": 40}
+    },
+    "boss_forms": {
+      "_comment": "Two forms per boss. attack_overrides merge into the named attack (params merge key by key; a telegraph_s below the authored one is ignored). add_attacks are inline attack defs or {\"from\": \"<enemy_id>.<attack_id>\"} borrowed by reference, with optional overrides.",
+      "cellar_warden": [
+        {
+          "id": "iron_warden", "name": "The Iron Warden", "tint": "#988C94", "tint_amount": 0.35,
+          "hp_mult": 1.25, "damage_mult": 1.0, "move_mult": 0.95, "cooldown_mult": 1.0, "damage_taken_mult": 0.85,
+          "attack_overrides": {"keg_toss": {"params": {"count": 3, "count_by_phase": [3, 4]}}},
+          "add_attacks": []
+        },
+        {
+          "id": "ratcatcher_warden", "name": "The Ratcatcher Warden", "tint": "#B07444", "tint_amount": 0.3,
+          "hp_mult": 1.0, "damage_mult": 1.0, "move_mult": 1.0, "cooldown_mult": 1.0,
+          "attack_overrides": {"summon_grunts": {"params": {"enemy": "rat_swarm", "count": 1, "max_alive": 3}}},
+          "add_attacks": [
+            {"id": "net_lob", "kind": "lob", "damage": 6, "telegraph_s": 0.8, "active_s": 0.1, "recover_s": 0.8, "cooldown_s": 7.0,
+             "range": [0, 900], "range_dy": 400, "weight": 20, "save": null,
+             "params": {"count": 1, "spread_px": 0, "flight_s": 0.9, "radius": 48, "style": "net", "release_cue": "net_lob",
+                        "patch": {"kind": "net", "duration_s": 3.0, "half_width": 56, "speed_mult": 0.55}}}
+          ]
+        }
+      ],
+      "rat_king": [
+        {
+          "id": "plague_king", "name": "The Plague King", "tint": "#4F6B2E", "tint_amount": 0.35,
+          "hp_mult": 1.1, "damage_mult": 1.0, "move_mult": 1.0, "cooldown_mult": 1.0,
+          "attack_overrides": {
+            "plague_cough": {"params": {"width_pct": 0.75}},
+            "rat_tide": {"cooldown_s": 5.0, "weight": 30}
+          },
+          "add_attacks": []
+        },
+        {
+          "id": "gilded_king", "name": "The Gilded King", "tint": "#F7A13B", "tint_amount": 0.3,
+          "hp_mult": 1.0, "damage_mult": 1.0, "move_mult": 1.0, "cooldown_mult": 1.0, "gold_mult": 2.0,
+          "attack_overrides": {"crown_toss": {"params": {"count": 3, "spread_deg": 18}}},
+          "add_attacks": []
+        }
+      ],
+      "drowned_choirmaster": [
+        {
+          "id": "tidal_choirmaster", "name": "The Tidal Choirmaster", "tint": "#4C7F94", "tint_amount": 0.3,
+          "hp_mult": 1.0, "damage_mult": 1.0, "move_mult": 1.0, "cooldown_mult": 1.0,
+          "attack_overrides": {"undertow": {"cooldown_s": 8.0, "params": {"phase_max": 2}}},
+          "add_attacks": [{"from": "siren_matron.wave", "weight": 25}]
+        },
+        {
+          "id": "bellwether", "name": "The Bellwether", "tint": "#CBBFB8", "tint_amount": 0.25,
+          "hp_mult": 1.0, "damage_mult": 1.0, "move_mult": 1.0, "cooldown_mult": 1.0,
+          "attack_overrides": {"summon_wisps": {"params": {"enemy": "bell_ringer", "count": 1, "max_alive": 2}}},
+          "add_attacks": []
+        }
+      ],
+      "croupiers_champion": [
+        {
+          "id": "high_roller", "name": "The High Roller", "tint": "#C04F8A", "tint_amount": 0.3,
+          "hp_mult": 1.0, "damage_mult": 1.0, "move_mult": 1.0, "cooldown_mult": 0.8,
+          "attack_overrides": {"roulette_floor": {"cooldown_s": 5.0}},
+          "add_attacks": []
+        },
+        {
+          "id": "loan_champion", "name": "The Loan Champion", "tint": "#D9A066", "tint_amount": 0.3,
+          "hp_mult": 1.0, "damage_mult": 1.0, "move_mult": 1.0, "cooldown_mult": 1.0, "gold_mult": 2.0,
+          "attack_overrides": {},
+          "add_attacks": [{"from": "loan_shark.repo_hook", "weight": 25}]
+        }
+      ]
+    }
+  }
+}

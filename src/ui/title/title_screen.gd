@@ -37,6 +37,9 @@ const SETTINGS_SCENE: String = "res://src/ui/menus/settings_screen.tscn"
 @onready var _overlay: CanvasLayer = %Overlay
 
 var _ui: Dictionary = {}
+## "Begin a new story as ..." (veterans-and-classes.md rule 8): shown while a
+## finished story's class waits and the class choice has not opened.
+var _new_story: Button
 var _logo_flicker: FireFlicker
 var _logo_glow_alpha: Vector2 = Vector2(0.55, 0.5)
 
@@ -63,12 +66,13 @@ func _ready() -> void:
 	var lights_cfg: Variant = cfg.get("lights", {})
 	_lights.configure(lights_cfg if lights_cfg is Dictionary else {}, reduced_motion(settings), not flashes_allowed(settings), rng, _art.texture)
 	_build_logo_glow(cfg, reduced_motion(settings))
+	_build_new_story()
 	_new_night.pressed.connect(_on_new_night)
 	_continue.pressed.connect(_on_continue)
 	_how_to_play.pressed.connect(_on_how_to_play)
 	_settings.pressed.connect(_on_settings)
 	_quit.pressed.connect(_on_quit)
-	for b: Button in [_new_night, _continue, _how_to_play, _settings, _quit]:
+	for b: Button in _buttons():
 		b.focus_entered.connect(func() -> void: AudioDirector.play_sfx(&"ui_move"))
 	_continue.visible = RunState.has_run()
 	_continue_where.visible = _continue.visible
@@ -81,7 +85,7 @@ func _ready() -> void:
 	SceneRouter.input_service.mouse_motion_switches = true
 	_apply_touch_sizes()
 	Bus.input_scheme_changed.connect(func(_s: StringName) -> void: _apply_touch_sizes())
-	UiFocus.chain([_continue, _new_night, _how_to_play, _settings, _quit])
+	UiFocus.chain(_buttons())
 	(_continue if _continue.visible else _new_night).grab_focus()
 	_add_pad_hint()
 	_intro()
@@ -215,8 +219,46 @@ func _apply_touch_sizes() -> void:
 	var h: int = 20
 	if SceneRouter.input_service.scheme == InputService.SCHEME_TOUCH:
 		h = maxi(20, UiFormat.touch_target(float(get_window().size.y) / 360.0, float(_ui.get("touch_min_target_css", 44))))
-	for b: Button in [_new_night, _continue, _how_to_play, _settings, _quit]:
+	for b: Button in _buttons():
 		b.custom_minimum_size.y = h
+
+
+# The menu's buttons in focus order.
+func _buttons() -> Array[Button]:
+	var out: Array[Button] = [_continue, _new_night]
+	if _new_story != null:
+		out.append(_new_story)
+	out.append_array([_how_to_play, _settings, _quit])
+	return out
+
+
+# A save that won the Final Hand before classes existed unlocks here too,
+# so the offer shows without a tavern visit first.
+func _build_new_story() -> void:
+	if GameData.db == null or Profile.data == null:
+		return
+	var legacy := Legacy.new(GameData.db, Profile.data)
+	if not legacy.record_story_end().is_empty():
+		SaveService.request_save(&"class_unlock")
+	if not legacy.new_story_offered():
+		return
+	_new_story = Button.new()
+	_new_story.name = "NewStory"
+	_new_story.text = legacy.text("new_story.offer", legacy.offered_class(), "Begin a new story")
+	_new_story.accessibility_name = _new_story.text
+	_new_story.pressed.connect(_on_new_story)
+	var menu: Node = _new_night.get_parent()
+	menu.add_child(_new_story)
+	menu.move_child(_new_story, _new_night.get_index() + 1)
+
+
+func _on_new_story() -> void:
+	_menu_panel.visible = false
+	var h: int = int(_new_story.custom_minimum_size.y)
+	var began: bool = await NewStoryFlow.ask(_overlay, GameData.db, Profile.data, h)
+	if not began:
+		_menu_panel.visible = true
+		_new_story.grab_focus()
 
 
 func _on_new_night() -> void:

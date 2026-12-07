@@ -102,6 +102,17 @@ func choose_background(background_id: String) -> bool:
 	return _flags.set_value("background", background_id)
 
 
+## Picks the class for tonight from the class row (only a selectable one;
+## veterans-and-classes.md rule 8) and writes the hero_class story flag the
+## patrons react to. Returns false otherwise.
+func choose_class(class_id: String) -> bool:
+	if not PlayerClasses.new(_db, _profile).choose(class_id):
+		return false
+	if _flags.is_registered("hero_class"):
+		_flags.set_value("hero_class", class_id)
+	return true
+
+
 ## Tonight's Pip item id, or "".
 func pip_item() -> String:
 	return str(_profile.tavern.get(PIP_ITEM, ""))
@@ -142,7 +153,7 @@ func door_open(fortune: FortuneSession) -> bool:
 
 
 ## The options for [method RunFlow.start_run]. Extra keys beyond the contract
-## ("fortune_luck_spent", "pip_item", "fortune_row") are additive.
+## ("fortune_luck_spent", "pip_item", "fortune_row", "class_id") are additive.
 func run_options(fortune: FortuneSession) -> Dictionary:
 	var p: Dictionary = fortune.pending() if fortune != null else {}
 	return {
@@ -154,6 +165,7 @@ func run_options(fortune: FortuneSession) -> Dictionary:
 		"fortune_luck_spent": bool(p.get("rerolled", false)),
 		"pip_item": pip_item() if pip_bought() else "",
 		"seed": run_seed(),
+		"class_id": PlayerClasses.new(_db, _profile).selected(),
 	}
 
 

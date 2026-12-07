@@ -22,6 +22,9 @@ const QUESTION_SIDE_PX: int = 12
 ## reaches past a button's edge) never touches the panel's bottom rail.
 const FOCUS_CLEAR_PX: int = 4
 
+## The UI kit theme.
+const THEME_PATH: String = "res://assets/ui/theme.tres"
+
 var _label: Label
 var _yes: Button
 var _no: Button
@@ -36,6 +39,10 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	# The kit theme, so the dialog wears it on any layer (a CanvasLayer
+	# overlay does not inherit a scene's theme).
+	if theme == null and ResourceLoader.exists(THEME_PATH):
+		theme = load(THEME_PATH) as Theme
 	var dim := ColorRect.new()
 	dim.color = Color(UiPalette.INK, 0.55)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)

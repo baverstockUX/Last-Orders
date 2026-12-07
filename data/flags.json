@@ -271,6 +271,24 @@
       "type": "bool",
       "default": false,
       "description": "The Full House ending has played."
+    },
+    {
+      "id": "veteran_open",
+      "type": "bool",
+      "default": false,
+      "description": "Veteran Nights are open (veterans-and-classes.md rule 2); written at run start or a new story."
+    },
+    {
+      "id": "story_counted",
+      "type": "bool",
+      "default": false,
+      "description": "This story's Final Hand was counted in profile.legacy.stories_completed (veterans-and-classes.md rule 8); a new story clears it."
+    },
+    {
+      "id": "hero_class",
+      "type": "string",
+      "default": "",
+      "description": "Class chosen for the coming night (data/classes.json id); empty means the default class. Written by the tavern's class row and a new story."
     }
   ]
 }
