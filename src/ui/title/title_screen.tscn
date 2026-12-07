@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://src/ui/title/title_screen.gd" id="1_title"]
 [ext_resource type="Theme" path="res://assets/ui/theme.tres" id="2_theme"]
@@ -7,6 +7,9 @@
 [ext_resource type="Script" path="res://src/ui/title/title_lights_layer.gd" id="5_lights"]
 [ext_resource type="FontFile" path="res://assets/fonts/new_rocker/NewRocker-Regular.ttf" id="6_rocker"]
 [ext_resource type="Shader" path="res://src/ui/title/canvas_ui_logo_gilt.gdshader" id="7_gilt"]
+[ext_resource type="Script" path="res://src/ui/title/title_menu.gd" id="8_menu"]
+[ext_resource type="Script" path="res://src/ui/title/title_cellar_layer.gd" id="9_cellar"]
+[ext_resource type="Script" path="res://src/ui/title/title_underglow_layer.gd" id="10_underglow"]
 
 [sub_resource type="LabelSettings" id="LabelSettings_logo"]
 font = ExtResource("6_rocker")
@@ -73,6 +76,14 @@ script = ExtResource("4_smoke")
 unique_name_in_owner = true
 script = ExtResource("5_lights")
 
+[node name="Underglow" type="Node2D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("10_underglow")
+
+[node name="Cellar" type="Node2D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("9_cellar")
+
 [node name="Rain" type="Control" parent="."]
 unique_name_in_owner = true
 layout_mode = 1
@@ -105,6 +116,7 @@ horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="Tagline" type="Label" parent="."]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
@@ -116,7 +128,72 @@ theme_override_colors/font_color = Color(0.94902, 0.811765, 0.54902, 1)
 text = "One more round before the bell."
 horizontal_alignment = 1
 
-[node name="MenuPanel" type="PanelContainer" parent="."]
+[node name="Prompt" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -64.0
+offset_bottom = -44.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_type_variation = &"LabelHud"
+theme_override_colors/font_color = Color(0.956863, 0.929412, 0.882353, 1)
+text = "Press any button"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="MenuPanel" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("8_menu")
+
+[node name="Continue" type="Button" parent="MenuPanel"]
+unique_name_in_owner = true
+layout_mode = 0
+accessibility_name = "Continue the night"
+text = "Continue the night"
+
+[node name="NewNight" type="Button" parent="MenuPanel"]
+unique_name_in_owner = true
+layout_mode = 0
+accessibility_name = "New night"
+text = "New night"
+
+[node name="HowToPlay" type="Button" parent="MenuPanel"]
+unique_name_in_owner = true
+layout_mode = 0
+accessibility_name = "How to Play"
+text = "How to Play"
+
+[node name="Settings" type="Button" parent="MenuPanel"]
+unique_name_in_owner = true
+layout_mode = 0
+accessibility_name = "Settings"
+text = "Settings"
+
+[node name="Credits" type="Button" parent="MenuPanel"]
+unique_name_in_owner = true
+layout_mode = 0
+accessibility_name = "Credits"
+text = "Credits"
+
+[node name="Quit" type="Button" parent="MenuPanel"]
+unique_name_in_owner = true
+layout_mode = 0
+accessibility_name = "Quit"
+text = "Quit"
+
+[node name="Version" type="Label" parent="."]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 3
@@ -124,54 +201,17 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -176.0
-offset_top = -146.0
-offset_right = -14.0
-offset_bottom = -14.0
+offset_left = -150.0
+offset_top = -15.0
+offset_right = -6.0
+offset_bottom = -1.0
 grow_horizontal = 0
 grow_vertical = 0
-theme_type_variation = &"PanelOak"
-
-[node name="Menu" type="VBoxContainer" parent="MenuPanel"]
-layout_mode = 2
-theme_override_constants/separation = 4
-alignment = 1
-
-[node name="Continue" type="Button" parent="MenuPanel/Menu"]
-unique_name_in_owner = true
-layout_mode = 2
-accessibility_name = "Continue the night"
-text = "Continue the night"
-
-[node name="ContinueWhere" type="Label" parent="MenuPanel/Menu"]
-unique_name_in_owner = true
-layout_mode = 2
+mouse_filter = 2
 theme_type_variation = &"LabelMicro"
-horizontal_alignment = 1
-
-[node name="NewNight" type="Button" parent="MenuPanel/Menu"]
-unique_name_in_owner = true
-layout_mode = 2
-accessibility_name = "New night"
-text = "New night"
-
-[node name="HowToPlay" type="Button" parent="MenuPanel/Menu"]
-unique_name_in_owner = true
-layout_mode = 2
-accessibility_name = "How to Play"
-text = "How to Play"
-
-[node name="Settings" type="Button" parent="MenuPanel/Menu"]
-unique_name_in_owner = true
-layout_mode = 2
-accessibility_name = "Settings"
-text = "Settings"
-
-[node name="Quit" type="Button" parent="MenuPanel/Menu"]
-unique_name_in_owner = true
-layout_mode = 2
-accessibility_name = "Quit"
-text = "Quit"
+theme_override_colors/font_color = Color(0.596078, 0.54902, 0.580392, 1)
+horizontal_alignment = 2
+vertical_alignment = 2
 
 [node name="DataErrors" type="Label" parent="."]
 unique_name_in_owner = true

@@ -40,6 +40,14 @@ var nudge_targets: Array[Control] = []
 var hit_controls: Array[Control] = []
 ## The corner button.
 var button: ModalCloseButton
+## True once the panel has begun to close ([PanelMotion]): the closer no
+## longer counts as open, so input goes to whatever is underneath while the
+## panel plays its exit.
+var retired: bool = false:
+	set(value):
+		retired = value
+		if button != null:
+			button.visible = button.visible and not value
 
 var _ui: Dictionary = {}
 var _hit: int = 50
@@ -116,7 +124,7 @@ func _exit_tree() -> void:
 
 ## True when this closer's panel is on screen and running.
 func is_active() -> bool:
-	if not is_inside_tree() or not can_process():
+	if retired or not is_inside_tree() or not can_process():
 		return false
 	if frame == null or not is_instance_valid(frame) or not frame.is_visible_in_tree():
 		return false

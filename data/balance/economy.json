@@ -110,7 +110,75 @@
       "debt_relic_id": "receipt_in_full",
       "excluded_consumables": [
         "cask_of_healing_ale"
-      ]
+      ],
+      "_comment_feel": "Merchant screen feel (src/run/economy/merchant_screen.gd; polish A p3). focus_lift_px: how far the focused card rises. On a purchase the icon lifts buy_lift_px off its card over buy_lift_s, then flies to the status strip along an arc fly_arc_px high in fly_steps whole-pixel steps over fly_s; the gold counter ticks down in gold_tick_steps steps over gold_tick_s; the SOLD stamp lands over stamp_s. price_shake_px and price_shake_s: the price's shake when the purse is short. bark_s: how long the keeper's speech tag stays; leave_hold_s: the pause for the parting bark when nothing was bought; toast_s: the result line on the counter. Reduce motion: no lift, flight or shake, changes fade over reduced_fade_s.",
+      "feel": {
+        "focus_lift_px": 2,
+        "buy_lift_px": 6,
+        "buy_lift_s": 0.12,
+        "fly_s": 0.42,
+        "fly_arc_px": 28,
+        "fly_steps": 12,
+        "gold_tick_s": 0.5,
+        "gold_tick_steps": 10,
+        "stamp_s": 0.16,
+        "price_shake_px": 2,
+        "price_shake_s": 0.24,
+        "bark_s": 3.0,
+        "leave_hold_s": 0.7,
+        "toast_s": 2.4,
+        "reduced_fade_s": 0.15
+      },
+      "_comment_barks": "The keeper's one-line barks by occasion (stored like the tavern's bark arrays in balance.meta). Picked with the injected cosmetic RNG, never the same line of a pool twice running (BarkPicker).",
+      "barks": {
+        "enter": [
+          "Mind the awning. Everything under it is for sale.",
+          "A customer. And still breathing. Lovely.",
+          "Look all you like. Touching costs extra.",
+          "Fresh down from the taproom? Your purse sounds it.",
+          "Prices as marked. Regrets sold separately.",
+          "Come in, come in. Wipe your boots on someone else."
+        ],
+        "buy": [
+          "Pleasure. No refunds, mind.",
+          "Sold. It always liked you best.",
+          "A fine choice. I say that to everyone.",
+          "Wrap it yourself, I am not your mother.",
+          "There. Now we are both better off, mostly me."
+        ],
+        "haggle_win": [
+          "Fine. Fine! Take the bread from my table.",
+          "You argue like my landlord. Have it.",
+          "A discount. Tell no one, I have a name to keep.",
+          "Robbery, with manners. Done."
+        ],
+        "haggle_fail": [
+          "No. And that was me being polite.",
+          "The price is the price. It has feelings.",
+          "Nice try. I have heard better from rats.",
+          "Haggle again and it goes up. Oh look, it did."
+        ],
+        "reroll": [
+          "Back of the cart, then. Same dust, new shelf.",
+          "New stock. Do not ask where from.",
+          "There. Fresh as anything gets down here.",
+          "Shuffled. The good one was in the last lot, of course.",
+          "Have a rummage. I charge for the rummage."
+        ],
+        "leave_empty": [
+          "Off you go, then. The window was free.",
+          "Nothing? My shelves will try not to weep.",
+          "Come back when your purse has grown up.",
+          "Mind the stairs. They are not for sale either."
+        ],
+        "cant_afford": [
+          "That purse is all echo, friend.",
+          "Coin first. Longing is not legal tender.",
+          "Count again. I already did.",
+          "Close. Well, no. Not close.",
+          "I take gold. I do not take promises."
+        ]
+      }
     },
     "hearth": {
       "rest_pct": 0.3,

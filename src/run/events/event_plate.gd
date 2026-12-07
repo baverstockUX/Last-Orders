@@ -7,7 +7,9 @@ extends Control
 ## idle ambience on top: candle and lamp flames breathe (an additive glow
 ## with a soft falloff and no rim, bible 4.6 rule 4 and 5), dust, drips,
 ## gilt or embers drift by, and a soft Ink fall-off darkens the plate's
-## corners at run time (the plates themselves carry no painted ring).
+## corners at run time (the plates themselves carry no painted ring). The
+## painted plate is regraded at draw time ([EventPlateGrade], balance
+## ui.events.plate_grade): a levels lift with a slight warm tint.
 ##
 ## Without a painted file the procedural [EventVignette] is drawn instead.
 ## Reduce motion (settings or the system preference) stills the motes and
@@ -45,6 +47,9 @@ const GLOW_COLOURS: Dictionary = {
 var event_id: String = ""
 var kind: StringName = &"dust"
 var painted: bool = false
+## The regrade applied to the painted plate ([EventPlateGrade]); the
+## identity grade when none is.
+var grade: Dictionary = EventPlateGrade.IDENTITY
 
 var _art: Control
 var _motes: EventPlateMotes
@@ -87,6 +92,10 @@ func setup(p_event_id: String, act: int, event: Dictionary, cfg: Dictionary, red
 		rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		rect.size = inner
 		rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		# The regrade (a levels lift at draw time; the file stays as painted).
+		grade = EventPlateGrade.resolve(cfg.get("plate_grade", {}), event_id)
+		if not EventPlateGrade.is_identity(grade):
+			rect.material = EventPlateGrade.material(grade)
 		_art = rect
 	else:
 		var v := EventVignette.new()

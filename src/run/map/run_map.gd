@@ -135,9 +135,21 @@ func _build() -> void:
 	add_child(_intro)
 	var graph: MapGraph = _flow.current_graph()
 	var boss: MapNode = graph.boss()
+	# The boss goes by its name only once the profile records a fight with it.
+	var teaser_cfg: Variant = db.balance_value("ui", "map.boss_teaser", {})
+	var teaser: Dictionary = teaser_cfg if teaser_cfg is Dictionary else {}
+	var boss_name: String = VeteranMods.node_boss_name(db, boss.content) if boss != null else ""
+	var boss_met: bool = boss != null and BossTeaser.met(Profile.data.flags if Profile.data != null else {}, str(boss.content.get("boss_id", "")))
+	if OS.is_debug_build() and RunShot.arg("demo_boss_met") != "":
+		# --demo_boss_met=1: as if an earlier night had met the boss (evidence).
+		boss_met = true
+	var boss_label: String = BossTeaser.label(boss_name, boss_met, teaser) if boss != null else ""
+	_card.boss_label = boss_label
 	var info: Dictionary = {
 		"act": run.act, "act_name": _act_name(run.act),
-		"boss_name": VeteranMods.node_boss_name(db, boss.content) if boss != null else "",
+		"boss_name": boss_name, "boss_label": boss_label, "boss_teaser": teaser,
+		"max_dark": db.balance_float("ui", "map.max_dark", 0.86),
+		"lantern_pool_px": db.balance_float("ui", "map.lantern_pool_px", 118.0),
 		"final_name": "The Croupier",
 		"move_time": db.balance_float("progression", "map.move_time_s", 0.4),
 		"look_seed": run.map_seed ^ run.act,
@@ -153,6 +165,7 @@ func _build() -> void:
 	_view.touch_mode = SceneRouter.input_service != null and SceneRouter.input_service.scheme == InputService.SCHEME_TOUCH
 	_view.selection_changed.connect(func(n: MapNode, reach: bool, known: bool) -> void:
 		_card.show_node(n, reach, known, _view.route_kind(n) if reach else &""))
+	_view.boss_teased.connect(func() -> void: _card.show_teaser(boss_label, BossTeaser.blurb(boss_met, teaser), boss_met))
 	_view.node_chosen.connect(_on_node_chosen)
 	_view.setup(graph, run.visited, run.node_id, _flow.reachable_nodes(), info)
 	_card.queue_redraw()
@@ -214,6 +227,9 @@ func _open_choice_or_unlock() -> void:
 		_view.scroll_to_top()
 	if OS.is_debug_build() and RunShot.arg("demo") == "bottom":
 		_view.scroll_to_bottom()
+	if OS.is_debug_build() and RunShot.arg("demo_tease") != "":
+		# --demo_tease=1: as if the pointer were on the boss teaser (evidence).
+		_view.boss_teased.emit()
 	if OS.is_debug_build() and RunShot.arg("demo_go") != "":
 		# --demo_go=<s>: confirm the selected chamber after s seconds (walk evidence).
 		get_tree().create_timer(float(RunShot.arg("demo_go"))).timeout.connect(_view.confirm_selected)
@@ -367,6 +383,8 @@ class _InfoCard:
 	var db: GameDb
 	## Debug evidence only: show this chamber type instead of the selection.
 	var debug_type: StringName = &""
+	## What the act boss is called for now ([method BossTeaser.label]).
+	var boss_label: String = ""
 	var _slip: PanelContainer
 	var _vignette: TextureRect
 	var _title: Label
@@ -531,6 +549,8 @@ class _InfoCard:
 		var blurb: String = ChamberCopy.flavour(type)
 		if node != null and (type == MapNode.BOSS or type == MapNode.FINAL) and db != null:
 			var boss_name: String = VeteranMods.node_boss_name(db, node.content)
+			if type == MapNode.BOSS and boss_label != "":
+				boss_name = boss_label
 			if boss_name != "":
 				_title.text = boss_name
 		elif node != null and node.content.get("tale_pin", false):
@@ -557,6 +577,19 @@ class _InfoCard:
 		_status.visible = not reachable
 		_go.text = str(ROUTES.get(route, "Go"))
 		_go.visible = reachable
+
+	## Shows the boss teaser on the card: [param title] (the boss's name, or
+	## what stands in for it), [param line] under it, and the boss vignette
+	## once [param is_met] (the unlit one before).
+	func show_teaser(title: String, line: String, is_met: bool) -> void:
+		for ch: Node in _rewards.get_children():
+			ch.queue_free()
+		_vignette.texture = MapArt.vignette_texture(&"boss" if is_met else &"unknown", act)
+		_title.text = title
+		_blurb.text = line
+		_status.text = "Far below"
+		_status.visible = true
+		_go.visible = false
 
 	func _draw() -> void:
 		# Timber board behind the notice: vertical planks on whole pixels.

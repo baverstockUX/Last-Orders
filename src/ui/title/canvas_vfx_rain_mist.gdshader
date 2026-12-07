@@ -3,9 +3,12 @@
 // inside the title rain's 640 x 360 SubViewport (one texel per art pixel).
 // Budget: one 640 x 60 px band, two value-noise lookups per pixel.
 //
-// A faint band of mist hugging the ground, drawn as a 2 x 2 ordered checker
-// of Frost (art bible 6: dithering is allowed on fog) whose coverage drifts
-// slowly with the wind. No soft gradient, no blur: each art pixel is either
+// A faint band of mist hugging the ground: a flat faint sheet of Frost
+// whose coverage drifts slowly with the wind, its thin edge broken into a
+// sparse ordered pattern (one art pixel in four; art bible 6: dithering is
+// allowed on fog). The painting itself is barely dithered, so the edge is
+// kept this thin: a full 2 x 2 checker read as a band of mesh along the
+// foot of the wall. No soft gradient, no blur: each art pixel is either
 // mist or clear.
 shader_type canvas_item;
 
@@ -47,11 +50,12 @@ void fragment() {
 	float x = p.x + t * drift_px_s;
 	float n = vnoise(vec2(x * 0.018, p.y * 0.07 + t * 0.05)) * 0.7 + vnoise(vec2(x * 0.05, p.y * 0.15)) * 0.3;
 	float cover = n * profile;
-	// Thick mist is a flat faint sheet; its thin edge breaks up into a
-	// 2 x 2 checker. Hard pixel edges either way, never a gradient.
-	float checker = mod(p.x + p.y, 2.0);
+	// Thick mist is a flat faint sheet; its thin edge breaks up into one
+	// pixel in four, staggered row to row. Hard pixel edges either way,
+	// never a gradient.
+	float sparse = step(mod(p.x + 2.0 * mod(p.y, 2.0), 4.0), 0.5);
 	float sheet = step(0.42, cover);
-	float edge = step(0.30, cover) * (1.0 - sheet) * checker;
+	float edge = step(0.36, cover) * (1.0 - sheet) * sparse;
 	float on = max(sheet, edge);
 	COLOR = vec4(mix(mist.rgb, mist_lit.rgb, flash), on * alpha * (1.0 + flash));
 }

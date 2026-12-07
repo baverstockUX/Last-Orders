@@ -7,6 +7,12 @@
 // Label's font colour, Hearthlight H5) runs from Spark at the top of the
 // letters through H5 to Gold at the baseline, like gold leaf catching the
 // candle above. The outline and shadow passes keep their own colours.
+// heat (TitleSequence.logo_heat): the title's opening strikes the letters in
+// with lightning; 3 is white hot (flat Candle), 2 and 1 the afterglow (the
+// gilt one step hotter, then half a step), 0 the usual gilt. Whole steps
+// only, no blend over time.
+// The cellar's light never reaches the letters: they stay gold through the
+// big beat (only the glow sprite behind them gutters).
 shader_type canvas_item;
 
 group_uniforms palette;
@@ -15,6 +21,9 @@ uniform vec4 fill_key : source_color = vec4(1.0, 0.710, 0.302, 1.0);
 uniform vec4 top_colour : source_color = vec4(1.0, 0.886, 0.478, 1.0);
 uniform vec4 mid_colour : source_color = vec4(1.0, 0.710, 0.302, 1.0);
 uniform vec4 bottom_colour : source_color = vec4(0.969, 0.631, 0.231, 1.0);
+uniform vec4 hot_colour : source_color = vec4(0.957, 0.929, 0.882, 1.0);
+uniform vec4 glow_colour : source_color = vec4(1.0, 0.910, 0.690, 1.0);
+uniform int heat = 0;
 group_uniforms layout;
 // The letters' top and baseline in the Label's own px (cap height band).
 uniform float top_y = 12.0;
@@ -34,6 +43,13 @@ void fragment() {
 	if (dot(d, d) < 0.004) {
 		float k = clamp((v_y - top_y) / max(bottom_y - top_y, 1.0), 0.0, 1.0);
 		vec3 g = k < 0.5 ? mix(top_colour.rgb, mid_colour.rgb, k * 2.0) : mix(mid_colour.rgb, bottom_colour.rgb, (k - 0.5) * 2.0);
+		if (heat >= 3) {
+			g = hot_colour.rgb;
+		} else if (heat == 2) {
+			g = k < 0.5 ? hot_colour.rgb : glow_colour.rgb;
+		} else if (heat == 1) {
+			g = k < 0.34 ? glow_colour.rgb : (k < 0.67 ? top_colour.rgb : mid_colour.rgb);
+		}
 		COLOR.rgb = g;
 	}
 }

@@ -89,6 +89,9 @@ var _walk_i: int = -1
 var _walk_x: float = 0.0
 var _walk_dir: float = 1.0
 var _walk_wait: float = 0.0
+var _walk_hold: float = 0.0
+# Gutters on their way: x the seconds still to wait, y the light, z the dip.
+var _wave: Array[Vector3] = []
 
 
 func _init(rng: RandomNumberGenerator = null) -> void:
@@ -137,6 +140,8 @@ func configure(cfg: Dictionary, p_reduced: bool, p_gentle: bool) -> void:
 		_dip_wait[i] = _next_dip(i)
 		_steps[i] = 0.0
 	_walk_i = -1
+	_walk_hold = 0.0
+	_wave.clear()
 	_walk_wait = _rng.randf_range(walk_s.x * 0.5, walk_s.y * 0.5)
 
 
@@ -155,6 +160,7 @@ func step(delta: float) -> void:
 				# The kick is in level units; steps_for() turns it back.
 				f.kick(-dip * f.depth / maxf(_swing[i], 0.001))
 		_steps[i] = steps_for(f.step(delta), f.depth, _swing[i])
+	_step_wave(delta)
 	_step_walker(delta)
 
 
@@ -188,6 +194,51 @@ func start_walk(light: int, dir: float = 1.0) -> void:
 	_walk_dir = 1.0 if dir >= 0.0 else -1.0
 	var r: Rect2 = REGIONS[_pane_region(light)]
 	_walk_x = r.position.x - WALKER_HALF_W if _walk_dir > 0.0 else r.end.x + WALKER_HALF_W
+
+
+## Whoever is walking past a window stops where they are for [param seconds]
+## (they heard the thump from the cellar), then walks on.
+func pause_walk(seconds: float) -> void:
+	_walk_hold = maxf(_walk_hold, seconds)
+
+
+## Seconds the walker still stands listening (0: walking).
+func walk_paused_s() -> float:
+	return _walk_hold
+
+
+## Every candle and lamp gutters at once by up to [param dip_steps] palette
+## steps, as if a draught came up through the floor. Softer under Reduce
+## flashing; nothing under reduced motion.
+func gutter(dip_steps: float) -> void:
+	if reduced:
+		return
+	for i: int in KINDS.size():
+		var f: FireFlicker = _flicker[i]
+		f.kick(-dip_steps * (gentle_dip if gentle else 1.0) * f.depth / maxf(_swing[i], 0.001))
+
+
+## Every candle and lamp gutters by up to [param dip_steps] palette steps
+## in a wave that starts at art column [param from_x] (the cellar end) and
+## crosses the inn at [param px_s] px per second, so the dark runs through
+## the windows instead of taking them all at once. Softer under Reduce
+## flashing; nothing under reduced motion.
+func gutter_wave(dip_steps: float, from_x: float, px_s: float) -> void:
+	if reduced:
+		return
+	for i: int in KINDS.size():
+		_wave.append(Vector3(wave_delay(GLOWS[i].x, from_x, px_s), float(i), dip_steps))
+
+
+## Seconds before a gutter wave from [param from_x] moving at [param px_s]
+## reaches a light at [param x].
+static func wave_delay(x: float, from_x: float, px_s: float) -> float:
+	return absf(x - from_x) / maxf(px_s, 1.0)
+
+
+## Gutters still on their way (tests).
+func wave_pending() -> int:
+	return _wave.size()
 
 
 ## The walker passing a downstairs window now: x, y of the head's centre
@@ -236,10 +287,29 @@ func _next_dip(i: int) -> float:
 	return _rng.randf_range(lo, maxf(lo, hi))
 
 
+func _step_wave(delta: float) -> void:
+	if _wave.is_empty():
+		return
+	var left: Array[Vector3] = []
+	for w: Vector3 in _wave:
+		w.x -= delta
+		if w.x > 0.0:
+			left.append(w)
+			continue
+		var i: int = int(w.y)
+		var f: FireFlicker = _flicker[i]
+		f.kick(-w.z * (gentle_dip if gentle else 1.0) * f.depth / maxf(_swing[i], 0.001))
+	_wave = left
+
+
 func _step_walker(delta: float) -> void:
 	if reduced:
 		_walk_i = -1
 		return
+	if _walk_hold > 0.0:
+		_walk_hold = maxf(0.0, _walk_hold - delta)
+		if _walk_i >= 0:
+			return
 	if _walk_i >= 0:
 		_walk_x += _walk_dir * walk_px_s * delta
 		var r: Rect2 = REGIONS[_pane_region(_walk_i)]

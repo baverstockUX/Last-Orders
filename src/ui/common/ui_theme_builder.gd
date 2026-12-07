@@ -350,11 +350,14 @@ static func _labels(t: Theme) -> void:
 
 # ----------------------------------------------------------------- buttons
 
-## Button content margins (left, top, right, bottom); pressed drops the
-## text 1 px with the face.
+## Button content margins (left, top, right, bottom) at rest. A hovered
+## or focused button lifts 1 px (face and text) and a pressed one sinks
+## 1 px: [ButtonFeel] writes both into the hover and pressed boxes, and
+## flattens them under Reduce motion.
 const BUTTON_CONTENT := Vector4(8, 3, 8, 4)
-const BUTTON_CONTENT_PRESSED := Vector4(8, 4, 8, 3)
 const SMALL_CONTENT := Vector4(6, 2, 6, 3)
+## The pressed margins the lift produces (kept for layout code and tests).
+const BUTTON_CONTENT_PRESSED := Vector4(8, 4, 8, 3)
 const SMALL_CONTENT_PRESSED := Vector4(6, 3, 6, 2)
 
 ## Font colours per button style: normal, hover, pressed, focus, disabled.
@@ -367,10 +370,14 @@ const BUTTON_TEXT: Dictionary[StringName, Array] = {
 }
 
 
-static func _button_set(t: Theme, type_name: StringName, style: StringName, content: Vector4, pressed_content: Vector4) -> void:
+static func _button_set(t: Theme, type_name: StringName, style: StringName, content: Vector4, _pressed_content: Vector4) -> void:
 	var normal: StyleBoxTexture = UiKit.nine(StringName(style + "_normal"), content)
 	var hover: StyleBoxTexture = UiKit.nine(StringName(style + "_hover"), content)
-	var pressed: StyleBoxTexture = UiKit.nine(StringName(style + "_pressed"), pressed_content)
+	var pressed: StyleBoxTexture = UiKit.nine(StringName(style + "_pressed"), content)
+	# Hover (and focus, which borrows the hover face) lifts 1 px, press
+	# sinks 1 px: see ButtonFeel.
+	ButtonFeel.mark(hover, ButtonFeel.ROLE_HOVER, content)
+	ButtonFeel.mark(pressed, ButtonFeel.ROLE_PRESSED, content)
 	var disabled: StyleBoxTexture = UiKit.nine(&"btn_disabled", content)
 	t.set_stylebox(&"normal", type_name, normal)
 	t.set_stylebox(&"hover", type_name, hover)
@@ -392,9 +399,12 @@ static func _button_text(t: Theme, type_name: StringName, style: StringName) -> 
 
 static func _buttons(t: Theme) -> void:
 	var focus: StyleBoxTexture = UiKit.focus_ring()
+	# The button family's ring rides up with the lifted face (ButtonFeel).
+	var button_focus: StyleBoxTexture = UiKit.focus_ring()
+	ButtonFeel.mark(button_focus, ButtonFeel.ROLE_RING, Vector4.ZERO)
 	for type_name: StringName in [&"Button", &"OptionButton", &"CheckButton", &"CheckBox"]:
 		_button_set(t, type_name, &"btn", BUTTON_CONTENT, BUTTON_CONTENT_PRESSED)
-		t.set_stylebox(&"focus", type_name, focus)
+		t.set_stylebox(&"focus", type_name, button_focus)
 		t.set_color(&"font_outline_color", type_name, UiPalette.INK)
 		t.set_constant(&"outline_size", type_name, 0)
 		t.set_constant(&"h_separation", type_name, 4)
@@ -415,6 +425,8 @@ static func _buttons(t: Theme) -> void:
 		t.set_stylebox(&"pressed", type_name, lit)
 		t.set_stylebox(&"hover_pressed", type_name, lit)
 		t.set_stylebox(&"disabled", type_name, UiKit.nine(&"card-disabled_normal", PANEL_CONTENT[&"card"]))
+		# Cards do not lift with the theme, so their ring stays centred.
+		t.set_stylebox(&"focus", type_name, focus)
 		_button_text(t, type_name, &"card")
 	# Drop-down lists of option buttons.
 	t.set_stylebox(&"panel", &"PopupMenu", UiKit.nine(&"panel-oak_normal", Vector4(8, 8, 8, 8)))
