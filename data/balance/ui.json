@@ -9,7 +9,10 @@
       "cursor_bob_px": 2,
       "lantern_lift": 0.5,
       "lantern_glow_px": 44,
-      "hint_clear_px": 20
+      "hint_clear_px": 20,
+      "_comment_declutter": "Playtest 2026-12-06 (too much on screen). legend: ahead (only chamber kinds the lantern shows below the hero), all (every kind of the act) or off. show_seed: the run seed under the notice.",
+      "legend": "ahead",
+      "show_seed": false
     },
     "scene_fade_s": 0.25,
     "toast_s": 2.5,

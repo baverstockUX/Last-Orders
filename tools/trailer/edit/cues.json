@@ -1,0 +1,132 @@
+{
+ "cards": [
+  {
+   "t0": 3.95,
+   "t1": 6.3,
+   "y": 470,
+   "cls": "big",
+   "html": "It&rsquo;s always last orders here.",
+   "anim": "rise",
+   "band": true,
+   "in": 0.3
+  },
+  {
+   "t0": 6.7,
+   "t1": 9.3,
+   "y": 150,
+   "cls": "big",
+   "html": "Pull up a stool.",
+   "anim": "rise",
+   "band": true
+  },
+  {
+   "t0": 12.0,
+   "t1": 14.6,
+   "y": 470,
+   "cls": "big",
+   "html": "Then go down to the cellar.",
+   "anim": "rise",
+   "band": true
+  },
+  {
+   "t0": 14.95,
+   "t1": 18.4,
+   "y": 150,
+   "cls": "big",
+   "html": "Every swing rolls a d20.",
+   "anim": "slam",
+   "band": true
+  },
+  {
+   "t0": 20.6,
+   "t1": 24.2,
+   "y": 960,
+   "cls": "big mid",
+   "html": "Find gold. Pick perks. Go deeper.",
+   "anim": "slam",
+   "band": true
+  },
+  {
+   "t0": 28.15,
+   "t1": 29.85,
+   "y": 150,
+   "cls": "big",
+   "html": "Roll a 1? Fumble.",
+   "anim": "slam",
+   "band": true
+  },
+  {
+   "t0": 36.7,
+   "t1": 40.05,
+   "y": 100,
+   "cls": "act",
+   "html": "Act I &middot; The Cellars",
+   "anim": "slam",
+   "band": false
+  },
+  {
+   "t0": 40.45,
+   "t1": 43.8,
+   "y": 100,
+   "cls": "act",
+   "html": "Act II &middot; The Drowned Cistern",
+   "anim": "slam",
+   "band": false
+  },
+  {
+   "t0": 44.2,
+   "t1": 47.55,
+   "y": 100,
+   "cls": "act",
+   "html": "Act III &middot; The Vault",
+   "anim": "slam",
+   "band": false
+  },
+  {
+   "t0": 63.7,
+   "t1": 68.2,
+   "y": 820,
+   "cls": "cta",
+   "html": "Play now in your browser",
+   "anim": "rise",
+   "band": true,
+   "drift": 0.0
+  },
+  {
+   "t0": 64.1,
+   "t1": 68.2,
+   "y": 925,
+   "cls": "url",
+   "html": "baverstockux.github.io/Last-Orders",
+   "anim": "rise",
+   "band": false,
+   "drift": 0.0
+  }
+ ],
+ "flashes": [
+  {
+   "t": 14.797,
+   "d": 0.12,
+   "a": 0.5
+  },
+  {
+   "t": 36.554,
+   "d": 0.12,
+   "a": 0.45
+  }
+ ],
+ "fades": [
+  {
+   "t0": 0,
+   "t1": 0.2,
+   "from": 1,
+   "to": 0
+  },
+  {
+   "t0": 67.7,
+   "t1": 69.12,
+   "from": 0,
+   "to": 1
+  }
+ ]
+}

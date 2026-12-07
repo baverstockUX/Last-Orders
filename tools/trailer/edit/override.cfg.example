@@ -1,0 +1,7 @@
+[display]
+window/size/window_width_override=1920
+window/size/window_height_override=1080
+
+[autoload]
+TrailerWalk="*res://tools/trailer/trailer_walk.gd"
+TrailerTrack="*res://tools/trailer/trailer_track.gd"

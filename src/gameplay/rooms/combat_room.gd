@@ -78,6 +78,8 @@ func _ready() -> void:
 	if not _streams.is_running():
 		_streams.begin_run(int(_args.get("seed", _run.run_seed if _run.run_seed != 0 else 1)))
 	_resolve_room()
+	# First fight, elite or boss of a new player: a tip (hud-and-menus.md 16).
+	TipOverlay.notify("node:" + kind)
 	var t0: int = Time.get_ticks_usec()
 	_build_scene()
 	if _args.has("autoclear"):
@@ -647,6 +649,8 @@ func _on_player_died() -> void:
 func _coin_burst(from: Vector2, gold: int) -> void:
 	var rng: RandomNumberGenerator = _streams.cosmetic()
 	var fly_s: float = _db.balance_float("rooms", "clear.coin_fly_s", 0.55)
+	if gold > 0:
+		get_tree().create_timer(0.25 + fly_s).timeout.connect(func() -> void: AudioDirector.play_sfx(&"coins_kill"))
 	for i: int in mini(gold, 8):
 		var coin := Polygon2D.new()
 		coin.polygon = PackedVector2Array([Vector2(-2, -1), Vector2(-1, -2), Vector2(1, -2), Vector2(2, -1), Vector2(2, 1), Vector2(1, 2), Vector2(-1, 2), Vector2(-2, 1)])

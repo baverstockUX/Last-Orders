@@ -22,6 +22,7 @@ const TAB_NAMES: Dictionary[StringName, String] = {
 ## only when touch controls are in use or forced; "pad_only" only when a
 ## gamepad is connected or in use.
 const SPECS: Array[Dictionary] = [
+	{"key": "tips", "tab": &"gameplay", "kind": &"toggle", "label": "Tips for new players"},
 	{"key": "show_all_rolls", "tab": &"gameplay", "kind": &"toggle", "label": "Show every attack roll"},
 	{"key": "damage_numbers", "tab": &"gameplay", "kind": &"toggle", "label": "Damage numbers"},
 	{"key": "roll_speed", "tab": &"gameplay", "kind": &"choice", "label": "Roll speed",

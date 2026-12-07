@@ -58,7 +58,7 @@ const VOLUME_KEYS: Dictionary = {
 	&"Master": "volume_master", &"Music": "volume_music", &"SFX": "volume_sfx", &"Ambience": "volume_ambience",
 }
 ## Size of the SFX player pool.
-const SFX_POOL_SIZE: int = 8
+const SFX_POOL_SIZE: int = 16
 ## [code]scene_music[/code] value that leaves the current music alone.
 const KEEP: String = "keep"
 ## Sub-bus of Ambience that carries the rain through a low-pass filter.
@@ -93,6 +93,8 @@ var _ducks: Dictionary = {}
 var _duck_db: float = 0.0
 var _sfx: Array[AudioStreamPlayer] = []
 var _next_sfx: int = 0
+var _picker := SfxPicker.new()
+var _sfx_rng := RandomNumberGenerator.new()
 var _amb_cfg: Dictionary = {}
 var _amb_ducks: Dictionary = {}
 var _amb_duck_db: float = 0.0
@@ -161,15 +163,26 @@ func use_data(db: GameDb) -> void:
 
 
 ## Plays a one-shot cue on the next pooled player. Missing cue: nothing.
+## [param cue] resolves to its nearest generic parent when it has no entry
+## ([method AudioCues.resolve_sfx]); the entry's [code]variants[/code],
+## [code]pitch[/code] (base pitch scale), [code]pitch_jitter[/code] and [code]min_interval_s[/code] (data/audio.json)
+## pick the file, vary the pitch and drop repeats that come too fast.
 func play_sfx(cue: StringName) -> void:
-	var s: AudioStream = cues.stream(cue)
-	if s == null:
+	var id: StringName = cues.resolve_sfx(cue)
+	if id == &"":
+		return
+	var streams: Array[AudioStream] = cues.sfx_streams(id)
+	if streams.is_empty():
+		return
+	var e: Dictionary = cues.entry(id)
+	if not _picker.allow(id, Time.get_ticks_msec() / 1000.0, float(e.get("min_interval_s", 0.0))):
 		return
 	var p: AudioStreamPlayer = _sfx[_next_sfx]
 	_next_sfx = (_next_sfx + 1) % _sfx.size()
-	p.stream = s
-	p.bus = StringName(cues.entry(cue).get("bus", "SFX"))
-	p.volume_db = float(cues.entry(cue).get("volume_db", 0.0))
+	p.stream = streams[_picker.variant(id, streams.size(), _sfx_rng)]
+	p.bus = StringName(e.get("bus", "SFX"))
+	p.volume_db = float(e.get("volume_db", 0.0)) + scene_sfx_trim_db(_cfg, _scene_id)
+	p.pitch_scale = float(e.get("pitch", 1.0)) * SfxPicker.pitch(float(e.get("pitch_jitter", 0.0)), _sfx_rng)
 	p.play()
 
 
@@ -302,6 +315,19 @@ static func remap_request(cfg: Dictionary, scene_id: StringName, act: int, kind:
 		return cue
 	var chosen: String = resolve_scene_cue(cfg, scene_id, act, kind)
 	return cue if chosen == KEEP or chosen.is_empty() else chosen
+
+
+## Extra dB on every one-shot played while [param scene_id] is the current
+## scene: [code]balance.audio.sfx_trim_db.<scene id>[/code], 0 when unlisted.
+## Applied per player, not per bus, so it works the same in the web build.
+## [codeblock]
+## AudioDirector.scene_sfx_trim_db(cfg, &"combat_room") # -4.0
+## [/codeblock]
+static func scene_sfx_trim_db(cfg: Dictionary, scene_id: StringName) -> float:
+	var table: Variant = cfg.get("sfx_trim_db", {})
+	if not table is Dictionary:
+		return 0.0
+	return _numd(table as Dictionary, String(scene_id), 0.0)
 
 
 ## Holds ([param on] true) or releases a duck named [param reason]. While any
@@ -569,9 +595,9 @@ func _silence_deck(d: int) -> void:
 
 
 func _on_transition_started(id: StringName) -> void:
+	_scene_id = id
 	_ducks.clear()
 	_amb_ducks.clear()
-	_scene_id = id
 	set_scene_ambience(id)
 	var cue: String = music_for_scene(id)
 	if cue == KEEP:

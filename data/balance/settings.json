@@ -16,6 +16,7 @@
       "display_mode": "windowed",
       "pause_on_focus_loss": true,
       "ui_scale_pct": 100,
+      "tips": true,
       "show_all_rolls": false,
       "damage_numbers": true,
       "reduce_flashing": false,

@@ -116,7 +116,7 @@ func _build() -> void:
 	_card.act = run.act
 	_card.db = db
 	_card.build()
-	_card.set_legend(run.act)
+	_card.show_seed = db.balance_bool("ui", "map.show_seed", false)
 	_card.go_pressed.connect(func() -> void: _view.confirm_selected())
 	if OS.is_debug_build() and RunShot.arg("demo_card") != "":
 		# --demo_card=<type>: show the card of that chamber type (evidence).
@@ -158,9 +158,31 @@ func _build() -> void:
 	_card.queue_redraw()
 	_view.input_locked = true
 	_card.seed_code = RunFlow.seed_code(run.run_seed)
+	_refresh_legend()
 	_strip.refresh(run, db)
 	if Bus.has_signal(&"input_scheme_changed"):
 		Bus.input_scheme_changed.connect(_on_scheme)
+
+
+## Fills the legend (playtest 2026-12-06: the map showed "a lot"). By
+## default ("ahead") it names only the chamber kinds the lantern shows below
+## the hero that are still to come, so it speaks to the choice at hand;
+## "all" lists every kind of the act, "off" hides it. Config:
+## balance.ui.map.legend.
+func _refresh_legend() -> void:
+	var mode: String = GameData.db.balance_string("ui", "map.legend", "ahead")
+	var run: RunData = RunState.data
+	if mode == "off":
+		_card.set_legend_kinds([])
+		return
+	if mode == "all":
+		_card.set_legend(run.act)
+		return
+	var kinds: Array[StringName] = []
+	for n: MapNode in _flow.current_graph().all_nodes():
+		if n.row > run.row and not run.visited.has(n.id()) and _view.is_known(n) and not kinds.has(n.type):
+			kinds.append(n.type)
+	_card.set_legend_kinds(kinds)
 
 
 func _on_scheme(scheme: StringName) -> void:
@@ -274,9 +296,10 @@ class _Strip:
 		for i: int in _luck_max:
 			MapIcons.draw_d20(self, Vector2(x + 6.0 + i * 13, 11), 5.5, P2.F5 if i < _run.luck else P2.N3, P2.N7 if i >= _run.luck else P2.N1)
 		x += _luck_max * 13 + GAP
-		# Embers.
-		MapIcons.draw_ember(self, Vector2(x + 4.0, 11), 1.1)
-		x = _t(str(_run.embers_pending), x + 12.0, P2.F4) + GAP
+		# Embers, once tonight has earned some (a 0 says nothing yet).
+		if _run.embers_pending > 0:
+			MapIcons.draw_ember(self, Vector2(x + 4.0, 11), 1.1)
+			x = _t(str(_run.embers_pending), x + 12.0, P2.F4) + GAP
 		# Level and XP.
 		x = _t("LV %d" % _run.level, x, P2.N8) + 4.0
 		var xr := Rect2(x, 8, 56, 6)
@@ -287,14 +310,14 @@ class _Strip:
 		if _xp_max:
 			x = _t("MAX", x, P2.F5)
 		x += GAP
-		# Act and row on the right, then the relic count if it still fits.
+		# Act and row on the right, then the relic count (once there are any) if it still fits.
 		var where: String = "Act %s, row %d" % [MapView._roman(_run.act), _run.row]
 		if _run.row <= 0:
 			where = "Act %s, %s" % [MapView._roman(_run.act), "the cellar door" if _run.act == 1 else "the stairs"]
 		var wx: float = size.x - 8.0 - font.get_string_size(where, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		_t(where, wx, P2.W6)
 		var relics: String = "Relics %d" % _run.relics.size()
-		if x + font.get_string_size(relics, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x < wx - GAP:
+		if not _run.relics.is_empty() and x + font.get_string_size(relics, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x < wx - GAP:
 			_t(relics, x, P2.N7)
 
 	## Draws [param text] from [param x] on the strip's baseline in the theme
@@ -312,7 +335,7 @@ class _Strip:
 ## of the chamber ([MapArt] vignette for the act), its name, a flavour line, a
 ## rewards line of pips and words ([ChamberCopy]), the way down and the Go
 ## button (touch and mouse; keyboard and pad confirm on the map itself), then
-## a legend of the chamber icons and the seed. Text uses the theme's type
+## a legend of the chamber icons ahead (and the seed, when switched on). Text uses the theme's type
 ## variations so the shared UI kit applies.
 class _InfoCard:
 	extends Control
@@ -333,6 +356,13 @@ class _InfoCard:
 			seed_code = v
 			if _seed != null:
 				_seed.text = "Seed %s" % v if v != "" else ""
+	## Show the run's seed under the notice (off by default: a player has no
+	## use for it while choosing a chamber; balance.ui.map.show_seed).
+	var show_seed: bool = false:
+		set(v):
+			show_seed = v
+			if _seed != null:
+				_seed.visible = v
 	var act: int = 1
 	var db: GameDb
 	## Debug evidence only: show this chamber type instead of the selection.
@@ -346,6 +376,7 @@ class _InfoCard:
 	var _go: Button
 	var _legend: GridContainer
 	var _head_row: HBoxContainer
+	var _legend_head: Label
 	var _seed: Label
 
 	## Builds the card's niche, text, Go button and legend once.
@@ -397,6 +428,7 @@ class _InfoCard:
 		col.add_child(head_row)
 		_head_row = head_row
 		var head := Label.new()
+		_legend_head = head
 		head.text = "CHAMBERS"
 		head.theme_type_variation = &"LabelMicro"
 		head.modulate = Color(RunPalette.W5, 1.0)
@@ -416,6 +448,7 @@ class _InfoCard:
 		_seed.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		_seed.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		head_row.add_child(_seed)
+		_seed.visible = show_seed
 		show_node(null, false, true)
 
 	## A centred label in the shared theme's [param variation] (its font size
@@ -431,10 +464,21 @@ class _InfoCard:
 
 	## Fills the legend with the chamber kinds of [param p_act] (the Final Hand in Act III only).
 	func set_legend(p_act: int) -> void:
+		var kinds: Array[StringName] = []
+		for kind: StringName in LEGEND:
+			if kind != &"final" or p_act >= 3:
+				kinds.append(kind)
+		set_legend_kinds(kinds)
+
+	## Fills the legend with [param kinds] only, in the usual legend order.
+	## With none, the legend and its heading hide.
+	func set_legend_kinds(kinds: Array) -> void:
 		for ch: Node in _legend.get_children():
 			ch.queue_free()
+		_legend.visible = not kinds.is_empty()
+		_legend_head.visible = not kinds.is_empty()
 		for kind: StringName in LEGEND:
-			if kind == &"final" and p_act < 3:
+			if not kinds.has(kind):
 				continue
 			var row := HBoxContainer.new()
 			row.custom_minimum_size = Vector2(80, 16)

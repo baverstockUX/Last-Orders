@@ -4,6 +4,7 @@ extends GdUnitTestSuite
 ## alone. AudioDirector.remap_request: a room that asks for the plain act cue
 ## during an elite fight keeps the elite track (the combat room used to ask
 ## for the act music after the scene change and so replaced the elite track).
+## scene_sfx_trim_db: per-scene SFX trim, 0 when unlisted.
 
 const Director := preload("res://src/audio/audio_director.gd")
 const CFG: Dictionary = {
@@ -64,3 +65,15 @@ func test_scene_without_a_kind_table_is_left_alone() -> void:
 	assert_str(Director.remap_request(CFG, &"title", 1, "elite", "music_title")).is_equal("music_title")
 	var cfg: Dictionary = {"scene_music": {"combat_room": "music_act{act}"}}
 	assert_str(Director.remap_request(cfg, &"combat_room", 1, "elite", "music_act1")).is_equal("music_act1")
+
+
+func test_listed_scene_trims_sfx() -> void:
+	var cfg: Dictionary = {"sfx_trim_db": {"_comment": "x", "combat_room": -4.0}}
+	assert_float(Director.scene_sfx_trim_db(cfg, &"combat_room")).is_equal(-4.0)
+
+
+func test_unlisted_scene_leaves_sfx_alone() -> void:
+	var cfg: Dictionary = {"sfx_trim_db": {"combat_room": -4.0}}
+	assert_float(Director.scene_sfx_trim_db(cfg, &"tavern")).is_equal(0.0)
+	assert_float(Director.scene_sfx_trim_db({}, &"combat_room")).is_equal(0.0)
+	assert_float(Director.scene_sfx_trim_db({"sfx_trim_db": "bad"}, &"combat_room")).is_equal(0.0)

@@ -490,6 +490,7 @@ func _on_hurt(info: HitInfo) -> void:
 		damaged.emit(self, dealt)
 	if health.is_dead():
 		return
+	ctx.play_cue(StringName("hurt_" + enemy_id))
 	brain.on_damaged(dealt, health.hp, health.max_hp)
 	if guard == &"break":
 		brain.notify_hit(true, def.pf("guard_break_s", 1.0))

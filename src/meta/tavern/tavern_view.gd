@@ -1068,6 +1068,7 @@ func _end_talk() -> void:
 
 
 func _open_panel(kind: String) -> TavernPanel:
+	TipOverlay.notify("panel:" + kind)
 	var panel: TavernPanel = null
 	match kind:
 		"background":
@@ -1245,8 +1246,8 @@ func _on_lightning() -> void:
 func _on_idle_action(id: String) -> void:
 	match id:
 		"brenna":
-			AudioDirector.play_sfx(&"anvil_strike")
-			# A pump of the bellows: the forge roars with the strike.
+			# A pump of the bellows: the forge flares, silently (Christian
+			# found an unprompted anvil clang confusing; forging keeps its own).
 			for f: HearthFire in _fires:
 				if str(f.cfg.get("bed", "")) == "coals":
 					f.flare(0.6)
