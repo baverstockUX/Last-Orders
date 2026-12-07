@@ -436,7 +436,11 @@ def draw(p, flash=False, smear_spec=None, effects=None, floor=79.0):
         lantern_parts(f, c, lc, sw, p["lantern_lit"], bail_from=None if p.get("lantern_at") else hook)
         return lc
 
-    if p.get("staff_free"):
+    if p.get("no_staff"):
+        # bare hands for another weapon drawn later (weapons_inhand)
+        hook = lc = front_hand
+        arm(sh_front, front_hand, ef, SLEEVE, True)
+    elif p.get("staff_free"):
         arm(sh_front, front_hand, ef, SLEEVE, True)
         hook = draw_staff()
         lc = draw_lantern(hook)

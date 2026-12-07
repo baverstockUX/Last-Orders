@@ -73,6 +73,17 @@ func test_newcomer_rapier_anims_swap_only_the_attack_strips() -> void:
 	assert_bool(SpriteLibrary.has_weapon_variant("newcomer", "no_such_weapon")).is_false()
 
 
+func test_hedge_witch_holds_every_veteran_weapon_in_her_attacks() -> void:
+	# her staff is her class weapon; the six Veteran weapons swap in their own strips
+	for wid: String in ["rapier", "cleaver", "warhammer", "spear", "chain_flail", "twin_daggers"]:
+		assert_bool(SpriteLibrary.has_weapon_variant("hedge_witch", wid)).is_true()
+		var held: Dictionary = SpriteLibrary.anims_for("hedge_witch", wid)
+		assert_str(str(held["heavy"]["file"])).starts_with("char_hedge-witch_")
+		assert_str(str(held["heavy"]["file"])).contains(wid.replace("_", "-"))
+		var frames: SpriteFrames = SpriteLibrary.frames_for("hedge_witch", wid)
+		assert_int(frames.get_frame_count(&"heavy")).is_equal(8)
+
+
 func test_frames_for_a_weapon_keeps_every_base_animation() -> void:
 	var base: SpriteFrames = SpriteLibrary.frames("newcomer")
 	var held: SpriteFrames = SpriteLibrary.frames_for("newcomer", "cleaver")

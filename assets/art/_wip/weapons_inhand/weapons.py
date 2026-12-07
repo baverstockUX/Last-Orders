@@ -96,7 +96,7 @@ def raster_line(hand, ang, u0, u1):
     return pts, abs(d[0]) >= abs(d[1])
 
 
-def rapier(L, hand, ang, blade=25.0, smear=False):
+def rapier(L, hand, ang, blade=25.0, smear=False, dark=False):
     """Icon match: an even 2 px blade (lit top row over a Pewter row) to two
     thirds of its length, then a 1 px needle, rastered one pixel per column so
     the steps are regular; an N8 ricasso glint; a brass cup and quillons over
@@ -119,7 +119,8 @@ def rapier(L, hand, ang, blade=25.0, smear=False):
         if uu <= cut:
             yy, xx = (y + 1, x) if shallow else (y, x + (1 if math.cos(math.radians(ang)) * math.sin(math.radians(ang)) < 0 else -1))
             if 0 <= xx < W and 0 <= yy < H:
-                L.mat[yy, xx] = "c_" + low
+                # dark: the inner half of the underside in Dusk N5 (a third steel tone)
+                L.mat[yy, xx] = "c_" + ("N5" if dark and uu <= blade * 0.5 else low)
                 L.fixed[yy, xx] = True
     if not smear:
         for x, y in pts[:3] if pts and pts[0][0] < pts[-1][0] or not shallow else pts[-3:]:
