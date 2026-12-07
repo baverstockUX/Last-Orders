@@ -18,7 +18,9 @@ static func schema() -> Dictionary:
 			"gold": {"type": "array", "of": {"type": "int", "min": 0}, "min_len": 2, "max_len": 2},
 			"embers": {"type": "int", "min": 0},
 			"ai": {"type": "string"},
-			"sprite": {"type": "res_path"},
+			# A res:// path checked in [method check]: the art sidecar may be pending
+			# (the art lane draws it), and EnemyVisual then falls back to ProceduralEnemyArt.
+			"sprite": {"type": "string"},
 			"art_id": {"type": "string", "optional": true},
 			"display_name": {"type": "string", "optional": true},
 			"base_xp": {"type": "int", "min": 0, "optional": true},
@@ -59,8 +61,14 @@ static func schema() -> Dictionary:
 	}
 
 
-## Rules pass: every attack telegraph is at least balance.combat.min_telegraph_s.
+## Rules pass: every sprite is a res:// path; every attack telegraph is at
+## least balance.combat.min_telegraph_s.
 static func check(data: Dictionary, errors: Array[DataError]) -> void:
+	var all: Dictionary = data.get("entries", {}).get("enemies", {})
+	for id: String in all:
+		var sprite: String = str(all[id].get("sprite", ""))
+		if not sprite.begins_with("res://"):
+			errors.append(DataError.make_error("enemies.json", "", id, "sprite", "sprite must start with res:// (got %s)" % sprite))
 	var combat: Dictionary = data.get("balance", {}).get("combat", {})
 	if not combat.has("min_telegraph_s"):
 		return

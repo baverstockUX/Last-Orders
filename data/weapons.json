@@ -559,6 +559,315 @@
       },
       "crit_range_bonus": 0,
       "spell_power_mult": 1.5
+    },
+    {
+      "id": "chain_flail",
+      "name": "Chain Flail",
+      "starting": false,
+      "combo": [
+        "light_1",
+        "light_2"
+      ],
+      "attacks": {
+        "light_1": {
+          "startup_s": 0.12,
+          "active_s": 0.12,
+          "recovery_s": 0.24,
+          "damage": 16,
+          "knock": [
+            380,
+            -200
+          ],
+          "size": [
+            104,
+            48
+          ],
+          "offset": [
+            40,
+            -28
+          ],
+          "hit_stop_s": 0.06,
+          "shake": 2.0,
+          "lunge": 80
+        },
+        "light_2": {
+          "startup_s": 0.14,
+          "active_s": 0.12,
+          "recovery_s": 0.36,
+          "damage": 27,
+          "knock": [
+            560,
+            -320
+          ],
+          "size": [
+            112,
+            56
+          ],
+          "offset": [
+            42,
+            -30
+          ],
+          "hit_stop_s": 0.09,
+          "shake": 3.5,
+          "lunge": 120
+        },
+        "heavy": {
+          "startup_s": 0.34,
+          "active_s": 0.16,
+          "recovery_s": 0.4,
+          "damage": 40,
+          "knock": [
+            640,
+            -320
+          ],
+          "size": [
+            96,
+            56
+          ],
+          "offset": [
+            40,
+            -30
+          ],
+          "hit_stop_s": 0.12,
+          "shake": 5.5,
+          "lunge": 60
+        }
+      },
+      "scaling": {
+        "might": 0.8,
+        "finesse": 0.2,
+        "wits": 0.0
+      },
+      "crit_range_bonus": 0,
+      "spell_power_mult": 1.0
+    },
+    {
+      "id": "rapier",
+      "name": "Rapier",
+      "starting": false,
+      "combo": [
+        "light_1",
+        "light_2",
+        "light_3",
+        "light_4"
+      ],
+      "attacks": {
+        "light_1": {
+          "startup_s": 0.05,
+          "active_s": 0.07,
+          "recovery_s": 0.12,
+          "damage": 8,
+          "knock": [
+            160,
+            -40
+          ],
+          "size": [
+            100,
+            20
+          ],
+          "offset": [
+            54,
+            -30
+          ],
+          "hit_stop_s": 0.035,
+          "shake": 1.0,
+          "lunge": 120
+        },
+        "light_2": {
+          "startup_s": 0.05,
+          "active_s": 0.07,
+          "recovery_s": 0.12,
+          "damage": 8,
+          "knock": [
+            160,
+            -40
+          ],
+          "size": [
+            100,
+            20
+          ],
+          "offset": [
+            54,
+            -30
+          ],
+          "hit_stop_s": 0.035,
+          "shake": 1.0,
+          "lunge": 120
+        },
+        "light_3": {
+          "startup_s": 0.05,
+          "active_s": 0.07,
+          "recovery_s": 0.12,
+          "damage": 8,
+          "knock": [
+            160,
+            -40
+          ],
+          "size": [
+            100,
+            20
+          ],
+          "offset": [
+            54,
+            -30
+          ],
+          "hit_stop_s": 0.035,
+          "shake": 1.0,
+          "lunge": 120
+        },
+        "light_4": {
+          "startup_s": 0.06,
+          "active_s": 0.08,
+          "recovery_s": 0.24,
+          "damage": 14,
+          "knock": [
+            420,
+            -160
+          ],
+          "size": [
+            112,
+            24
+          ],
+          "offset": [
+            60,
+            -30
+          ],
+          "hit_stop_s": 0.07,
+          "shake": 2.5,
+          "lunge": 220
+        },
+        "heavy": {
+          "startup_s": 0.2,
+          "active_s": 0.1,
+          "recovery_s": 0.3,
+          "damage": 28,
+          "knock": [
+            560,
+            -160
+          ],
+          "size": [
+            128,
+            24
+          ],
+          "offset": [
+            68,
+            -30
+          ],
+          "hit_stop_s": 0.09,
+          "shake": 3.5,
+          "lunge": 420
+        }
+      },
+      "scaling": {
+        "might": 0.0,
+        "finesse": 1.0,
+        "wits": 0.0
+      },
+      "crit_range_bonus": 1,
+      "spell_power_mult": 1.0
+    },
+    {
+      "id": "cleaver",
+      "name": "Butcher's Cleaver",
+      "starting": false,
+      "combo": [
+        "light_1",
+        "light_2",
+        "light_3"
+      ],
+      "attacks": {
+        "light_1": {
+          "startup_s": 0.08,
+          "active_s": 0.08,
+          "recovery_s": 0.2,
+          "damage": 11,
+          "knock": [
+            260,
+            -160
+          ],
+          "size": [
+            68,
+            48
+          ],
+          "offset": [
+            34,
+            -28
+          ],
+          "hit_stop_s": 0.05,
+          "shake": 1.8,
+          "lunge": 100
+        },
+        "light_2": {
+          "startup_s": 0.08,
+          "active_s": 0.08,
+          "recovery_s": 0.2,
+          "damage": 11,
+          "knock": [
+            260,
+            -160
+          ],
+          "size": [
+            68,
+            48
+          ],
+          "offset": [
+            34,
+            -28
+          ],
+          "hit_stop_s": 0.05,
+          "shake": 1.8,
+          "lunge": 100
+        },
+        "light_3": {
+          "startup_s": 0.1,
+          "active_s": 0.1,
+          "recovery_s": 0.3,
+          "damage": 18,
+          "knock": [
+            480,
+            -280
+          ],
+          "size": [
+            76,
+            56
+          ],
+          "offset": [
+            38,
+            -30
+          ],
+          "hit_stop_s": 0.08,
+          "shake": 3.0,
+          "lunge": 180
+        },
+        "heavy": {
+          "startup_s": 0.28,
+          "active_s": 0.12,
+          "recovery_s": 0.36,
+          "damage": 36,
+          "knock": [
+            640,
+            -360
+          ],
+          "size": [
+            84,
+            60
+          ],
+          "offset": [
+            40,
+            -32
+          ],
+          "hit_stop_s": 0.11,
+          "shake": 5.0,
+          "lunge": 260
+        }
+      },
+      "scaling": {
+        "might": 0.6,
+        "finesse": 0.4,
+        "wits": 0.0
+      },
+      "crit_range_bonus": 0,
+      "spell_power_mult": 1.0
     }
   ]
 }

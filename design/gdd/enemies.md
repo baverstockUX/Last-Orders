@@ -49,6 +49,12 @@ Stats final at home act. Cost feeds `rooms-and-floors.md`; `g` is the gold tier 
 | Choir Wisp (`choir_wisp`) | 2 | Flying caster | 32 | 12 | 140 | 0.70 | 2 | 6 (11) | 4 |
 | Card Knight (`card_knight`) | 3 | Shielded melee; knock 0.7 | 132 | 27 | 110 | 0.50 | 3 | 8 (20) | 4 |
 | Dice Imp (`dice_imp`) | 3 | Teleporting bomber | 48 | 12 + 2 × face | 180 | 0.40 blink, 0.60 face | 2 | 6 (15) | 3 |
+| Keg Hound (`keg_hound`) | 1 | Fast melee charger | 34 | 11 bite, 14 charge | 210 | 0.40 bite, 0.60 charge | 2 | see data | see data |
+| Tallow Moth (`tallow_moth`) | 1 | Flying lobber | 22 | 8 + wax fire patch 2 s | flyer | 0.80 | 2 | see data | see data |
+| Bilge Crab (`bilge_crab`) | 2 | Armoured melee; poise 24, knock 0.4 | 84 | 18 pinch, 22 rush | see data | 0.50 pinch, 0.70 rush | 3 | see data | see data |
+| Drowned Bellringer (`bell_ringer`) | 2 | Kiting area caster | 60 | 16 ring (160 px) | see data | 0.80 | 3 | see data | see data |
+| Chip Stack (`chip_golem`) | 3 | Heavy bruiser; knock 0.5 | 132 | 30 slam, 20 shockwave | see data | 0.60 slam, 0.70 wave | 3 | see data | see data |
+| Loan Shark (`loan_shark`) | 3 | Melee with hook pull | 110 | 24 jab, 20 hook | see data | 0.50 jab, 0.70 hook | 3 | see data | see data |
 | Cinder Guest (`cinder_guest`, Tale) | 1 | Grunt variant | 40 | 15 | 124 | 0.45 | 2 | 6 (6) | 3 |
 
 **Behaviour and counterplay**
@@ -63,6 +69,8 @@ Stats final at home act. Cost feeds `rooms-and-floors.md`; `g` is the gold tier 
 - **Card Knight**: shield on its facing side: frontal light attacks deal 0 and push the player back 80 px; a heavy or a crit breaks guard (stagger 1.0 s); attacks from behind or above deal full damage. Suit-thrust: 0.50 s tell (suit glyph flashes), 120 px reach. Counterplay: heavy to break guard, jump over and strike its back, bait the thrust and roll.
 - **Dice Imp**: blinks every 3 s to a point 160 to 400 px from the player (pips flicker at the destination for 0.40 s first). Throws a die that lands showing its face (d6, `ai` stream) for 0.60 s, then bursts: damage 12 + 2 × face (14 to 24), radius 48 + 16 × face px (64 to 144). Counterplay: read the face, leave the radius; kill it in the blink tell.
 - **Cinder Guest** (replaces the Cellar Grunt under "The Ember Wedding", `tales.md`; also replaces the extra grunt of Fortune row 6, Bad Company, on that Tale): grunt moveset; on death leaves a 96 px fire patch for 2 s (4 damage per 0.5 s while inside; `save` Finesse D 12, `half`).
+
+**Added in the veteran update** (`veterans-and-classes.md`): six normal enemies, two per act, each with a sprite path `res://assets/art/sprites/<id>/sprite.json` and a procedural fallback drawing while the sheet is missing. Spawn weights and per-wave caps are in `data/balance/rooms.json` (Tallow Moth at most 2 per wave, Bellringer at most 1). The Tallow Moth's wax uses the Cinder Guest fire patch rules for 2 s; the Bellringer's peal is a ring around itself, so step out of the radius during the 0.8 s tell; the Loan Shark's hook pulls like the Debt Collector's Chain Hook.
 
 **Holdovers.** Act 3's own roster has two normal enemies, too thin for variety, so Act 3 waves also draw the Cellar Archer and Choir Wisp at Act 3 scaling (F1): Archer 55 HP, 17 damage; Wisp 44 HP, 15 damage; 15 XP each.
 
@@ -110,6 +118,26 @@ Tale variants: *A Debt Called In*: +1 red segment (still at least 2 safe). *The 
 
 **The Croupier** (Final Hand: on a run that starts with `hands_won` = 3, after the Champion; `dialogue-and-story.md`). Three hands, one per HP third: Dice (Dice Imp bursts, 26), Cards (Card Knight guard plus Deal, 30), Wheel (Roulette Floor plus Wheel Sweep, 40). Special **Last Wager** (once per hand, 1.2 s tell: a spectral d20 rises; `save` Charm D 12, final DC 16). The player chooses by position: inside the marked Fold circle at the tell's end, no roll, no damage, and the Croupier heals 3% max HP; outside (Call), the game pauses for a roll panel (`d20-resolution.md` R10, so Luck may be spent): success = the Croupier staggers 3 s and takes +50% damage; failure = 50 damage. House Rule 1 in fiction: the House must give odds.
 **Assists** (`dialogue-and-story.md`): `pip_ally`: Pip's chime plays 0.3 s before each Croupier special, on top of its tell. `ysolde_truth`: the duel starts with +1 Luck token (cap 3).
+
+### Veteran content (champions, boss forms, pools)
+
+Opens once the VeteranGate is open (`veterans-and-classes.md`; knobs in `data/balance/veteran.json`). The run stores the result as `run_flags.veteran` at run start, so it cannot change mid-run.
+
+- **Elite pools** (all runs, `data/balance/rooms.json` `elite_pools`): Act 1 Barrel Brute; Act 2 Siren Matron 60 / Hollow Cantor 40; Act 3 Debt Collector. Drawn on the `rooms` stream; a one-entry pool takes no draw. A Tale's `elite_override` still names the first Elite of its act.
+- **Champions**: each wave of a fight room may promote one non-boss enemy (chance 8% / 12% / 16% by act, 25% for an Elite room; at most 1 per wave; never in the first room, the first wave of a budget fight, or on a boss). Affix by weight on the `rooms` stream: Ironhide 25 (damage taken × 0.7, +20 poise, knock × 0.5), Quick 25 (speed × 1.3, cooldowns × 0.8), Embered 20 (leaves a Cinder Guest fire patch on death), Bloated 20 (HP × 1.6, size × 1.15), Gilded 10 (gold × 3, +1 Ember). A champion shows a pulsing rim in its affix colour and the affix name above its HP bar, and gives XP × 1.5. Cue `champion_spawn`.
+- **Act 1 boss pool**: when no Tale names the boss, a veteran run draws Cellar Warden 60 / Rat King 40.
+- **Boss forms**: 50% of veteran bosses take a form, rolled by the map generator on a private seed so the map shows it before the fight. A form renames the boss on the map, the intro banner and the boss bar, tints it, and changes or borrows attacks. No form may push a cooldown below 0.75 of its base, and a form never shortens a telegraph. Cue `boss_form_reveal`.
+
+| Boss | Form (id) | Changes |
+| - | - | - |
+| Cellar Warden | The Iron Warden (`iron_warden`) | HP × 1.25, damage taken × 0.85, move × 0.95; Keg Toss throws 3 (4 in P2) |
+| Cellar Warden | The Ratcatcher Warden (`ratcatcher_warden`) | Summons a Rat Swarm (max 3 alive); adds Net Lob, a net patch that slows to 0.55 speed |
+| Rat King | The Plague King (`plague_king`) | HP × 1.1; Plague Cough covers 75% of the arena; Rat Tide more often |
+| Rat King | The Gilded King (`gilded_king`) | Crown Toss throws 3 crowns; gold × 2 |
+| Drowned Choirmaster | The Tidal Choirmaster (`tidal_choirmaster`) | Undertow every 8 s in P1 and P2; borrows the Siren Matron's Wave |
+| Drowned Choirmaster | The Bellwether (`bellwether`) | Summons Drowned Bellringers (max 2) |
+| Croupier's Champion | The High Roller (`high_roller`) | Cooldowns × 0.8; Roulette Floor every 5 s |
+| Croupier's Champion | The Loan Champion (`loan_champion`) | Borrows the Loan Shark's Repo Hook; gold × 2 |
 
 ### Data fields (every id, `data/enemies.json`)
 

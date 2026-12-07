@@ -17,13 +17,17 @@ static func create(enemy_id: String, act: int, db: GameDb, streams: RngStreams) 
 
 ## [method create] with [param options]: [code]scale[/code] (Tale ambush
 ## factor, e.g. collector_scale_act1 0.5, replaces F1), [code]no_xp[/code]
-## (summons), [code]tale[/code] (variant id). [param ctx] shares a room
-## context (a private one is made when null).
+## (summons), [code]tale[/code] (variant id), [code]champion[/code] (Veteran
+## affix id) and [code]boss_form[/code] (Veteran form id; both applied by
+## [VeteranMods]). [param ctx] shares a room context (a private one is made
+## when null).
 static func create_with(enemy_id: String, act: int, db: GameDb, streams: RngStreams, options: Dictionary, ctx: EnemyContext) -> EnemyBody:
 	var entry: Dictionary = db.enemy(enemy_id) if db != null else {}
 	if entry.is_empty():
 		push_error("EnemyFactory: unknown enemy id '%s'" % enemy_id)
 		return null
+	if str(options.get("champion", "")) != "" or str(options.get("boss_form", "")) != "":
+		entry = VeteranMods.apply(db, entry, options)
 	var tune: EnemyTuning = EnemyTuning.from_dict(db.balance("enemies"))
 	var c: EnemyContext = ctx
 	if c == null:
@@ -57,8 +61,11 @@ static func create_group(enemy_id: String, act: int, db: GameDb, streams: RngStr
 			out.append(whole)
 		return out
 	var spread: float = float(entry.get("params", {}).get("pack_spread_px", 0))
+	var plain: Dictionary = options.duplicate()
+	plain.erase("champion")
 	for i: int in n:
-		var b: EnemyBody = create_with(enemy_id, act, db, streams, options, c)
+		# A loose pack has one champion at most: its first member.
+		var b: EnemyBody = create_with(enemy_id, act, db, streams, options if i == 0 else plain, c)
 		if b != null:
 			b.position.x = (float(i) - float(n - 1) * 0.5) * spread
 			out.append(b)

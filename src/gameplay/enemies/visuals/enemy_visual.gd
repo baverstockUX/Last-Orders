@@ -4,7 +4,8 @@ extends Node2D
 ## otherwise [ProceduralEnemyArt]; both share one [code]enemy_fx[/code]
 ## ShaderMaterial for the hit flash (Candle, 0.12 s), the tell flash (Candle
 ## for 2 frames, art bible 4.3), the elite Gold rim pulse (1 Hz), status tints
-## and the death dissolve. Flip with [method set_facing].
+## and the death dissolve. Veteran champions pulse a rim in their affix
+## colour; boss forms tint the boss. Flip with [method set_facing].
 
 const FX_SHADER: Shader = preload("res://src/gameplay/enemies/visuals/enemy_fx.gdshader")
 const P = preload("res://src/gameplay/enemies/visuals/enemy_palette.gd")
@@ -47,11 +48,21 @@ func build(def: EnemyDef, use_art: bool = true) -> void:
 		art.body_size = def.body_size
 		art.material = material_fx
 		add_child(art)
-	elite_rim = def.is_elite()
+	elite_rim = def.is_elite() or def.is_champion()
+	# Veteran champions wear their affix colour as the rim (veterans-and-classes.md rule 3).
+	if def.is_champion() and def.champion_rim.a > 0.0:
+		material_fx.set_shader_parameter(&"outline_color", def.champion_rim)
+	if not is_equal_approx(def.art_scale, 1.0):
+		var look: Node2D = sprite if sprite != null else art
+		look.scale = Vector2.ONE * def.art_scale
 	match String(def.param("tint", "")):
 		"ember":
 			_base_tint = P.HEARTH[3]
 			_base_tint_amount = 0.55
+	# A Veteran boss form tints the whole boss (rule 4).
+	if def.form_id != "" and def.form_tint.a > 0.0:
+		_base_tint = def.form_tint
+		_base_tint_amount = def.form_tint_amount
 	_apply_tint()
 
 

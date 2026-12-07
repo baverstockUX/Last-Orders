@@ -35,6 +35,9 @@ var state: State = State.LOADING
 var wave_index: int = -1
 ## Live enemy bodies counted against the cap.
 var alive: int = 0
+## The planned spawn entry of the latest [signal spawn_requested] (its
+## extra keys such as "champion" and "boss_form"); set before the emit.
+var last_spawn: Dictionary = {}
 
 var _waves: Array[Dictionary]
 var _entry_s: float
@@ -147,6 +150,7 @@ func _release_queue() -> void:
 		_queue.pop_front()
 		alive += bodies
 		_stagger_left = _stagger_s
+		last_spawn = next
 		spawn_requested.emit(str(next["enemy_id"]), str(next.get("spawn_point", "")), bodies)
 
 

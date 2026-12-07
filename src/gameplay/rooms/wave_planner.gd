@@ -12,7 +12,14 @@ extends RefCounted
 ## spawn their authored waves (boss id swappable through [code]boss_id[/code]).
 ##
 ## A planned wave is [code]{"delay_s": float, "ignore_cap": bool,
-## "spawns": [{"enemy_id": String, "spawn_point": String, "bodies": int}]}[/code].
+## "spawns": [{"enemy_id": String, "spawn_point": String, "bodies": int}]}[/code];
+## a spawn may also carry [code]"champion"[/code] (Veteran affix id) and the
+## boss spawn [code]"boss_form"[/code] (Veteran form id).
+##
+## Elite rooms draw their elite from [code]balance.rooms.elite_pools[act][/code]
+## (veterans-and-classes.md rule 6) unless ctx [code]elite_id[/code] names one
+## (a Tale's elite_overrides slot). In Veteran runs (ctx [code]veteran[/code])
+## normal enemies of Fight and Elite rooms roll to be champions (rule 3).
 
 const STREAM: StringName = &"rooms"
 
@@ -138,7 +145,9 @@ func compose(wave_budget: int, pool: Array[Dictionary], max_ranged: int, need_me
 ## "first_room" (bool), "tale_id", "boss_id", "extra_wave_enemy_id"}, and
 ## optionally "budget" (an event's start_fight budget, replacing F1),
 ## "extra_tags" (Array: tags added to the room's for the enemy pool) and
-## "extra_grunt" (Fortune Bad Company: that many Cellar Grunts join wave 1).
+## "extra_grunt" (Fortune Bad Company: that many Cellar Grunts join wave 1),
+## "elite_id" (elite rooms: this elite instead of a pool draw), "boss_form"
+## (boss rooms: the Veteran form of the boss) and "veteran" (bool: champion rolls).
 func plan(room: Dictionary, ctx: Dictionary) -> Array[Dictionary]:
 	var kind: String = str(room.get("kind", "fight"))
 	var act: int = int(ctx.get("act", room.get("act", 1)))
@@ -146,8 +155,11 @@ func plan(room: Dictionary, ctx: Dictionary) -> Array[Dictionary]:
 	var waves: Array[Dictionary] = []
 	if kind == "boss":
 		waves = _authored(authored, act, str(ctx.get("boss_id", "")))
+		var form_id: String = str(ctx.get("boss_form", ""))
+		if form_id != "" and not waves.is_empty() and not (waves[0]["spawns"] as Array).is_empty():
+			(waves[0]["spawns"] as Array)[0]["boss_form"] = form_id
 	elif kind == "elite":
-		waves = _elite(room, authored, act, str(ctx.get("tale_id", "")))
+		waves = _elite(room, authored, act, str(ctx.get("tale_id", "")), str(ctx.get("elite_id", "")))
 	elif int(ctx.get("budget", 0)) > 0:
 		var tagged: Dictionary = room.duplicate()
 		var tags: Array = (room.get("tags", []) as Array).duplicate()
@@ -160,6 +172,10 @@ func plan(room: Dictionary, ctx: Dictionary) -> Array[Dictionary]:
 		waves = _scripted_first(authored)
 	else:
 		waves = _fight(room, authored, act, int(ctx.get("row", 1)), str(ctx.get("tale_id", "")))
+	if bool(ctx.get("veteran", false)) and kind != "boss":
+		var first_room: bool = bool(ctx.get("first_room", false)) or (act == 1 and int(ctx.get("row", 1)) <= 1)
+		if not first_room:
+			roll_champions(waves, act, kind == "elite", int(ctx.get("budget", 0)) > 0)
 	var grunts: int = int(ctx.get("extra_grunt", 0))
 	var grunt_id: String = _db.balance_string("rooms", "extra_grunt_id", "cellar_grunt")
 	if grunts > 0 and not waves.is_empty() and _db.has_entry(&"enemies", grunt_id):
@@ -197,10 +213,68 @@ func _fight(room: Dictionary, authored: Array, act: int, row: int, tale_id: Stri
 	return waves
 
 
-func _elite(room: Dictionary, authored: Array, act: int, tale_id: String) -> Array[Dictionary]:
+## Rule 3: each spawn of a normal enemy (and an elite room's elite) rolls on
+## the rooms stream to be a champion: champion_chance[act] (elites
+## elite_champion_chance), at most champion_max_per_wave per wave, then one
+## affix by weight. [param skip_first_wave] spares a scripted fight's first
+## wave. Bosses and unknown ids never roll.
+func roll_champions(waves: Array[Dictionary], act: int, elite_room: bool, skip_first_wave: bool) -> void:
+	var cap: int = _db.balance_int("veteran", "champion_max_per_wave", 1)
+	var p_normal: float = VeteranMods.champion_chance(_db, act)
+	var p_elite: float = _db.balance_float("veteran", "elite_champion_chance", 0.0)
+	for wi: int in waves.size():
+		if wi == 0 and skip_first_wave:
+			continue
+		var made: int = 0
+		for s: Variant in waves[wi]["spawns"]:
+			if made >= cap:
+				break
+			var spawn: Dictionary = s
+			var e: Dictionary = _db.enemy(str(spawn.get("enemy_id", ""))) if _db.has_entry(&"enemies", str(spawn.get("enemy_id", ""))) else {}
+			var tier: String = str(e.get("tier", ""))
+			var p: float = p_elite if tier == "elite" and elite_room else (p_normal if tier == "normal" else 0.0)
+			if p <= 0.0:
+				continue
+			if _streams.range_float(STREAM, 0.0, 1.0) >= p:
+				continue
+			var affix: String = VeteranMods.roll_affix(_db, _streams, STREAM)
+			if affix != "":
+				spawn["champion"] = affix
+				made += 1
+
+
+## The elite of an elite room in [param act]: [param forced] when it exists,
+## else a weighted draw from balance.rooms.elite_pools (a one-entry pool
+## takes no draw), else "" (keep the authored elite).
+func elite_for(act: int, forced: String = "") -> String:
+	if forced != "" and _db.has_entry(&"enemies", forced):
+		return forced
+	var pool: Variant = _db.balance_value("rooms", "elite_pools.%d" % act, {})
+	var ids: Array = []
+	var weights: Array = []
+	if pool is Dictionary:
+		var keys: Array = (pool as Dictionary).keys()
+		keys.sort()
+		for k: Variant in keys:
+			if str(k).begins_with("_") or not _db.has_entry(&"enemies", str(k)) or float(pool[k]) <= 0.0:
+				continue
+			ids.append(str(k))
+			weights.append(float(pool[k]))
+	if ids.is_empty():
+		return ""
+	if ids.size() == 1:
+		return str(ids[0])
+	var i: int = _streams.pick_weighted(STREAM, weights)
+	return str(ids[i]) if i >= 0 else ""
+
+
+func _elite(room: Dictionary, authored: Array, act: int, tale_id: String, forced: String = "") -> Array[Dictionary]:
 	var waves: Array[Dictionary] = _authored(authored, act, "")
 	if waves.is_empty():
 		return waves
+	var elite_id: String = elite_for(act, forced)
+	if elite_id != "" and not (waves[0]["spawns"] as Array).is_empty():
+		(waves[0]["spawns"] as Array)[0]["enemy_id"] = elite_id
 	var pool: Array[Dictionary] = pool_for(act, room.get("tags", []), tale_id)
 	var support: Array[Dictionary] = compose(_db.balance_int("rooms", "elite_support_budget", 6), pool,
 		_db.balance_int("rooms", "max_ranged_per_wave", 2), false)

@@ -271,6 +271,12 @@
       "type": "bool",
       "default": false,
       "description": "The Full House ending has played."
+    },
+    {
+      "id": "veteran_open",
+      "type": "bool",
+      "default": false,
+      "description": "Veteran Nights are open (veterans-and-classes.md rule 2); written at run start or a new story."
     }
   ]
 }

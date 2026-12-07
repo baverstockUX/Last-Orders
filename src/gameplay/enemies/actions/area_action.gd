@@ -31,6 +31,18 @@ func _on_tell() -> void:
 			_centre = body.global_position + Vector2(0, -body.def.body_size.y * 0.4)
 
 
+## Share of the arena Plague Cough covers from its side: width_pct (default
+## 0.5, the Plague King's form 0.75), capped so a safe strip always remains.
+func _width_pct() -> float:
+	return clampf(attack.pf("width_pct", 0.5), 0.1, 0.85)
+
+
+## The x where the coughed side ends.
+func _half_edge(a: Rect2) -> float:
+	var w: float = a.size.x * _width_pct()
+	return a.position.x + w if _left_half else a.end.x - w
+
+
 func _floor_at(p: Vector2) -> float:
 	return minf(p.y, ctx.arena.end.y)
 
@@ -67,7 +79,8 @@ func _on_release() -> void:
 				_strike()
 			body.shake(4.0, 0.3)
 		&"half_arena":
-			var inside: bool = feet.x < a.get_center().x if _left_half else feet.x >= a.get_center().x
+			var edge: float = _half_edge(a)
+			var inside: bool = feet.x < edge if _left_half else feet.x >= edge
 			if inside:
 				_strike()
 				if not body.last_save_success and attack.params.has("poison_dps"):
@@ -238,7 +251,8 @@ func _draw() -> void:
 				else:
 					_eruption(r, live_t)
 		&"half_arena":
-			var half := Rect2(a.position.x if _left_half else a.get_center().x, a.position.y + a.size.y * 0.35, a.size.x * 0.5, a.size.y * 0.65)
+			var w: float = a.size.x * _width_pct()
+			var half := Rect2(a.position.x if _left_half else a.end.x - w, a.position.y + a.size.y * 0.35, w, a.size.y * 0.65)
 			if not released:
 				draw_rect(half, Color(P.LICHEN, 0.06 + 0.12 * k))
 				draw_rect(half, Color(rim, 0.6 + 0.4 * pulse), false, 2.0)

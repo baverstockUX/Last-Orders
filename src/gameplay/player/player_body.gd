@@ -90,6 +90,8 @@ var frame := PlayerInputFrame.new()
 var _floor_layers := PackedInt32Array()
 var _swing_info: HitInfo = null
 var _swing_presented: bool = false
+## swing_id of the last swing whose crit refunded dash cooldown (Rapier).
+var _refund_swing: int = -1
 var _pending_death: bool = false
 var _safe_t: float = 0.0
 var _air_top_y: float = 0.0
@@ -546,7 +548,7 @@ func _begin_swing() -> void:
 	info.damage = calc.clamp_damage(info.raw_damage)
 	info.knockback = calc.knockback(m.knock, roll, motor.facing)
 	info.can_stagger = not roll.is_fumble
-	info.poise_damage = calc.poise_points(m.damage, m.is_heavy, roll)
+	info.poise_damage = DamageCalc.poise_through(calc.poise_points(m.damage, m.is_heavy, roll), float(weapon_traits.get("poise_threshold_mult", 1.0)))
 	info.hit_stop_s = m.hit_stop
 	info.shake = m.shake
 	info.stagger_base = db.balance_float("combat", "stagger_base", 0.22)
@@ -554,6 +556,11 @@ func _begin_swing() -> void:
 	info.tags = [&"melee", &"heavy" if m.is_heavy else &"light", StringName(runner.weapon_id)]
 	if m.is_pogo:
 		info.tags.append(&"pogo")
+	# Butcher's Cleaver: every chop_every-th hit on one enemy deals more (EnemyBody counts).
+	if int(weapon_traits.get("chop_every", 0)) > 0:
+		info.tags.append(&"chop")
+		info.set_meta(&"chop_every", int(weapon_traits["chop_every"]))
+		info.set_meta(&"chop_bonus_pct", float(weapon_traits.get("chop_bonus_pct", 0.0)))
 	_swing_info = info
 	_swing_presented = false
 	hitbox.activate(info, m.active + 1.0 / float(Engine.physics_ticks_per_second))
@@ -568,6 +575,19 @@ func _on_hit_landed(target: Hurtbox, info: HitInfo) -> void:
 		var per_hit: int = int(weapon_traits.get("mana_per_hit", 0))
 		if per_hit > 0:
 			caster.add_mana(per_hit)
+		# Rapier: a crit refunds part of the dash cooldown, once per swing.
+		var refund: float = float(weapon_traits.get("crit_dash_refund_pct", 0.0))
+		if refund > 0.0 and info.is_crit and info.swing_id != _refund_swing:
+			_refund_swing = info.swing_id
+			motor.dash_cooldown = maxf(0.0, motor.dash_cooldown - refund * params.effective_dash_cooldown())
+
+
+## A kill by anyone in the room: the Hedgecraft run modifier kill_mana
+## restores that much mana (veterans-and-classes.md rule 8). Called by the room.
+func on_enemy_killed() -> void:
+	var amount: int = int(mods.get("kill_mana", 0))
+	if amount > 0 and caster != null and health != null and not health.is_dead():
+		caster.add_mana(amount)
 
 
 func _land_feedback(target: Hurtbox, info: HitInfo, at: Vector2) -> void:

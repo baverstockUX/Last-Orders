@@ -78,11 +78,14 @@ func kind() -> StringName:
 	return StringName(String(effect().get("type", "")))
 
 
-## F3 cost after Arcane Echo stacks and relic reduction.
+## F3 cost after Arcane Echo stacks and relic reduction, then the Hedgecraft
+## run modifier (mods key class_spell_cost_pct, see [method DamageCalc.class_spell_cost]).
 func cost() -> int:
 	if not has_spell():
 		return 0
-	return _calc.spell_cost(int(spell.get("mana_cost", 0)), int(_mods.get("arcane_echo", 0)), float(_mods.get("spell_cost_reduction", 0.0)))
+	var base: int = int(spell.get("mana_cost", 0))
+	var c: int = _calc.spell_cost(base, int(_mods.get("arcane_echo", 0)), float(_mods.get("spell_cost_reduction", 0.0)))
+	return _calc.class_spell_cost(base, c, int(_mods.get("class_spell_cost_pct", 0)))
 
 
 ## Cast time in seconds (0 for instant Blink).

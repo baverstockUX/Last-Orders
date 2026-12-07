@@ -4,7 +4,8 @@ extends RefCounted
 ## formula): Fight 4, Elite 10, Boss 25 per cleared node times the act
 ## multiplier (1, 1.5, 2), plus Mara's tip 5 at every run end, 25 for a won
 ## hand, 20 for the first ever completion of the Tale, and the gold
-## conversion floor(gold x 0.5 / 10); rounded down once at the end.
+## conversion floor(gold x 0.5 / 10); rounded down once at the end. Extra
+## Embers from Gilded champions (run_stats.bonus_embers) are added whole.
 ##
 ## Cleared rooms are counted in [code]run_stats.rooms[act][kind][/code].
 ##
@@ -15,6 +16,8 @@ extends RefCounted
 ## var banked: int = EmberTally.final(run, db, won, first_tale)
 ## [/codeblock]
 
+## run_stats key of the extra Embers earned by kills (Gilded champions).
+const STAT_BONUS: String = "bonus_embers"
 ## Room kinds that earn Embers.
 const KINDS: PackedStringArray = ["fight", "elite", "boss"]
 
@@ -55,7 +58,12 @@ static func room_part(run: RunData, db: GameDb) -> float:
 
 ## Embers accrued so far (shown on the HUD): floor of the room part.
 static func accrued(run: RunData, db: GameDb) -> int:
-	return floori(room_part(run, db))
+	return floori(room_part(run, db)) + bonus(run)
+
+
+## Extra Embers from kills (Gilded champions), banked whole.
+static func bonus(run: RunData) -> int:
+	return maxi(0, int(run.run_stats.get(STAT_BONUS, 0)))
 
 
 ## The gold conversion E_gold = floor(gold x gold_rate / gold_divisor).
@@ -71,4 +79,4 @@ static func final(run: RunData, db: GameDb, won: bool, first_tale_completion: bo
 		total += db.balance_float("progression", "embers.won", 0.0)
 	if first_tale_completion:
 		total += db.balance_float("progression", "embers.tale_first", 0.0)
-	return floori(total)
+	return floori(total) + bonus(run)

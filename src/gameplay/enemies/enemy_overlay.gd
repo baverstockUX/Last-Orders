@@ -2,7 +2,8 @@ class_name EnemyOverlay
 extends Node2D
 ## World-space status drawing for one enemy: the small HP bar of normal
 ## enemies once damaged (enemies.md UI), the elite crest pip, spawn sigil,
-## Daze stars, frost crystals, Eel Lurker ripples and the debug state label.
+## Daze stars, frost crystals, Eel Lurker ripples, the Veteran champion's
+## affix name above its HP bar and the debug state label.
 
 const P = preload("res://src/gameplay/enemies/visuals/enemy_palette.gd")
 
@@ -21,6 +22,9 @@ var ripples: bool = false
 var ripple_at: Vector2 = Vector2.ZERO
 var ripple_marker: bool = false
 var debug_text: String = ""
+## Champion affix name drawn above the HP bar ("" for none) and its colour.
+var tag: String = ""
+var tag_color: Color = Color.WHITE
 var _t: float = 0.0
 
 
@@ -66,5 +70,8 @@ func _draw() -> void:
 			for k: int in 4:
 				var bx: float = sin(_t * 9.0 + k * 1.7) * 14.0
 				draw_circle(at + Vector2(bx, -6.0 - fmod(_t * 40.0 + k * 9.0, 24.0)), 2.0, P.ICE)
+	if tag != "" and spawning <= 0.0:
+		var ty: float = y - (14.0 if crest else 10.0)
+		UiThemeBuilder.draw_world_text(self, Vector2(-60, ty), tag, UiThemeBuilder.live_role_size(&"micro"), tag_color, 120.0, HORIZONTAL_ALIGNMENT_CENTER)
 	if debug_text != "":
 		UiThemeBuilder.draw_world_text(self, Vector2(-60, y - 10.0), debug_text, UiThemeBuilder.live_role_size(&"micro"), P.CANDLE, 120.0, HORIZONTAL_ALIGNMENT_CENTER)

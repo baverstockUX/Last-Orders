@@ -1,6 +1,8 @@
 class_name LobAction
 extends EnemyAction
-## Thrown area attacks. lob (Warden's Keg Toss): on release the kegs arc for
+## Thrown area attacks. lob (Warden's Keg Toss, Tallow Moth's Wax Drip, the
+## Ratcatcher Warden's Net; [code]style[/code] keg, wax or net, an optional
+## [code]patch[/code] left where each lands): on release the kegs arc for
 ## [code]flight_s[/code] towards points around the target and their landing
 ## circles show for the whole flight. die (Dice Imp, Croupier's Dice hand):
 ## the die is thrown at tell start, lands showing its face (drawn from the ai
@@ -44,7 +46,7 @@ func _on_release() -> void:
 	var tx: float = body.target_feet().x
 	for i: int in n:
 		points.append(_floor_point(tx + (float(i) - float(n - 1) * 0.5) * spread))
-	body.ctx.play_cue(&"keg_toss")
+	body.ctx.play_cue(StringName(String(attack.params.get("release_cue", "keg_toss"))))
 
 
 ## A landing point at [param x] on the floor surface under it (rooms keep
@@ -76,7 +78,8 @@ func _impact() -> void:
 		body.spawn_world(EnemyFx.puff(p + Vector2(0, -8), P.FLAME))
 		if not _hit and feet.distance_to(p) <= radius:
 			_hit = body.strike(attack, dmg, Vector2(signf(feet.x - p.x) * 260.0, -260.0), [&"area"]) >= 0
-	var patch: Variant = body.def.param("keg_patch", null)
+	# An attack's own patch (Tallow Moth wax, the Ratcatcher's net) or the Tale's keg patch.
+	var patch: Variant = attack.params.get("patch", body.def.param("keg_patch", null))
 	if attack.kind == &"lob" and patch is Dictionary:
 		for p: Vector2 in points:
 			body.spawn_world(HazardPatch.make(body, patch, p))
@@ -101,13 +104,26 @@ func _draw() -> void:
 	for p: Vector2 in points:
 		draw_ground_ring(p, radius, P.TELL, 0.15 + 0.08 * fk, fk)
 		var pos: Vector2 = _from.lerp(p + Vector2(0, -12), fk) + Vector2(0, -sin(fk * PI) * 140.0)
-		draw_set_transform(pos, fk * TAU * 1.5, Vector2.ONE)
-		draw_rect(Rect2(-11, -13, 22, 26), P.INK)
-		draw_rect(Rect2(-10, -12, 20, 24), P.OAK)
-		draw_rect(Rect2(-10, -6, 20, 2), P.ASH)
-		draw_rect(Rect2(-10, 5, 20, 2), P.ASH)
-		draw_rect(Rect2(-10, -12, 20, 1), P.TAN)
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		match String(attack.params.get("style", "keg")):
+			"wax":
+				draw_circle(pos, 6.0, P.INK)
+				draw_circle(pos, 5.0, P.STRAW)
+				draw_circle(pos + Vector2(-1, -2), 2.0, P.FLAME)
+			"net":
+				draw_set_transform(pos, fk * TAU, Vector2.ONE)
+				for k: int in 4:
+					var o: float = -9.0 + float(k) * 6.0
+					draw_line(Vector2(o, -10), Vector2(o, 10), P.TAN, 1.0)
+					draw_line(Vector2(-10, o), Vector2(10, o), P.TAN, 1.0)
+				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			_:
+				draw_set_transform(pos, fk * TAU * 1.5, Vector2.ONE)
+				draw_rect(Rect2(-11, -13, 22, 26), P.INK)
+				draw_rect(Rect2(-10, -12, 20, 24), P.OAK)
+				draw_rect(Rect2(-10, -6, 20, 2), P.ASH)
+				draw_rect(Rect2(-10, 5, 20, 2), P.ASH)
+				draw_rect(Rect2(-10, -12, 20, 1), P.TAN)
+				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _draw_die(pos: Vector2, tumbling: bool) -> void:

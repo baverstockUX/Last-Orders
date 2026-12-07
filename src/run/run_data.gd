@@ -56,6 +56,9 @@ var fortune_value: int = 0
 var fortune_result_id: String = ""
 ## Chosen background id.
 var background_id: String = ""
+## Playable class id (data/classes.json; veterans-and-classes.md rule 8).
+## "" means the default class, the Newcomer.
+var class_id: String = ""
 
 ## Player level.
 var level: int = 1
@@ -132,6 +135,7 @@ func to_dict() -> Dictionary:
 		"tale_id": tale_id,
 		"fortune": {"value": fortune_value, "result_id": fortune_result_id},
 		"background_id": background_id,
+		"class_id": class_id,
 		"player": {
 			"level": level, "xp": xp, "hp": hp, "max_hp": max_hp, "mana": mana,
 			"luck": luck, "stat_mods": stat_mods.duplicate(true), "perk_ids": perk_ids.duplicate(),
@@ -170,6 +174,7 @@ func from_dict(d: Dictionary) -> void:
 	fortune_value = _int(fortune.get("value"))
 	fortune_result_id = _str(fortune.get("result_id"))
 	background_id = _str(d.get("background_id"))
+	class_id = _str(d.get("class_id"))
 	var player: Dictionary = _dict(d.get("player"))
 	level = maxi(_int(player.get("level"), 1), 1)
 	xp = _int(player.get("xp"))

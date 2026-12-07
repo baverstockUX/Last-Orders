@@ -77,6 +77,18 @@ func _draw() -> void:
 			_croupier(pose, rim)
 		"rat_swarm":
 			_rat(pose, rim)
+		"keg_hound":
+			_keg_hound(pose, rim)
+		"tallow_moth":
+			_tallow_moth(pose, rim)
+		"bilge_crab":
+			_bilge_crab(pose, rim)
+		"bell_ringer":
+			_bell_ringer(pose, rim)
+		"chip_golem":
+			_chip_golem(pose, rim)
+		"loan_shark":
+			_loan_shark(pose, rim)
 		_:
 			_generic(pose, rim)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -234,6 +246,103 @@ func _rat(pose: Dictionary, rim: Color) -> void:
 	draw_circle(Vector2(4, -15 + b), 2.5, P.PEWTER)
 	_eye(Vector2(11, -12 + b))
 	draw_rect(Rect2(14, -10 + b, 2, 1), P.TAN)
+
+
+# Placeholder figures for the six Veteran Nights enemies (veterans-and-classes.md
+# rule 1); their sprite sheets replace these as soon as the art lands.
+
+func _keg_hound(pose: Dictionary, rim: Color) -> void:
+	var b: float = pose["bob"]
+	var lunge: float = 6.0 if float(pose["arm"]) < 0.0 else 0.0
+	for x: float in [-14.0, -6.0, 8.0, 14.0]:
+		_obox(Rect2(x - 2.0, -10, 4, 10), P.DARK_OAK)
+	_oell(Vector2(-2 + lunge * 0.5, -16 + b), Vector2(17, 8), P.OAK)
+	_rim_arc(Vector2(-2 + lunge * 0.5, -16 + b), Vector2(17, 8), rim)
+	_limb(Vector2(-18, -18 + b), Vector2(-26, -26 + b), 2.0, P.OAK)
+	var head := Vector2(16 + lunge, -22 + b)
+	_oell(head, Vector2(8, 6), P.TAN)
+	_obox(Rect2(head + Vector2(4, -1 + float(pose["open"]) * 2.0), Vector2(8, 4)), P.TAN)
+	draw_rect(Rect2(head + Vector2(-8, 4), Vector2(10, 3)), P.HONEY)
+	draw_rect(Rect2(head + Vector2(-2, 7), Vector2(3, 3)), P.GOLD)
+	_eye(head + Vector2(3, -2))
+
+
+func _tallow_moth(pose: Dictionary, rim: Color) -> void:
+	var c := Vector2(0, -16 + sin(_pulse * 5.0) * 2.0)
+	var flap: float = absf(sin(_pulse * 14.0))
+	_glow(c + Vector2(0, -6), 10.0 + float(pose["open"]) * 6.0, P.HEARTH[4], 0.5)
+	for s: float in [-1.0, 1.0]:
+		_opoly(PackedVector2Array([c, c + Vector2(s * 14.0, -6.0 - 8.0 * flap), c + Vector2(s * 12.0, 4.0)]), P.BONE)
+	_oell(c, Vector2(4, 8), P.STRAW)
+	_rim_arc(c, Vector2(4, 8), rim)
+	draw_rect(Rect2(c + Vector2(-1, -13), Vector2(2, 4)), P.CANDLE)
+	draw_rect(Rect2(c + Vector2(-1, -16), Vector2(2, 3)), P.FLAME)
+	_eye(c + Vector2(2, -3))
+
+
+func _bilge_crab(pose: Dictionary, rim: Color) -> void:
+	var b: float = pose["bob"]
+	var arm: float = pose["arm"]
+	for k: int in 3:
+		_limb(Vector2(-8 + k * 6, -8 + b), Vector2(-18 + k * 4, 0), 2.0, P.BLOOD)
+		_limb(Vector2(4 + k * 4, -8 + b), Vector2(12 + k * 4, 0), 2.0, P.BLOOD)
+	_oell(Vector2(0, -14 + b), Vector2(20, 10), P.EMBER_RED)
+	_ell(Vector2(-4, -18 + b), Vector2(10, 4), P.FLAME)
+	_rim_arc(Vector2(0, -14 + b), Vector2(20, 10), rim)
+	var claw := Vector2(26 + (10.0 if arm < 0.0 else 0.0), -18 - 8.0 * maxf(arm, 0.0) + b)
+	_limb(Vector2(14, -14 + b), claw, 3.0, P.BLOOD)
+	_oell(claw, Vector2(6, 5), P.EMBER_RED)
+	draw_line(Vector2(6, -22 + b), Vector2(8, -28 + b), P.INK, 1.0)
+	_eye(Vector2(8, -29 + b), P.SPARK)
+
+
+func _bell_ringer(pose: Dictionary, rim: Color) -> void:
+	var b: float = pose["bob"]
+	var arm: float = pose["arm"]
+	_opoly(PackedVector2Array([Vector2(-12, 0), Vector2(-7, -36 + b), Vector2(7, -36 + b), Vector2(12, 0)]), P.TEAL[1])
+	_rim_arc(Vector2(0, -24 + b), Vector2(10, 14), rim, 210.0, 300.0)
+	_oell(Vector2(2, -42 + b), Vector2(7, 7), P.TEAL[3])
+	_ell(Vector2(0, -46 + b), Vector2(8, 4), P.TEAL[2])
+	_eye(Vector2(5, -42 + b))
+	var hand := Vector2(16, -24 - 16.0 * maxf(arm, 0.0) + b)
+	_limb(Vector2(4, -32 + b), hand, 3.0, P.TEAL[3])
+	_opoly(PackedVector2Array([hand + Vector2(-5, 8), hand + Vector2(-3, 0), hand + Vector2(3, 0), hand + Vector2(5, 8)]), P.HONEY)
+	if float(pose["open"]) > 0.0:
+		draw_arc(hand + Vector2(0, 4), 8.0 + 10.0 * float(pose["open"]), 0.0, TAU, 16, Color(P.TEAL[5], 0.6), 1.0)
+
+
+func _chip_golem(pose: Dictionary, rim: Color) -> void:
+	var b: float = pose["bob"]
+	var arm: float = pose["arm"]
+	var cols: Array[Color] = [P.VELVET[3], P.BONE, P.EMBER_RED, P.SLATE]
+	for k: int in 7:
+		var y: float = -6.0 - float(k) * 7.0 + (b if k > 2 else 0.0)
+		var x: float = sin(float(k) * 1.3) * 2.0
+		_obox(Rect2(x - 14.0, y - 3.0, 28, 6), cols[k % cols.size()])
+		draw_rect(Rect2(x - 14.0, y - 3.0, 28, 1), Color(P.CANDLE, 0.4))
+	draw_line(Vector2(-15, -50 + b), Vector2(15, -50 + b), rim, 1.0)
+	_eye(Vector2(6, -46 + b), P.SPARK)
+	var fist := Vector2(26 + (10.0 if arm < 0.0 else 0.0), -24 - 20.0 * maxf(arm, 0.0) + b)
+	_limb(Vector2(12, -36 + b), fist, 5.0, P.VELVET[2])
+	_obox(Rect2(fist - Vector2(6, 6), Vector2(12, 12)), P.VELVET[3])
+
+
+func _loan_shark(pose: Dictionary, rim: Color) -> void:
+	var b: float = pose["bob"]
+	var arm: float = pose["arm"]
+	_obox(Rect2(-9, -14, 7, 14), P.SOOT)
+	_obox(Rect2(2, -14, 7, 14), P.SOOT)
+	_obox(Rect2(-12, -38 + b, 24, 26), P.UMBRA)
+	draw_rect(Rect2(-2, -38 + b, 4, 16), P.BONE)
+	draw_rect(Rect2(-1, -34 + b, 2, 8), P.EMBER_RED)
+	_rim_arc(Vector2(0, -26 + b), Vector2(12, 13), rim, 210.0, 300.0)
+	_opoly(PackedVector2Array([Vector2(-8, -38 + b), Vector2(4, -56 + b), Vector2(20, -44 + b), Vector2(8, -38 + b)]), P.STEEL)
+	_opoly(PackedVector2Array([Vector2(-2, -50 + b), Vector2(-4, -62 + b), Vector2(4, -52 + b)]), P.STEEL)
+	draw_line(Vector2(8, -42 + b), Vector2(18, -43 + b), P.BONE, 1.0)
+	_eye(Vector2(10, -49 + b))
+	var hand := Vector2(18 + (14.0 if arm < 0.0 else 0.0), -26 - 12.0 * maxf(arm, 0.0) + b)
+	_limb(Vector2(6, -34 + b), hand, 4.0, P.UMBRA)
+	_obox(Rect2(hand + Vector2(-2, -8), Vector2(8, 10)), P.OAK)
 
 
 func _generic(pose: Dictionary, rim: Color) -> void:

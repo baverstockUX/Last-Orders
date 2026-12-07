@@ -786,6 +786,550 @@
       ]
     },
     {
+      "id": "keg_hound",
+      "name": "Keg Hound",
+      "act": 1,
+      "tier": "normal",
+      "hp": 34,
+      "contact_damage": 0,
+      "move_speed": 210,
+      "xp": 5,
+      "gold": [
+        3,
+        3
+      ],
+      "embers": 0,
+      "ai": "keg_hound",
+      "sprite": "res://assets/art/sprites/keg_hound/sprite.json",
+      "art_id": "keg_hound",
+      "display_name": "Keg Hound",
+      "base_xp": 5,
+      "no_xp": false,
+      "gold_tier": 3,
+      "poise": 0,
+      "knock_mult": 1.0,
+      "damage_taken_mult": 1.0,
+      "cost": 2,
+      "spawn_weight": 20,
+      "ranged": false,
+      "requires_tag": "",
+      "body": [
+        40,
+        30
+      ],
+      "phases": [],
+      "params": {
+        "move": "walker",
+        "stop_px": 40,
+        "hop": true,
+        "glint": [
+          18,
+          -30
+        ]
+      },
+      "variants": {},
+      "attacks": [
+        {
+          "id": "bite",
+          "kind": "melee",
+          "damage": 11,
+          "telegraph_s": 0.4,
+          "active_s": 0.12,
+          "recover_s": 0.6,
+          "cooldown_s": 1.1,
+          "range": [
+            0,
+            64
+          ],
+          "range_dy": 48,
+          "weight": 60,
+          "save": null,
+          "params": {
+            "box": [
+              40,
+              28
+            ],
+            "offset": [
+              26,
+              -16
+            ],
+            "lunge": 380
+          }
+        },
+        {
+          "id": "bowl_over",
+          "kind": "charge",
+          "damage": 14,
+          "telegraph_s": 0.6,
+          "active_s": 0.8,
+          "recover_s": 0.7,
+          "cooldown_s": 4.0,
+          "range": [
+            140,
+            600
+          ],
+          "range_dy": 48,
+          "weight": 40,
+          "save": null,
+          "params": {
+            "speed": 460,
+            "wall_stun_s": 0.8,
+            "box": [
+              44,
+              30
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "tallow_moth",
+      "name": "Tallow Moth",
+      "act": 1,
+      "tier": "normal",
+      "hp": 22,
+      "contact_damage": 0,
+      "move_speed": 120,
+      "xp": 5,
+      "gold": [
+        3,
+        3
+      ],
+      "embers": 0,
+      "ai": "tallow_moth",
+      "sprite": "res://assets/art/sprites/tallow_moth/sprite.json",
+      "art_id": "tallow_moth",
+      "display_name": "Tallow Moth",
+      "base_xp": 5,
+      "no_xp": false,
+      "gold_tier": 3,
+      "poise": 0,
+      "knock_mult": 1.0,
+      "damage_taken_mult": 1.0,
+      "cost": 2,
+      "spawn_weight": 15,
+      "ranged": true,
+      "requires_tag": "",
+      "body": [
+        28,
+        22
+      ],
+      "phases": [],
+      "params": {
+        "move": "flyer",
+        "near_px": 220,
+        "far_px": 380,
+        "hover_px": 120,
+        "glint": [
+          0,
+          -24
+        ]
+      },
+      "variants": {},
+      "attacks": [
+        {
+          "id": "wax_drip",
+          "kind": "lob",
+          "damage": 8,
+          "telegraph_s": 0.8,
+          "active_s": 0.1,
+          "recover_s": 0.9,
+          "cooldown_s": 3.2,
+          "range": [
+            0,
+            600
+          ],
+          "range_dy": 500,
+          "weight": 1,
+          "save": null,
+          "params": {
+            "count": 1,
+            "spread_px": 0,
+            "flight_s": 0.8,
+            "radius": 32,
+            "style": "wax",
+            "release_cue": "wax_drip",
+            "patch": {
+              "kind": "fire",
+              "duration_s": 2.0,
+              "half_width": 32,
+              "damage": 3,
+              "interval_s": 0.5,
+              "save": {
+                "stat": "finesse",
+                "dc": 12,
+                "on_save": "half",
+                "success_damage": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "bilge_crab",
+      "name": "Bilge Crab",
+      "act": 2,
+      "tier": "normal",
+      "hp": 84,
+      "contact_damage": 0,
+      "move_speed": 100,
+      "xp": 8,
+      "gold": [
+        4,
+        4
+      ],
+      "embers": 0,
+      "ai": "bilge_crab",
+      "sprite": "res://assets/art/sprites/bilge_crab/sprite.json",
+      "art_id": "bilge_crab",
+      "display_name": "Bilge Crab",
+      "base_xp": 8,
+      "no_xp": false,
+      "gold_tier": 4,
+      "poise": 24,
+      "knock_mult": 0.4,
+      "damage_taken_mult": 1.0,
+      "cost": 3,
+      "spawn_weight": 25,
+      "ranged": false,
+      "requires_tag": "",
+      "body": [
+        44,
+        30
+      ],
+      "phases": [],
+      "params": {
+        "move": "walker",
+        "stop_px": 48,
+        "hop": true,
+        "glint": [
+          20,
+          -30
+        ]
+      },
+      "variants": {},
+      "attacks": [
+        {
+          "id": "pinch",
+          "kind": "melee",
+          "damage": 18,
+          "telegraph_s": 0.5,
+          "active_s": 0.14,
+          "recover_s": 0.7,
+          "cooldown_s": 1.3,
+          "range": [
+            0,
+            70
+          ],
+          "range_dy": 48,
+          "weight": 60,
+          "save": null,
+          "params": {
+            "box": [
+              48,
+              30
+            ],
+            "offset": [
+              28,
+              -16
+            ],
+            "lunge": 200
+          }
+        },
+        {
+          "id": "shell_rush",
+          "kind": "charge",
+          "damage": 22,
+          "telegraph_s": 0.7,
+          "active_s": 1.0,
+          "recover_s": 0.9,
+          "cooldown_s": 4.5,
+          "range": [
+            140,
+            700
+          ],
+          "range_dy": 48,
+          "weight": 40,
+          "save": null,
+          "params": {
+            "speed": 420,
+            "wall_stun_s": 1.0,
+            "box": [
+              48,
+              32
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "bell_ringer",
+      "name": "Drowned Bellringer",
+      "act": 2,
+      "tier": "normal",
+      "hp": 60,
+      "contact_damage": 0,
+      "move_speed": 100,
+      "xp": 7,
+      "gold": [
+        4,
+        4
+      ],
+      "embers": 0,
+      "ai": "bell_ringer",
+      "sprite": "res://assets/art/sprites/bell_ringer/sprite.json",
+      "art_id": "bell_ringer",
+      "display_name": "Drowned Bellringer",
+      "base_xp": 7,
+      "no_xp": false,
+      "gold_tier": 4,
+      "poise": 0,
+      "knock_mult": 1.0,
+      "damage_taken_mult": 1.0,
+      "cost": 3,
+      "spawn_weight": 20,
+      "ranged": true,
+      "requires_tag": "",
+      "body": [
+        28,
+        50
+      ],
+      "phases": [],
+      "params": {
+        "move": "kiter",
+        "near_px": 140,
+        "far_px": 240,
+        "wall_stand_px": 80,
+        "hop": true,
+        "glint": [
+          12,
+          -50
+        ]
+      },
+      "variants": {},
+      "attacks": [
+        {
+          "id": "peal",
+          "kind": "ring",
+          "damage": 16,
+          "telegraph_s": 0.8,
+          "active_s": 0.6,
+          "recover_s": 0.9,
+          "cooldown_s": 3.5,
+          "range": [
+            0,
+            240
+          ],
+          "range_dy": 160,
+          "weight": 1,
+          "save": null,
+          "params": {
+            "radius": 160,
+            "band_px": 20
+          }
+        }
+      ]
+    },
+    {
+      "id": "chip_golem",
+      "name": "Chip Stack",
+      "act": 3,
+      "tier": "normal",
+      "hp": 132,
+      "contact_damage": 0,
+      "move_speed": 86,
+      "xp": 8,
+      "gold": [
+        4,
+        4
+      ],
+      "embers": 0,
+      "ai": "chip_golem",
+      "sprite": "res://assets/art/sprites/chip_golem/sprite.json",
+      "art_id": "chip_golem",
+      "display_name": "Chip Stack",
+      "base_xp": 8,
+      "no_xp": false,
+      "gold_tier": 4,
+      "poise": 0,
+      "knock_mult": 0.5,
+      "damage_taken_mult": 1.0,
+      "cost": 3,
+      "spawn_weight": 25,
+      "ranged": false,
+      "requires_tag": "",
+      "body": [
+        44,
+        60
+      ],
+      "phases": [],
+      "params": {
+        "move": "walker",
+        "stop_px": 80,
+        "hop": true,
+        "glint": [
+          0,
+          -64
+        ]
+      },
+      "variants": {},
+      "attacks": [
+        {
+          "id": "stack_slam",
+          "kind": "melee",
+          "damage": 30,
+          "telegraph_s": 0.6,
+          "active_s": 0.16,
+          "recover_s": 0.9,
+          "cooldown_s": 1.8,
+          "range": [
+            0,
+            104
+          ],
+          "range_dy": 72,
+          "weight": 60,
+          "save": null,
+          "params": {
+            "box": [
+              88,
+              56
+            ],
+            "offset": [
+              44,
+              -28
+            ],
+            "lunge": 120,
+            "shake": 2
+          }
+        },
+        {
+          "id": "chip_wave",
+          "kind": "shockwave",
+          "damage": 20,
+          "telegraph_s": 0.7,
+          "active_s": 0.1,
+          "recover_s": 0.8,
+          "cooldown_s": 4.0,
+          "range": [
+            0,
+            600
+          ],
+          "range_dy": 96,
+          "weight": 40,
+          "save": null,
+          "params": {
+            "speed": 300,
+            "height": 24,
+            "dirs": "forward",
+            "range_px": 520
+          }
+        }
+      ]
+    },
+    {
+      "id": "loan_shark",
+      "name": "Loan Shark",
+      "act": 3,
+      "tier": "normal",
+      "hp": 110,
+      "contact_damage": 0,
+      "move_speed": 140,
+      "xp": 8,
+      "gold": [
+        4,
+        4
+      ],
+      "embers": 0,
+      "ai": "loan_shark",
+      "sprite": "res://assets/art/sprites/loan_shark/sprite.json",
+      "art_id": "loan_shark",
+      "display_name": "Loan Shark",
+      "base_xp": 8,
+      "no_xp": false,
+      "gold_tier": 4,
+      "poise": 0,
+      "knock_mult": 1.0,
+      "damage_taken_mult": 1.0,
+      "cost": 3,
+      "spawn_weight": 20,
+      "ranged": false,
+      "requires_tag": "",
+      "body": [
+        34,
+        56
+      ],
+      "phases": [],
+      "params": {
+        "move": "walker",
+        "stop_px": 72,
+        "hop": true,
+        "no_repeat": 2,
+        "glint": [
+          16,
+          -58
+        ]
+      },
+      "variants": {},
+      "attacks": [
+        {
+          "id": "ledger_jab",
+          "kind": "melee",
+          "damage": 24,
+          "telegraph_s": 0.5,
+          "active_s": 0.12,
+          "recover_s": 0.7,
+          "cooldown_s": 1.4,
+          "range": [
+            0,
+            90
+          ],
+          "range_dy": 64,
+          "weight": 60,
+          "save": null,
+          "params": {
+            "box": [
+              72,
+              28
+            ],
+            "offset": [
+              36,
+              -30
+            ],
+            "lunge": 220
+          }
+        },
+        {
+          "id": "repo_hook",
+          "kind": "hook",
+          "damage": 20,
+          "telegraph_s": 0.7,
+          "active_s": 0.25,
+          "recover_s": 0.8,
+          "cooldown_s": 3.5,
+          "range": [
+            96,
+            300
+          ],
+          "range_dy": 80,
+          "weight": 40,
+          "save": null,
+          "params": {
+            "reach_px": 300,
+            "pull_px": 140,
+            "box": [
+              300,
+              20
+            ],
+            "offset": [
+              150,
+              -36
+            ]
+          }
+        }
+      ]
+    },
+    {
       "id": "barrel_brute",
       "name": "Barrel Brute",
       "act": 1,
