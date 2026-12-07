@@ -311,9 +311,7 @@
           110
         ]
       }
-    }
-  },
-  "weapon_anims_pending": {
+    },
     "chain_flail": {
       "attack_1": {
         "file": "char_newcomer_chain-flail-attack1_strip04.png",

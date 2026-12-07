@@ -160,8 +160,8 @@ def flail_handle(L, hand, ang):
     band = thin(v, k, 2)
     top = v < 0
     oak = (u >= -3.5) & (u <= HAFT - 1.7) & band
-    L.put(oak, "c_W3", fixed=True)
-    L.put(oak & top, "c_W4", fixed=True)
+    L.put(oak, "c_W2", fixed=True)
+    L.put(oak & top, "c_W3", fixed=True)
     ring = (np.abs(u - 3.0) <= 0.6) & band
     L.put(ring, "c_W5", fixed=True)
     L.put(ring & top, "c_W6", fixed=True)

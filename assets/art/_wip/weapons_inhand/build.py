@@ -61,17 +61,20 @@ RECIPES = {
                   F("heavy", 4, front=1, da=8)] + [F("heavy", i, front=1) for i in range(5, 8)] + [F("heavy", 7, front=1)],
     },
     "chain_flail": {
-        "attack_1": [F("attack_1", 0, ang=-150.0, ball=("abs", 150), erase=[(54, 36, 58, 40)]), F("attack_1", 1, ball=(-25, 15), smear=(-118, 0, 0)),
+        "attack_1": [F("attack_1", 0, ang=-150.0, ball=("abs", 150), erase=[(54, 36, 58, 40)]), F("attack_1", 1, ball=(-25, 15), smear=(-100, 0, 0)),
                      F("attack_1", 2, ball=(15, 14)), F("attack_1", 3, ball=(70, 12))],
         "attack_2": [F("attack_2", 0, ball=(-60, 12)), F("attack_2", 1, ball=(35, 15), smear=(95, 0, 0)),
                      F("attack_2", 2, ball=(70, 13)), F("attack_2", 3, ball=(80, 12))],
         # the finisher is a flat sidearm sweep at chest height, unlike
         # attack_1's overhead-to-low crescent
-        "attack_3": [F("attack_3", 0, ball=("abs", 172), front=1), F("attack_3", 1, ball=(-12, 15), smear=(100, 0, 0)),
-                     F("attack_3", 2, ball=(30, 14), taut=1), F("attack_3", 3, ball=(60, 13)), F("attack_3", 4, ang=40.0, ball=("abs", 70), erase=[(74, 57, 79, 62)])],
-        "heavy": [F("heavy", 0, ball=("abs", 150)), F("heavy", 1, ball=(20, 13)), F("heavy", 2, spin=1, ang=-20.0, flash=1),
-                  F("heavy", 3, ang=-38.0, ball=("abs", -45), taut=1, bow=-2.5), F("heavy", 4, ang=35.0, ball=("abs", 35), taut=1, impact=1, erase=[(65, 65, 68, 68)]), F("heavy", 5, ball=(-50, 13)),
-                  F("heavy", 6, ball=(-30, 13)), F("heavy", 7, ang=40.0, ball=("abs", 70))],
+        "attack_3": [F("attack_3", 0, ball=("abs", 172), front=1), F("attack_3", 1, ball=(-12, 15), smear=(70, 0, 0), bow=1.5),
+                     F("attack_3", 2, ball=(30, 14), bow=-2.0), F("attack_3", 3, ball=(60, 13)), F("attack_3", 4, ang=40.0, ball=("abs", 70), erase=[(74, 57, 79, 62)])],
+        # same beat layout as the passed Cleaver: the overhead whirl is the
+        # wind-up, the held active frame is the strike with its one smear
+        "heavy": [F("heavy", 0, ball=("abs", 150)), F("heavy", 2, spin=1, ang=-20.0),
+                  F("heavy", 4, ang=25.0, ball=("abs", 20), smear=(-120, 3, 0), front=1, flash=1, erase=[(65, 65, 68, 68)]),
+                  F("heavy", 4, ang=30.0, ball=("abs", 15), erase=[(65, 65, 68, 68)]), F("heavy", 5, ang=35.0, ball=("abs", 5), dy=1),
+                  F("heavy", 6, ang=55.0, ball=("abs", 60), bow=2.0), F("heavy", 7, ang=50.0, ball=("abs", 78)), F("heavy", 7, ang=45.0, ball=("abs", 68))],
     },
 }
 LABEL = {"attack_1": "attack1", "attack_2": "attack2", "attack_3": "attack3", "heavy": "heavy"}
@@ -135,7 +138,7 @@ def draw(wid, base, i, f, ex):
     else:
         if ex.get("spin"):
             reach = wp.HAFT + CHAIN + 3.6
-            centre = (hand[0] + 3.0, hand[1] - 3.0)
+            centre = (hand[0] + 3.0, hand[1] - 5.5)
             ball = (centre[0] + reach * 0.95, centre[1] + 5.0 * 0.31)
             layers.append(wp.spin_ring(centre, reach, 5.0, clear=ball))
             wp.flail(L, hand, ang, ball, ball_front=True, sag=0.0, flash=bool(ex.get("flash")))
@@ -165,7 +168,7 @@ def draw(wid, base, i, f, ex):
                 pivot = (hand[0], hand[1])
                 bang = math.degrees(math.atan2(ball[1] - pivot[1], ball[0] - pivot[0]))
                 rb = math.hypot(ball[0] - pivot[0], ball[1] - pivot[1])
-                layers.append(wp.arc_smear(pivot, bang + ex["smear"][0], bang + 16 * np.sign(ex["smear"][0]), rb - 5.0, rb + 3.0, tail="W6"))
+                layers.append(wp.arc_smear(pivot, bang + ex["smear"][0], bang + 5 * np.sign(ex["smear"][0]), rb - 5.0 - ex["smear"][1], rb + 3.0, tail="W6"))
     img, m, fm = wp.render(L, flash=flash)
     # weapon first, so a smear only fills the air behind it
     if ex.get("front"):
@@ -178,14 +181,19 @@ def draw(wid, base, i, f, ex):
         out = wp.composite(out, *lay)
     if wid == "chain_flail":
         out = wp.fill_pinholes(out)
-    return clean.drop_specks(shift(out, int(ex.get("dx", 0))), max_px=3)
+    out = shift(out, int(ex.get("dx", 0)))
+    if ex.get("dy"):
+        # plant a hopping body on the feet row (the flail's weight keeps her down)
+        dy = int(ex["dy"])
+        out = np.concatenate([np.zeros_like(out[:dy]), out[:-dy]], axis=0)
+    return clean.drop_specks(out, max_px=3)
 
 
 # Weapons whose strips passed both Opus critics at 8/10 or more. Only these
 # go in sprite.json "weapon_anims", which the game reads; the rest are kept
 # under "weapon_anims_pending" (ignored by the game, read by evidence.py)
 # until they pass.
-SHIPPED = {"rapier", "cleaver"}
+SHIPPED = {"rapier", "cleaver", "chain_flail"}
 
 
 def build(preview=None):
