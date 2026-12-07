@@ -4,7 +4,9 @@ extends Control
 ## focused by default (input-and-controls.md rule 5: every screen opens with
 ## a focused default that is never destructive); cancel, the corner close
 ## button, a tap outside the panel and the back gesture answer No
-## ([ModalCloser]).
+## ([ModalCloser]). It swings open and closes with the shared panel motion
+## ([PanelMotion]); the answer is given the moment it is chosen, the exit
+## only plays out afterwards.
 ## [codeblock]
 ## var d := ConfirmDialog.new()
 ## add_child(d)
@@ -30,6 +32,8 @@ var _yes: Button
 var _no: Button
 var _restore: Control
 var _done: bool = false
+var _panel: PanelContainer
+var _dim: ColorRect
 
 
 func _init() -> void:
@@ -47,6 +51,7 @@ func _ready() -> void:
 	dim.color = Color(UiPalette.INK, 0.55)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
+	_dim = dim
 	var centre := CenterContainer.new()
 	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(centre)
@@ -54,6 +59,7 @@ func _ready() -> void:
 	panel.theme_type_variation = &"PanelOak"
 	panel.custom_minimum_size = Vector2(300, 0)
 	centre.add_child(panel)
+	_panel = panel
 	UiFit.keep_on_screen(panel)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override(&"separation", 8)
@@ -93,6 +99,7 @@ func _ready() -> void:
 	# Cancel, the corner close button, a tap outside and the back gesture all
 	# answer No, the safe answer.
 	ModalCloser.attach(self, panel, func() -> void: _answer(false))
+	PanelMotion.open(panel, dim)
 
 
 ## Shows [param question] with [param yes_text] and [param no_text]
@@ -113,7 +120,8 @@ func _answer(yes: bool) -> void:
 		return
 	_done = true
 	AudioDirector.play_sfx(&"ui_confirm" if yes else &"ui_back")
+	# Input goes back first, then the answer; the exit is only the picture.
+	PanelMotion.close(_panel, queue_free, self, _dim)
 	if _restore != null and is_instance_valid(_restore) and _restore.is_visible_in_tree():
 		_restore.grab_focus()
 	answered.emit(yes)
-	queue_free()

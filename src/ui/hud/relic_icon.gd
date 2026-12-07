@@ -29,6 +29,12 @@ var rarity: String = "common"
 var safe_palette: bool = false
 ## Seconds left of the "new relic" pulse.
 var pulse_s: float = 0.0
+## True while the relic's reveal is still on its way here ([RelicRevealLayer]):
+## the slot shows empty until [method land].
+var arriving: bool = false:
+	set(v):
+		arriving = v
+		queue_redraw()
 ## The stats the relic buffs (empty: neutral, no lip).
 var stats: Array[StringName] = []
 
@@ -68,6 +74,14 @@ func setup(id: String, entry: Dictionary, safe: bool, stat_ids: Array[StringName
 	queue_redraw()
 
 
+## The relic's reveal reached this slot: the art appears and the slot
+## pulses for [param pulse] seconds.
+func land(pulse: float) -> void:
+	arriving = false
+	pulse_s = maxf(pulse, 0.0)
+	queue_redraw()
+
+
 ## The tooltip as kit parts: the name, the rarity, the stat chip (when the
 ## relic buffs a stat) and the rules text, on the theme's parchment tooltip.
 func _make_custom_tooltip(_for_text: String) -> Object:
@@ -98,6 +112,9 @@ func _make_custom_tooltip(_for_text: String) -> Object:
 
 
 func _process(delta: float) -> void:
+	if arriving and not RelicRevealTracker.is_pending(relic_id):
+		# The reveal went away without landing (a scene change): just show it.
+		arriving = false
 	if pulse_s > 0.0:
 		pulse_s = maxf(pulse_s - delta, 0.0)
 		queue_redraw()
@@ -120,6 +137,10 @@ func _draw() -> void:
 			draw_rect(Rect2(mid - 3, 0, 1, 2), UiPalette.SPARK)
 			draw_rect(Rect2(mid, 0, 2, 2), UiPalette.SPARK)
 			draw_rect(Rect2(mid + 4, 0, 1, 2), UiPalette.SPARK)
+	if arriving:
+		# An empty slot waits for the relic to land.
+		_draw_lip(e)
+		return
 	if _art != null:
 		draw_texture_rect(_art, Rect2(2, 2, e - 4, e - 4), false)
 	else:

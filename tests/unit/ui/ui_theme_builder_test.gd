@@ -142,3 +142,104 @@ func test_text_size_change_updates_the_ribbon_margins() -> void:
 	var m: Vector4 = UiThemeBuilder.ribbon_content(UiFonts.PIXEL, 150)
 	assert_float(box.content_margin_top).is_equal(m.y)
 	assert_float(box.content_margin_bottom).is_equal(m.w)
+
+
+# ---------------------------------------------------------------- button feel
+
+func test_hover_boxes_lift_one_pixel_and_pressed_boxes_sink_one() -> void:
+	var t: Theme = UiThemeBuilder.build()
+	for type_name: StringName in [&"Button", &"ButtonSmall", &"ButtonPrimary", &"ButtonDanger"]:
+		var normal: StyleBox = t.get_stylebox(&"normal", type_name)
+		var hover: StyleBoxTexture = t.get_stylebox(&"hover", type_name) as StyleBoxTexture
+		var pressed: StyleBoxTexture = t.get_stylebox(&"pressed", type_name) as StyleBoxTexture
+		# Face: one pixel up, one pixel down, the same height.
+		assert_float(hover.expand_margin_top).is_equal(1.0)
+		assert_float(hover.expand_margin_bottom).is_equal(-1.0)
+		assert_float(pressed.expand_margin_top).is_equal(-1.0)
+		assert_float(pressed.expand_margin_bottom).is_equal(1.0)
+		# Text moves with the face and the button's size never changes.
+		assert_float(hover.content_margin_top).is_equal(normal.content_margin_top - 1.0)
+		assert_float(pressed.content_margin_top).is_equal(normal.content_margin_top + 1.0)
+		for box: StyleBox in [hover, pressed]:
+			assert_float(box.content_margin_top + box.content_margin_bottom).is_equal(normal.content_margin_top + normal.content_margin_bottom)
+			assert_that(box.get_minimum_size()).is_equal(normal.get_minimum_size())
+	assert_float(t.get_stylebox(&"pressed", &"Button").content_margin_top).is_equal(UiThemeBuilder.BUTTON_CONTENT_PRESSED.y)
+	assert_float(t.get_stylebox(&"pressed", &"ButtonSmall").content_margin_top).is_equal(UiThemeBuilder.SMALL_CONTENT_PRESSED.y)
+
+
+func test_the_button_ring_rides_up_with_the_face_and_cards_keep_theirs_centred() -> void:
+	var t: Theme = UiThemeBuilder.build()
+	var ring: StyleBoxTexture = t.get_stylebox(&"focus", &"Button") as StyleBoxTexture
+	assert_float(ring.expand_margin_top).is_equal(UiKit.FOCUS_EXPAND + 1.0)
+	assert_float(ring.expand_margin_bottom).is_equal(UiKit.FOCUS_EXPAND - 1.0)
+	var card_ring: StyleBoxTexture = t.get_stylebox(&"focus", &"CardRare") as StyleBoxTexture
+	assert_float(card_ring.expand_margin_top).is_equal(float(UiKit.FOCUS_EXPAND))
+	assert_float(card_ring.expand_margin_bottom).is_equal(float(UiKit.FOCUS_EXPAND))
+	# Both rings still breathe.
+	assert_bool(FocusPulse.focus_boxes(t).has(ring)).is_true()
+	assert_bool(FocusPulse.focus_boxes(t).has(t.get_stylebox(&"focus", &"HSlider"))).is_true()
+
+
+func test_reduce_motion_flattens_every_lift_and_puts_it_back() -> void:
+	var t: Theme = UiThemeBuilder.build()
+	var boxes: Array[StyleBoxTexture] = ButtonFeel.marked(t)
+	assert_int(boxes.size()).is_greater(6)
+	var rest: Vector4 = UiThemeBuilder.BUTTON_CONTENT
+	for sb: StyleBoxTexture in boxes:
+		ButtonFeel.write(sb, ButtonFeel.shift_for(sb.get_meta(ButtonFeel.META_ROLE), 1, 1, true))
+	var hover: StyleBoxTexture = t.get_stylebox(&"hover", &"Button") as StyleBoxTexture
+	var pressed: StyleBoxTexture = t.get_stylebox(&"pressed", &"Button") as StyleBoxTexture
+	var ring: StyleBoxTexture = t.get_stylebox(&"focus", &"Button") as StyleBoxTexture
+	for box: StyleBoxTexture in [hover, pressed]:
+		assert_float(box.expand_margin_top).is_equal(0.0)
+		assert_float(box.expand_margin_bottom).is_equal(0.0)
+		assert_float(box.content_margin_top).is_equal(rest.y)
+		assert_float(box.content_margin_bottom).is_equal(rest.w)
+	assert_float(ring.expand_margin_top).is_equal(float(UiKit.FOCUS_EXPAND))
+	for sb: StyleBoxTexture in boxes:
+		ButtonFeel.write(sb, ButtonFeel.shift_for(sb.get_meta(ButtonFeel.META_ROLE), 1, 1, false))
+	assert_float(hover.expand_margin_top).is_equal(1.0)
+	assert_float(pressed.content_margin_top).is_equal(rest.y + 1.0)
+
+
+func test_shift_is_whole_pixels_per_role() -> void:
+	assert_int(ButtonFeel.shift_for(ButtonFeel.ROLE_HOVER, 1, 1, false)).is_equal(1)
+	assert_int(ButtonFeel.shift_for(ButtonFeel.ROLE_RING, 2, 1, false)).is_equal(2)
+	assert_int(ButtonFeel.shift_for(ButtonFeel.ROLE_PRESSED, 1, 1, false)).is_equal(-1)
+	assert_int(ButtonFeel.shift_for(ButtonFeel.ROLE_HOVER, 1, 1, true)).is_equal(0)
+	assert_int(ButtonFeel.shift_for(&"other", 1, 1, false)).is_equal(0)
+
+
+func test_button_feel_configure_clamps_tuning() -> void:
+	var feel: ButtonFeel = auto_free(ButtonFeel.new(UiThemeBuilder.build()))
+	feel.configure({"hover_lift_px": 9, "press_sink_px": -4, "focus_lifts": false})
+	assert_int(feel.hover_lift_px).is_equal(3)
+	assert_int(feel.press_sink_px).is_equal(0)
+	assert_bool(feel.focus_lifts).is_false()
+	feel.configure("nonsense")
+	assert_int(feel.hover_lift_px).is_equal(3)
+
+
+func test_focus_borrows_the_hover_face_only_for_plain_enabled_buttons() -> void:
+	# Theme lookups need the tree: the buttons sit under a themed holder.
+	var holder: Control = auto_free(Control.new())
+	holder.theme = UiThemeBuilder.build()
+	add_child(holder)
+	var plain := Button.new()
+	holder.add_child(plain)
+	assert_bool(ButtonFeel.lends_to(plain)).is_true()
+	var off := Button.new()
+	off.disabled = true
+	holder.add_child(off)
+	assert_bool(ButtonFeel.lends_to(off)).is_false()
+	var card := Button.new()
+	card.theme_type_variation = &"CardRare"
+	holder.add_child(card)
+	assert_bool(ButtonFeel.lends_to(card)).is_false()
+	var own := Button.new()
+	own.add_theme_stylebox_override(&"normal", StyleBoxEmpty.new())
+	holder.add_child(own)
+	assert_bool(ButtonFeel.lends_to(own)).is_false()
+	var label := Label.new()
+	holder.add_child(label)
+	assert_bool(ButtonFeel.lends_to(label)).is_false()

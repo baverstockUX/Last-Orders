@@ -7,6 +7,14 @@ extends CanvasLayer
 ## composition root resolves it through RunFlow and reopens the panel for
 ## the next one.
 ##
+## Cards behave like objects (src/ui/common/cards): the focused or hovered
+## card lifts with a growing shadow and [code]ui_move[/code]; a pick makes
+## the chosen card pulse, burns the others away and flies the chosen card to
+## where it lives in the HUD ([method home_of]) before [signal chosen] is
+## emitted; confirm pressed again skips to the end. A relic gained on this
+## screen gets its reveal ([RelicRevealLayer], which the panel hosts for
+## the map).
+##
 ## Usage:
 ## [codeblock]
 ## panel.chosen.connect(_on_choice)
@@ -32,6 +40,9 @@ const ROW_Y: float = 82.0
 ## The tallest a card may grow (game px from ROW_Y) at large Text sizes:
 ## down to just above the key hint strip.
 const ROW_MAX_H: float = 252.0
+## The kit card frames keep this transparent rim inside the button's rect
+## (room for the focus ring), game px.
+const CARD_RIM: int = 3
 
 var _root: Control
 var _veil: ColorRect
@@ -46,6 +57,18 @@ var _cards: Array[ChoiceCard] = []
 var _slots: Array[Vector2] = []
 var _reveal: CardReveal
 var _reveal_t: float = -1.0
+var _ids: Array[String] = []
+var _lifts: Array[CardLift] = []
+var _picker: CardPicker
+var _motion: CardMotion
+var _relics: RelicRevealLayer
+var _pick_id: String = ""
+
+## Where a picked card flies to, in canvas coordinates:
+## [code]func(kind: String, id: String) -> Vector2[/code]. The screen that
+## hosts the panel may set it to point at its own HUD; unset, the homes come
+## from balance.ui.cards.homes (the map's top strip).
+var home_provider: Callable = Callable()
 
 
 func _ready() -> void:
@@ -95,6 +118,23 @@ func _ready() -> void:
 	# A choice that must be made: no close button; cancel, back or a tap
 	# beside the cards pulses the cards instead.
 	_closer = ModalCloser.attach(_root, _row, Callable(), CloseRules.new(false, CloseRules.Outside.NUDGE))
+	# The pick flourish draws above the cards.
+	_picker = CardPicker.new()
+	_root.add_child(_picker)
+	_picker.card_inset_px = CARD_RIM
+	_picker.finished.connect(_on_pick_finished)
+	# Relics gained on the map (Spoils, a Tale or event reward noticed on
+	# arrival) get their reveal here, flying to the strip's relic count.
+	_relics = RelicRevealLayer.attach(self, _relic_target)
+	if OS.is_debug_build():
+		# Debug (evidence shots): --card-hold=<pulse|burn|fly|land>:<0..1>
+		# freezes a pick there; --card-pick=<n> picks card n once dealt.
+		for a: String in OS.get_cmdline_user_args():
+			if a.begins_with("--card-hold="):
+				var kv: PackedStringArray = a.trim_prefix("--card-hold=").split(":")
+				var names: Dictionary = {"pulse": CardPick.Phase.PULSE, "burn": CardPick.Phase.BURN,
+					"fly": CardPick.Phase.FLY, "land": CardPick.Phase.LAND}
+				_picker.hold_at(names.get(kv[0], CardPick.Phase.BURN), float(kv[1]) if kv.size() > 1 else 0.5)
 	visible = false
 	set_process(false)
 
@@ -128,6 +168,41 @@ func _set_ribbon(mood: StringName) -> void:
 	_title.add_theme_color_override(&"font_color", UiPalette.readable_on(UiPalette.SPARK, face))
 
 
+## The pick flourish (bots, tests and evidence).
+func picker() -> CardPicker:
+	return _picker
+
+
+## The relic reveal the panel hosts (bots, tests and evidence).
+func relic_reveal() -> RelicRevealLayer:
+	return _relics
+
+
+## Where the card for choice [param id] of [param kind] flies when picked,
+## in canvas coordinates: [member home_provider] when set, else
+## balance.ui.cards.homes ("perk", "training", "boss_relic"; "seasoned" for
+## the Seasoned card and "skip" for Skip). [constant CardPicker.NO_HOME]
+## when none is configured.
+func home_of(kind: String, id: String) -> Vector2:
+	if home_provider.is_valid():
+		var v: Variant = home_provider.call(kind, id)
+		if v is Vector2:
+			return v
+	var key: String = kind
+	if id.is_empty():
+		key = "seasoned" if kind == "perk" else "skip"
+	var homes: Variant = GameData.db.balance_value("ui", "cards.homes", {}) if GameData.db != null else {}
+	var at: Variant = (homes as Dictionary).get(key, []) if homes is Dictionary else []
+	if at is Array and (at as Array).size() >= 2:
+		return Vector2(float(at[0]), float(at[1]))
+	return CardPicker.NO_HOME
+
+
+func _relic_target(_id: String) -> Variant:
+	var t: Variant = GameData.db.balance_value("ui", "relic_reveal.targets.map", []) if GameData.db != null else []
+	return Vector2(float(t[0]), float(t[1])) if t is Array and (t as Array).size() >= 2 else null
+
+
 ## The cards on show, left to right (for bots, tests and evidence).
 func cards() -> Array[ChoiceCard]:
 	return _cards
@@ -142,6 +217,10 @@ func open(choice: Dictionary, db: GameDb, run: RunData) -> void:
 	_kind = str(choice.get("kind", ""))
 	AudioDirector.play_sfx(StringName("levelup_" + _kind))
 	_busy = false
+	_ids.clear()
+	_lifts.clear()
+	_motion = CardMotion.live()
+	_picker.motion = _motion
 	TipOverlay.notify("choice:" + _kind)
 	# Spoils keep the Blood ribbon; Level up is good news and takes the
 	# Hearthlight one (UiKit.RIBBONS: red keeps meaning harm).
@@ -239,6 +318,14 @@ func _card(title: String, body: String, card_size: Vector2, id: String) -> Choic
 	_row.add_child(c)
 	c.setup(title, body, card_size)
 	c.pressed.connect(_on_pressed.bind(id))
+	_ids.append(id)
+	# The panel places its cards itself, so it adds the lift's offset.
+	var lift := CardLift.attach(c, _motion)
+	lift.auto_apply = false
+	lift.rim_px = CARD_RIM
+	lift.sound = false
+	lift.moved.connect(_apply_reveal)
+	_lifts.append(lift)
 	return c
 
 
@@ -255,7 +342,14 @@ func _layout(cards: Array[ChoiceCard]) -> void:
 	# makes it, and the cards under the subtitle.
 	var sub_y: float = RIBBON_Y + maxf(36.0, _ribbon.get_combined_minimum_size().y + 2.0)
 	_subtitle.position.y = sub_y
-	var row_y: float = maxf(ROW_Y, sub_y + _subtitle.get_combined_minimum_size().y + 6.0)
+	# The gap leaves room for a focused card's lift (and its focus ring), so
+	# a raised card never touches the subtitle.
+	var lift_room: float = float(_motion.lift_px + _motion.overshoot_px) if _motion != null and not _motion.reduced else 0.0
+	var row_y: float = maxf(ROW_Y, sub_y + _subtitle.get_combined_minimum_size().y + 6.0 + lift_room)
+	# A part that cannot wrap (a stat mark at a large Text size) widens the
+	# cards, up to the row's width.
+	for c: ChoiceCard in cards:
+		w = clampf(ceilf(c.content_width()), w, maxf(w, fit))
 	# Larger Text sizes: widen the cards (up to the row's width), then grow
 	# them, so no text spills out of the frame.
 	var need: float = _tallest(cards, w)
@@ -301,6 +395,15 @@ func _process(delta: float) -> void:
 	if _reveal_t >= _reveal.total_s(_cards.size()):
 		_reveal_t = -1.0
 		set_process(false)
+		# The deal is over: from here a focus change is the player's move.
+		for l: CardLift in _lifts:
+			l.sound = true
+		if OS.is_debug_build():
+			for a: String in OS.get_cmdline_user_args():
+				if a.begins_with("--card-pick="):
+					var i: int = clampi(int(a.trim_prefix("--card-pick=")), 0, _ids.size() - 1)
+					_cards[i].grab_focus()
+					_on_pressed.call_deferred(_ids[i])
 
 
 ## Places every card for the current reveal time: whole game px only.
@@ -310,20 +413,54 @@ func _apply_reveal() -> void:
 		if not is_instance_valid(c):
 			continue
 		var t: float = maxf(_reveal_t, 0.0) if _reveal_t >= 0.0 else 99.0
-		c.position = _slots[i] + Vector2(0, _reveal.offset_at(i, t))
-		c.modulate.a = _reveal.alpha_at(i, t)
+		var lifted := Vector2(_lifts[i].offset()) if i < _lifts.size() else Vector2.ZERO
+		c.position = _slots[i] + Vector2(0, _reveal.offset_at(i, t)) + lifted
+		if not _busy:
+			c.modulate.a = _reveal.alpha_at(i, t)
 
 
 func _on_pressed(id: String) -> void:
 	if _busy:
+		# Confirm pressed again: skip to the end of the flourish.
+		_picker.skip()
+		return
+	var index: int = _ids.find(id)
+	if index < 0 or index >= _cards.size():
 		return
 	_busy = true
-	var kind: String = _kind
+	_pick_id = id
+	# The deal ends where it is, and the cards stop answering focus.
+	_reveal_t = -1.0
+	set_process(false)
+	_apply_reveal()
+	for l: CardLift in _lifts:
+		l.sound = false
+	AudioDirector.play_sfx(&"ui_confirm")
+	var card: ChoiceCard = _cards[index]
+	var colour: Color = UiPalette.HONEY if OakCard.is_oak(card.rarity) else UiPalette.rarity(card.rarity, UiThemeBuilder.live_colourblind())
+	var row: Array[Control] = []
+	row.assign(_cards)
+	if not _picker.play(row, index, home_of(_kind, id), card.icon_texture, colour):
+		_close_and_emit()
+
+
+func _on_pick_finished(_index: int) -> void:
+	var skipped: bool = _picker.pick_state() != null and _picker.pick_state().was_skipped()
+	var fade: float = GameData.db.balance_float("ui", "cards.exit_fade_s", 0.08) if GameData.db != null else 0.08
+	if skipped or fade <= 0.0:
+		_close_and_emit()
+		return
 	var t := create_tween()
-	t.tween_property(_veil, "modulate:a", 0.0, 0.12)
-	t.tween_callback(func() -> void:
-		visible = false
-		chosen.emit(kind, id))
+	t.tween_property(_veil, "modulate:a", 0.0, fade)
+	t.tween_callback(_close_and_emit)
+
+
+# Hides the panel and reports the choice (once per pick).
+func _close_and_emit() -> void:
+	if not _busy or not visible:
+		return
+	visible = false
+	chosen.emit(_kind, _pick_id)
 
 
 # The most height any of [param cards] needs at [param width].

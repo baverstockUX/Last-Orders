@@ -29,6 +29,8 @@ signal node_chosen(node_id: String)
 ## The selected or inspected chamber changed. [param node] may be null;
 ## [param known] is false for an unlit chamber, whose type must stay hidden.
 signal selection_changed(node: MapNode, reachable: bool, known: bool)
+## The pointer (or a tap) is on the boss teaser at the bottom of the view.
+signal boss_teased
 
 ## Movement under which a press still counts as a tap (game px).
 const TAP_SLOP: float = 8.0
@@ -65,6 +67,10 @@ var _arrow_bob_px: float = 2.0
 var _lantern_rows: int = CutawayCursor.LANTERN_ROWS
 var _lantern_lift: float = 0.4
 var _lantern_glow_px: float = 44.0
+var _lantern_pool_px: float = 118.0
+var _max_dark: float = 0.86
+## balance.ui.map.boss_teaser ([BossTeaser]).
+var _teaser: Dictionary = {}
 ## Band at the bottom of the view kept clear of chamber floors (key hints).
 var _hint_clear: float = 20.0
 var _world: Control
@@ -88,6 +94,7 @@ var _walk_path: PackedVector2Array = PackedVector2Array()
 var _walk_to: MapNode = null
 var _inspect: MapNode = null
 var _pressing: bool = false
+var _teased: bool = false
 var _dragged: bool = false
 var _press_pos: Vector2 = Vector2.ZERO
 var _last_drag_y: float = 0.0
@@ -97,7 +104,9 @@ var _last_drag_y: float = 0.0
 ## "boss_name", "final_name", "move_time" (s), "look_seed" (int, look only),
 ## "start_label", "lantern_rows" (int, default 2: rows the lantern reveals),
 ## "flame_fps", "pulse_hz", "arrow_bob_px", "lantern_lift", "lantern_glow_px"
-## (look tuning, ui.json section map).
+## "lantern_pool_px", "max_dark" (look tuning, ui.json section map),
+## "boss_label" (what the lair is called: [method BossTeaser.label]) and
+## "boss_teaser" (the ui.map.boss_teaser block).
 func setup(p_graph: MapGraph, p_visited: Array[String], p_current: String, p_reachable: Array[MapNode], info: Dictionary) -> void:
 	graph = p_graph
 	visited = p_visited.duplicate()
@@ -110,6 +119,10 @@ func setup(p_graph: MapGraph, p_visited: Array[String], p_current: String, p_rea
 	_lantern_lift = float(info.get("lantern_lift", _lantern_lift))
 	_lantern_glow_px = float(info.get("lantern_glow_px", _lantern_glow_px))
 	_hint_clear = float(info.get("hint_clear_px", _hint_clear))
+	_lantern_pool_px = float(info.get("lantern_pool_px", _lantern_pool_px))
+	_max_dark = clampf(float(info.get("max_dark", _max_dark)), 0.0, 1.0)
+	var teaser: Variant = info.get("boss_teaser", {})
+	_teaser = teaser if teaser is Dictionary else {}
 	clip_contents = true
 	focus_mode = Control.FOCUS_ALL
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -231,6 +244,7 @@ func _build_layers() -> void:
 	# telling the size.
 	_mat.set_shader_parameter(&"rect_size", size)
 	_mat.set_shader_parameter(&"dark_colour", _th.dark)
+	_mat.set_shader_parameter(&"max_dark", _max_dark)
 
 
 func _notification(what: int) -> void:
@@ -381,7 +395,7 @@ func _update_lights() -> void:
 	# The hero's lantern first, so it is never culled: a wide pool that
 	# holds the dark back, then a close glow that lights the wall behind
 	# him (art bible 4.5: his Ink outline at 3:1 or better against it).
-	add.call(_hero_pos + Vector2(0, -14), 118.0 + flicker, 1.0, H[4], 0.3, 0.0)
+	add.call(_hero_pos + Vector2(0, -14), _lantern_pool_px + flicker, 1.0, H[4], 0.3, 0.0)
 	add.call(_hero_pos + Vector2(_facing * 3.0, -16.0), _lantern_glow_px + flicker, 1.0, H[4], 0.0, _lantern_lift)
 	# The room above and the landing.
 	var land: CutawayLayout.Chamber = plan.start_chamber()
@@ -413,7 +427,7 @@ func _update_lights() -> void:
 				add.call(c.centre(), span * 0.45, 0.22, H[3], 0.1, 0.0)
 			CutawayCursor.Tier.DARK:
 				if c.node.type == MapNode.BOSS or c.node.type == MapNode.FINAL:
-					add.call(c.centre() + Vector2(0, -20), 36.0, 0.2, RunPalette.F3, 0.6, 0.0)
+					add.call(c.centre() + Vector2(0, -20), 36.0, float(_teaser.get("lair_glow", 0.2)), RunPalette.F3, 0.6, 0.0)
 		var st: ChamberArt.State = _states.get(c.id, ChamberArt.State.UNKNOWN) as ChamberArt.State
 		var burning: bool = st == ChamberArt.State.REACHABLE or st == ChamberArt.State.UNVISITED
 		if burning and c.node.type == MapNode.HEARTH:
@@ -422,6 +436,12 @@ func _update_lights() -> void:
 			add.call(ChamberArt.event_glow_point(CutawayTerrain.vignette_base(c)), 26.0, 0.45, RunPalette.A3, 0.5, 0.2)
 		if st == ChamberArt.State.REACHABLE and c.shape != CutawayLayout.LAIR:
 			add.call(CutawayTerrain.lantern_pos(c) + Vector2(3, 4), 22.0 + flicker * 0.5, 0.55, H[4], 0.35, 0.2)
+	# The boss teaser at the bottom of the view: a faint ember glow behind
+	# the lair's silhouette (view space, so the scroll offset is taken out).
+	var tr: Rect2 = boss_teaser_rect()
+	if tr.size.x > 0.0:
+		var breathe: float = 1.0 + 0.08 * sin(_time * 1.7)
+		add.call(Vector2(tr.get_center().x, tr.end.y - 10.0) - off, float(_teaser.get("glow_px", 58.0)), clampf(float(_teaser.get("glow", 0.5)) * breathe, 0.0, 1.0), RunPalette.F3, 0.7, float(_teaser.get("glow_lift", 0.2)))
 	var packed_l := PackedVector4Array(lights)
 	var packed_t := PackedVector4Array(tints)
 	packed_l.resize(MAX_LIGHTS)
@@ -509,6 +529,8 @@ func _world_point(view_pos: Vector2) -> Vector2:
 
 
 func _hover(view_pos: Vector2) -> void:
+	if _on_teaser(view_pos):
+		return
 	var n: MapNode = cursor.hit(_world_point(view_pos), HIT_PAD_MOUSE)
 	if n == null:
 		return
@@ -527,6 +549,10 @@ func _tap(view_pos: Vector2) -> void:
 		_finish_walk()
 		return
 	if input_locked:
+		return
+	if _on_teaser(view_pos):
+		# A tap also looks down at the lair itself.
+		scroll_to_bottom()
 		return
 	var n: MapNode = cursor.hit(_world_point(view_pos), HIT_PAD_TOUCH if touch_mode else HIT_PAD_MOUSE)
 	if n == null:
@@ -708,7 +734,7 @@ func _draw_marks() -> void:
 		elif _inspect == c.node:
 			_marks.draw_polyline(outline, Color(RunPalette.N7, 0.85), 1.0)
 		if c.node.type == MapNode.BOSS or c.node.type == MapNode.FINAL:
-			var bname: String = str(_info.get("final_name" if c.node.type == MapNode.FINAL else "boss_name", ""))
+			var bname: String = str(_info.get("final_name", "")) if c.node.type == MapNode.FINAL else str(_info.get("boss_label", _info.get("boss_name", "")))
 			if bname != "":
 				_glyph(bname.to_upper(), Vector2(c.centre().x, c.rect.end.y + 14.0), &"LabelMicro", RunPalette.F3.lerp(RunPalette.N8, 0.25))
 		elif known and c.node.content.get("tale_pin", false):
@@ -719,6 +745,71 @@ func _draw_marks() -> void:
 			var po: Vector2 = MapArt.prop_origin(CutawayTerrain.vignette_base(c), ps)
 			MapArt.draw_mark(_marks, &"quill", po + Vector2(ps.x - qs.x, -2.0))
 	_marks.draw_set_transform(Vector2.ZERO)
+	_draw_boss_teaser()
+
+
+# --- The boss teaser (pinned to the bottom of the view) -----------------------------
+
+## The lair's chamber, or null when the act has none.
+func _lair() -> CutawayLayout.Chamber:
+	if plan == null:
+		return null
+	for c: CutawayLayout.Chamber in plan.chambers.values():
+		if c.node != null and c.node.type == MapNode.BOSS:
+			return c
+	return null
+
+
+## The boss teaser's rect in view px (the silhouette and its label), or an
+## empty rect while the lair itself is in view or the teaser is off
+## ([method BossTeaser.pinned]).
+func boss_teaser_rect() -> Rect2:
+	var lair: CutawayLayout.Chamber = _lair()
+	if lair == null or not BossTeaser.pinned(lair.rect.position.y - roundf(_scroll), size.y, _hint_clear, _teaser):
+		return Rect2()
+	var peek: float = clampf(float(_teaser.get("peek_px", 40.0)), 8.0, float(MapArt.LAIR_SIZE.y))
+	var half: float = float(MapArt.LAIR_SIZE.x) * 0.5
+	var cx: float = BossTeaser.anchor_x(lair.centre().x, size.x, half, float(_teaser.get("left_clear_px", 296.0)))
+	return Rect2(cx - half, size.y - peek, half * 2.0, peek)
+
+
+# True (and the card is told) when [param view_pos] is on the boss teaser.
+func _on_teaser(view_pos: Vector2) -> bool:
+	var r: Rect2 = boss_teaser_rect()
+	if r.size.x <= 0.0 or not r.grow_individual(0.0, 16.0, 0.0, 0.0).has_point(view_pos):
+		return false
+	_inspect = null
+	if not _teased:
+		_teased = true
+		AudioDirector.play_sfx(&"map_boss_reveal")
+	boss_teased.emit()
+	return true
+
+
+# The lair's silhouette standing at the bottom of the view, dark against
+# its ember glow (the glow is a light in the darkness shader), two brazier
+# embers that wink on whole pixels, and what the boss is called above it.
+func _draw_boss_teaser() -> void:
+	var r: Rect2 = boss_teaser_rect()
+	if r.size.x <= 0.0:
+		return
+	var region := Rect2(MapArt.prop_region(&"boss", MapArt.Look.GHOST))
+	region.size.y = r.size.y
+	# The unlit look, dimmed and warmed: a shape in the glow, not a picture.
+	_marks.draw_texture_rect_region(MapArt.lair_sheet(int(_info.get("act", 1))), r, region, Color(0.95, 0.6, 0.55, 1.0))
+	for b: Vector2i in MapArt.LAIR_BRAZIERS:
+		if float(b.y) - 6.0 >= r.size.y:
+			continue
+		var on: bool = fmod(_time * 1.3 + float(b.x) * 0.07, 1.0) < 0.6
+		_marks.draw_rect(Rect2(r.position + Vector2(b) + Vector2(-1.0, -5.0), Vector2(2, 2)), RunPalette.F3 if on else RunPalette.F2)
+	var text: String = str(_info.get("boss_label", ""))
+	if text.is_empty():
+		return
+	var font: Font = _tfont(&"LabelMicro")
+	var fs: int = _tsize(&"LabelMicro")
+	var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var cx: float = clampf(r.get_center().x, w * 0.5 + 4.0, size.x - w * 0.5 - 4.0)
+	_glyph(text, Vector2(cx, r.position.y - 4.0), &"LabelMicro", RunPalette.F3.lerp(RunPalette.N8, 0.35))
 
 
 ## Gold footprints along the way to the selected chamber: on the floor

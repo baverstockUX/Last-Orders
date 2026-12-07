@@ -19,7 +19,19 @@ extends Control
 ## --auto=<option_id> --shot=<png> --seconds=6 --shot-delay=6[/code] previews
 ## an event without a run ([code]--demo[/code] keeps the saved run out; two
 ## shot timers listen to --shot, so give both the same delay, long enough for
-## the typewriter to finish).
+## the typewriter to finish). [code]--skip-roll[/code] resolves a check
+## without the roll panel, [code]--fx-slow=N[/code] stretches the outcome
+## feedback N times, [code]--text=125|150[/code] and
+## [code]--reduce-motion[/code] set those options (evidence shots).
+##
+## Outcome (polish A p3, [EventOutcomeLines], balance ui.events.outcome):
+## once a choice resolves a stamp lands under the plate (PASSED or FAILED
+## for a check, a plain wax seal for a certain choice), then each reward or
+## cost line appears in turn with its icon; HP, gold and Luck lines send the
+## icon to the status strip, where the number ticks. Reduce motion: nothing
+## drops or flies, lines fade in and the numbers change at once.
+## Cues fired: event_open, ui_confirm, event_stamp_pass, event_stamp_fail,
+## coins, pickup.
 
 const SEC: String = "economy"
 ## The parchment page (viewport px) and where its plate sits: the plate and
@@ -83,13 +95,28 @@ var _preview: EventOutcomePreview
 var _focus_stat: StringName = &""
 var _busy: bool = false
 var _closer: ModalCloser
+var _stamp: _EventStamp
+var _coin: PixelIcon
+var _fx: Control
+## ui.events.outcome timing.
+var _out_cfg: Dictionary = {}
+## HP, gold and Luck as the strip shows them while an outcome plays out
+## (empty: the run's own values).
+var _shown: Dictionary = {}
+var _outcome_tween: Tween
+var _fx_slow: float = 1.0
 
 
 func _ready() -> void:
+	# A relic won here is revealed on this page, not held back for the map.
+	RelicRevealLayer.attach.call_deferred(self)
 	_db = GameData.db
 	_demo = NodeUiKit.ensure_demo_run(_db)
 	_run = RunState.data
 	_tale_id = _run.tale_id
+	NodeUiKit.apply_debug_settings()
+	if OS.is_debug_build():
+		_fx_slow = maxf(1.0, float(NodeUiKit.user_args().get("fx-slow", "1")))
 	NodeUiKit.apply_theme(self)
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	_runner = EventRunner.new(_db, Rng.streams, _run, Profile.data, GameData.effects, D20.new(Rng.streams),
@@ -193,6 +220,15 @@ func _build() -> void:
 	_hint_more.size = Vector2(_plate.size.x, CAPTION_LINE_H * 2.0)
 	_page.add_child(_hint_more)
 	_set_hint_visible(false)
+	# The outcome's stamp lands where the caption was (the caption belongs
+	# to the choices, which are gone by then).
+	_stamp = _EventStamp.new()
+	_stamp.position = Vector2(PLATE_POS.x, cap_y)
+	_stamp.size = Vector2(_plate.size.x, CAPTION_LINE_H * 2.0)
+	_stamp.visible = false
+	_page.add_child(_stamp)
+	var out_cfg: Variant = _cfg.get("outcome", {})
+	_out_cfg = out_cfg if out_cfg is Dictionary else {}
 
 	var footer := EventPageRule.new()
 	footer.position = Vector2(roundf(PAGE_RECT.get_center().x - FOOTER_W / 2.0), FOOTER_Y)
@@ -254,6 +290,11 @@ func _build() -> void:
 	_outcome.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_outcome.visible = false
 	_stats.add_sibling(_outcome)
+	# Icons on their way to the status strip, above everything on the page.
+	_fx = Control.new()
+	_fx.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_fx)
 	_refresh_status()
 	if Bus.has_signal(&"settings_changed"):
 		Bus.settings_changed.connect(_on_settings_changed)
@@ -325,6 +366,8 @@ func _intro() -> void:
 func _show_options() -> void:
 	if _closer != null:
 		_closer.rules.closable = false
+	_settle_outcome()
+	_stamp.visible = false
 	_text.reveal(_runner.text())
 	_result_box.visible = false
 	_choices.visible = true
@@ -495,9 +538,13 @@ func _on_choice(option_id: StringName) -> void:
 		# The roll panel's top edge would cut the act line in half (round 3
 		# decision 6): the line hides while the panel is open.
 		_act_line.visible = EventPageLayout.act_line_visible(true)
-		await NodeUiKit.present_roll(self, roll, _run.luck, _reroll)
+		if not (OS.is_debug_build() and NodeUiKit.user_args().has("skip-roll")):
+			await NodeUiKit.present_roll(self, roll, _run.luck, _reroll)
 		_act_line.visible = EventPageLayout.act_line_visible(false)
+	# What the strip showed before the outcome: the numbers tick from here.
+	var before: Dictionary = {"hp": _run.hp, "gold": _run.gold, "luck": _run.luck}
 	var outcome: Dictionary = _runner.resolve()
+	outcome["before"] = before
 	for f: Variant in outcome.get("flags_changed", []):
 		Bus.flag_changed.emit(StringName(str(f)), EventEffects.read_flag(_db, _run, Profile.data, str(f)))
 	_save_progress(outcome)
@@ -518,7 +565,7 @@ func _show_outcome(outcome: Dictionary) -> void:
 	for n: Variant in outcome.get("narration", []):
 		narration.append(str(n))
 	_text.reveal("\n".join(narration) if not narration.is_empty() else _runner.text())
-	_fill_result(outcome.get("log", []), str(outcome.get("tier", "")))
+	_fill_result(outcome.get("log", []), str(outcome.get("tier", "")), outcome.get("before", {}))
 	var pending: Array = outcome.get("pending", [])
 	if not pending.is_empty():
 		_show_pending(pending, outcome)
@@ -526,21 +573,183 @@ func _show_outcome(outcome: Dictionary) -> void:
 	_add_continue(outcome)
 
 
-func _fill_result(lines: Array, tier: String) -> void:
+# Fills the result box with [param lines]. With [param before] (the strip's
+# HP, gold and Luck before the outcome) the outcome is played out: the stamp
+# for [param tier], then the lines one at a time ([EventOutcomeLines]);
+# without it (a reloaded page) everything is simply there.
+func _fill_result(lines: Array, tier: String, before: Dictionary = {}) -> void:
+	_settle_outcome()
 	for c: Node in _result_box.get_children():
 		c.queue_free()
 	_result_box.visible = true
-	if tier in ["great", "success", "failure", "fumble"]:
-		var names: Dictionary = {"great": "Great success", "success": "Success", "failure": "Failure", "fumble": "Fumble"}
-		var colours: Dictionary = {"great": NodeUiKit.SPARK, "success": NodeUiKit.LICHEN, "failure": NodeUiKit.EMBER_RED, "fumble": NodeUiKit.PEWTER}
+	var animate: bool = not before.is_empty()
+	# The stamp says passed or failed; the page adds the rarer tiers in words.
+	if tier in ["great", "fumble"]:
+		var names: Dictionary = {"great": "Great success", "fumble": "Fumble"}
+		var colours: Dictionary = {"great": NodeUiKit.SPARK, "fumble": NodeUiKit.PEWTER}
 		_result_box.add_child(_page_line(str(names[tier]).to_upper(), colours[tier], &"heading"))
-	for l: Variant in lines:
-		var line: Label = _page_line(str(l), NodeUiKit.line_colour(str(l)), &"body")
-		line.modulate.a = 0.0
-		_result_box.add_child(line)
-		var t := create_tween()
-		t.tween_interval(0.12 * float(line.get_index()))
-		t.tween_property(line, "modulate:a", 1.0, 0.12)
+	var reduced: bool = _motion_reduced()
+	var plan: Array[Dictionary] = EventOutcomeLines.plan(lines, tier if animate else "", _out_cfg, reduced)
+	var rows: Dictionary = {}
+	for step: Dictionary in plan:
+		if str(step["kind"]) != EventOutcomeLines.KIND_LINE:
+			continue
+		var row: HBoxContainer = _result_row(step)
+		row.modulate.a = 0.0 if animate else 1.0
+		_result_box.add_child(row)
+		rows[int(step["index"])] = row
+	if not animate:
+		_stamp.visible = false
+		return
+	_shown = before.duplicate()
+	_refresh_status()
+	_outcome_tween = create_tween()
+	var at: float = 0.0
+	for step: Dictionary in plan:
+		# Never in the same frame the rows were made: they are laid out first.
+		_outcome_tween.tween_interval(maxf((float(step["at"]) - at) * _fx_slow, 0.02))
+		at = float(step["at"])
+		if str(step["kind"]) == EventOutcomeLines.KIND_STAMP:
+			_outcome_tween.tween_callback(_land_stamp.bind(step))
+		else:
+			_outcome_tween.tween_callback(_reveal_line.bind(step, rows[int(step["index"])]))
+	# Whatever the lines added up to, the strip ends on the run's own values.
+	_outcome_tween.tween_interval((_o("fly_s", 0.36) + _o("tick_s", 0.3)) * _fx_slow + 0.1)
+	_outcome_tween.tween_callback(_settle_outcome)
+
+
+# An outcome timing value (balance ui.events.outcome).
+func _o(key: String, fallback: float) -> float:
+	return float(_out_cfg.get(key, fallback))
+
+
+# Ends any outcome still playing: the strip shows the run's values again.
+func _settle_outcome() -> void:
+	if _outcome_tween != null:
+		_outcome_tween.kill()
+		_outcome_tween = null
+	if not _shown.is_empty():
+		_shown = {}
+		_refresh_status()
+
+
+# One result line: its icon (an empty 0 px slot for a plain line), then the
+# words in their colour.
+func _result_row(step: Dictionary) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override(&"separation", 4)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var icon := TextureRect.new()
+	icon.texture = _line_icon(step)
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon.visible = icon.texture != null
+	row.add_child(icon)
+	var text: String = str(step["text"])
+	var l: Label = _page_line(text, NodeUiKit.line_colour(text), &"body")
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.custom_minimum_size = Vector2(_column_w - 30.0, 0)
+	row.add_child(l)
+	return row
+
+
+# The texture of a result line's icon (null for none).
+func _line_icon(step: Dictionary) -> Texture2D:
+	match str(step.get("icon", "")):
+		"":
+			return null
+		"luck":
+			return LuckToken.texture(true)
+		"relic":
+			for r: Dictionary in _db.pool(&"relics"):
+				if str(r.get("name", "")) == str(step.get("name", "")):
+					return NodeUiKit.entry_icon("relic", str(r.get("id", "")))
+			return null
+	return PixelIcon.make_texture(StringName(str(step["icon"])))
+
+
+# The stamp comes down under the plate: three whole-pixel steps and a 1 px
+# press (a fade under Reduce motion).
+func _land_stamp(step: Dictionary) -> void:
+	_stamp.setup(str(step.get("text", "")), bool(step.get("pass", true)), bool(step.get("seal", false)))
+	_stamp.visible = true
+	AudioDirector.play_sfx(StringName(str(step.get("cue", ""))))
+	var t := _stamp.create_tween()
+	if _motion_reduced():
+		_stamp.drop = 0.0
+		_stamp.modulate.a = 0.0
+		t.tween_property(_stamp, "modulate:a", 1.0, _o("reduced_fade_s", 0.15))
+		return
+	_stamp.modulate.a = 1.0
+	_stamp.drop = -6.0
+	for d: float in [-3.0, 1.0, 0.0]:
+		t.tween_interval(_o("stamp_s", 0.18) * _fx_slow / 3.0)
+		t.tween_callback(func() -> void: _stamp.drop = d)
+
+
+# A result line appears; an HP, gold or Luck line then sends its icon to the
+# status strip, where the number ticks (at once under Reduce motion).
+func _reveal_line(step: Dictionary, row: HBoxContainer) -> void:
+	if not is_instance_valid(row):
+		return
+	if _motion_reduced():
+		row.create_tween().tween_property(row, "modulate:a", 1.0, _o("reduced_fade_s", 0.15))
+	else:
+		row.modulate.a = 1.0
+	var stat: String = str(step.get("stat", ""))
+	if not EventOutcomeLines.STRIP_STATS.has(stat) or int(step.get("amount", 0)) == 0:
+		return
+	var amount: int = int(step["amount"])
+	var icon: TextureRect = row.get_child(0) as TextureRect
+	if not bool(step.get("fly", false)) or icon.texture == null:
+		_tick_stat(stat, amount, true)
+		return
+	var fly := TextureRect.new()
+	fly.texture = icon.texture
+	fly.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	fly.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fx.add_child(fly)
+	var from: Vector2 = icon.global_position - _fx.global_position + (icon.size - icon.texture.get_size()) * 0.5
+	var target: Control = _strip_target(stat)
+	var to: Vector2 = target.global_position - _fx.global_position + (target.size - icon.texture.get_size()) * 0.5
+	fly.position = from.round()
+	var arc: float = _o("fly_arc_px", 18.0)
+	var steps: int = int(_o("fly_steps", 10.0))
+	var t := fly.create_tween()
+	t.tween_method(func(k: float) -> void: fly.position = NodeUiKit.arc_point(from, to, arc, steps, k), 0.0, 1.0, _o("fly_s", 0.36) * _fx_slow)
+	t.tween_callback(func() -> void:
+		AudioDirector.play_sfx(&"coins" if stat == "gold" else &"pickup")
+		_tick_stat(stat, amount, false))
+	t.tween_callback(fly.queue_free)
+
+
+# Where a flying icon lands in the status strip.
+func _strip_target(stat: String) -> Control:
+	match stat:
+		"gold":
+			return _coin
+		"luck":
+			return _luck_box
+	return _status
+
+
+# The strip's [param stat] moves by [param amount]: in whole ticks, or at
+# once with [param instant].
+func _tick_stat(stat: String, amount: int, instant: bool) -> void:
+	if _shown.is_empty():
+		return
+	var from: int = int(_shown.get(stat, 0))
+	var to: int = from + amount
+	var steps: int = 1 if instant or stat == "luck" else maxi(1, mini(absi(amount), int(_o("tick_steps", 6.0))))
+	var t := create_tween()
+	for i: int in range(1, steps + 1):
+		t.tween_callback(func() -> void:
+			if _shown.is_empty():
+				return
+			_shown[stat] = EventOutcomeLines.tick_value(from, to, i, steps)
+			_refresh_status())
+		t.tween_interval(_o("tick_s", 0.3) * _fx_slow / float(steps))
 
 
 func _show_pending(pending: Array, outcome: Dictionary) -> void:
@@ -626,6 +835,7 @@ func _finish() -> void:
 	if _busy:
 		return
 	_busy = true
+	_settle_outcome()
 	AudioDirector.play_sfx(&"ui_confirm")
 	var result: Dictionary = _run.node_state.get("event", {}).get("result", _runner.completion_result())
 	_runner.close()
@@ -652,6 +862,7 @@ func _build_footer() -> HBoxContainer:
 	coin.icon = &"coin"
 	coin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(coin)
+	_coin = coin
 	_gold_label = _strip_label()
 	row.add_child(_gold_label)
 	row.add_child(_strip_gap())
@@ -682,11 +893,15 @@ func _strip_gap() -> Control:
 
 
 func _refresh_status() -> void:
-	_status.text = "HP %d/%d" % [_run.hp, _run.max_hp]
-	_gold_label.text = NodeUiKit.gold_text(_run.gold)
+	# While an outcome plays out the strip shows the ticking values.
+	var hp: int = int(_shown.get("hp", _run.hp))
+	var gold: int = int(_shown.get("gold", _run.gold))
+	var luck: int = int(_shown.get("luck", _run.luck))
+	_status.text = "HP %d/%d" % [clampi(hp, 0, _run.max_hp), _run.max_hp]
+	_gold_label.text = NodeUiKit.gold_text(maxi(gold, 0))
 	for c: Node in _luck_box.get_children():
 		c.queue_free()
-	for filled: bool in EventPageLayout.luck_slots(_run.luck, EconomyRules.luck_cap(_db)):
+	for filled: bool in EventPageLayout.luck_slots(luck, EconomyRules.luck_cap(_db)):
 		var shoe := TextureRect.new()
 		shoe.texture = LuckToken.texture(filled)
 		shoe.stretch_mode = TextureRect.STRETCH_KEEP
@@ -725,3 +940,55 @@ func _wire_focus(box: Container) -> void:
 		buttons[i].focus_neighbor_right = buttons[i].get_path_to(next)
 		buttons[i].focus_previous = buttons[i].get_path_to(prev)
 		buttons[i].focus_next = buttons[i].get_path_to(next)
+
+
+## The outcome's mark on the page, in ink where the caption was: a boxed
+## PASSED or FAILED for a check, a plain wax seal with a tick for a certain
+## choice. Drawn on whole pixels; [member drop] offsets it while it lands.
+class _EventStamp:
+	extends Control
+
+	var text: String = ""
+	var passed: bool = true
+	var seal: bool = false
+	var drop: float = 0.0:
+		set(v):
+			drop = v
+			queue_redraw()
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	## Sets what the stamp says: [param p_text] in a box, green ink when
+	## [param p_passed] and red when not, or a wordless seal with [param p_seal].
+	func setup(p_text: String, p_passed: bool, p_seal: bool) -> void:
+		text = p_text
+		passed = p_passed
+		seal = p_seal
+		queue_redraw()
+
+	func _draw() -> void:
+		var paper: Color = NodeUiKit.STRAW
+		var ink: Color = NodeUiKit.text_colour(NodeUiKit.MOSS if passed else NodeUiKit.EMBER_RED, paper)
+		var centre := Vector2(roundf(size.x * 0.5), roundf(size.y * 0.5 + drop))
+		if seal:
+			# A wax seal: a round of Blood wax with a lit rim and a tick.
+			var r: int = 9
+			for y: int in range(-r, r + 1):
+				var w: float = floorf(sqrt(float(r * r - y * y)))
+				draw_rect(Rect2(centre.x - w, centre.y + float(y), w * 2.0 + 1.0, 1.0), NodeUiKit.BLOOD)
+				if y < -2:
+					draw_rect(Rect2(centre.x - w, centre.y + float(y), 2.0, 1.0), NodeUiKit.EMBER_RED)
+			for p: Vector2 in [Vector2(-4, 0), Vector2(-3, 1), Vector2(-2, 2), Vector2(-1, 3), Vector2(0, 2), Vector2(1, 1), Vector2(2, 0), Vector2(3, -1), Vector2(4, -2), Vector2(5, -3)]:
+				draw_rect(Rect2(centre + p, Vector2(1, 2)), paper)
+			return
+		var font: Font = get_theme_font(&"font", &"LabelInkHeading")
+		var fs: int = get_theme_font_size(&"font_size", &"LabelInkHeading")
+		var tw: float = ceilf(font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs).x)
+		var th: float = ceilf(font.get_height(fs))
+		var box := Rect2(roundf(centre.x - tw * 0.5 - 8.0), roundf(centre.y - th * 0.5 - 2.0), tw + 16.0, th + 4.0)
+		# A double rule, like a rubber stamp's border.
+		draw_rect(box, ink, false, 1.0)
+		draw_rect(box.grow(-2.0), Color(ink, 0.55), false, 1.0)
+		draw_string(font, Vector2(box.position.x + 8.0, roundf(box.position.y + 2.0 + font.get_ascent(fs))), text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, ink)
+

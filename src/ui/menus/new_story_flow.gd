@@ -1,10 +1,12 @@
 class_name NewStoryFlow
 extends RefCounted
 ## "Begin a new story as the Hedge Witch" (veterans-and-classes.md rule 8),
-## shared by the tavern (Mara's menu) and the title menu: asks in plain
-## words, then on yes resets the profile through [method Legacy.begin_new_story],
-## forgets any run in progress, saves, plays the cue and routes to the tavern
-## as a first night.
+## shared by the tavern (Mara's menu) and the title menu: shows the class
+## select screen ([ClassSelectScreen]), where the new class's card says it
+## begins a new story; choosing it asks in plain words, then on yes resets
+## the profile through [method Legacy.begin_new_story], forgets any run in
+## progress, saves, plays the cue and routes to the tavern as a first
+## night. Choosing the class already played, or leaving, changes nothing.
 ##
 ## Usage:
 ## [codeblock]
@@ -15,13 +17,16 @@ extends RefCounted
 const CUE: StringName = &"new_story_begin"
 
 
-## Shows the confirmation on [param host] and, on yes, begins the new story
-## and routes to the tavern. Returns true when it began. [param min_h] is the
-## touch target height for the answers.
+## Shows the class select screen on [param host], then the confirmation
+## when a class that begins a new story was chosen and, on yes, begins the
+## new story and routes to the tavern. Returns true when it began.
+## [param min_h] is the touch target height for the buttons.
 static func ask(host: Node, db: GameDb, profile: ProfileData, min_h: int = 20) -> bool:
 	var legacy := Legacy.new(db, profile)
-	var class_id: String = legacy.offered_class()
-	if class_id.is_empty():
+	if legacy.offered_class().is_empty():
+		return false
+	var class_id: String = await ClassSelectScreen.pick(host, db, profile, min_h)
+	if not starts_new_story(db, profile, class_id):
 		return false
 	var d := ConfirmDialog.new()
 	host.add_child(d)
@@ -35,6 +40,16 @@ static func ask(host: Node, db: GameDb, profile: ProfileData, min_h: int = 20) -
 	AudioDirector.play_sfx(CUE)
 	SceneRouter.go(&"tavern")
 	return true
+
+
+## True when choosing [param class_id] on the class select screen begins a
+## new story: it is unlocked, it is not the class already played, and the
+## class choice has not opened yet (the rule [method Legacy.offered_class]
+## states, asked for one class).
+static func starts_new_story(db: GameDb, profile: ProfileData, class_id: String) -> bool:
+	if class_id.is_empty():
+		return false
+	return ClassSelectModel.new(db, profile).outcome(class_id) == ClassSelectModel.Outcome.NEW_STORY
 
 
 ## The state change alone (no dialog, no routing): the profile reset, the

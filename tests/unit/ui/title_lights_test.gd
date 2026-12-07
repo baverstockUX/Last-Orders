@@ -236,3 +236,36 @@ func test_halos_follow_their_light() -> void:
 		l.step(FRAME)
 		for i: int in TitleLights.KINDS.size():
 			assert_float(l.glow_alpha(i)).is_equal_approx(TitleLights.glow_alpha_for(l.steps(i), l.glow_alpha_base, l.glow_alpha_per_step), 0.0001)
+
+
+func test_gutter_wave_runs_from_the_cellar_end() -> void:
+	assert_float(TitleLights.wave_delay(430.0, 430.0, 500.0)).is_equal(0.0)
+	assert_float(TitleLights.wave_delay(180.0, 430.0, 500.0)).is_equal_approx(0.5, 0.001)
+	var l: TitleLights = _lights(false, false, NO_DIPS)
+	for f: int in 120:
+		l.step(FRAME)
+	l.gutter_wave(4.0, 430.0, 500.0)
+	assert_int(l.wave_pending()).is_equal(TitleLights.KINDS.size())
+	# The lantern by the outbuilding (9) dips before the far gable (0).
+	var first_dip: PackedInt32Array = []
+	first_dip.resize(TitleLights.KINDS.size())
+	first_dip.fill(-1)
+	var rest: PackedFloat32Array = []
+	for i: int in TitleLights.KINDS.size():
+		rest.append(l.steps(i))
+	for f: int in 90:
+		l.step(FRAME)
+		for i: int in TitleLights.KINDS.size():
+			if first_dip[i] < 0 and l.steps(i) < rest[i] - 1.0:
+				first_dip[i] = f
+	assert_int(l.wave_pending()).is_equal(0)
+	for i: int in TitleLights.KINDS.size():
+		assert_int(first_dip[i]).is_greater_equal(0)
+	assert_int(first_dip[9]).is_less(first_dip[0])
+	assert_int(first_dip[8]).is_less(first_dip[4])
+
+
+func test_gutter_wave_is_still_under_reduced_motion() -> void:
+	var l: TitleLights = _lights(true, false, NO_DIPS)
+	l.gutter_wave(4.0, 430.0, 500.0)
+	assert_int(l.wave_pending()).is_equal(0)

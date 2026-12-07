@@ -8,8 +8,9 @@ extends Control
 ## or leave. Continue calls [code]RunState.flow.complete_node({"opened": true})[/code].
 ## State is saved in [code]RunData.node_state["treasure"][/code] after each step.
 ##
-## Debug: [code]-- --route=treasure --demo --act=N --locked|--unlocked --auto=finesse|might|open
-## --relic=<id> --scroll=<id> --weapon=<id> --shot=<png> --seconds=N[/code].
+## Debug: [code]-- --route=treasure --demo --act=N --locked|--unlocked --auto=finesse|might|open|take
+## --relic=<id> --scroll=<id> --weapon=<id> --shot=<png> --seconds=N[/code]
+## (take: opens the chest, then takes its relic, for the reveal's evidence).
 
 const LOCK_STATS: Array[StringName] = [&"finesse", &"might"]
 const OFFER_KINDS: Array[StringName] = [&"relic", &"scroll", &"weapon"]
@@ -60,6 +61,9 @@ func _ready() -> void:
 		_show_lock()
 	else:
 		_show_closed()
+	# A relic taken from the chest gets its reveal, then flies to the status
+	# plate (this screen's stand-in for the relic tray).
+	RelicRevealLayer.attach(self, _relic_target, func(_id: String) -> void: _refresh_status())
 	PauseMenu.attach(self)
 	NodeUiKit.schedule_shot(self)
 	var auto: String = str(args.get("auto", ""))
@@ -72,6 +76,9 @@ func _on_auto(what: StringName) -> void:
 		_try_lock(what)
 	elif what == &"open":
 		_open()
+	elif what == &"take":
+		await _open()
+		_take(&"relic")
 
 
 func _build() -> void:
@@ -115,6 +122,12 @@ func _build() -> void:
 	_toast.size = Vector2(170, 16)
 	add_child(_toast)
 	_refresh_status()
+
+
+# Where a revealed relic flies to: balance.ui.relic_reveal.targets.treasure.
+func _relic_target(_id: String) -> Variant:
+	var t: Variant = _db.balance_value("ui", "relic_reveal.targets.treasure", [])
+	return Vector2(float(t[0]), float(t[1])) if t is Array and (t as Array).size() >= 2 else null
 
 
 func _clear_panel() -> void:

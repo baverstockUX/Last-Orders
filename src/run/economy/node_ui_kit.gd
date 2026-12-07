@@ -363,6 +363,40 @@ static func stat_provider(run: RunData, demo: bool) -> Callable:
 	return RunState.flow.stat
 
 
+## The point of a flight at [param k] (0 to 1) from [param from] to
+## [param to] along an arc [param arc] px high, in [param steps] whole-pixel
+## steps (art bible: stepped motion on the pixel grid). Used by the icons
+## that fly to a status strip on the Merchant and Event screens; the shared
+## card kit in src/ui/common/cards could take this over later.
+static func arc_point(from: Vector2, to: Vector2, arc: float, steps: int, k: float) -> Vector2:
+	var n: float = float(maxi(steps, 1))
+	var q: float = clampf(floorf(k * n) / n, 0.0, 1.0)
+	var mid: Vector2 = (from + to) * 0.5 + Vector2(0.0, -arc)
+	return from.lerp(mid, q).lerp(mid.lerp(to, q), q).round()
+
+
+## Debug only: applies evidence settings from the user args before a node
+## scene builds: [code]--text=125|150[/code] (Text size) and
+## [code]--reduce-motion[/code]. Shots run with a throwaway XDG_DATA_HOME, so
+## nothing here reaches a real profile.
+static func apply_debug_settings() -> void:
+	if not OS.is_debug_build() or Profile.data == null:
+		return
+	var args: Dictionary = user_args()
+	if args.has("text"):
+		Profile.data.set_setting("text_scale_pct", int(args["text"]))
+	if args.has("reduce-motion"):
+		Profile.data.set_setting("reduce_motion", true)
+	if (args.has("text") or args.has("reduce-motion")) and ResourceLoader.exists(THEME_PATH):
+		AccessibilityApplier.new(load(THEME_PATH) as Theme).apply(Profile.data.effective_settings())
+
+
+## True when motion should be reduced (the player's setting or the system's).
+static func motion_reduced() -> bool:
+	var settings: Dictionary = Profile.data.effective_settings() if Profile.data != null else {}
+	return AccessibilityApplier.motion_reduced(settings)
+
+
 ## User args after "--" as {"key": "value"} ("--shot=x.png" -> {"shot": "x.png"}).
 static func user_args() -> Dictionary:
 	var out: Dictionary = {}

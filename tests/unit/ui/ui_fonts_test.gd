@@ -120,12 +120,14 @@ func test_jersey_style_swaps_each_pixelify_size_for_the_jersey_face_drawn_for_it
 			var pf: StringName = UiFonts.family(role, UiFonts.PIXEL, pct)
 			var jf: StringName = UiFonts.family(role, UiFonts.JERSEY_STYLE, pct)
 			if pf != UiFonts.BODY:
-				assert_str(String(jf)).is_equal(String(pf))
+				# Only the 2x title role keeps Jacquard 12 (font_role_test.gd).
+				if role == &"title":
+					assert_str(String(jf)).is_equal(String(pf))
 				continue
 			var k: int = UiFonts.size_for(role, UiFonts.PIXEL, pct) / UiFonts.NATIVE[UiFonts.BODY]
 			assert_str(String(jf)).is_equal(String(UiFonts.JERSEY_BY_MULTIPLE[mini(k, 3) - 1]))
 			assert_int(UiFonts.size_for(role, UiFonts.JERSEY_STYLE, pct)).is_equal(UiFonts.NATIVE[jf])
-	assert_str(String(UiFonts.family(&"heading", UiFonts.JERSEY_STYLE, 100))).is_equal(String(UiFonts.TITLE))
+	assert_str(String(UiFonts.family(&"title", UiFonts.JERSEY_STYLE, 100))).is_equal(String(UiFonts.TITLE))
 
 
 func test_jersey_faces_are_crisp_with_whole_pixel_caps() -> void:
