@@ -183,7 +183,7 @@ func _build_scene() -> void:
 	_world = Node2D.new()
 	_world.name = "World"
 	add_child(_world)
-	var tiles := RoomTileset.new(str(_room.get("tileset", "act%d" % act)), ambience.get("fallback_ramp", ramp_id))
+	var tiles := RoomTileset.new(RoomTileset.biome_for(_room, ambience, act), ambience.get("fallback_ramp", ramp_id))
 	var ctx := HazardContext.new()
 	ctx.d20 = D20.new(_streams)
 	ctx.stat_lookup = func(stat_name: StringName) -> int: return RunState.flow.stat(stat_name)

@@ -1,0 +1,181 @@
+{
+  "cell": [
+    64,
+    48
+  ],
+  "anchor": [
+    32,
+    47
+  ],
+  "anims": {
+    "idle": {
+      "file": "enemy_dice-imp_idle_strip04.png",
+      "frames": 4,
+      "fps": 6.67,
+      "loop": true,
+      "frame_ms": [
+        150,
+        150,
+        150,
+        150
+      ]
+    },
+    "move": {
+      "file": "enemy_dice-imp_move_strip06.png",
+      "frames": 6,
+      "fps": 12.5,
+      "loop": true,
+      "frame_ms": [
+        80,
+        80,
+        80,
+        80,
+        80,
+        80
+      ]
+    },
+    "windup": {
+      "file": "enemy_dice-imp_windup_strip04.png",
+      "frames": 4,
+      "fps": 6.67,
+      "loop": false,
+      "frame_ms": [
+        60,
+        100,
+        140,
+        300
+      ]
+    },
+    "attack": {
+      "file": "enemy_dice-imp_attack_strip03.png",
+      "frames": 3,
+      "fps": 13.64,
+      "loop": false,
+      "frame_ms": [
+        60,
+        80,
+        80
+      ]
+    },
+    "hurt": {
+      "file": "enemy_dice-imp_hurt_strip02.png",
+      "frames": 2,
+      "fps": 12.5,
+      "loop": false,
+      "frame_ms": [
+        80,
+        80
+      ]
+    },
+    "death": {
+      "file": "enemy_dice-imp_death_strip07.png",
+      "frames": 7,
+      "fps": 7.95,
+      "loop": false,
+      "frame_ms": [
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        400
+      ]
+    },
+    "windup_f1": {
+      "file": "enemy_dice-imp_windup-f1_strip04.png",
+      "frames": 4,
+      "fps": 6.67,
+      "loop": false,
+      "frame_ms": [
+        60,
+        100,
+        140,
+        300
+      ]
+    },
+    "windup_f2": {
+      "file": "enemy_dice-imp_windup-f2_strip04.png",
+      "frames": 4,
+      "fps": 6.67,
+      "loop": false,
+      "frame_ms": [
+        60,
+        100,
+        140,
+        300
+      ]
+    },
+    "windup_f3": {
+      "file": "enemy_dice-imp_windup-f3_strip04.png",
+      "frames": 4,
+      "fps": 6.67,
+      "loop": false,
+      "frame_ms": [
+        60,
+        100,
+        140,
+        300
+      ]
+    },
+    "windup_f4": {
+      "file": "enemy_dice-imp_windup-f4_strip04.png",
+      "frames": 4,
+      "fps": 6.67,
+      "loop": false,
+      "frame_ms": [
+        60,
+        100,
+        140,
+        300
+      ]
+    },
+    "windup_f5": {
+      "file": "enemy_dice-imp_windup-f5_strip04.png",
+      "frames": 4,
+      "fps": 6.67,
+      "loop": false,
+      "frame_ms": [
+        60,
+        100,
+        140,
+        300
+      ]
+    },
+    "windup_f6": {
+      "file": "enemy_dice-imp_windup-f6_strip04.png",
+      "frames": 4,
+      "fps": 6.67,
+      "loop": false,
+      "frame_ms": [
+        60,
+        100,
+        140,
+        300
+      ]
+    },
+    "windup_blink": {
+      "file": "enemy_dice-imp_windup-blink_strip04.png",
+      "frames": 4,
+      "fps": 10.0,
+      "loop": false,
+      "frame_ms": [
+        60,
+        100,
+        100,
+        140
+      ]
+    },
+    "attack_blink": {
+      "file": "enemy_dice-imp_attack-blink_strip03.png",
+      "frames": 3,
+      "fps": 14.29,
+      "loop": false,
+      "frame_ms": [
+        60,
+        70,
+        80
+      ]
+    }
+  }
+}

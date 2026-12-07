@@ -1,7 +1,8 @@
 class_name MomentCards
 extends Control
 ## The screen-space parts of the staged moments, on their own CanvasLayer
-## above the HUD: the letterbox bars and the boss name card (boss entrance),
+## above the HUD: the letterbox bars, the boss name card and its illustrated
+## splash card ([MomentSplash]; boss entrance),
 ## and the "The night ends" title card (player death). [RoomMoments] drives
 ## the weights each frame; this class only lays out and draws. Text uses the
 ## title font role at the player's Text size, with the Ink outline. The
@@ -14,6 +15,9 @@ const MARGIN_PX: float = 24.0
 const COLUMN_SHARE: float = 0.56
 ## Gap between the boss name, its rule and the caption, in px.
 const RULE_GAP_PX: float = 5.0
+## Line spacing of a boss name on a splash card, in px: the title font's
+## lines are pulled together so two of them sit inside the card.
+const SPLASH_LINE_SPACING_PX: int = -8
 ## Where the death title sits, as a fraction of the view height.
 const DEATH_TITLE_Y: float = 0.36
 
@@ -24,6 +28,11 @@ var _boss_rule: ColorRect
 var _boss_caption: Label
 var _death_title: Label
 var _death_rule: ColorRect
+## The splash card's two layers (MomentSplash), under the lettering.
+var _splash_back: TextureRect
+var _splash_figure: TextureRect
+## Where the splash layers rest, and how far off screen they start.
+var _splash_layout: Dictionary = {}
 
 
 func _ready() -> void:
@@ -31,6 +40,8 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_top = _bar()
 	_bottom = _bar()
+	_splash_back = _layer()
+	_splash_figure = _layer()
 	_boss_name = _label(&"title", RoomPalette.CANDLE)
 	_boss_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_boss_rule = _rule(RoomPalette.EMBER_RED)
@@ -41,6 +52,7 @@ func _ready() -> void:
 	_death_rule = _rule(RoomPalette.HONEY)
 	set_bars(0.0, 0.0)
 	set_boss_card(0.0, 1.0)
+	set_boss_splash(0.0, 1.0, 1.0)
 	set_death_title(0.0)
 
 
@@ -76,27 +88,101 @@ static func card_column(view: Vector2, side: int) -> Rect2:
 ## Sets the boss name and the Tale caption (may be empty) and lays them out
 ## in the column on [param side] (-1 left, 1 right), aligned to the screen
 ## edge. A long name wraps onto a second line rather than shrinking.
-func show_boss_card(title: String, caption: String, side: int = -1) -> void:
+## [param splash] is a card from [method MomentSplash.load_card] and
+## [param splash_cfg] its config block: with one, the illustrated card takes
+## the column, the name sits on the card beside the figure (dropping to the
+## heading role when a word would not fit) and the caption goes under it.
+func show_boss_card(title: String, caption: String, side: int = -1, splash: Dictionary = {},
+		splash_cfg: Dictionary = {}) -> void:
 	var view: Vector2 = _view()
 	var col: Rect2 = card_column(view, side)
 	var align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT if side < 0 else HORIZONTAL_ALIGNMENT_RIGHT
+	var has_splash: bool = splash.get("backdrop") is Texture2D and splash.get("figure") is Texture2D
+	_splash_layout = MomentSplash.layout(view, side, splash_cfg) if has_splash else {}
+	_splash_back.texture = splash.get("backdrop") if has_splash else null
+	_splash_figure.texture = splash.get("figure") if has_splash else null
+	var name_col: Rect2 = col
+	var caption_col: Rect2 = col
+	if has_splash:
+		var card: Rect2 = _splash_layout["card"]
+		for layer: TextureRect in [_splash_back, _splash_figure]:
+			layer.flip_h = side > 0
+		_splash_back.size = card.size
+		_splash_figure.size = (_splash_layout["figure"] as Rect2).size
+		name_col = _splash_layout["text"]
+		caption_col = Rect2(card.position.x, 0.0, card.size.x, view.y)
 	_boss_name.horizontal_alignment = align
 	_boss_name.text = title
-	_boss_name.size = Vector2(col.size.x, 0.0)
-	var name_h: float = float(_boss_name.get_line_count() * _boss_name.get_line_height())
+	var name_h: float = 0.0
+	# On a splash card the name must fit beside the figure: the title role
+	# first, then the heading role when a word is too wide or the lines
+	# would run off the card.
+	for role: StringName in [&"title", &"heading"]:
+		UiThemeBuilder.style_world_label(_boss_name, role, RoomPalette.CANDLE)
+		_boss_name.add_theme_constant_override(&"line_spacing", SPLASH_LINE_SPACING_PX if has_splash else 0)
+		_boss_name.size = Vector2(name_col.size.x, 0.0)
+		name_h = float(_boss_name.get_line_count() * _boss_name.get_line_height()
+			+ (_boss_name.get_line_count() - 1) * (SPLASH_LINE_SPACING_PX if has_splash else 0))
+		if not has_splash or name_fits(widest_word_px(_boss_name, title), name_h + RULE_GAP_PX + 2.0, name_col.size):
+			break
 	_boss_caption.horizontal_alignment = align
 	_boss_caption.text = "\"%s\"" % caption if caption != "" else ""
-	_boss_caption.size = Vector2(col.size.x, 0.0)
+	_boss_caption.size = Vector2(caption_col.size.x, 0.0)
 	var caption_h: float = float(_boss_caption.get_line_count() * _boss_caption.get_line_height()) if caption != "" else 0.0
+	var rule_w: float = roundf(name_col.size.x * 0.5)
 	var y: float = roundf((view.y - (name_h + RULE_GAP_PX * 2.0 + caption_h)) * 0.5)
-	_boss_name.position = Vector2(col.position.x, y)
-	_boss_name.size = Vector2(col.size.x, name_h)
+	var caption_y: float = y + name_h + RULE_GAP_PX * 2.0
+	if has_splash:
+		# The name and its rule are centred on the card; the caption hangs under it.
+		y = roundf(name_col.position.y + (name_col.size.y - (name_h + RULE_GAP_PX + 2.0)) * 0.5)
+		caption_y = float(_splash_layout["caption_y"])
+		rule_w = roundf(name_col.size.x * 0.6)
+	_boss_name.position = Vector2(name_col.position.x, y)
+	_boss_name.size = Vector2(name_col.size.x, name_h)
 	_boss_name.pivot_offset = _boss_name.size * 0.5
-	var rule_w: float = roundf(col.size.x * 0.5)
 	_boss_rule.size = Vector2(rule_w, 2.0)
-	_boss_rule.position = Vector2(col.position.x if side < 0 else col.end.x - rule_w, y + name_h + RULE_GAP_PX - 1.0)
-	_boss_caption.position = Vector2(col.position.x, y + name_h + RULE_GAP_PX * 2.0)
-	_boss_caption.size = Vector2(col.size.x, caption_h)
+	_boss_rule.position = Vector2(name_col.position.x if side < 0 else name_col.end.x - rule_w, y + name_h + RULE_GAP_PX - 1.0)
+	_boss_caption.position = Vector2(caption_col.position.x, caption_y)
+	_boss_caption.size = Vector2(caption_col.size.x, caption_h)
+	set_boss_splash(0.0, 1.0, 1.0)
+
+
+## True when a name whose widest word is [param word_px] wide and whose
+## lines and rule are [param block_h] tall fits a column of [param col] px.
+static func name_fits(word_px: float, block_h: float, col: Vector2) -> bool:
+	return word_px <= col.x and block_h <= col.y
+
+
+## Width in px of the widest single word of [param text] in [param label]'s
+## current font and size (a word cannot wrap, so it must fit its column).
+static func widest_word_px(label: Label, text: String) -> float:
+	var font: Font = label.get_theme_font(&"font")
+	var size_px: int = label.get_theme_font_size(&"font_size")
+	var widest: float = 0.0
+	if font == null:
+		return widest
+	# A line may also break after a hyphen ("The Lantern-" / "Keeper").
+	for word: String in text.replace("-", "- ").split(" ", false):
+		widest = maxf(widest, font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x)
+	return widest
+
+
+## The splash card's opacity (0 hides it) and how far its two layers have
+## slid in from the screen edge (0 off screen, 1 at rest; the figure starts
+## [param reach] times further out, so it arrives a beat behind its card).
+## Does nothing when the boss has no card.
+func set_boss_splash(alpha: float, card_k: float, figure_k: float, reach: float = 1.0) -> void:
+	var a: float = clampf(alpha, 0.0, 1.0)
+	var on: bool = a > 0.0 and not _splash_layout.is_empty() and _splash_back.texture != null
+	_splash_back.visible = on
+	_splash_figure.visible = on
+	if not on:
+		return
+	var shift: float = float(_splash_layout["rest_shift"])
+	_splash_back.modulate.a = a
+	_splash_figure.modulate.a = a
+	_splash_back.position = (_splash_layout["card"] as Rect2).position + Vector2(MomentSplash.slide_offset(card_k, shift), 0.0)
+	_splash_figure.position = (_splash_layout["figure"] as Rect2).position + Vector2(MomentSplash.slide_offset(figure_k, shift, reach), 0.0)
 
 
 ## The boss card's opacity (0 hides it) and the name's slam scale.
@@ -157,6 +243,16 @@ func _bar() -> ColorRect:
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(r)
 	return r
+
+
+func _layer() -> TextureRect:
+	var t := TextureRect.new()
+	t.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	t.stretch_mode = TextureRect.STRETCH_KEEP
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	t.visible = false
+	add_child(t)
+	return t
 
 
 func _rule(colour: Color) -> ColorRect:

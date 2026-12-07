@@ -67,6 +67,30 @@
       "damage_numbers_default": false,
       "world_roll_text": false,
       "dust_puff_radius": 12,
+      "style": "painted",
+      "painted": {
+        "_comment": "Painted effects (CombatFx, polish plan item 6.5). style above is painted or code: code keeps the old code-drawn sparks, dust and puffs for comparison. Each sheet is a horizontal strip in dir: frames cells at frame_s each; anchor is centre or bottom (the bottom centre sits on the point, for ground dust; kick dust hangs from its heel_px column instead); overlay draws above the room tint with the numbers; skip_first_if_no_flash drops the flash frame under Reduce flashing. sparks maps a hit style to a sheet, run_dust true lays the step dust sheet behind the heel on every running footfall (false keeps footsteps clean), puffs maps a CombatPalette colour name to the sheet that replaces a puff of that colour.",
+        "dir": "res://assets/art/vfx/",
+        "sheets": {
+          "spark_normal": {"file": "vfx_hit-spark_normal_strip06.png", "frames": 6, "frame_s": 0.035, "anchor": "centre", "origin_px": [13, 16], "overlay": true, "skip_first_if_no_flash": true},
+          "spark_frost": {"file": "vfx_hit-spark_frost_strip06.png", "frames": 6, "frame_s": 0.035, "anchor": "centre", "origin_px": [13, 16], "overlay": true, "skip_first_if_no_flash": true},
+          "dust_land": {"file": "vfx_dust_land_strip05.png", "frames": 5, "frame_s": 0.05, "anchor": "bottom"},
+          "dust_kick": {"file": "vfx_dust_kick_strip05.png", "frames": 5, "frame_s": 0.05, "anchor": "bottom", "origin_px": [26, 16]},
+          "dust_step": {"file": "vfx_dust_step_strip04.png", "frames": 4, "frame_s": 0.05, "anchor": "bottom", "origin_px": [11, 8]},
+          "puff_dust": {"file": "vfx_puff_dust_strip05.png", "frames": 5, "frame_s": 0.05, "anchor": "centre"},
+          "puff_fumble": {"file": "vfx_puff_fumble_strip05.png", "frames": 5, "frame_s": 0.055, "anchor": "centre"},
+          "puff_candle": {"file": "vfx_puff_candle_strip05.png", "frames": 5, "frame_s": 0.045, "anchor": "centre"},
+          "burst_arcane": {"file": "vfx_burst_arcane_strip06.png", "frames": 6, "frame_s": 0.04, "anchor": "centre", "overlay": true},
+          "burst_flame": {"file": "vfx_burst_flame_strip05.png", "frames": 5, "frame_s": 0.045, "anchor": "centre", "overlay": true},
+          "burst_ember": {"file": "vfx_burst_ember_strip05.png", "frames": 5, "frame_s": 0.045, "anchor": "centre", "overlay": true},
+          "burst_heal": {"file": "vfx_burst_heal_strip06.png", "frames": 6, "frame_s": 0.06, "anchor": "centre", "overlay": true}
+        },
+        "sparks": {"default": "spark_normal", "buffed": "spark_frost"},
+        "spark_particles": 3,
+        "dust": {"land": "dust_land", "kick": "dust_kick", "step": "dust_step"},
+        "run_dust": true,
+        "puffs": {"BONE": "puff_dust", "PEWTER": "puff_fumble", "CANDLE": "puff_candle", "ARCANE": "burst_arcane", "ARCANE_LIGHT": "burst_arcane", "FLAME": "burst_flame", "EMBER_RED": "burst_ember", "LICHEN": "burst_heal"}
+      },
       "swing_trail_s": 0.12,
       "swing_trail": {
         "_comment": "Per-weapon swing arc. Colours are CombatPalette names; thickness in px at the head of the arc; heavies and finishers are heavy_thickness_mult thicker; a crit swing draws in crit_colour. pixel_px is the block grid, step_px the spacing along the arc; the arc starts head_start of the way round and completes in sweep_s.",

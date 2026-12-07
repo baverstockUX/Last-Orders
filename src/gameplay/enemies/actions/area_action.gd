@@ -14,6 +14,8 @@ var _struck: bool = false
 var _ring_r: float = 0.0
 var _tick_left: float = 0.0
 var _rise: float = 0.0
+## Floor heights under each fire wall drawn (FlameWallFx.floors), by the band's left x. Cosmetic.
+var _wall_floors: Dictionary = {}
 
 
 func _on_tell() -> void:
@@ -346,6 +348,13 @@ func _bars(r: Rect2, lt: float) -> void:
 func _eruption(r: Rect2, lt: float) -> void:
 	var k: float = clampf(lt / maxf(0.05, attack.active_s), 0.0, 1.0)
 	var h: float = 90.0 * sin(k * PI)
+	# Painted fire wall (FlameWallFx); the flat shape below is the fallback when the strip is missing.
+	# It stands on the floor surface under the band (looked up once per band), not on the arena's bottom edge.
+	var key: int = roundi(r.position.x)
+	if not _wall_floors.has(key):
+		_wall_floors[key] = FlameWallFx.floors(get_world_2d().direct_space_state if is_inside_tree() else null, r)
+	if FlameWallFx.draw(self, r, h, lt, _wall_floors[key]):
+		return
 	draw_rect(Rect2(r.position.x + 2.0, r.end.y - h, r.size.x - 4.0, h), Color(P.FLAME, 0.75))
 	draw_rect(Rect2(r.position.x + r.size.x * 0.3, r.end.y - h * 0.8, r.size.x * 0.4, h * 0.8), Color(P.SPARK, 0.85))
 

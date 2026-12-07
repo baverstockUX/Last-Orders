@@ -1,0 +1,535 @@
+{
+  "cell": [
+    320,
+    224
+  ],
+  "anchor": [
+    160,
+    223
+  ],
+  "anims": {
+    "idle": {
+      "file": "boss_lantern-keeper_idle_strip08.png",
+      "frames": 8,
+      "fps": 8.33,
+      "loop": true,
+      "frame_ms": [
+        120,
+        120,
+        120,
+        120,
+        120,
+        120,
+        120,
+        120
+      ],
+      "points": [
+        [
+          199,
+          36
+        ],
+        [
+          199,
+          36
+        ],
+        [
+          199,
+          37
+        ],
+        [
+          199,
+          36
+        ],
+        [
+          199,
+          36
+        ],
+        [
+          199,
+          36
+        ],
+        [
+          199,
+          35
+        ],
+        [
+          199,
+          36
+        ]
+      ]
+    },
+    "move": {
+      "file": "boss_lantern-keeper_move_strip06.png",
+      "frames": 6,
+      "fps": 9.09,
+      "loop": true,
+      "frame_ms": [
+        110,
+        110,
+        110,
+        110,
+        110,
+        110
+      ],
+      "points": [
+        [
+          199,
+          37
+        ],
+        [
+          199,
+          36
+        ],
+        [
+          199,
+          36
+        ],
+        [
+          199,
+          35
+        ],
+        [
+          199,
+          36
+        ],
+        [
+          199,
+          36
+        ]
+      ]
+    },
+    "windup_hammer_fall": {
+      "file": "boss_lantern-keeper_windup-hammer-fall_strip04.png",
+      "frames": 4,
+      "fps": 6.45,
+      "loop": false,
+      "frame_ms": [
+        60,
+        120,
+        140,
+        300
+      ],
+      "points": [
+        [
+          199,
+          37
+        ],
+        [
+          199,
+          37
+        ],
+        [
+          199,
+          35
+        ],
+        [
+          199,
+          35
+        ]
+      ]
+    },
+    "attack_hammer_fall": {
+      "file": "boss_lantern-keeper_attack-hammer-fall_strip04.png",
+      "frames": 4,
+      "fps": 12.5,
+      "loop": false,
+      "frame_ms": [
+        60,
+        60,
+        80,
+        120
+      ],
+      "points": [
+        [
+          199,
+          38
+        ],
+        [
+          200,
+          41
+        ],
+        [
+          200,
+          42
+        ],
+        [
+          199,
+          39
+        ]
+      ]
+    },
+    "windup_chain_lash": {
+      "file": "boss_lantern-keeper_windup-chain-lash_strip04.png",
+      "frames": 4,
+      "fps": 6.45,
+      "loop": false,
+      "frame_ms": [
+        60,
+        120,
+        140,
+        300
+      ],
+      "points": [
+        [
+          199,
+          36
+        ],
+        [
+          199,
+          37
+        ],
+        [
+          199,
+          37
+        ],
+        [
+          199,
+          37
+        ]
+      ]
+    },
+    "attack_chain_lash": {
+      "file": "boss_lantern-keeper_attack-chain-lash_strip04.png",
+      "frames": 4,
+      "fps": 12.5,
+      "loop": false,
+      "frame_ms": [
+        60,
+        60,
+        80,
+        120
+      ],
+      "points": [
+        [
+          199,
+          38
+        ],
+        [
+          200,
+          40
+        ],
+        [
+          200,
+          40
+        ],
+        [
+          199,
+          38
+        ]
+      ]
+    },
+    "windup_banked_fire": {
+      "file": "boss_lantern-keeper_windup-banked-fire_strip04.png",
+      "frames": 4,
+      "fps": 4.44,
+      "loop": false,
+      "frame_ms": [
+        60,
+        140,
+        200,
+        500
+      ],
+      "points": [
+        [
+          199,
+          36
+        ],
+        [
+          199,
+          36
+        ],
+        [
+          199,
+          36
+        ],
+        [
+          199,
+          36
+        ]
+      ]
+    },
+    "attack_banked_fire": {
+      "file": "boss_lantern-keeper_attack-banked-fire_strip04.png",
+      "frames": 4,
+      "fps": 10.53,
+      "loop": false,
+      "frame_ms": [
+        70,
+        90,
+        100,
+        120
+      ],
+      "points": [
+        [
+          199,
+          38
+        ],
+        [
+          200,
+          42
+        ],
+        [
+          200,
+          43
+        ],
+        [
+          199,
+          39
+        ]
+      ]
+    },
+    "phase": {
+      "file": "boss_lantern-keeper_phase_strip08.png",
+      "frames": 8,
+      "fps": 6.15,
+      "loop": false,
+      "frame_ms": [
+        90,
+        130,
+        150,
+        140,
+        200,
+        260,
+        150,
+        180
+      ],
+      "points": [
+        [
+          198,
+          34
+        ],
+        [
+          199,
+          38
+        ],
+        [
+          199,
+          39
+        ],
+        [
+          200,
+          42
+        ],
+        [
+          198,
+          34
+        ],
+        [
+          198,
+          34
+        ],
+        [
+          200,
+          40
+        ],
+        [
+          199,
+          37
+        ]
+      ]
+    },
+    "hurt": {
+      "file": "boss_lantern-keeper_hurt_strip02.png",
+      "frames": 2,
+      "fps": 12.5,
+      "loop": false,
+      "frame_ms": [
+        80,
+        80
+      ],
+      "points": [
+        [
+          198,
+          34
+        ],
+        [
+          199,
+          35
+        ]
+      ]
+    },
+    "dazed": {
+      "file": "boss_lantern-keeper_dazed_strip04.png",
+      "frames": 4,
+      "fps": 4.55,
+      "loop": true,
+      "frame_ms": [
+        220,
+        220,
+        220,
+        220
+      ],
+      "points": [
+        [
+          200,
+          42
+        ],
+        [
+          200,
+          43
+        ],
+        [
+          200,
+          42
+        ],
+        [
+          199,
+          41
+        ]
+      ]
+    },
+    "death": {
+      "file": "boss_lantern-keeper_death_strip08.png",
+      "frames": 8,
+      "fps": 4.6,
+      "loop": false,
+      "frame_ms": [
+        90,
+        110,
+        140,
+        160,
+        200,
+        200,
+        240,
+        600
+      ],
+      "points": [
+        [
+          198,
+          34
+        ],
+        [
+          199,
+          37
+        ],
+        [
+          199,
+          40
+        ],
+        [
+          199,
+          62
+        ],
+        [
+          199,
+          76
+        ],
+        [
+          199,
+          77
+        ],
+        [
+          199,
+          77
+        ],
+        [
+          199,
+          78
+        ]
+      ]
+    },
+    "windup": {
+      "file": "boss_lantern-keeper_windup-hammer-fall_strip04.png",
+      "frames": 4,
+      "fps": 6.45,
+      "loop": false,
+      "frame_ms": [
+        60,
+        120,
+        140,
+        300
+      ],
+      "points": [
+        [
+          199,
+          37
+        ],
+        [
+          199,
+          37
+        ],
+        [
+          199,
+          35
+        ],
+        [
+          199,
+          35
+        ]
+      ]
+    },
+    "attack": {
+      "file": "boss_lantern-keeper_attack-hammer-fall_strip04.png",
+      "frames": 4,
+      "fps": 12.5,
+      "loop": false,
+      "frame_ms": [
+        60,
+        60,
+        80,
+        120
+      ],
+      "points": [
+        [
+          199,
+          38
+        ],
+        [
+          200,
+          41
+        ],
+        [
+          200,
+          42
+        ],
+        [
+          199,
+          39
+        ]
+      ]
+    }
+  },
+  "props": {
+    "lantern": {
+      "file": "prop_lantern-keeper_lantern_strip08.png",
+      "frames": 8,
+      "cell": [
+        40,
+        48
+      ],
+      "anchor": [
+        20,
+        28
+      ],
+      "frame_ms": [
+        140,
+        140,
+        140,
+        140,
+        140,
+        140,
+        140,
+        140
+      ],
+      "loop": true
+    },
+    "chain_link": {
+      "file": "prop_lantern-keeper_chain-link_strip01.png",
+      "frames": 1,
+      "cell": [
+        6,
+        8
+      ],
+      "anchor": [
+        3,
+        0
+      ],
+      "frame_ms": [
+        100
+      ],
+      "loop": true
+    }
+  },
+  "lantern_frames_per_chain": 2,
+  "lantern_drop_s": 0.12
+}

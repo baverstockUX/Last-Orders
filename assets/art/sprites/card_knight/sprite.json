@@ -1,0 +1,147 @@
+{
+  "cell": [
+    128,
+    80
+  ],
+  "anchor": [
+    64,
+    79
+  ],
+  "anims": {
+    "idle": {
+      "file": "enemy_card-knight_idle_strip04.png",
+      "frames": 4,
+      "fps": 6.67,
+      "loop": true,
+      "frame_ms": [
+        150,
+        150,
+        150,
+        150
+      ]
+    },
+    "move": {
+      "file": "enemy_card-knight_move_strip06.png",
+      "frames": 6,
+      "fps": 10.0,
+      "loop": true,
+      "frame_ms": [
+        100,
+        100,
+        100,
+        100,
+        100,
+        100
+      ]
+    },
+    "windup": {
+      "file": "enemy_card-knight_windup_strip04.png",
+      "frames": 4,
+      "fps": 8.0,
+      "loop": false,
+      "frame_ms": [
+        60,
+        100,
+        100,
+        240
+      ]
+    },
+    "attack": {
+      "file": "enemy_card-knight_attack_strip04.png",
+      "frames": 4,
+      "fps": 13.33,
+      "loop": false,
+      "frame_ms": [
+        70,
+        70,
+        80,
+        80
+      ]
+    },
+    "hurt": {
+      "file": "enemy_card-knight_hurt_strip02.png",
+      "frames": 2,
+      "fps": 12.5,
+      "loop": false,
+      "frame_ms": [
+        80,
+        80
+      ]
+    },
+    "death": {
+      "file": "enemy_card-knight_death_strip07.png",
+      "frames": 7,
+      "fps": 7.95,
+      "loop": false,
+      "frame_ms": [
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        400
+      ]
+    },
+    "idle_up": {
+      "file": "enemy_card-knight_idle-up_strip04.png",
+      "frames": 4,
+      "fps": 6.67,
+      "loop": true,
+      "frame_ms": [
+        150,
+        150,
+        150,
+        150
+      ]
+    },
+    "move_up": {
+      "file": "enemy_card-knight_move-up_strip06.png",
+      "frames": 6,
+      "fps": 10.0,
+      "loop": true,
+      "frame_ms": [
+        100,
+        100,
+        100,
+        100,
+        100,
+        100
+      ]
+    },
+    "windup_up": {
+      "file": "enemy_card-knight_windup-up_strip04.png",
+      "frames": 4,
+      "fps": 8.0,
+      "loop": false,
+      "frame_ms": [
+        60,
+        100,
+        100,
+        240
+      ]
+    },
+    "attack_up": {
+      "file": "enemy_card-knight_attack-up_strip04.png",
+      "frames": 4,
+      "fps": 13.33,
+      "loop": false,
+      "frame_ms": [
+        70,
+        70,
+        80,
+        80
+      ]
+    },
+    "hurt_broken": {
+      "file": "enemy_card-knight_hurt-broken_strip02.png",
+      "frames": 2,
+      "fps": 12.5,
+      "loop": false,
+      "frame_ms": [
+        80,
+        80
+      ]
+    }
+  }
+}

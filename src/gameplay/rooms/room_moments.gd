@@ -131,7 +131,9 @@ func play_boss_entrance(boss: Node2D, title: String, caption: String, on_card: C
 	var plan: MomentPlan = MomentPlan.boss_entrance(_cfg, _a11y)
 	# The boss takes one side of the frame and the card the other.
 	var side: int = card_side(boss.global_position.x if boss != null else 0.0, _room_centre_x())
-	_cards.show_boss_card(title, caption, side)
+	var ids: PackedStringArray = MomentSplash.ids_of(boss)
+	var splash: Dictionary = MomentSplash.load_card(_cfg, MomentSplash.card_id(_cfg, _debug_card(ids[0]), ids[1]))
+	_cards.show_boss_card(title, caption, side, splash, MomentSplash.block(_cfg))
 	_start({"plan": plan, "then": then, "node": boss, "on_card": on_card, "on_release": on_release, "fired": {},
 		"aim_x": float(side) * plan.f("aim_side_px")})
 
@@ -205,6 +207,7 @@ func _on_beat(m: Dictionary, beat: StringName) -> void:
 					_free_ring(m)
 				&"boss_entrance":
 					_cards.set_boss_card(0.0, 1.0)
+					_cards.set_boss_splash(0.0, 1.0, 1.0)
 					_cards.set_bars(0.0, 0.0)
 			_fire(m, "then")
 
@@ -223,6 +226,8 @@ func _update_view(m: Dictionary) -> void:
 			if not plan.timeline.is_done():
 				_cards.set_bars(plan.bars_weight(), plan.f("bar_px"))
 				_cards.set_boss_card(plan.card_alpha(), plan.card_scale())
+				_cards.set_boss_splash(plan.splash_alpha(), plan.splash_slide(), plan.splash_slide(plan.f("splash_lag_s")),
+					plan.f("splash_reach", 1.0))
 
 
 func _push(m: Dictionary) -> void:
@@ -277,7 +282,19 @@ func _abort_others() -> void:
 		_camera.release_push(0.0)
 	if _cards != null:
 		_cards.set_boss_card(0.0, 1.0)
+		_cards.set_boss_splash(0.0, 1.0, 1.0)
 		_cards.set_bars(0.0, 0.0)
+
+
+# Debug builds: --splash-card=<card id> shows that card's art whatever boss
+# walks in (evidence captures of cards whose boss needs a Tale or the Final
+# Hand to reach). The name still comes from the boss on stage.
+static func _debug_card(boss_id: String) -> String:
+	if OS.is_debug_build():
+		for a: String in OS.get_cmdline_user_args():
+			if a.begins_with("--splash-card="):
+				return a.trim_prefix("--splash-card=")
+	return boss_id
 
 
 func _room_centre_x() -> float:
