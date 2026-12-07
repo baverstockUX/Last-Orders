@@ -552,7 +552,7 @@ func _build_people() -> void:
 		p.idle_action.connect(_on_idle_action)
 		add_child(p)
 		_patrons[id] = p
-	for gx: float in [676.0, 712.0]:
+	for gx: float in [734.0, 770.0]:
 		var ghost := PatronView.new()
 		ghost.patron_id = "ghost"
 		ghost.ghostly = true
@@ -1477,6 +1477,8 @@ func _save(reason: StringName) -> void:
 ## Classes (veterans-and-classes.md): [code]--tavern-legacy=unlocked|open[/code]
 ## seeds the legacy block (open shows the class row in the background panel);
 ## [code]--tavern-demo=class_reveal|veteran_reveal|new_story[/code] shows that card or question.
+## With [code]tales[/code]: [code]--tavern-turn-at=<s>[/code] turns a page then ([code]--tavern-turns=-1[/code] turns back);
+## [code]--tavern-tell-at=<s>[/code] tells the open tale then.
 func _read_demo_args() -> void:
 	if not OS.is_debug_build():
 		return
@@ -1572,6 +1574,13 @@ func _run_demo() -> void:
 			var panel: TavernPanel = _open_panel(what)
 			if panel is FortunePanel:
 				get_tree().create_timer(0.4).timeout.connect((panel as FortunePanel).throw_now)
+			if panel is TalePanel and _demo.has("turn-at"):
+				var tale_panel := panel as TalePanel
+				var turns: int = int(_demo.get("turns", "1"))
+				get_tree().create_timer(float(_demo["turn-at"])).timeout.connect(func() -> void:
+					tale_panel.turn(signi(turns)))
+			if panel is TalePanel and _demo.has("tell-at"):
+				get_tree().create_timer(float(_demo["tell-at"])).timeout.connect((panel as TalePanel).tell)
 	if _demo.has("lightning"):
 		get_tree().create_timer(float(_demo.get("shot-at", "2.5")) - 0.15).timeout.connect(_ambience.flash_now)
 	await get_tree().create_timer(float(_demo.get("shot-at", "2.5"))).timeout

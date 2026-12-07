@@ -233,6 +233,12 @@
           {"keys": ["Enter"], "text": "Select"},
           {"actions": ["pause"], "text": "Pause"}
         ],
+        "book": [
+          {"keys": ["Left", "Right"], "text": "Turn page"},
+          {"keys": ["Enter"], "text": "Tell this tale"},
+          {"keys": ["Escape"], "text": "Close"}
+        ],
+      "book_told": [{"keys": ["Left", "Right"], "text": "Turn page"}, {"keys": ["Escape"], "text": "Close"}],
         "menu_select": [
           {"keys": ["Up", "Down"], "text": "Choose"},
           {"keys": ["Enter"], "text": "Select"}

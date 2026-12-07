@@ -55,7 +55,11 @@ func run() -> void:
 	await _frames(6)
 	_check("tale panel opens", _panel() is TalePanel)
 	await _press(&"ui_accept")
-	await _frames(6)
+	# The book stamps its seal and holds it a moment before closing.
+	for _i: int in 90:
+		if not _view.director.chosen_tale().is_empty():
+			break
+		await _frames(1)
 	_check("tale chosen", not _view.director.chosen_tale().is_empty())
 	if _panel() != null:
 		await _press(&"ui_cancel")
