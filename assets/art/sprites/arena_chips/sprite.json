@@ -1,0 +1,37 @@
+{
+  "cell": [
+    64,
+    56
+  ],
+  "anchor": [
+    32,
+    55
+  ],
+  "anims": {
+    "fall": {
+      "file": "prop_arena-chips_fall_strip02.png",
+      "frames": 2,
+      "fps": 12.5,
+      "loop": true,
+      "frame_ms": [
+        80,
+        80
+      ]
+    },
+    "burst": {
+      "file": "prop_arena-chips_burst_strip06.png",
+      "frames": 6,
+      "fps": 13.33,
+      "loop": false,
+      "frame_ms": [
+        60,
+        60,
+        70,
+        70,
+        70,
+        120
+      ]
+    }
+  },
+  "note": "anchor: bottom centre of the cell; place it on the floor surface. fall loops two in-flight frames, the second stretched 4 px along the drop (move it from the gallery to the marked spot). burst frame 0 (60 ms) is the contact frame and the damaging one; it and fall carry the F3 hazard rim. Frame 1 is the squash (the stack upright, 3 px shorter and 2 px wider each side) before the chips scatter; frames 2 to 4 keep a short stack that settles into a small pile, and the last frame holds the pile with the scattered chips lying flat round it."
+}

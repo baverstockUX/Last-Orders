@@ -1,0 +1,49 @@
+{
+  "cell": [
+    80,
+    56
+  ],
+  "anchor": [
+    40,
+    55
+  ],
+  "anims": {
+    "fall": {
+      "file": "prop_arena-cask-fall_fall_strip02.png",
+      "frames": 2,
+      "fps": 12.5,
+      "loop": true,
+      "frame_ms": [
+        80,
+        80
+      ]
+    },
+    "burst": {
+      "file": "prop_arena-cask-fall_burst_strip06.png",
+      "frames": 6,
+      "fps": 12.0,
+      "loop": false,
+      "frame_ms": [
+        60,
+        70,
+        70,
+        70,
+        90,
+        140
+      ]
+    },
+    "shadow": {
+      "file": "prop_arena-cask-fall_shadow_strip04.png",
+      "frames": 4,
+      "fps": 6.67,
+      "loop": false,
+      "frame_ms": [
+        150,
+        150,
+        150,
+        150
+      ]
+    }
+  },
+  "note": "anchor: bottom centre of the cell; place it on the floor surface. fall loops two in-flight frames (the second stretched 4 px along the drop) while the game moves it from the hang point to the floor; it carries the F3 hazard rim. burst: frame 0 is the 60 ms contact frame; frames 0 to 2 carry the hazard read (F3 rim, jagged crown, about 56 px wide, the damage footprint, the F3 rim round a low ale slosh); in frames 1 and 2 the staves fly as curved Ink-outlined slats with iron hoop scraps at their ends while the hoop arcs up off the right (frame 2 at the top of its arc); from frame 3 the ale lies in a 40 x 4 pool (W3 edge, W5 body, W6 foam) with the staves lying in it, the hoop lower in frame 3, rolling on its rim in frame 4 and flat in frame 5; it holds frame 5. shadow is the creak tell on the floor (an ellipse 20 x 5 growing to 38 x 8 inside an Ink line: a 2 px F3 rim with an F4 inner row on its upper arc, an N5 fill with an N6 centre, and an F3 tick with an F4 core at each end, 6 px tall growing to 9): play it with creak, at the cask's x, under everything, and hold frame 3 until the cask lands."
+}

@@ -1,0 +1,121 @@
+{
+  "schema_version": 1,
+  "arenas": {
+    "_comment": "Boss arena mechanics (design/gdd/boss-arenas.md). Tools are the player's: boss_damage and daze_s when one lands on the boss; damage/save_* for the player go through HazardRules (rooms-and-floors.md F6). Positions are fractions of the arena's inner width.",
+    "dmg_mult_per_act": 0.35,
+    "dc_per_act": 2,
+    "elite_d_bonus": 0,
+    "hit_stop_s": 0.05,
+    "cask": {
+      "at": [
+        0.3,
+        0.7
+      ],
+      "damage": 18,
+      "enemy_damage": 30,
+      "save_stat": "finesse",
+      "save_d": 8,
+      "on_save": "half",
+      "boss_damage": 70,
+      "daze_s": 2.0,
+      "warning_s": 0.6,
+      "fall_speed": 720,
+      "rearm_s": 18.0,
+      "rearm_anim_s": 0.9,
+      "impact_half_width": 32,
+      "hang_px": 200
+    },
+    "shelf": {
+      "damage": 20,
+      "enemy_damage": 40,
+      "save_stat": "finesse",
+      "save_d": 8,
+      "on_save": "half",
+      "boss_damage": 90,
+      "daze_s": 2.5,
+      "warning_s": 1.5,
+      "fall_speed": 520,
+      "impact_half_width": 80
+    },
+    "bell": {
+      "at": [
+        0.286,
+        0.714
+      ],
+      "boss_damage": 30,
+      "daze_s": 1.5,
+      "radius_px": 220,
+      "ring_s": 0.35,
+      "rearm_s": 16.0,
+      "lantern_low_s": 2.0,
+      "hang_px": 134
+    },
+    "tide": {
+      "levels_px": [
+        0,
+        12,
+        24
+      ],
+      "speed_mult": [
+        1.0,
+        0.8,
+        0.65
+      ],
+      "rise_s": 1.5
+    },
+    "die": {
+      "at": [
+        0.3,
+        0.55
+      ],
+      "hits": 3,
+      "boss_damage": 40,
+      "stun_s": 1.2,
+      "contact_px": 6,
+      "form_s": 0.5
+    },
+    "chip_rain": {
+      "every_s": 7.0,
+      "tell_s": 0.9,
+      "damage": 24,
+      "enemy_damage": 30,
+      "save_stat": "finesse",
+      "save_d": 12,
+      "on_save": "half",
+      "boss_damage": 50,
+      "daze_s": 1.5,
+      "fall_speed": 900,
+      "radius_px": 28,
+      "first_delay_s": 2.0
+    },
+    "rooms": {
+      "cellar": {
+        "tools": [
+          "cask"
+        ],
+        "phase_changes": {
+          "2": "shelf"
+        }
+      },
+      "basin": {
+        "tools": [
+          "bell"
+        ],
+        "phase_changes": {
+          "2": "tide",
+          "3": "tide"
+        },
+        "pulpit_boss": "drowned_choirmaster"
+      },
+      "ring": {
+        "tools": [
+          "die"
+        ],
+        "phase_changes": {
+          "2": "dice_reform",
+          "3": "chip_rain"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "cell": [
+    144,
+    96
+  ],
+  "anchor": [
+    72,
+    95
+  ],
+  "anims": {
+    "idle": {
+      "file": "prop_arena-pulpit_idle_strip04.png",
+      "frames": 4,
+      "fps": 6.25,
+      "loop": true,
+      "frame_ms": [
+        160,
+        160,
+        160,
+        160
+      ]
+    },
+    "topple": {
+      "file": "prop_arena-pulpit_topple_strip09.png",
+      "frames": 9,
+      "fps": 12.0,
+      "loop": false,
+      "frame_ms": [
+        80,
+        80,
+        80,
+        80,
+        80,
+        60,
+        80,
+        90,
+        120
+      ]
+    }
+  },
+  "note": "anchor: bottom centre of the cell; place it on the floor surface. Cosmetic, blocks nothing. Round 5 form: a tall carved drum on a two-step plinth with a short stone stair and iron hand rail up its left side, the lectern and hymnal on top (72 x 84 with the stair; cell and anchor unchanged, the drum centred on the anchor, the stair to its left). idle loops 4 x 160 ms: a drip forms under each end of the cornice, falls and splashes (the two ends half a loop apart) while the moss sways 1 px. topple plays when P1 ends and holds its last frame: frames 0 and 1 crack the wet drum, 2 to 4 tip it to the right, frame 5 is the contact (60 ms, the top at 45 degrees, its foot in the water, vertical spray 8 to 14 px tall either side), frame 6 is the break-up (the drum snaps under the roundel and the cornice splits, three pieces apart, spray up to 14 px), frame 7 the pieces down and half sunk with the spray broken into rounded drops, frame 8 the wreck sunk (no fallen piece over 16 px above the floor; the stair, its rail and the plinth stay standing; no water slab: the runtime water surface covers the sunk wreck)."
+}

@@ -1,0 +1,53 @@
+{
+  "cell": [
+    160,
+    64
+  ],
+  "anchor": [
+    0,
+    14
+  ],
+  "anims": {
+    "idle": {
+      "file": "prop_arena-shelf_idle_strip01.png",
+      "frames": 1,
+      "fps": 5.0,
+      "loop": true,
+      "frame_ms": [
+        200
+      ]
+    },
+    "creak": {
+      "file": "prop_arena-shelf_creak_strip06.png",
+      "frames": 6,
+      "fps": 4.0,
+      "loop": false,
+      "frame_ms": [
+        250,
+        250,
+        250,
+        250,
+        250,
+        250
+      ]
+    },
+    "break": {
+      "file": "prop_arena-shelf_break_strip09.png",
+      "frames": 9,
+      "fps": 11.69,
+      "loop": false,
+      "frame_ms": [
+        80,
+        80,
+        80,
+        70,
+        70,
+        70,
+        80,
+        100,
+        140
+      ]
+    }
+  },
+  "note": "anchor: the plank's top-left corner (platform convention, an exception to the hanging and floor props). The walking surface is row 14, x 0 to 159, a 2 px lit lip with no Ink, like the Act 1 plank tiles; collision is the 160 x 6 plank. The plank sits on two iron knee braces on wall plates (x 7 to 23 and 137 to 153) with a fish plate under the centre joint. creak is one shot, 6 x 250 ms = the 1.5 s PHASE_SHIFT: the plank bows on a stepped curve, one crack at the joint, and it holds its last frame; break plays when the shift ends and is drawn in place: tween the whole sprite from the perch down to the floor while it plays. The joint snaps and the halves sag, the brackets tear out, each half snaps again and the pieces drop into a low wreck pile; the stock tips and tumbles but stays inside the cell (2 px clear of every edge from break frame 2). Frames 7 and 8 are the wreck pile the game lands on the floor: put cell row 61 (anchor y + 47) on the floor surface. The pile is dark N3 and N4 planks with an Ink line, no lit lip, the kegs on their sides with hoops. No collision from break frame 0). Cell 160 x 64 (round 3 was 160 x 52) for the hinge room; the anchor is unchanged."
+}

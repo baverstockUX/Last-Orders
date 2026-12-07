@@ -1,0 +1,72 @@
+{
+  "cell": [
+    32,
+    56
+  ],
+  "anchor": [
+    16,
+    0
+  ],
+  "anims": {
+    "idle": {
+      "file": "prop_arena-cask_idle_strip04.png",
+      "frames": 4,
+      "fps": 6.25,
+      "loop": true,
+      "frame_ms": [
+        160,
+        160,
+        160,
+        160
+      ]
+    },
+    "creak": {
+      "file": "prop_arena-cask_creak_strip04.png",
+      "frames": 4,
+      "fps": 6.67,
+      "loop": false,
+      "frame_ms": [
+        150,
+        150,
+        150,
+        150
+      ]
+    },
+    "spent": {
+      "file": "prop_arena-cask_spent_strip01.png",
+      "frames": 1,
+      "fps": 5.0,
+      "loop": false,
+      "frame_ms": [
+        200
+      ]
+    },
+    "rearm_wait": {
+      "file": "prop_arena-cask_rearm_wait_strip04.png",
+      "frames": 4,
+      "fps": 0.25,
+      "loop": false,
+      "frame_ms": [
+        4000,
+        4000,
+        4000,
+        4000
+      ]
+    },
+    "rearm": {
+      "file": "prop_arena-cask_rearm_strip06.png",
+      "frames": 6,
+      "fps": 6.67,
+      "loop": false,
+      "frame_ms": [
+        150,
+        150,
+        150,
+        150,
+        150,
+        150
+      ]
+    }
+  },
+  "note": "anchor: the hook point, top centre of the cell; place it on the ceiling mount. idle and creak rotate about the hook bowl (pixel 16, 11); the hook never moves and is always drawn behind the rope and cask. creak is one shot, 4 x 150 ms = warning_s 0.6, then swap to arena_cask_fall. After the drop, rearm_wait is stepped by the game, not by time: show frame floor(4 * elapsed / (rearm_s - 0.9)) (frame 0 is the frayed stub, the same picture as spent; frames 1 to 3 coil a fresh rope on the hook, one more turn each quarter); frame_ms 4000 is the 16 s wait at the default rearm_s 18 less the 0.9 s rearm. Then rearm plays once (the new cask comes down from the hook and settles) and idle resumes. A phase change skips straight to rearm. Strike spot: the brass band and cradle ropes at the cask's top."
+}

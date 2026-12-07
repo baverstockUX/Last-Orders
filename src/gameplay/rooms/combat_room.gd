@@ -82,6 +82,8 @@ var _level_seen: int = 0
 var _intro_hold: bool = false
 ## True once the death moment owns the route to the results.
 var _death_staged: bool = false
+## The boss room's arena mechanics (boss-arenas.md), or null.
+var arena: BossArena = null
 
 
 func _ready() -> void:
@@ -110,6 +112,7 @@ func _ready() -> void:
 	_add_pause_menu()
 	_start_debug_moment()
 	_start_debug_capture()
+	_start_debug_arena()
 
 
 func _exit_tree() -> void:
@@ -199,6 +202,8 @@ func _build_scene() -> void:
 	var hook: Dictionary = tuning.get("tale_hooks", {}).get(_tale_id(), {})
 	if str(hook.get("theme", "")) == "ember" and (hook.get("theme_acts", []) as Array).has(act) and kind == "fight":
 		builder.hazard_swaps = {"mould": "ember"}
+	var arena_rules: ArenaRules = _arena_rules()
+	var shelf_run: Array[Vector2i] = BossArena.prepare_layout(arena_rules, layout) if arena_rules != null else ([] as Array[Vector2i])
 	_built = builder.build(layout, _world)
 	_bounds = layout.bounds_px()
 	_water_mult = builder.water_speed_mult
@@ -207,7 +212,32 @@ func _build_scene() -> void:
 	_actors.name = "Actors"
 	_actors.z_index = 3
 	_world.add_child(_actors)
+	_build_arena(arena_rules, ctx, shelf_run)
 	AudioDirector.play_music(StringName("music_boss_act%d" % act if kind == "boss" else "music_act%d" % act))
+
+
+## The room's arena rules (boss-arenas.md), or null for rooms without one.
+func _arena_rules() -> ArenaRules:
+	var arena_id: String = str(_room.get("arena", ""))
+	if arena_id == "":
+		return null
+	var r := ArenaRules.new(_db.balance("arenas"), arena_id, act)
+	if not r.is_known():
+		push_warning("CombatRoom: unknown arena '%s'" % arena_id)
+		return null
+	return r
+
+
+## Boss rooms with an [code]arena[/code] field get their props and phase
+## changes (design/gdd/boss-arenas.md).
+func _build_arena(r: ArenaRules, ctx: HazardContext, shelf_run: Array[Vector2i]) -> void:
+	if r == null:
+		return
+	arena = BossArena.new()
+	arena.name = "Arena"
+	arena.shelf_run = shelf_run
+	_world.add_child(arena)
+	arena.setup(r, ctx, layout, _built.get("oneway") as TileMapLayer)
 
 
 func _spawn_player() -> void:
@@ -582,6 +612,9 @@ func _on_spawn_requested(enemy_id: String, spawn_point: String, bodies: int) -> 
 			if h != null and h.hp > 0:
 				h.apply(h.hp))
 	if bool(body.get(&"is_boss")):
+		if arena != null and body is EnemyBody:
+			arena.set_player(_player)
+			arena.set_boss(body as EnemyBody)
 		_boss_intro(body)
 
 
@@ -829,13 +862,13 @@ func _debug_args() -> Dictionary:
 			continue
 		var kv: PackedStringArray = arg.trim_prefix("--").split("=", true, 1)
 		match kv[0]:
-			"room", "kind", "tale", "champion", "moment":
+			"room", "kind", "tale", "champion", "moment", "arena-poke":
 				out[kv[0]] = kv[1]
 			"boss-form":
 				out["boss_form"] = kv[1]
 			"room-shot":
 				out["shot"] = kv[1]
-			"act", "row", "seed":
+			"act", "row", "seed", "arena-phase":
 				out[kv[0]] = kv[1].to_int()
 			"room-seconds":
 				out["seconds"] = kv[1].to_float()
@@ -844,6 +877,29 @@ func _debug_args() -> Dictionary:
 	if OS.get_cmdline_user_args().has("--room-autoclear"):
 		out["autoclear"] = true
 	return out
+
+
+## Debug (evidence captures, boss-arenas.md): --arena-phase=N moves the boss
+## into phase N, then --arena-poke=cask|bell|die strikes the first tool as a
+## player hit would, and puts the hero beside it.
+func _start_debug_arena() -> void:
+	if arena == null or not (_args.has("arena-phase") or _args.has("arena-poke")):
+		return
+	await get_tree().create_timer(3.5).timeout
+	var p: int = int(_args.get("arena-phase", 0))
+	if p > 1 and arena.has_boss():
+		for k: int in range(2, p + 1):
+			arena.boss.brain.begin_phase_shift(k, 0.2)
+			await get_tree().create_timer(0.3).timeout
+	var poke: String = str(_args.get("arena-poke", ""))
+	if poke != "" and arena.props.has(poke):
+		var prop: Node2D = arena.props[poke][0]
+		var info := HitInfo.new()
+		info.team = &"player"
+		for i: int in (3 if poke == "die" else 1):
+			prop.call(&"_on_hit", info)
+		if prop.get(&"hang") != null and arena.has_boss():
+			arena.boss.global_position.x = (prop.get(&"hang") as Vector2).x
 
 
 ## Debug: plays the --moment staged moment --moment-at seconds in.
