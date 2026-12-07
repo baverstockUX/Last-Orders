@@ -522,6 +522,8 @@
         "title": "Who are you tonight?",
         "heading": "Class"
       }
-    }
+    },
+    "forge_renovations_retired": true,
+    "_comment_forge_renovations_retired": "Brenna's eight flag-only renovations (data/forge.json, category renovation) are retired: the visible tavern improvements on Mara's list (data/balance/tavern_upgrades.json, design/gdd/tavern-upgrades.md) replace that 1,200 Ember sink. Already bought ones still show as bought."
   }
 }

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "_comment": "Music cues. Every music .ogg is built by tools/audio/music_loops.py from assets/audio/music/source/: a baked musical join near the end blends into the song's opening bars, then a twin (balance.audio.music_loop.twin_s of identical audio) runs to the file end; loop_offset in each .import sits just after it. The web build plays these through MusicLoop (src/audio/music_loop.gd), which splices between two voices inside the twin. Tobin's two songs change into each other through the transition cues music_tavern_1to2 and music_tavern_2to1 (where and how: exits and then in balance.audio.music_loop). Act 2 has its own music (drowned_cellar, last_stand), and so has Act 3 (battling_the_shadow for its dungeon, dark_lords_tavern for its elites and boss). Elite fights use music_elite_act{act} (balance.audio.scene_music_by_kind); the Act 1 boss plays the elites track.",
+  "_comment": "Music cues. Every music .ogg is built by tools/audio/music_loops.py from assets/audio/music/source/: a baked musical join near the end blends into the song's opening bars, then a twin (balance.audio.music_loop.twin_s of identical audio) runs to the file end; loop_offset in each .import sits just after it. The web build plays these through MusicLoop (src/audio/music_loop.gd), which splices between two voices inside the twin. Tobin's two songs change into each other through the transition cues music_tavern_1to2 and music_tavern_2to1 (where and how: exits and then in balance.audio.music_loop). Act 2 has its own music (drowned_cellar, last_stand), and so has Act 3 (battling_the_shadow for its dungeon, dark_lords_tavern for its elites and boss). Elite fights use music_elite_act{act} (balance.audio.scene_music_by_kind); the Act 1 boss plays the elites track. Dialogue blips (7.2), one per speaker: the dialogue box and the tavern speech bubbles play blip_<speaker id> for every few revealed characters (DialogueBlips). Synthesised by tools/audio/blips.py (a different waveform, pitch and vowels per speaker; three vowels as variants), not listened to by a human when added. A speaker with no cue of their own falls back to this plain one (SfxPicker.resolve). blip_tobin is a whisper; blip_tobin_voiced plays once he has his voice back (hands_won >= 1).",
   "cues": [
     {"id": "music_title", "stream": "res://assets/audio/music/title.ogg", "bus": "Music", "volume_db": 0.0, "loop": true},
     {"id": "music_tavern", "stream": "res://assets/audio/music/tavern_lute.ogg", "bus": "Music", "volume_db": -0.5, "loop": true},
@@ -15,6 +15,8 @@
     {"id": "music_act3", "stream": "res://assets/audio/music/battling_the_shadow.ogg", "bus": "Music", "volume_db": -1.5, "loop": true},
     {"id": "music_elite_act3", "stream": "res://assets/audio/music/dark_lords_tavern.ogg", "bus": "Music", "volume_db": -1.0, "loop": true},
     {"id": "music_boss_act3", "stream": "res://assets/audio/music/dark_lords_tavern.ogg", "bus": "Music", "volume_db": -1.0, "loop": true},
+    {"id": "music_act1_fight", "stream": "res://assets/audio/music/cellar_fight.ogg", "bus": "Music", "volume_db": -6.0, "loop": true},
+    {"id": "music_act3_fight", "stream": "res://assets/audio/music/battling_the_shadow_fight.ogg", "bus": "Music", "volume_db": -6.0, "loop": true},
     {"id": "music_tavern_1to2", "stream": "res://assets/audio/music/tavern_lute_1to2.ogg", "bus": "Music", "volume_db": -0.5, "loop": false},
     {"id": "music_tavern_2to1", "stream": "res://assets/audio/music/tavern_lute_2to1.ogg", "bus": "Music", "volume_db": -0.5, "loop": false},
     {"id": "player_step", "stream": "res://assets/audio/sfx/oneshots/footstep.ogg", "bus": "SFX", "volume_db": -7, "variants": ["res://assets/audio/sfx/oneshots/footstep_2.ogg", "res://assets/audio/sfx/oneshots/footstep_3.ogg", "res://assets/audio/sfx/oneshots/footstep_4.ogg"], "pitch_jitter": 0.08, "min_interval_s": 0.08},
@@ -74,6 +76,10 @@
     {"id": "levelup_boss", "stream": "res://assets/audio/sfx/oneshots/chest_open.ogg", "bus": "SFX", "volume_db": -1},
     {"id": "shop_bell", "stream": "res://assets/audio/sfx/oneshots/shop_bell.ogg", "bus": "SFX", "volume_db": -3},
     {"id": "forge_buy", "stream": "res://assets/audio/sfx/oneshots/forge_buy.ogg", "bus": "SFX", "volume_db": -3},
+    {"id": "upgrade_hammer_tap", "stream": "res://assets/audio/sfx/oneshots/dice_knock.ogg", "bus": "SFX", "volume_db": -4, "pitch_jitter": 0.08, "min_interval_s": 0.06},
+    {"id": "upgrade_puff", "stream": "res://assets/audio/sfx/oneshots/land.ogg", "bus": "SFX", "volume_db": -5, "variants": ["res://assets/audio/sfx/oneshots/land_2.ogg"], "pitch_jitter": 0.06, "min_interval_s": 0.1},
+    {"id": "upgrade_trophy", "stream": "res://assets/audio/sfx/oneshots/ui_success.ogg", "bus": "SFX", "volume_db": -3, "min_interval_s": 0.2},
+    {"id": "upgrade_drip", "stream": "res://assets/audio/sfx/oneshots/wax_drip.ogg", "bus": "SFX", "volume_db": -16, "variants": ["res://assets/audio/sfx/oneshots/wax_drip_2.ogg"], "pitch_jitter": 0.1, "min_interval_s": 0.3},
     {"id": "anvil_strike", "stream": "res://assets/audio/sfx/oneshots/anvil_strike.ogg", "bus": "SFX", "volume_db": -3, "pitch_jitter": 0.04},
     {"id": "ui_move", "stream": "res://assets/audio/sfx/oneshots/ui_move.ogg", "bus": "SFX", "volume_db": -4, "pitch_jitter": 0.04, "min_interval_s": 0.03},
     {"id": "ui_tick", "stream": "res://assets/audio/sfx/oneshots/ui_move.ogg", "bus": "SFX", "volume_db": -6, "pitch_jitter": 0.06, "min_interval_s": 0.03},
@@ -194,6 +200,14 @@
     {"id": "boss_dazed", "stream": "res://assets/audio/sfx/oneshots/boss_dazed.ogg", "bus": "SFX", "volume_db": -4, "min_interval_s": 1.0},
     {"id": "cast_start", "stream": "res://assets/audio/sfx/oneshots/cast_start.ogg", "bus": "SFX", "volume_db": -7, "pitch_jitter": 0.05, "min_interval_s": 0.15},
     {"id": "low_hp_heartbeat", "stream": "res://assets/audio/sfx/oneshots/low_hp_heartbeat.ogg", "bus": "SFX", "volume_db": -5, "min_interval_s": 0.3},
-    {"id": "xp_mote", "stream": "res://assets/audio/sfx/oneshots/xp_mote.ogg", "bus": "SFX", "volume_db": -9, "pitch_jitter": 0.1, "min_interval_s": 0.07}
+    {"id": "xp_mote", "stream": "res://assets/audio/sfx/oneshots/xp_mote.ogg", "bus": "SFX", "volume_db": -9, "pitch_jitter": 0.1, "min_interval_s": 0.07},
+    {"id": "blip", "stream": "res://assets/audio/sfx/oneshots/blip_narrator.ogg", "bus": "SFX", "volume_db": -8, "variants": ["res://assets/audio/sfx/oneshots/blip_narrator_2.ogg", "res://assets/audio/sfx/oneshots/blip_narrator_3.ogg"], "pitch_jitter": 0.04, "min_interval_s": 0.06},
+    {"id": "blip_mara", "stream": "res://assets/audio/sfx/oneshots/blip_mara.ogg", "bus": "SFX", "volume_db": -6, "variants": ["res://assets/audio/sfx/oneshots/blip_mara_2.ogg", "res://assets/audio/sfx/oneshots/blip_mara_3.ogg"], "pitch_jitter": 0.05, "min_interval_s": 0.06},
+    {"id": "blip_tobin", "stream": "res://assets/audio/sfx/oneshots/blip_tobin.ogg", "bus": "SFX", "volume_db": -5, "variants": ["res://assets/audio/sfx/oneshots/blip_tobin_2.ogg", "res://assets/audio/sfx/oneshots/blip_tobin_3.ogg"], "pitch_jitter": 0.05, "min_interval_s": 0.06},
+    {"id": "blip_tobin_voiced", "stream": "res://assets/audio/sfx/oneshots/blip_tobin_voiced.ogg", "bus": "SFX", "volume_db": -6, "variants": ["res://assets/audio/sfx/oneshots/blip_tobin_voiced_2.ogg", "res://assets/audio/sfx/oneshots/blip_tobin_voiced_3.ogg"], "pitch_jitter": 0.05, "min_interval_s": 0.06},
+    {"id": "blip_hal", "stream": "res://assets/audio/sfx/oneshots/blip_hal.ogg", "bus": "SFX", "volume_db": -6, "variants": ["res://assets/audio/sfx/oneshots/blip_hal_2.ogg", "res://assets/audio/sfx/oneshots/blip_hal_3.ogg"], "pitch_jitter": 0.05, "min_interval_s": 0.06},
+    {"id": "blip_brenna", "stream": "res://assets/audio/sfx/oneshots/blip_brenna.ogg", "bus": "SFX", "volume_db": -5, "variants": ["res://assets/audio/sfx/oneshots/blip_brenna_2.ogg", "res://assets/audio/sfx/oneshots/blip_brenna_3.ogg"], "pitch_jitter": 0.05, "min_interval_s": 0.06},
+    {"id": "blip_pip", "stream": "res://assets/audio/sfx/oneshots/blip_pip.ogg", "bus": "SFX", "volume_db": -7, "variants": ["res://assets/audio/sfx/oneshots/blip_pip_2.ogg", "res://assets/audio/sfx/oneshots/blip_pip_3.ogg"], "pitch_jitter": 0.05, "min_interval_s": 0.06},
+    {"id": "blip_ysolde", "stream": "res://assets/audio/sfx/oneshots/blip_ysolde.ogg", "bus": "SFX", "volume_db": -6, "variants": ["res://assets/audio/sfx/oneshots/blip_ysolde_2.ogg", "res://assets/audio/sfx/oneshots/blip_ysolde_3.ogg"], "pitch_jitter": 0.05, "min_interval_s": 0.06}
   ]
 }

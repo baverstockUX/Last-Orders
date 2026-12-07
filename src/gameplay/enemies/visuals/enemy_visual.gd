@@ -18,12 +18,16 @@ const P = preload("res://src/gameplay/enemies/visuals/enemy_palette.gd")
 var sprite: AnimatedSprite2D = null
 ## The procedural fallback when there is no art, else null.
 var art: ProceduralEnemyArt = null
+## State-named strips and state props for the bosses in [constant BossSheetView.IDS], else null.
+var boss_sheet: BossSheetView = null
 var material_fx: ShaderMaterial = null
 var elite_rim: bool = false
 var _flash_left: float = 0.0
 var _flash_frames: int = 0
 var _flash_color: Color = P.CANDLE
 var _anim: StringName = &""
+## The strip actually playing: [member _anim] or its state-named variant.
+var _played: StringName = &""
 var _t: float = 0.0
 var _base_tint: Color = Color.WHITE
 var _base_tint_amount: float = 0.0
@@ -76,6 +80,7 @@ func build(def: EnemyDef, use_art: bool = true) -> void:
 		_base_tint = def.form_tint
 		_base_tint_amount = def.form_tint_amount
 	_apply_tint()
+	boss_sheet = BossSheetView.attach(self, def)
 
 
 ## True when real art is shown.
@@ -92,13 +97,19 @@ func set_facing(f: int) -> void:
 ## that is longer than that is sped up to fit it; a shorter one plays at its
 ## authored frame times (sprite.json frame_ms) and holds its last frame, the
 ## tell glint, for the rest (tells match their data time).
-func play(anim: StringName, length_s: float = -1.0) -> void:
-	if anim == _anim:
+## [param variant] asks for the sheet's state-named strip
+## [code]<anim>_<variant>[/code] ([EnemyAnimVariants]); a sheet without it
+## plays [param anim].
+func play(anim: StringName, length_s: float = -1.0, variant: StringName = &"") -> void:
+	var use: StringName = EnemyAnimVariants.resolve(anim, variant, sprite.sprite_frames if sprite != null else null)
+	if boss_sheet != null:
+		use = boss_sheet.resolve(anim)
+	if anim == _anim and use == _played:
 		return
 	_anim = anim
+	_played = use
 	if sprite != null:
 		var frames: SpriteFrames = sprite.sprite_frames
-		var use: StringName = anim if frames.has_animation(anim) else &"idle"
 		sprite.speed_scale = 1.0
 		if length_s > 0.0 and frames.has_animation(use) and not frames.get_animation_loop(use):
 			var n: int = frames.get_frame_count(use)
@@ -118,6 +129,11 @@ func has_anim(anim: StringName) -> bool:
 ## Current animation.
 func current() -> StringName:
 	return _anim
+
+
+## Strength of the standing tint (ember variant, Veteran boss form), 0 to 1.
+func base_tint_amount() -> float:
+	return _base_tint_amount
 
 
 ## A flash of [param color] for [param seconds].
@@ -167,6 +183,8 @@ func tick(delta: float) -> void:
 	_t += delta
 	if art != null:
 		art.advance(delta)
+	if boss_sheet != null:
+		boss_sheet.tick(delta)
 	if squash.is_active():
 		squash.advance(delta)
 		var look: Node2D = sprite if sprite != null else art

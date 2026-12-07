@@ -10,7 +10,7 @@ static func schema() -> Dictionary:
 		"fields": {
 			"id": {"type": "id"},
 			"act": {"type": "int", "min": 1, "max": 3},
-			"kind": {"type": "enum", "values": ["fight", "elite", "boss"]},
+			"kind": {"type": "enum", "values": ["fight", "elite", "boss", "teaching"]},
 			"grid": {"type": "array", "of": {"type": "string"}, "min_len": 1},
 			"weight": {"type": "number", "min": 0, "max": 1000},
 			"tags": {"type": "array", "of": {"type": "string"}},
@@ -18,7 +18,7 @@ static func schema() -> Dictionary:
 			"tileset": {"type": "string", "optional": true},
 			"backdrop": {"type": "string", "optional": true},
 			"legend": {"type": "map", "optional": true, "value": {"type": "any"}},
-			"waves": {"type": "array", "min_len": 1, "max_len": 3, "of": {"type": "dict", "fields": {
+			"waves": {"type": "array", "optional": true, "min_len": 1, "max_len": 3, "of": {"type": "dict", "fields": {
 				"delay_s": {"type": "number", "min": 0},
 				"spawns": {"type": "array", "min_len": 1, "of": {"type": "dict", "fields": {
 					"enemy_id": {"type": "ref", "to": "enemies"},

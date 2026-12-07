@@ -68,13 +68,48 @@
         "elite": "music_elite_act{act}"
       }
     },
+    "fight_layer": {
+      "_comment": "The fight layer (AudioDirector.report_fight, FightLayerPlayer, FightLayerState): a percussion loop built per act track by tools/audio/fight_layers.py, started silent beside the music and faded in while enemies are alive. tracks: music cue -> its layer cue (data/audio.json) and bar_s, the track's bar length in seconds; an empty layer means the track ships none (reason says why) and plays as before. fade_in_s: fight start. hold_s: how long the layer stays with no enemy alive before it fades (it bridges the pause between waves; a cleared room does not wait). fade_out_bars: the fade out in bars of the track (fade_out_s when bar_s is 0). low_hp_fraction, low_hp_boost_db: the lift when the player is at or under that share of health. last_enemy_boost_db: the lift on the last enemy of several. boost_fade_s: how fast the lift eases. sync_*: desktop only, a layer voice further than sync_tolerance_s from its music voice for sync_confirm checks is started again where the music is (muted sync_mute_s, back over sync_unmute_s, at most once per sync_cooldown_s). The layer's loudness is its cue's volume_db. Elite and boss tracks have no layer.",
+      "tracks": {
+        "music_act1": {"layer": "music_act1_fight", "bar_s": 2.517},
+        "music_act2": {"layer": "", "bar_s": 1.838, "reason": "Not shipped: the song's tempo wanders (122 to 140 bpm), the beat tracker runs agree on only 82 % of it and the built layer failed the hit check (production/qa/evidence/polish-b/p7-tavern/music/measurements.md)."},
+        "music_act3": {"layer": "music_act3_fight", "bar_s": 1.239}
+      },
+      "fade_in_s": 0.6,
+      "hold_s": 2.5,
+      "fade_out_bars": 1.0,
+      "fade_out_s": 2.0,
+      "low_hp_fraction": 0.3,
+      "low_hp_boost_db": 1.5,
+      "last_enemy_boost_db": 1.0,
+      "boost_fade_s": 0.8,
+      "sync_tolerance_s": 0.004,
+      "sync_confirm": 3,
+      "sync_cooldown_s": 0.5,
+      "sync_mute_s": 0.1,
+      "sync_unmute_s": 0.05
+    },
     "stinger": {
       "_comment": "Run results and ending stingers (AudioDirector.play_stinger, StingerChoice): the music that carries on under the results screen is ducked by duck.stinger_db for duck_s seconds while stinger_victory or stinger_defeat plays, then comes back over duck.release_s. 0 turns the duck off.",
       "duck_s": 3.2
     },
     "duck": {
+      "_comment": "Volume ducks of the music (DuckStack; the ambience table is ambience.duck). <reason>_db is how far a held reason lowers the music; <reason>_attack_s and <reason>_release_s are its fades (attack_s and release_s when a reason names none). Reasons: dialogue (a conversation), panel (a tavern service panel is open), pause (the pause menu and its settings), stinger (run results and ending stingers; -15 from -10 so the flourish stands clear), cue (a one-shot listed in cue_s, cue id to seconds held: the boss's entrance and the Newcomer's death). The web build cannot low-pass, so pause and panel are deep, slow ducks of music and ambience together: that is the muffle. Held together, the deepest wins and each other reason adds stack_db, never below floor_db.",
       "dialogue_db": -5.0,
-      "stinger_db": -10.0,
+      "stinger_db": -15.0,
+      "stinger_attack_s": 0.12,
+      "stinger_release_s": 0.9,
+      "pause_db": -14.0,
+      "pause_attack_s": 0.35,
+      "pause_release_s": 0.5,
+      "panel_db": -9.0,
+      "panel_attack_s": 0.4,
+      "panel_release_s": 0.6,
+      "cue_db": -8.0,
+      "cue_attack_s": 0.1,
+      "cue_s": {"boss_intro": 2.2, "player_death": 2.0},
+      "stack_db": -2.0,
+      "floor_db": -26.0,
       "attack_s": 0.25,
       "release_s": 0.7
     },
@@ -110,7 +145,11 @@
       "fade_s": 2.5,
       "fade_out_s": 1.5,
       "duck": {
-        "dialogue_db": -3.0
+        "dialogue_db": -3.0,
+        "stinger_db": -6.0,
+        "pause_db": -12.0,
+        "panel_db": -7.0,
+        "cue_db": -4.0
       },
       "rain": {
         "stream": "res://assets/audio/sfx/rain_loop.ogg",

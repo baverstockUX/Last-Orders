@@ -32,6 +32,14 @@ extends Node
 ## Ducking: [method duck] lowers all music (and world music that reads
 ## [method music_duck_db]) while any reason is held, for example dialogue.
 ## Ambience ducks too, by its own smaller amount ([method ambience_duck_db]).
+## The rules live in [DuckStack]: reasons stack (the deepest wins, each
+## other one adds a little), and each has its own level and fade times in
+## [code]balance.audio.duck[/code]. The pause menu holds "pause" by itself
+## (this node watches for a [PauseMenu] and its opened and closed signals)
+## and the tavern holds "panel" while a service panel is up: both are deep,
+## slow ducks of music and ambience, which is how the game sounds muffled
+## without a bus effect. A one-shot listed in
+## [code]balance.audio.duck.cue_s[/code] holds the "cue" duck for its seconds.
 ##
 ## Stingers: [method play_stinger] plays a short musical one-shot (the run
 ## results' "stinger_victory" or "stinger_defeat") and holds the "stinger"
@@ -95,19 +103,17 @@ var _deck_cue: Array[StringName] = [&"", &""]
 var _deck_db: Array[float] = [0.0, 0.0]
 var _music_cue: StringName = &""
 var _scene_id: StringName = &""
-var _ducks: Dictionary = {}
-var _duck_db: float = 0.0
+var _duck := DuckStack.new()
 var _sfx: Array[AudioStreamPlayer] = []
 var _next_sfx: int = 0
 var _picker := SfxPicker.new()
 var _sfx_rng := RandomNumberGenerator.new()
 var _amb_cfg: Dictionary = {}
-var _amb_ducks: Dictionary = {}
-var _amb_duck_db: float = 0.0
 var _rain := AmbienceBed.new()
 var _rain_player: AudioStreamPlayer
 var _rain_lowpass: AudioEffectLowPassFilter
-var _stinger_left: float = 0.0
+## The fight layer beside the music voices (see [FightLayerPlayer]).
+var _fight_layer := FightLayerPlayer.new()
 
 
 func _ready() -> void:
@@ -132,6 +138,8 @@ func _ready() -> void:
 			pair.append(voice)
 		_voices.append(pair)
 		_clocks.append([VoiceClock.new(OS.has_feature("web")), VoiceClock.new(OS.has_feature("web"))])
+	_fight_layer.name = "FightLayer"
+	add_child(_fight_layer)
 	if OS.has_feature("web"):
 		RenderingServer.frame_post_draw.connect(_on_frame_drawn)
 	for i: int in SFX_POOL_SIZE:
@@ -148,6 +156,7 @@ func _ready() -> void:
 	var router: Node = get_node_or_null(^"/root/SceneRouter")
 	if router != null and router.has_signal(&"transition_started"):
 		router.connect(&"transition_started", _on_transition_started)
+	get_tree().node_added.connect(_on_node_added)
 
 
 ## Points cue lookup at [param db] (boot, and after a data reload) and reads
@@ -156,6 +165,8 @@ func use_data(db: GameDb) -> void:
 	cues = AudioCues.new(db)
 	_cfg = db.balance("audio") if db != null else {}
 	_amb_cfg = _cfg.get("ambience", {}) if _cfg.get("ambience") is Dictionary else {}
+	_duck.configure(_cfg.get("duck", {}), _amb_cfg.get("duck", {}))
+	_fight_layer.configure(_cfg.get("fight_layer", {}) if _cfg.get("fight_layer") is Dictionary else {})
 	var tuned := VoiceClock.from_config(music_loop_config(), OS.has_feature("web"))
 	for pair: Array in _clocks:
 		for c: VoiceClock in pair:
@@ -187,9 +198,7 @@ func play_stinger(cue: StringName) -> void:
 	if cue == &"" or not _play_one_shot(cue):
 		return
 	var cfg: Dictionary = _cfg.get("stinger", {}) if _cfg.get("stinger") is Dictionary else {}
-	_stinger_left = StingerChoice.duck_seconds(cfg)
-	if _stinger_left > 0.0:
-		duck(&"stinger", true)
+	_duck.hold_for(&"stinger", StingerChoice.duck_seconds(cfg))
 
 
 # Plays a one-shot; false when nothing played (no cue, no file, too soon).
@@ -210,6 +219,10 @@ func _play_one_shot(cue: StringName) -> bool:
 	p.volume_db = float(e.get("volume_db", 0.0)) + scene_sfx_trim_db(_cfg, _scene_id)
 	p.pitch_scale = float(e.get("pitch", 1.0)) * SfxPicker.pitch(float(e.get("pitch_jitter", 0.0)), _sfx_rng)
 	p.play()
+	# A cue that should stand clear of the music (balance.audio.duck.cue_s).
+	var clear: Variant = (_cfg.get("duck", {}) as Dictionary).get("cue_s") if _cfg.get("duck") is Dictionary else null
+	if clear is Dictionary:
+		_duck.hold_for(&"cue", _numd(clear as Dictionary, String(id), 0.0))
 	return true
 
 
@@ -244,6 +257,7 @@ func play_music(cue: StringName, crossfade_s: float = -1.0) -> void:
 		for voice: AudioStreamPlayer in _voices[d]:
 			voice.volume_db = -80.0
 		_loops[d] = _new_loop()
+		_fight_layer.load_deck(d, cue, cues)
 		_run(d, _loops[d].start(cue, 0.0))
 	elif act["action"] == MusicCrossfade.RESUME:
 		var d: int = act["deck"]
@@ -267,6 +281,27 @@ func stop_music(fade_s: float = -1.0) -> void:
 ## The cue last asked for (&"" after [method stop_music]).
 func music_cue() -> StringName:
 	return _music_cue
+
+
+## Tells the fight layer how the fight stands: [param enemies_alive] live
+## enemies and the player's health as a share of its maximum (0 when dead).
+## A combat room calls this every physics frame; the percussion layer of the
+## act's music fades in while enemies live ([FightLayerState]). Tracks
+## without a layer ignore it.
+func report_fight(enemies_alive: int, hp_fraction: float) -> void:
+	_fight_layer.report(enemies_alive, hp_fraction)
+
+
+## The room is cleared (or left): the fight layer fades out within about a
+## bar. A scene change does this by itself.
+func end_fight() -> void:
+	_fight_layer.end_fight()
+
+
+## The fight layer as it is now, for evidence and checks
+## ([method FightLayerPlayer.snapshot]).
+func fight_layer_state() -> Dictionary:
+	return _fight_layer.snapshot(_duck.music_db())
 
 
 ## The loop rules for world music players ([code]balance.audio.music_loop[/code]).
@@ -361,29 +396,32 @@ static func scene_sfx_trim_db(cfg: Dictionary, scene_id: StringName) -> float:
 ## duck is held, music is lowered by [code]balance.audio.duck.<reason>_db[/code]
 ## (default -5 dB) and ambience by
 ## [code]balance.audio.ambience.duck.<reason>_db[/code] (default -3 dB),
-## with a short attack and release.
+## with the reason's attack and release ([DuckStack]). Reasons stack.
 func duck(reason: StringName, on: bool) -> void:
 	if on:
-		var d: Dictionary = _cfg.get("duck", {}) if _cfg.get("duck") is Dictionary else {}
-		var v: Variant = d.get(String(reason) + "_db", -5.0)
-		_ducks[reason] = float(v) if (v is float or v is int) else -5.0
-		var a: Dictionary = _amb_cfg.get("duck", {}) if _amb_cfg.get("duck") is Dictionary else {}
-		_amb_ducks[reason] = minf(0.0, _numd(a, String(reason) + "_db", AMBIENCE_DUCK_DB))
+		_duck.hold(reason)
 	else:
-		_ducks.erase(reason)
-		_amb_ducks.erase(reason)
+		_duck.release(reason)
 
 
 ## The current (smoothed) music duck in dB, 0 when nothing is ducking. World
 ## music players add it to their own level.
 func music_duck_db() -> float:
-	return _duck_db
+	return _duck.music_db()
 
 
 ## The current (smoothed) ambience duck in dB, 0 when nothing is ducking.
 ## Ambience players ([PositionalAmbience]) add it to their own level.
 func ambience_duck_db() -> float:
-	return _amb_duck_db
+	return _duck.ambience_db()
+
+
+## The ducks as they are now, for evidence and checks:
+## [code]{"reasons": Array[StringName], "music_db": float, "music_target_db": float,
+## "ambience_db": float, "ambience_target_db": float}[/code].
+func duck_state() -> Dictionary:
+	return {"reasons": _duck.reasons(), "music_db": _duck.music_db(), "music_target_db": _duck.music_target_db(),
+		"ambience_db": _duck.ambience_db(), "ambience_target_db": _duck.ambience_target_db()}
 
 
 ## Sets the rain ambience for scene [param scene_id] from
@@ -421,7 +459,7 @@ func set_rain_intensity(intensity: float) -> void:
 ## The rain's current level in dB (before the bus volumes) and muffle, for
 ## evidence and tests: [code]{"db": float, "muffle": float, "playing": bool}[/code].
 func rain_state() -> Dictionary:
-	return {"db": _rain.volume_db(_amb_duck_db), "muffle": _rain.muffle,
+	return {"db": _rain.volume_db(_duck.ambience_db()), "muffle": _rain.muffle,
 		"playing": _rain_player != null and _rain_player.playing}
 
 
@@ -455,13 +493,7 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
-	var d: Dictionary = _cfg.get("duck", {}) if _cfg.get("duck") is Dictionary else {}
-	if _stinger_left > 0.0:
-		_stinger_left -= delta
-		if _stinger_left <= 0.0:
-			duck(&"stinger", false)
-	_duck_db = _ease_duck(_duck_db, _ducks, delta, d)
-	_amb_duck_db = _ease_duck(_amb_duck_db, _amb_ducks, delta, d)
+	_duck.step(delta)
 	for deck: int in _xfade.step(delta):
 		_silence_deck(deck)
 	var now: float = VoiceClock.now()
@@ -472,6 +504,7 @@ func _process(delta: float) -> void:
 		var a: AudioStreamPlayer = pair[0]
 		var b: AudioStreamPlayer = pair[1]
 		_run(k, _loops[k].step(delta, _positions(k, now), [a.playing, b.playing]))
+	_fight_layer.step(delta, _voices)
 	_apply_levels()
 	_rain.step(delta)
 	if _rain_player.playing and not _rain.is_active():
@@ -480,20 +513,10 @@ func _process(delta: float) -> void:
 	_apply_rain()
 
 
-# Moves a duck level towards the deepest held duck in [param held] with the
-# data's attack (going down) or release (coming back).
-static func _ease_duck(current: float, held: Dictionary, delta: float, d: Dictionary) -> float:
-	var target: float = 0.0
-	for v: float in held.values():
-		target = minf(target, v)
-	var t: float = float(d.get("attack_s", 0.25)) if target < current else float(d.get("release_s", 0.6))
-	return target if t <= 0.0 else lerpf(current, target, 1.0 - exp(-delta / t))
-
-
 func _apply_rain() -> void:
 	if _rain_player == null:
 		return
-	_rain_player.volume_db = _rain.volume_db(_amb_duck_db)
+	_rain_player.volume_db = _rain.volume_db(_duck.ambience_db())
 	var idx: int = AudioServer.get_bus_index(RAIN_BUS)
 	if idx == -1 or _rain_lowpass == null:
 		return
@@ -547,7 +570,8 @@ func _apply_levels() -> void:
 		var amp: float = _xfade.amplitude(d)
 		for slot: int in 2:
 			var g: float = amp * _loops[d].gain(slot)
-			(_voices[d][slot] as AudioStreamPlayer).volume_db = _deck_db[d] + _duck_db + linear_to_db(maxf(g, 0.0001))
+			(_voices[d][slot] as AudioStreamPlayer).volume_db = _deck_db[d] + _duck.music_db() + linear_to_db(maxf(g, 0.0001))
+			_fight_layer.apply_level(d, slot, g, _duck.music_db())
 
 
 # A loop for one deck, tuned by balance.audio.music_loop.
@@ -571,9 +595,11 @@ func _run(d: int, cmds: Array[Dictionary]) -> void:
 					voice.stream = s
 				var from: float = maxf(0.0, float(c["from_s"]))
 				voice.play(from)
+				_fight_layer.mirror_play(d, int(c["slot"]), StringName(c["cue"]), from)
 				(_clocks[d][int(c["slot"])] as VoiceClock).start(from, VoiceClock.now(), VoiceClock.current_frame())
 			"stop":
 				(_voices[d][int(c["slot"])] as AudioStreamPlayer).stop()
+				_fight_layer.mirror_stop(d, int(c["slot"]))
 				(_clocks[d][int(c["slot"])] as VoiceClock).stop()
 
 
@@ -623,13 +649,13 @@ func _silence_deck(d: int) -> void:
 		c.stop()
 	_deck_stream[d] = null
 	_deck_cue[d] = &""
+	_fight_layer.silence_deck(d)
 
 
 func _on_transition_started(id: StringName) -> void:
 	_scene_id = id
-	_stinger_left = 0.0
-	_ducks.clear()
-	_amb_ducks.clear()
+	_fight_layer.end_fight()
+	_duck.clear()
 	set_scene_ambience(id)
 	var cue: String = music_for_scene(id)
 	if cue == KEEP:
@@ -638,6 +664,18 @@ func _on_transition_started(id: StringName) -> void:
 		stop_music()
 	else:
 		play_music(StringName(cue))
+
+
+# The pause menu ducks by itself: every scene attaches its own PauseMenu,
+# so this node hears each one arrive and follows its opened and closed
+# signals (a menu freed while open lets go too).
+func _on_node_added(node: Node) -> void:
+	if not node is PauseMenu:
+		return
+	var menu := node as PauseMenu
+	menu.opened.connect(duck.bind(&"pause", true))
+	menu.closed.connect(duck.bind(&"pause", false))
+	menu.tree_exiting.connect(duck.bind(&"pause", false))
 
 
 func _stream_path(cue: StringName) -> String:

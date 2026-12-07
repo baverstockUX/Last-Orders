@@ -44,6 +44,7 @@ relics, events, Tales, dialogue) is data, so new content needs no code.
 | 21 | Accessibility options | Meta | Alpha | Not Started | design/accessibility-requirements.md | HUD, Input |
 | 22 | The Ledger (codex and tally) | Progression | Alpha | Designed | design/gdd/ledger.md | Save, Tavern Hub, Enemies |
 | 23 | Mara's Tab (feats that pay Embers) | Progression | Alpha | Designed | design/gdd/feats.md | Save, Tavern Hub, Meta Progression |
+| 24 | Tavern Improvements and Trophies | Progression | Alpha | Designed | design/gdd/tavern-upgrades.md | Save, Tavern Hub, Meta Progression |
 
 ---
 

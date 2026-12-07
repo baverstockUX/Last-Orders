@@ -15,6 +15,12 @@ extends Node2D
 ##                           builder, tiles and backdrop as a combat room)
 ##   --smoke                 spawn every enemy id for a few seconds, then quit
 ##   --out=<res path>        screenshot folder (default production/qa/evidence/enemies)
+##   --poses=<list>          no fight: stand each --enemy sprite on the floor once per
+##                           entry of the comma list, frozen on that pose. An entry is
+##                           <anim>[:<frame>], e.g. idle,windup_f4:3,hurt_broken:1,death:6
+##                           (frame defaults to the last). With --room the real room is behind.
+##   --shot=<png> [--shot-delay=<s>]  save a screenshot after the delay and quit
+##                           (interactive and --poses modes; [UiShot])
 
 const P = preload("res://src/gameplay/enemies/visuals/enemy_palette.gd")
 const FLOOR_Y: float = 328.0
@@ -22,8 +28,10 @@ const ARENA := Rect2(16.0, 8.0, 608.0, 320.0)
 const TILES: String = "res://assets/art/tiles/act1/tiles.png"
 const BG: Array[String] = ["res://assets/art/backgrounds/act1/far.png", "res://assets/art/backgrounds/act1/mid.png"]
 const ACT1: Array[String] = ["cellar_grunt", "rat_swarm", "cellar_archer", "mould_caster", "cinder_guest", "barrel_brute"]
-const PROCEDURAL_SMALL: Array[String] = ["drowned_thrall", "eel_lurker", "choir_wisp", "card_knight", "dice_imp", "siren_matron", "hollow_cantor", "debt_collector"]
-const PROCEDURAL_BOSSES: Array[String] = ["rat_king", "drowned_choirmaster", "lantern_keeper", "croupiers_champion", "croupier"]
+const PROCEDURAL_SMALL: Array[String] = ["drowned_thrall", "eel_lurker", "choir_wisp", "siren_matron", "hollow_cantor", "debt_collector"]
+## Bosses whose procedural drawing is kept only as the fallback for a missing
+## sheet: all five ship sprite sheets now (assets/art/sprites/<id>/sprite.json).
+const FALLBACK_BOSSES: Array[String] = ["rat_king", "drowned_choirmaster", "lantern_keeper", "croupiers_champion", "croupier"]
 
 var db: GameDb
 var streams: RngStreams
@@ -72,7 +80,13 @@ func _ready() -> void:
 		await _smoke()
 		get_tree().quit()
 	else:
-		_interactive()
+		if args.has("poses"):
+			await _poses()
+		else:
+			_interactive()
+		var shot := UiShot.new()
+		if shot.configure(OS.get_cmdline_user_args()):
+			add_child(shot)
 
 
 func _process(delta: float) -> void:
@@ -112,6 +126,9 @@ func _build_room() -> void:
 	_build_flat()
 	world = Node2D.new()
 	world.name = "World"
+	# Same layer as a combat room's actors (combat_room.gd): over the one-way
+	# platforms, the decor tiles and the water.
+	world.z_index = 3
 	add_child(world)
 	cam = Camera2D.new()
 	cam.position = Vector2(320, 180)
@@ -240,6 +257,39 @@ func _interactive() -> void:
 	caption.text = "Enemy arena: " + ", ".join(ids)
 
 
+## Stands every --enemy sprite on the floor once per --poses entry, frozen
+## on that frame, with the same material the fight uses ([EnemyVisual]).
+func _poses() -> void:
+	await _reset(int(args.get("act", "1")), -200.0)
+	var ids: PackedStringArray = String(args.get("enemy", "cellar_grunt")).split(",")
+	var poses: PackedStringArray = String(args["poses"]).split(",")
+	var total: int = ids.size() * poses.size()
+	var left: float = cam.position.x - 300.0
+	var step: float = 600.0 / float(maxi(total, 1))
+	var n: int = 0
+	for id: String in ids:
+		var entry: Dictionary = db.enemy(id)
+		var def: EnemyDef = EnemyDef.from_entry(entry, int(entry.get("act", 1)), EnemyTuning.from_dict(db.balance("enemies")))
+		for pose: String in poses:
+			var kv: PackedStringArray = pose.split(":")
+			var v := EnemyVisual.new()
+			v.build(def, true)
+			v.position = Vector2(left + step * (float(n) + 0.5), floor_y)
+			world.add_child(v)
+			n += 1
+			if v.sprite == null:
+				continue
+			var anim := StringName(kv[0])
+			if not v.sprite.sprite_frames.has_animation(anim):
+				continue
+			v.sprite.play(anim)
+			v.sprite.pause()
+			var last: int = v.sprite.sprite_frames.get_frame_count(anim) - 1
+			v.sprite.frame = clampi(int(kv[1]), 0, last) if kv.size() > 1 else last
+			v.tick(0.0)
+	caption.text = "Poses: " + ", ".join(ids)
+
+
 # --- Evidence suite ----------------------------------------------------------------------
 
 func _wait(s: float) -> void:
@@ -303,7 +353,7 @@ func _suite() -> void:
 		"rat_swarm": "Rat Swarm: three rats bunch and squeak before the leap (0.40 s)",
 		"cellar_archer": "Cellar Archer: aim line brightens (0.75 s), arrow is cuttable",
 		"mould_caster": "Mould Caster: ring under the target, Wits save (1.00 s)",
-		"cinder_guest": "Cinder Guest (The Ember Wedding): grunt moveset, ember tint",
+		"cinder_guest": "Cinder Guest (The Ember Wedding): grunt moveset, leaves a fire patch",
 		"barrel_brute": "Barrel Brute (elite): gold rim pulse and crest pip, 0.60 to 0.80 s tells",
 	}
 	for id: String in ACT1:
@@ -388,8 +438,8 @@ func _suite() -> void:
 	await _shot("boss_champion_roulette.png", "The Croupier's Champion P2: Roulette Floor, visible d20 lights 2 + roll / 5 segments")
 
 	# 7. Procedural fallback gallery.
-	await _gallery(PROCEDURAL_SMALL, "procedural_gallery_normals_elites.png", "Procedural fallbacks: Thrall, Eel, Wisp, Card Knight, Dice Imp, Siren Matron, Hollow Cantor, Debt Collector", 1)
-	await _gallery(PROCEDURAL_BOSSES, "procedural_gallery_bosses.png", "Procedural fallbacks: Rat King, Drowned Choirmaster, Lantern-Keeper, Croupier's Champion, The Croupier", 2)
+	await _gallery(PROCEDURAL_SMALL, "procedural_gallery_normals_elites.png", "Procedural fallbacks: Thrall, Eel, Wisp, Siren Matron, Hollow Cantor, Debt Collector", 1)
+	await _gallery(FALLBACK_BOSSES, "procedural_gallery_bosses.png", "Fallback drawings only (every boss here now ships a sprite sheet): Rat King, Choirmaster, Lantern-Keeper, Champion, Croupier", 2)
 	print("SUITE DONE shots=%d" % _shots)
 
 

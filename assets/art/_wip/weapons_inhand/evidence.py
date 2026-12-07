@@ -3,14 +3,17 @@
   <weapon>_1x_act1.png   the strips at 1x and 2x over the Act 1 background
   gif/<weapon>-<anim>_4x.gif   at the frame_ms timings
   check.md    observations: palette, alpha, off-cell, isolated pixels (not verdicts)
-Usage: python3 evidence.py <round-label>"""
+Usage: python3 evidence.py <round-label> [entity]"""
 import json, os, sys
 import numpy as np
 from PIL import Image, ImageDraw
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
-SRC = os.path.join(ROOT, "assets/art/sprites/newcomer")
-EV = os.path.join(ROOT, "production/qa/evidence/art/weapons_inhand", sys.argv[1] if len(sys.argv) > 1 else "r1")
+ENTITY = sys.argv[2] if len(sys.argv) > 2 else "newcomer"
+SRC = os.path.join(ROOT, "assets/art/sprites", ENTITY)
+# the Hedge Witch's rounds live in their own folder: hedge_witch/<round>
+EV = os.path.join(ROOT, "production/qa/evidence/art/weapons_inhand", *([] if ENTITY == "newcomer" else [ENTITY]),
+                  sys.argv[1] if len(sys.argv) > 1 else "r1")
 sys.path.insert(0, HERE)
 import weapons as wp
 os.makedirs(os.path.join(EV, "gif"), exist_ok=True)
@@ -18,6 +21,10 @@ spec = json.load(open(os.path.join(SRC, "sprite.json")))
 ALL = dict(spec.get("weapon_anims", {}), **spec.get("weapon_anims_pending", {}))
 N3 = (46, 37, 54, 255)
 PAL = {tuple(v) for v in wp.RGB.values()} | {(14, 10, 18), (28, 22, 34), (46, 37, 54), (70, 59, 79), (47, 84, 112), (31, 53, 80), (127, 179, 184), (76, 127, 148)}
+# the master palette (acts23 pix) covers the Witch's Lichen and Arcane ramps
+sys.path.insert(0, os.path.join(HERE, "..", "acts23"))
+import pix  # noqa: E402
+PAL |= {tuple(v) for v in pix.RGB.values()}
 far = Image.open(os.path.join(ROOT, "assets/art/backgrounds/act1/far.png")).convert("RGBA")
 mid = Image.open(os.path.join(ROOT, "assets/art/backgrounds/act1/mid.png")).convert("RGBA")
 bg = far.copy(); bg.alpha_composite(mid)
@@ -35,7 +42,7 @@ for wid, anims in ALL.items():
         for i in range(a["frames"]):
             edge += int((arr[:, i * 128, 3] > 0).sum() + (arr[:, i * 128 + 127, 3] > 0).sum())
         lines.append(f"- {wid} {an}: {a['frames']} frames, frame_ms {a['frame_ms']}, alpha values {sorted(al)}, colours {len(cols)}, off-palette {off}, opaque pixels on a left, right or top cell edge {edge} (the feet row y=79 is not counted)")
-        for strip, tag in ((ref, "shortsword " + an), (im, wid + " " + an)):
+        for strip, tag in ((ref, "base " + an), (im, wid + " " + an)):
             b = Image.new("RGBA", strip.size, N3); b.alpha_composite(strip)
             b = b.resize((strip.width * 4, strip.height * 4), Image.NEAREST)
             ImageDraw.Draw(b).text((6, 6), tag, fill=(255, 200, 80))
@@ -101,7 +108,7 @@ for wid, anims in ALL.items():
         dr = ImageDraw.Draw(sheet)
         for i in range(n):
             j = min(i, spec["anims"][an]["frames"] - 1)
-            for col, (src, k, tag) in enumerate(((ref, j, "shortsword"), (im, i, wid))):
+            for col, (src, k, tag) in enumerate(((ref, j, "base"), (im, i, wid))):
                 cell = src.crop((k * 128 + 8, 12, k * 128 + 120, 80))
                 b = Image.new("RGBA", cell.size, N3); b.alpha_composite(cell)
                 sheet.paste(b.resize((cw, ch), Image.NEAREST), (col * (cw + 12), i * (ch + 20) + 20))

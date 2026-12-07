@@ -180,6 +180,22 @@ func hint(text: String, seconds: float) -> void:
 	tw.tween_property(_hint, "modulate:a", 0.0, 0.8)
 
 
+## The HUD boxes on screen now (viewport px): the checklist, the purse and
+## Tobin's caption while they show. The speech bubbles (7.2) stay off them.
+func blocking_rects() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for n: Control in [_list, _purse, _caption_panel]:
+		if n != null and n.is_visible_in_tree() and n.modulate.a > 0.0:
+			out.append(n.get_global_rect())
+	return out
+
+
+## Where the purse's Ember icon sits on screen (viewport px): a tavern
+## upgrade's Embers fly from it (design/gdd/tavern-upgrades.md).
+func ember_anchor() -> Vector2:
+	return _ember_icon.get_global_rect().get_center() if _ember_icon != null else Vector2(552, 14)
+
+
 ## Hides everything but the purse (dialogue, the ending of a visit).
 func set_quiet(quiet: bool) -> void:
 	for n: CanvasItem in [_list, _hint, _caption_panel, _purse]:

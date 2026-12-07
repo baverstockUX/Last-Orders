@@ -67,6 +67,8 @@ A = `CrjIC4ZInbKTZZRe64vH` (tavern wall); C = `p3LPBNTelvEgx8vqCB25` (title).
 | bg_act1_far | assets/art/backgrounds/act1/far.png | 640 x 360 opaque | 1 / n.a. | A3 / ObAXJJEwPD0qiCoEPDGU (composition; drawn 1:1) | 7.9 |
 | bg_act1_mid | assets/art/backgrounds/act1/mid.png | 640 x 360 alpha | 1 / n.a. | A3 / gBVwDRgRX8ynOERaZhCK (composition; drawn 1:1) | 7.9 |
 | tile_act1 | assets/art/tiles/act1/tiles.png (+ blob47.json) | 128 x 160 (16 px cells) | 1 / n.a. | none (drawn at 1:1) | 8.1 |
+| tile_act2 | assets/art/tiles/act2/tiles.png (+ blob47.json) | 128 x 160 (16 px cells) | 1 / n.a. | none (drawn at 1:1, `_wip/polish_b/tiles/build_tiles.py`) | 7.8 |
+| tile_act3 | assets/art/tiles/act3/tiles.png (+ blob47.json) | 128 x 544 (16 px cells; rows 0 to 9 are the contract, rows 10 to 33 three more panel-quarter sets, blob47.json `phases`) | 1 / n.a. | none (drawn at 1:1, `_wip/polish_b/tiles/build_tiles.py`) | 7.5 |
 | bg_tavern_near | assets/art/backgrounds/tavern/near.png | 640 x 360 alpha (windows) | 1 / n.a. | A / DdpASBCF9IWYDPL9cJkJ (edit of 8ZLWZKnlORjLbV3tLxgk) | 7.8 |
 | bg_tavern_far | assets/art/backgrounds/tavern/far.png | 640 x 360 opaque | 1 / n.a. | none (drawn at 1:1) | 7.5 |
 | bg_tavern_mid (foreground) | assets/art/backgrounds/tavern/mid.png | 640 x 360 alpha | 1 / n.a. | A / tlCLjFNboIshXxbhiXmn (round 1 beam kept; lanterns and herbs drawn 1:1) | 7.5 |
@@ -219,6 +221,22 @@ neighbours; the 47-tile blob set (rows 4 to 9) with side faces (Soot edge, Umbra
 outer corners, inner-corner notches and undersides; row 3 regenerated from the same renderer.
 Scores: palette 8, silhouette 8.5, technical 8, line 8, cleanliness 8, light 8, value 8.5,
 style 8, originality 7.5. Weak: inner corners are simple notches; props unchanged from round 2.
+
+### tile_act2 (7.8) and tile_act3 (7.5)
+Drawn at 1:1 in code (polish B, lane 6A; `assets/art/_wip/polish_b/tiles/build_tiles.py`), same
+atlas contract and 47-tile blob set as tile_act1. Master palette plus one ramp each (T, V).
+Act 2, the Cistern: C-ramp ashlar in a running bond (about one block in six a darker damp stone,
+worn highlights of 2 to 4 px), capstone tops under a Drowned Teal weed lip, and a verdigris
+grating for the one-way catwalks (unbroken T6 lip, T5 rail, slotted T4 web, T1 underside).
+Act 3, the Vault: oak dado rail and stiles round dark padded velvet (V2 field, V3 bevel top and
+left, V1 shadow bottom and right, so steps 4 to 6 stay with the characters), a velvet runner lip
+over a gilt nosing, and a felt-topped brass shelf (continuous W6 highlight, W1 underside).
+`blob47.json` carries a `marks` block (`BlobTerrain.variant_at`): fill and top variants 3 and 6
+(weep hole and wave carving; keyhole plate and lozenge) are laid at most once per 10 cells of a
+row, never closer than 8 cells, and on every fourth row only.
+Evidence and round notes: `production/qa/evidence/polish-b/p6-art/tiles/`.
+Weak: Act 3 panels are one tile tall, so a deep wall still reads as stacked courses; the one-way
+middle is a single cell, so its glints repeat every 16 px.
 
 ### bg_tavern_near (7.8)
 Edit prompt (2 variations): "Redraw this pixel art tavern back wall as clean, chunky, hand-made
@@ -373,10 +391,34 @@ sits at W2 because the cap allows nothing brighter outside light sources.
 - The brief asked for three layers "to the standard of act1"; Act 1 ships two (`far`, `mid`) and
   `RoomBackdrop` loads only those two, so Acts 2 and 3 match that. A near layer would need a
   `near.png` load in `room_backdrop.gd` (the tavern has one) and a balance entry for its factor.
-- Act 2 and Act 3 tiles are still procedural (`assets/art/tiles/act2|act3` do not exist; not in
-  this lane).
+- Act 2 and Act 3 tiles are art since polish B (rows `tile_act2`, `tile_act3` above); the
+  procedural atlas in `room_tileset.gd` is only the fallback for a biome with no file.
 - `enemy_arena.gd` draws the Act 1 layers for every act (`BG` constant), so arena shots of Act 2
   and 3 enemies sit on the cellar.
 - Evidence: `production/qa/evidence/art/acts23/backgrounds/` (each layer tiled twice at 1x and a
   4x crop round the seam), line-ups `lineup_act2_*.png` and `lineup_act3_*.png`, in-game rooms at
   1x and 3x in `ingame/`.
+
+## Painted combat effects (polish B, lane 6D, plan item 6.5; revised 2026-12-07)
+
+Generator: `assets/art/_wip/polish_b/vfx/build_vfx.py`. Horizontal strips in `assets/art/vfx/`, master palette only,
+three tones, no outline, alpha 0 or 255. Loaded by `PaintedFx` / `CombatFx` from `balance.combat.fx.painted.sheets`
+(file, frames, frame_s, anchor, origin); `balance.combat.fx.style` "code" restores the code-drawn effects.
+
+| File | Cell | Frames | Used for |
+|:-|:-|:-|:-|
+| vfx_hit-spark_normal_strip06.png | 32x32 | 6 | a hit (flash, smear, star, release, tips) |
+| vfx_hit-spark_frost_strip06.png | 32x32 | 6 | a Frost-buffed hit (crystal, splinter, angular shards) |
+| vfx_dust_land_strip05.png | 48x16 | 5 | landing dust, both ways |
+| vfx_dust_kick_strip05.png | 32x16 | 5 | jump and dash dust, thrown back from the heel |
+| vfx_dust_step_strip04.png | 16x8 | 4 | running footfalls (`painted.run_dust`) |
+| vfx_puff_dust_strip05.png | 24x24 | 5 | bone-coloured puffs |
+| vfx_puff_fumble_strip05.png | 24x24 | 5 | the fumble's fizzle (sags instead of rising) |
+| vfx_puff_candle_strip05.png | 24x24 | 5 | candle-coloured puffs (double jump) |
+| vfx_burst_arcane_strip06.png | 32x32 | 6 | spell cast (star, crescents, orbiting motes) |
+| vfx_burst_flame_strip05.png | 32x32 | 5 | flame impact (uneven rays) |
+| vfx_burst_ember_strip05.png | 32x32 | 5 | a blow taken (orange core, sparks drifting up) |
+| vfx_burst_heal_strip06.png | 24x32 | 6 | heal (leaves rising on a breath) |
+| vfx_hit-spark_crit_strip07.png | 48x48 | 7 | crit starburst (earlier HUD lane, unchanged) |
+
+Evidence: `production/qa/evidence/polish-b/p6-art/vfx/` (sheets, fight strips, `ingame/`, `notes.md`).
