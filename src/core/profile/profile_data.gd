@@ -55,6 +55,23 @@ var onboarding: Dictionary = {}
 ## "veteran_seen" (bool, the Veteran Nights reveal card was shown).
 ## [method reset] keeps it; only [method wipe_all] clears it.
 var legacy: Dictionary = {}
+## The tavern Ledger (design/gdd/ledger.md): foes met, relics found, Tales
+## told, past nights and lifetime tallies. Owned by [LedgerLog]. Like
+## [member legacy] it outlives a new story: [method reset] keeps it, only
+## [method wipe_all] clears it. Old saves without it load as an empty book.
+var ledger: Dictionary = {}
+## Results page bests (owned by [ResultsBests], run results screen): "best"
+## (stat key to int: depth, kills, level, gold, embers, rooms), "nights"
+## (int, nights recorded), "last_run_id" (int) and "last_marks" (Array of
+## stat keys the last night beat). Like [member legacy] it outlives a new
+## story: [method reset] keeps it; only [method wipe_all] clears it. Absent
+## in older saves, where it loads as {}.
+var bests: Dictionary = {}
+## Mara's tab (design/gdd/feats.md): "done" and "claimed" (Arrays of feat
+## ids) and "progress" (feat id to an int or an Array of values seen). Owned
+## by [FeatBook]. Like [member legacy] it outlives a new story: [method reset]
+## keeps it, only [method wipe_all] clears it. Old saves load it empty.
+var feats: Dictionary = {}
 ## Settings: key to value. Missing keys fall back to [member setting_defaults].
 var settings: Dictionary = {}
 ## Defaults for settings, set at boot from balance.settings.defaults.
@@ -86,6 +103,9 @@ func reset() -> void:
 func wipe_all() -> void:
 	reset()
 	legacy = {}
+	feats = {}
+	ledger = {}
+	bests = {}
 
 
 # ---------------------------------------------------------------- embers
@@ -224,6 +244,9 @@ func to_dict() -> Dictionary:
 		"settings": settings.duplicate(true),
 		"last_concluded_run_id": last_concluded_run_id,
 		"legacy": legacy.duplicate(true),
+		"feats": feats.duplicate(true),
+		"ledger": ledger.duplicate(true),
+		"bests": bests.duplicate(true),
 	}
 
 
@@ -246,6 +269,9 @@ func from_dict(d: Dictionary) -> void:
 	settings = _dict(d.get("settings"))
 	last_concluded_run_id = _int(d.get("last_concluded_run_id"))
 	legacy = _dict(d.get("legacy"))
+	feats = _dict(d.get("feats"))
+	ledger = _dict(d.get("ledger"))
+	bests = _dict(d.get("bests"))
 
 
 static func _int(v: Variant) -> int:

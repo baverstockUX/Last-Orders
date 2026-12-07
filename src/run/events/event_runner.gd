@@ -247,6 +247,7 @@ func resolve() -> Dictionary:
 		return {}
 	var t: StringName = tier()
 	if _roll != null:
+		FeatFacts.note_roll(_run, _roll)
 		EventEffects.consume_condition(_run, "inspired")
 	var effects: Array = EventCatalogue.effects_for_tier(_option, &"success" if t == &"result" else t)
 	var ctx: EffectContext = EventEffects.make_context(_db, _streams, _run, _profile, StringName("event:" + event_id))

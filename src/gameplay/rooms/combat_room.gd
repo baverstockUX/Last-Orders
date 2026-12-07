@@ -232,6 +232,7 @@ func _spawn_player() -> void:
 	var hurt: Node = _player.get_node_or_null(^"Hurtbox")
 	if hurt != null and hurt.has_signal(&"hurt"):
 		Signal(hurt, &"hurt").connect(_on_player_hurt)
+	FeatService.watch_player(_player, _run)
 	var entry: RoomDoor = _built.get("entry")
 	if entry != null:
 		get_tree().create_timer(_db.balance_float("rooms", "entry_bar_delay_s", 0.5)).timeout.connect(func() -> void:
@@ -559,6 +560,7 @@ func _on_spawn_requested(enemy_id: String, spawn_point: String, bodies: int) -> 
 	if group.size() != bodies:
 		director.adjust_alive(group.size() - bodies)
 	var body: Node2D = group[0]
+	LedgerHooks.foe_met(body)
 	for b: Node2D in group:
 		b.set_meta(&"room_bodies", 1)
 		b.position = pos + b.position
@@ -668,6 +670,7 @@ func _on_enemy_killed(_signal_body: Node, body: Node2D) -> void:
 	_overlay.untrack(body)
 	_last_kill_pos = body.global_position
 	_last_kill_boss = bool(body.get(&"is_boss"))
+	LedgerHooks.foe_felled(body)
 	var xp: int = int(body.get(&"xp_value"))
 	var gold: int = int(body.get(&"gold_value"))
 	if bool(body.get(&"is_boss")):

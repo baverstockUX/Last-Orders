@@ -19,6 +19,11 @@ var data: RunData = RunData.new()
 var flow: RunFlow = RunFlow.new()
 
 
+func _ready() -> void:
+	# The tavern Ledger counts natural 20s and 1s (design/gdd/ledger.md).
+	LedgerHooks.attach()
+
+
 ## True while a run is in progress (title shows "Continue the night").
 func has_run() -> bool:
 	return data.is_active()
