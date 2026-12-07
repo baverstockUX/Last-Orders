@@ -164,12 +164,23 @@ def draw(wid, base, i, f, ex):
         for x0, y0, x1, y1 in boxes:
             bare[y0:y1, x0:x1] = 0
         bare = clean.reoutline(bare)
+    c = DETECT[base][i]["centre"]
+    far = (c[0] + ex.get("fx", 2.0), c[1] + ex.get("fy", -3.0))
+    return paint(wid, bare, hand, ang, ex, far)
+
+
+def paint(wid, bare, hand, ang, ex, far):
+    """Draws weapon `wid` held at `hand` pointing at `ang` over the bare
+    body (any hero), with the smear and effects named in `ex`. `far` is the
+    off-hand fist (the second dagger)."""
+    flash = bool(ex.get("flash"))
+    behind = None
     L = wp.Layer()
     layers = []
     u = (math.cos(math.radians(ang)), math.sin(math.radians(ang)))
     pivot = (hand[0] - u[0] * 10.0, hand[1] - u[1] * 10.0)
     if wid == "rapier":
-        wp.rapier(L, hand, ang, blade=float(ex.get("blade", 25.0)), smear=bool(ex.get("streak")))
+        wp.rapier(L, hand, ang, blade=float(ex.get("blade", 25.0)), smear=bool(ex.get("streak")), dark=bool(ex.get("dark")))
         if ex.get("glint"):
             layers.append(wp.tip_glint(hand, ang, float(ex.get("blade", 25.0)) + 1.5,
                                        3.6 if ex.get("glint") == 2 else 1.6))
@@ -188,11 +199,17 @@ def draw(wid, base, i, f, ex):
             # the smear stops just short of the head so its outline holds
             layers.append(wp.arc_smear(hand, ang + sweep, ang, r - 6.0 - ri, r + 1.0))
     elif wid == "twin_daggers":
-        wp.dagger(L, hand, ang, reverse=bool(ex.get("rev")))
-        c = DETECT[base][i]["centre"]
-        if not ex.get("cross"):
+        wp.dagger(L, hand, ang, blade=float(ex.get("blade", 9.5)), reverse=bool(ex.get("rev")))
+        if not ex.get("cross") and far is not None:
             # (in the crossing cut the far dagger is out in the X itself)
-            wp.far_dagger(L, (c[0] + ex.get("fx", 2.0), c[1] + ex.get("fy", -3.0)))
+            if ex.get("behind"):
+                # the off-hand dagger held low behind her body: only the
+                # blade beyond her silhouette shows, no fist over the body
+                L_far = wp.Layer()
+                wp.dagger(L_far, far, float(ex.get("far_ang", 160.0)), blade=float(ex.get("blade", 9.5)))
+                behind = wp.render(L_far)
+            else:
+                wp.far_dagger(L, far)
         if "smear" in ex and not ex.get("cross"):
             sweep, ri, _ = ex["smear"]
             a0 = ang + 180.0 if ex.get("rev") else ang
@@ -210,11 +227,12 @@ def draw(wid, base, i, f, ex):
             layers.append(wp.slash_line((hx + 8.5, hy - 8.5), (hx + 19.5, hy + 3.5), width=3.5))
             layers.append(wp.slash_line((hx + 20.5, hy - 9.5), (hx + 6.5, hy + 8.5), width=4.5))
     elif wid == "spear":
-        wp.spear(L, hand, ang, flash=flash)
+        shaft = float(ex.get("shaft", wp.SPEAR_SHAFT))
+        wp.spear(L, hand, ang, shaft=shaft, flash=flash)
         if ex.get("streak"):
-            layers.append(wp.spear_streak(hand, ang, length=float(ex.get("streak_len", 20.0)), lines=int(ex.get("streak", 1))))
+            layers.append(wp.spear_streak(hand, ang, shaft, length=float(ex.get("streak_len", 20.0)), lines=int(ex.get("streak", 1))))
         if ex.get("glint"):
-            layers.append(wp.tip_glint(hand, ang, wp.SPEAR_SHAFT + 9.5, 1.6))
+            layers.append(wp.tip_glint(hand, ang, shaft + 9.5, 1.6))
     else:
         if ex.get("spin"):
             reach = wp.HAFT + CHAIN + 3.6
@@ -253,6 +271,8 @@ def draw(wid, base, i, f, ex):
     # weapon first, so a smear only fills the air behind it
     if ex.get("front"):
         fm = m
+    if behind is not None:
+        bare = wp.composite(bare, behind[0], behind[1])
     out = wp.composite(bare, img, m, fm)
     if ex.get("front"):
         fist = ((wp.PX - hand[0]) ** 2 + (wp.PY - hand[1]) ** 2 <= 2.6 ** 2) & (bare[..., 3] > 0)
