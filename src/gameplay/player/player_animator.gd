@@ -7,6 +7,11 @@ extends Node2D
 ## Newcomer with per-frame timings from sprite.json ([code]frame_ms[/code]);
 ## falls back to the procedural [PlayerPuppet] when no art exists.
 ## Non-looping animations hold their last frame.
+##
+## Squash and stretch ([member squash], balance.player.squash) scales the
+## sprite or puppet about the feet, on whole pixels; the body kicks it on
+## take-off, landing, dash and the heavy's wind-up and release. It holds
+## through a hit-stop and is off with Reduce motion.
 
 const ENTITY_ID: String = "newcomer"
 const FPS_BASE: float = 100.0
@@ -24,6 +29,10 @@ var _pose_t: float = 0.0
 var _last_move: AttackMove = null
 var _flash_t: float = 0.0
 var _flash_colour: Color = Color.WHITE
+## Visual-only squash and stretch of the figure (the body kicks it).
+var squash: SquashStretch = SquashStretch.new()
+## Size in px of the drawn figure, for whole-pixel squash steps.
+var squash_size: Vector2 = Vector2(24, 48)
 
 
 ## Builds the sprite (or the fallback when [param force_fallback] or no art).
@@ -43,6 +52,7 @@ func build(entity_id: String = ENTITY_ID, force_fallback: bool = false) -> void:
 		puppet.name = "Puppet"
 		add_child(puppet)
 	current = &""
+	squash.reset()
 
 
 ## True when real art is in use.
@@ -99,6 +109,11 @@ func update_visual(motor: PlayerMotor, runner: AttackRunner, delta: float, froze
 	if _flash_t > 0.0:
 		_flash_t -= delta
 		modulate = _flash_colour if _flash_t > 0.0 else Color.WHITE
+	if not frozen:
+		squash.advance(delta)
+	var look: Node2D = sprite if sprite != null else puppet
+	if look != null:
+		look.scale = SquashStretch.snapped_scale(squash.value(), squash_size)
 
 
 ## Plays [param anim] from its first frame.

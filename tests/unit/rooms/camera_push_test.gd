@@ -119,3 +119,18 @@ func test_room_camera_push_node_follows_the_node() -> void:
 	assert_vector(cam.global_position).is_equal(Vector2(260, 280))
 	cam.cancel_push()
 	assert_float(cam.zoom.x).is_equal(1.0)
+
+
+func test_zoom_punch_never_stacks_with_a_staged_push() -> void:
+	assert_bool(RoomCamera.can_punch(false, false)).is_true()
+	assert_bool(RoomCamera.can_punch(true, false)).is_false()
+	assert_bool(RoomCamera.can_punch(true, true)).is_true()
+	var cam: RoomCamera = auto_free(RoomCamera.new())
+	cam.push_at(Vector2.ZERO, ZOOM, IN_S, HOLD_S, OUT_S)
+	assert_bool(cam.punch(1.04, 0.03, 0.09)).is_false()
+	cam.cancel_push()
+	assert_bool(cam.punch(1.04, 0.03, 0.09)).is_true()
+	assert_bool(cam.punch(1.04, 0.03, 0.09)).is_true()
+	# A staged moment takes over a running punch.
+	cam.push_at(Vector2.ZERO, ZOOM, IN_S, HOLD_S, OUT_S)
+	assert_bool(cam.punch(1.04, 0.03, 0.09)).is_false()

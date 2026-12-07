@@ -44,7 +44,13 @@ static func centred_y(centre: float, h: float) -> float:
 	return roundf(centre - h / 2.0)
 
 
-## Tops (y) of the act line and the wave line at the top centre, for labels
+## Top (y) of the status row (the hero's timed states) under the level
+## badge, whose bottom edge is [param badge_bottom]: [param gap] px clear.
+static func status_top(badge_bottom: float, gap: float = 3.0) -> float:
+	return roundf(badge_bottom + gap)
+
+
+## Tops (y) of the wave line and a second line under it at the top centre, for labels
 ## of line height [param line_h] and glyph size [param font_px]. When
 ## [param crowded], they sit under the left cluster instead, from
 ## [param below_y].

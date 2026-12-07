@@ -4,11 +4,16 @@ extends CanvasLayer
 ## CONTRACT: [method bind_player], [method show_boss], [method hide_boss].
 ##
 ## Left: heart and the kit's brass-capped HP bar with a damage trail and the
-## low-health warning, the slim mana bar with the spell-cost tick, the level
-## badge (a 1x brass medallion whose groove fills with XP). Right (right
+## low-health warning, the slim mana bar with the spell-cost tick and the
+## held spell's glyph ([SpellBadge]: lit and glinting once when mana reaches
+## the cost, dimmed when it cannot be cast), the level badge (a 1x brass
+## medallion whose groove fills with XP as a kill's motes land on it,
+## [XpMotes]) and, under it, the hero's timed states ([StatusModel]: the
+## Ward and the belt's timed buffs, each a glyph over a draining pip). Right (right
 ## edge from Formula 3, moved in when touch controls show): gold with a coin,
 ## pending Embers, Luck as up to three horseshoes, and the relic strip with
-## tooltips. Top centre: act and row, and the wave counter; in a boss room
+## tooltips. Top centre: the wave counter (act and row live on the map and
+## the pause screen); in a boss room
 ## the boss's name on an oak tag over the boss bar instead, with brass phase
 ## studs hanging off its right cap (round 3 decision 4: clear of the player's
 ## bars, the right cluster and the banner at every UI scale). Room banners
@@ -60,8 +65,7 @@ var _embers: int = -1
 var _luck: int = -1
 var _level: int = -1
 var _xp: int = -1
-var _act: int = -1
-var _row: int = -1
+var _spell_id: String = "\u0000"
 var _relic_key: String = ""
 
 var _root: Control
@@ -83,7 +87,21 @@ var _ember_label: Label
 var _luck_box: HBoxContainer
 var _relic_box: HBoxContainer
 var _relic_more: Label
-var _act_label: Label
+var _spell: SpellBadge
+var _spell_cfg: Dictionary = {}
+var _spell_ready: bool = false
+var _status_box: Control
+var _status_model: StatusModel
+var _status_cfg: Dictionary = {}
+var _status_sig: String = ""
+var _status_ids: String = ""
+var _buffs: ConsumableBuffs
+var _motes: XpMotes
+var _mote_layer: Control
+var _mote_cfg: Dictionary = {}
+# The ring fraction the XP on record asks for; the ring itself trails it
+# while motes are still in flight.
+var _ring_target: float = 0.0
 var _wave_label: Label
 var _banner: PanelContainer
 var _banner_label: Label
@@ -119,6 +137,7 @@ var _hit_flash: float = 0.0
 func _exit_tree() -> void:
 	HudArt.clear_cache()
 	LuckToken.clear_cache()
+	HudGlyphs.clear_cache()
 
 
 func _ready() -> void:
@@ -128,6 +147,11 @@ func _ready() -> void:
 	_ui = _db.balance("ui") if _db != null else {}
 	var hc: Variant = _ui.get("hud", {})
 	_hud_cfg = hc if hc is Dictionary else {}
+	_spell_cfg = _hud_block("spell")
+	_status_cfg = _hud_block("status")
+	_mote_cfg = _hud_block("xp_motes")
+	_status_model = StatusModel.new(_status_cfg)
+	_motes = XpMotes.new(_mote_cfg)
 	_build()
 	_read_settings()
 	Bus.roll_presented.connect(_on_roll_presented)
@@ -166,6 +190,41 @@ func bind_player(player: CharacterBody2D) -> void:
 	_mana_bar.reset(mana, mm)
 	_mana_label.text = str(mana)
 	_update_spell_tick()
+	# No glint for a spell that is ready as the room opens.
+	_spell_ready = SpellBadge.is_ready(mana, _mana_bar.tick_value)
+	_spell.castable = _spell_ready
+
+
+## Binds the room's timed belt buffs (Mana Tonic, Flagon Ale), so the status
+## row shows them draining. Null unbinds.
+func bind_buffs(buffs: ConsumableBuffs) -> void:
+	_buffs = buffs
+
+
+## Sends a kill's XP motes from [param screen_from] (viewport px) to the
+## level badge; the ring fills a share as each lands. Cosmetic: the XP is
+## already granted. Counts and caps are balance.ui.hud.xp_motes ([XpMotes]).
+## Nothing flies with Reduce motion: the ring simply fills.
+func xp_motes(screen_from: Vector2, xp: int) -> void:
+	if _reduce_motion or _motes == null or _root == null:
+		return
+	_motes.add_kill((_root.get_global_transform().affine_inverse() * screen_from).round(), xp)
+	_mote_layer.queue_redraw()
+
+
+## How many XP motes are in flight or waiting (tests and the debug bench).
+func xp_motes_pending() -> int:
+	return _motes.pending() if _motes != null else 0
+
+
+## The ids of the timed states on screen now, in order (tests and the debug bench).
+func shown_statuses() -> PackedStringArray:
+	var out := PackedStringArray()
+	if _status_box != null:
+		for c: Node in _status_box.get_children():
+			if c is StatusIcon and not c.is_queued_for_deletion():
+				out.append(str((c as StatusIcon).state.get("id", "")))
+	return out
 
 
 ## Shows the boss bar for [param boss] (an EnemyBody with [code]is_boss[/code],
@@ -291,6 +350,9 @@ func _process(delta: float) -> void:
 	# The boss's name shows once, on the intro ribbon or on its tag.
 	_boss_plate.visible = not (_banner.visible and _banner_label.text == _boss_name.text)
 	_poll_run(false)
+	_tick_spell(delta)
+	_tick_statuses()
+	_tick_motes(delta)
 	_animate_low_hp()
 	_animate_juice(delta)
 	_place_popups()
@@ -327,6 +389,13 @@ func _build() -> void:
 	_droplet = _icon(&"droplet", Vector2(6, 20))
 	_mana_bar = _bar(&"mana", _hud_i("mana_bar_w", 120), true)
 	_mana_label = _label(Vector2(144, 19), "0")
+	_spell = SpellBadge.new()
+	_spell.visible = false
+	_root.add_child(_spell)
+	_status_box = Control.new()
+	_status_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_status_box.visible = false
+	_root.add_child(_status_box)
 	_ring = XpRing.new()
 	_root.add_child(_ring)
 	_lv_label = _label(Vector2.ZERO, "Lv 1")
@@ -360,8 +429,6 @@ func _build() -> void:
 	_relic_more = Label.new()
 	_relic_more.theme_type_variation = &"LabelHud"
 
-	_act_label = _label(Vector2.ZERO, "")
-	_act_label.add_theme_color_override(&"font_color", UiPalette.STRAW)
 	_wave_label = _label(Vector2.ZERO, "")
 	_wave_label.visible = false
 
@@ -400,6 +467,13 @@ func _build() -> void:
 	_boss_phases.add_theme_constant_override(&"separation", 2)
 	_boss_phases.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_boss_box.add_child(_boss_phases)
+
+	# XP motes fly over everything else in the HUD; one node draws them all.
+	_mote_layer = Control.new()
+	_mote_layer.name = "XpMotes"
+	_mote_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_mote_layer.draw.connect(_draw_motes)
+	_root.add_child(_mote_layer)
 
 
 func _icon(id: StringName, at: Vector2) -> PixelIcon:
@@ -453,10 +527,18 @@ func _layout() -> void:
 	_put(_droplet, Vector2(6, rows[1] - 6))
 	_put(_mana_bar, Vector2(20, HudLayout.centred_y(rows[1], _mana_bar.size.y)))
 	_put(_mana_label, Vector2(label_x, HudLayout.centred_y(rows[1], line_h)))
+	# The spell glyph keeps its place as the mana number changes: it sits
+	# after the widest number the bar can show.
+	_put(_spell, Vector2(label_x + _digits_w(_mana_label, int(_mana_bar.chip.max_value)) + 3.0, HudLayout.centred_y(rows[1], _spell.size.y)))
 	_put(_ring, Vector2(4, rows[2] - XpRing.SIZE / 2.0))
 	_put(_lv_label, Vector2(4 + XpRing.SIZE + 4, HudLayout.centred_y(rows[2], line_h)))
 	_put(_xp_label, Vector2(_lv_label.position.x + _text_w(_lv_label) + 4, _lv_label.position.y))
 	var left_bottom: float = rows[2] + XpRing.SIZE / 2.0
+	# Status row: the hero's timed states, under the level badge.
+	if _status_box.visible:
+		_put(_status_box, Vector2(6, HudLayout.status_top(left_bottom)))
+		left_bottom = _status_box.position.y + _status_box.size.y
+	_mote_layer.size = _root.size
 	# Formula 3 in viewport px, converted into the scaled root's space.
 	var x_r: float = w - (vp.x - UiFormat.right_edge(vp.x, touch, 1.0)) / s
 	# Right cluster row 1: [luck horseshoes] [ember n] [coin gold], right-aligned.
@@ -482,19 +564,17 @@ func _layout() -> void:
 	_relic_box.position = Vector2(roundf(x_r - _relic_box.size.x), roundf(rows[0] + maxf(line_h / 2.0, 8.0) + 3.0))
 	# Top centre, unless the right cluster reaches it (large HUD scale with
 	# touch controls): then act and wave move under the level badge.
-	var centre_half: float = maxf(_text_w(_act_label), _text_w(_wave_label)) / 2.0 + 6.0
+	var centre_half: float = _text_w(_wave_label) / 2.0 + 6.0
 	var right_left: float = minf(_luck_box.position.x, _relic_box.position.x)
-	var left_right: float = maxf(_hp_label.position.x + _text_w(_hp_label), _mana_label.position.x + _text_w(_mana_label))
+	var mana_right: float = _spell.position.x + _spell.size.x if _spell.visible else _mana_label.position.x + _digits_w(_mana_label, int(_mana_bar.chip.max_value))
+	var left_right: float = maxf(_hp_label.position.x + _text_w(_hp_label), mana_right)
 	var crowded: bool = right_left < w / 2.0 + centre_half or left_right > w / 2.0 - centre_half
 	var lines: PackedFloat32Array = HudLayout.centre_lines(fs, line_h, crowded, left_bottom)
-	for l: Label in [_act_label, _wave_label]:
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if crowded else HORIZONTAL_ALIGNMENT_CENTER
-		l.size = Vector2(minf(w, 220.0) if crowded else w, line_h)
-	_act_label.position = Vector2(6, lines[0]) if crowded else Vector2(0, lines[0])
-	_wave_label.position = Vector2(6, lines[1]) if crowded else Vector2(0, lines[1])
-	# Boss box at the top centre; in a boss room it takes the act line's place.
+	_wave_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if crowded else HORIZONTAL_ALIGNMENT_CENTER
+	_wave_label.size = Vector2(minf(w, 220.0) if crowded else w, line_h)
+	_wave_label.position = Vector2(6, lines[0]) if crowded else Vector2(0, lines[0])
+	# Boss box at the top centre; in a boss room it takes the wave line's place.
 	var boss_on: bool = _boss_box.visible
-	_act_label.visible = not boss_on
 	_wave_label.visible = _wave_total > 0 and not boss_on
 	var cluster_left: float = maxf(left_right, _xp_label.position.x + _text_w(_xp_label))
 	var cluster_right: float = minf(right_left, _ember_icon.position.x if _embers > 0 else _coin.position.x)
@@ -550,6 +630,15 @@ func _text_w(l: Label) -> float:
 	return ceilf(font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x) + 2.0
 
 
+# Width of the widest number up to [param max_value] in a label's font
+# (tabular figures: as many digits as the maximum has).
+func _digits_w(l: Label, max_value: int) -> float:
+	var font: Font = l.get_theme_font(&"font")
+	var fs: int = l.get_theme_font_size(&"font_size")
+	var widest: String = "0".repeat(str(maxi(max_value, 1)).length())
+	return ceilf(font.get_string_size(widest, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x) + 2.0
+
+
 # Section: run state
 
 func _poll_run(force: bool) -> void:
@@ -582,10 +671,11 @@ func _poll_run(force: bool) -> void:
 		_xp = run.xp
 		_update_xp(levelled)
 		changed_layout = true
-	if run.act != _act or run.row != _row:
-		_act = run.act
-		_row = run.row
-		_act_label.text = UiFormat.act_row(_act, _row)
+	if run.spell_id != _spell_id:
+		_spell_id = run.spell_id
+		_update_spell_tick()
+		_spell_ready = SpellBadge.is_ready(_mana_bar.chip.value, _mana_bar.tick_value)
+		_spell.castable = _spell_ready
 		changed_layout = true
 	var key: String = _relic_signature(run.relics)
 	if key != _relic_key:
@@ -623,7 +713,11 @@ func _set_luck(n: int, animate: bool) -> void:
 func _update_xp(levelled: bool) -> void:
 	var need: int = _xp_needed(_level)
 	_ring.level = _level
-	_ring.progress = UiFormat.xp_fraction(_xp, need)
+	_ring_target = UiFormat.xp_fraction(_xp, need)
+	# While a kill's motes fly the ring waits for them (see _tick_motes); a
+	# level up, or XP with no motes (Reduce motion, an event's reward), shows at once.
+	if levelled or _motes == null or _motes.pending() == 0:
+		_ring.progress = _ring_target
 	_lv_label.text = "Lv %d" % _level
 	_xp_label.text = "MAX" if need <= 0 else UiFormat.fraction(_xp, need)
 	if levelled:
@@ -705,8 +799,127 @@ func _update_spell_tick() -> void:
 	var run: RunData = RunState.data
 	if _db == null or run == null or run.spell_id.is_empty():
 		_mana_bar.tick_value = -1.0
+		_spell.visible = false
 		return
-	_mana_bar.tick_value = float(_db.spell(run.spell_id).get("mana_cost", -1))
+	var entry: Dictionary = _db.spell(run.spell_id)
+	_mana_bar.tick_value = float(entry.get("mana_cost", -1))
+	_spell.glyph = SpellBadge.glyph_for(run.spell_id, _spell_cfg)
+	_spell.visible = true
+	var spell_name: String = str(entry.get("name", run.spell_id.capitalize()))
+	_spell.tooltip_text = "%s (%d mana)" % [spell_name, int(_mana_bar.tick_value)]
+	_spell.accessibility_name = _spell.tooltip_text
+
+
+# Spell readiness: the glyph lights when mana covers the cost and dims when
+# it does not. Becoming ready glints once (not with Reduce flashing) and
+# hops 1 step (not with Reduce motion). Mana only: spells have no cooldown.
+func _tick_spell(delta: float) -> void:
+	if not _spell.visible:
+		return
+	var now: bool = SpellBadge.is_ready(_mana_bar.chip.value, _mana_bar.tick_value)
+	if SpellBadge.became_ready(_spell_ready, now):
+		if not _reduce_flashing():
+			_spell.glint = 1.0
+		_hop(_spell)
+	_spell_ready = now
+	_spell.castable = now
+	if _spell.glint > 0.0:
+		var glint_s: float = maxf(float(_spell_cfg.get("glint_s", 0.24)), 0.01)
+		_spell.glint = maxf(_spell.glint - delta / glint_s, 0.0)
+
+
+# Section: timed states
+
+# Seconds left of each timed state the hero has: the Ward (read from the
+# player) and the room's belt buffs.
+func _status_left() -> Dictionary:
+	var left: Dictionary = {}
+	if _player != null and is_instance_valid(_player):
+		var ward: Variant = _player.get(&"ward_left")
+		var ward_time: Variant = _player.get(&"ward_time")
+		if ward != null and ward_time != null and int(ward) > 0:
+			left["ward"] = float(ward_time)
+	if _buffs != null:
+		for id: String in _status_model.order():
+			if _buffs.is_active(id):
+				left[id] = _buffs.seconds_left(id)
+	return left
+
+
+# Rebuilds the status row only when what it shows changes (an icon comes or
+# goes, a pip loses a pixel).
+func _tick_statuses() -> void:
+	var shown: Array[Dictionary] = _status_model.update(_status_left())
+	var sig: String = StatusModel.signature(shown, HudGlyphs.SIZE - 2)
+	if sig == _status_sig:
+		return
+	_status_sig = sig
+	var ids := PackedStringArray()
+	for st: Dictionary in shown:
+		ids.append(str(st["id"]))
+	var pip_h: int = int(_status_cfg.get("pip_h_px", 2))
+	var gap: int = int(_status_cfg.get("gap_px", 3))
+	if ",".join(ids) == _status_ids:
+		# Same icons: only the pips moved.
+		var i: int = 0
+		for c: Node in _status_box.get_children():
+			if c is StatusIcon and i < shown.size():
+				(c as StatusIcon).setup(shown[i], pip_h, _safe)
+				i += 1
+		return
+	_status_ids = ",".join(ids)
+	for c: Node in _status_box.get_children():
+		_status_box.remove_child(c)
+		c.queue_free()
+	var x: float = 0.0
+	var icon_size: Vector2 = StatusIcon.icon_size(pip_h)
+	for st: Dictionary in shown:
+		var icon := StatusIcon.new()
+		icon.setup(st, pip_h, _safe)
+		icon.position = Vector2(x, 0)
+		_status_box.add_child(icon)
+		x += icon_size.x + gap
+	_status_box.size = Vector2(maxf(x - gap, 0.0), icon_size.y)
+	_status_box.visible = not shown.is_empty()
+	_layout()
+
+
+# Section: XP motes
+
+# Moves the motes and lets the ring take a share of the XP still to show as
+# each one lands (the cue xp_mote; its own min_interval_s keeps it sparse).
+func _tick_motes(delta: float) -> void:
+	if _motes == null or (_motes.pending() == 0 and is_equal_approx(_ring.progress, _ring_target)):
+		return
+	if _reduce_motion:
+		_motes.clear()
+	var landed: int = _motes.tick(delta)
+	for i: int in landed:
+		var still: int = _motes.pending() + landed - i
+		_ring.progress += (_ring_target - _ring.progress) / float(still)
+	if landed > 0:
+		AudioDirector.play_sfx(&"xp_mote")
+		_hop(_ring)
+	if _motes.pending() == 0:
+		_ring.progress = _ring_target
+	_mote_layer.queue_redraw()
+
+
+# Each mote: a small Straw square with a Candle core and a Honey corner (the
+# ring's own colours) inside a 1 px Ink outline, so it reads over bright and
+# dark rooms alike, in whole HUD px.
+func _draw_motes() -> void:
+	if _motes == null or _motes.live_count() == 0:
+		return
+	var px: float = maxf(float(_mote_cfg.get("size_px", 3)), 1.0)
+	var target: Vector2 = Vector2(_home.get(_ring, _ring.position)) + Vector2(XpRing.SIZE, XpRing.SIZE) / 2.0
+	for at: Vector2 in _motes.positions(target):
+		var corner: Vector2 = at - Vector2(floorf(px / 2.0), floorf(px / 2.0))
+		_mote_layer.draw_rect(Rect2(corner - Vector2.ONE, Vector2(px + 2.0, px + 2.0)), UiPalette.INK)
+		_mote_layer.draw_rect(Rect2(corner, Vector2(px, px)), UiPalette.STRAW)
+		_mote_layer.draw_rect(Rect2(corner + Vector2(px - 1.0, px - 1.0), Vector2.ONE), UiPalette.HONEY)
+		if px >= 3.0:
+			_mote_layer.draw_rect(Rect2(corner + Vector2.ONE, Vector2(px - 2.0, px - 2.0)), UiPalette.CANDLE)
 
 
 # Low health: the heart cracks and a steady 1 px failure-colour frame rings
@@ -975,6 +1188,10 @@ func _read_settings() -> void:
 	_reduce_motion = AccessibilityApplier.motion_reduced(_settings)
 	_hp_bar.safe_palette = _safe
 	_mana_bar.safe_palette = _safe
+	_status_sig = ""
+	_status_ids = ""
+	if _reduce_motion and _motes != null:
+		_motes.clear()
 	_boss_bar.safe_palette = false
 	if _relic_key != "":
 		_rebuild_relics(RunState.data.relics, false)
@@ -994,6 +1211,12 @@ func _f(key: String, fallback: float) -> float:
 func _f_hud(key: String, fallback: float) -> float:
 	var v: Variant = _hud_cfg.get(key, fallback)
 	return float(v) if (v is float or v is int) else fallback
+
+
+# A named block of balance.ui.hud ({} when absent).
+func _hud_block(key: String) -> Dictionary:
+	var v: Variant = _hud_cfg.get(key, {})
+	return v as Dictionary if v is Dictionary else {}
 
 
 func _hud_i(key: String, fallback: int) -> int:

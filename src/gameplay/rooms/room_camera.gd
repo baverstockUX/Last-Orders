@@ -15,6 +15,7 @@ extends Camera2D
 ## motion. The project stretches with canvas_items, so the world is drawn at
 ## window resolution and a zoom such as 1.08 only resizes art pixels for the
 ## length of the push; the focus stays rounded to whole pixels throughout.
+## [method punch] is the small version for a crit or a heavy hit landing.
 
 ## The node followed (the player).
 var target: Node2D = null
@@ -42,6 +43,8 @@ var _push_point: Vector2 = Vector2.ZERO
 var _push_node: Node2D = null
 var _push_offset: Vector2 = Vector2.ZERO
 var _push_lean: float = 1.0
+## True while the running push is a hit's zoom punch, not a staged moment.
+var _punching: bool = false
 
 
 ## Applies [param tuning] (balance.rooms.camera) and the room [param bounds]
@@ -91,6 +94,7 @@ func shake(amplitude: float, duration_s: float) -> void:
 ## focus moves from the followed target towards the point.
 func push_at(point: Vector2, zoom_to: float, in_s: float, hold_s: float, out_s: float, lean: float = 1.0) -> void:
 	_push_node = null
+	_punching = false
 	_push_point = point
 	_push_lean = clampf(lean, 0.0, 1.0)
 	_push.start(zoom_to, in_s, hold_s, out_s)
@@ -110,8 +114,32 @@ func release_push(out_s: float = -1.0) -> void:
 	_push.release(out_s)
 
 
+## A zoom punch for a crit or a heavy hit that connects: a quick push to
+## [param zoom_to] over [param in_s] and straight back over [param out_s],
+## with no lean (the focus stays on the follow point). Never stacks with a
+## staged moment: while a [method push_at] or [method push_node] push is in
+## progress the punch is dropped and false is returned. A punch over a
+## running punch carries on from the current zoom.
+func punch(zoom_to: float, in_s: float, out_s: float) -> bool:
+	if not can_punch(_push.is_active(), _punching) or zoom_to <= 1.0:
+		return false
+	_push_node = null
+	_push_point = _focus
+	_push_lean = 0.0
+	_push.start(zoom_to, in_s, 0.0, out_s)
+	_punching = true
+	return true
+
+
+## True when a zoom punch may start: no push is running, or the one running
+## is itself a punch ([param push_active], [param punching]).
+static func can_punch(push_active: bool, punching: bool) -> bool:
+	return not push_active or punching
+
+
 ## Drops any push at once (zoom back to 1).
 func cancel_push() -> void:
+	_punching = false
 	_push.cancel()
 	zoom = Vector2.ONE
 
@@ -151,4 +179,6 @@ func _physics_process(delta: float) -> void:
 		focus = pushed_focus(_focus, _push_point, k, _push_lean)
 		var z: float = _push.zoom()
 		zoom = Vector2(z, z)
+		if not _push.is_active():
+			_punching = false
 	global_position = (focus + offset_px).round()

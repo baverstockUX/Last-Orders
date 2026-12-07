@@ -480,6 +480,8 @@ func _apply_realtime(intent: Dictionary) -> void:
 			if _buffs == null:
 				_buffs = ConsumableBuffs.new(_db.balance_value("economy", "belt.buff_stats", {}))
 				_buffs.expired.connect(_on_buff_expired)
+				if _hud != null and _hud.has_method(&"bind_buffs"):
+					_hud.call(&"bind_buffs", _buffs)
 			_buffs.add_intent(intent)
 			_apply_speed()
 		"throw":
@@ -677,6 +679,7 @@ func _on_enemy_killed(_signal_body: Node, body: Node2D) -> void:
 	if _player != null and is_instance_valid(_player) and _player.has_method(&"on_enemy_killed"):
 		_player.call(&"on_enemy_killed")
 	_coin_burst(body.global_position + Vector2(0, -16), gold)
+	_xp_burst(body, xp)
 	if bool(body.get(&"is_boss")):
 		if _hud != null and _hud.has_method(&"hide_boss"):
 			_hud.call(&"hide_boss")
@@ -778,6 +781,14 @@ func _on_player_died() -> void:
 	# Let the death animation read before the run-end fade.
 	await get_tree().create_timer(_db.balance_float("rooms", "death_linger_s", 1.2)).timeout
 	RunState.flow.player_died(_last_hit_by)
+
+
+## XP motes arc out of a kill and fly to the HUD's level badge, which fills
+## as they land (cosmetic; the XP itself is granted by
+## RunFlow.on_enemy_killed). Counts and caps: balance.ui.hud.xp_motes.
+func _xp_burst(body: Node2D, xp: int) -> void:
+	if xp > 0 and _hud != null and _hud.has_method(&"xp_motes"):
+		_hud.call(&"xp_motes", body.get_global_transform_with_canvas().origin + Vector2(0, -16), xp)
 
 
 ## Coins arc out of a kill and fly to the player (cosmetic; the gold itself

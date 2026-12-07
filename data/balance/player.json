@@ -45,6 +45,20 @@
     "landing_dust_fall_px": 80,
     "pit_damage_pct": 0.10,
     "pit_safe_hold_s": 0.5,
-    "pit_invuln": 0.8
+    "pit_invuln": 0.8,
+    "squash": {
+      "_comment": "Hero squash and stretch: [x, y] scales of the drawn figure about the feet (never the collision body), held hold_s then eased back over return_s. Landing blends land_light to land_heavy between land_speed_min and land_speed_max px/s of fall speed. Off with Reduce motion.",
+      "hold_s": 0.03,
+      "return_s": 0.12,
+      "jump": [0.88, 1.16],
+      "double_jump": [0.9, 1.12],
+      "land_light": [1.08, 0.92],
+      "land_heavy": [1.22, 0.8],
+      "land_speed_min": 250,
+      "land_speed_max": 840,
+      "dash": [1.2, 0.84],
+      "heavy_windup": [1.12, 0.9],
+      "heavy_release": [1.2, 0.86]
+    }
   }
 }

@@ -91,3 +91,25 @@ class FakeBus:
 	func _init() -> void:
 		hit_stop_requested.connect(func(d: float) -> void: stops.append(d))
 		camera_shake_requested.connect(func(a: float, _d: float) -> void: shakes.append(a))
+
+
+func _tagged(crit: bool, fumble: bool, tag: StringName) -> HitInfo:
+	var h: HitInfo = _hit(0.08, 3.0, crit, fumble)
+	h.tags = [&"melee", tag]
+	return h
+
+
+func test_zoom_punch_is_for_crits_and_heavies_that_connect() -> void:
+	var fb: HitFeedback = _fb()
+	assert_bool(fb.wants_zoom_punch(_tagged(false, false, &"light"))).is_false()
+	assert_bool(fb.wants_zoom_punch(_tagged(true, false, &"light"))).is_true()
+	assert_bool(fb.wants_zoom_punch(_tagged(false, false, &"heavy"))).is_true()
+	assert_bool(fb.wants_zoom_punch(_tagged(false, true, &"heavy"))).is_false()
+	assert_bool(fb.wants_zoom_punch(null)).is_false()
+
+
+func test_reduce_motion_drops_the_zoom_punch() -> void:
+	setting["reduce_motion"] = true
+	var fb: HitFeedback = _fb()
+	assert_bool(fb.motion_reduced()).is_true()
+	assert_bool(fb.wants_zoom_punch(_tagged(true, false, &"heavy"))).is_false()

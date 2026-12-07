@@ -246,3 +246,98 @@ func test_shipped_config_shows_every_hint_on_a_pad() -> void:
 				for fam: StringName in [PadGlyphs.XBOX, PadGlyphs.PLAYSTATION, PadGlyphs.NINTENDO]:
 					var path: String = str(KeyHintModel.pad_cap(pos, fam)["glyph"])
 					assert_bool(ResourceLoader.exists(path)).override_failure_message("missing glyph %s" % path).is_true()
+
+
+func test_full_list_for_the_first_nights_and_while_tips_are_on() -> void:
+	var m := KeyHintModel.new({"full_nights": 1})
+	assert_bool(m.wants_full(0, false)).is_true()
+	assert_bool(m.wants_full(1, false)).is_true()
+	assert_bool(m.wants_full(2, false)).is_false()
+	assert_bool(m.wants_full(9, true)).is_true()
+	# the default keeps the full list for the first night
+	assert_int(KeyHintModel.new({}).full_nights()).is_equal(1)
+	assert_bool(KeyHintModel.new({"full_nights": 3}).wants_full(3, false)).is_true()
+
+
+func test_short_context_takes_over_only_for_the_scene_itself() -> void:
+	var cfg: Dictionary = _cfg()
+	(cfg["scenes"] as Dictionary)["combat_room"] = {"context": "combat", "short_context": "combat_short", "focus_context": "menu"}
+	var m := KeyHintModel.new(cfg)
+	assert_str(m.context_for(&"combat_room", false, false, false)).is_equal("combat")
+	assert_str(m.context_for(&"combat_room", false, false, false, true)).is_equal("combat")
+	assert_str(m.context_for(&"combat_room", false, false, false, false)).is_equal("combat_short")
+	# menus, pause and dialogue keep their own lists
+	assert_str(m.context_for(&"combat_room", false, false, true, false)).is_equal("menu")
+	assert_str(m.context_for(&"combat_room", true, false, false, false)).is_equal("menu")
+	assert_str(m.context_for(&"combat_room", false, true, false, false)).is_equal("dialogue")
+	# a scene with no short list keeps its full one
+	assert_str(m.context_for(&"tavern", false, false, false, false)).is_equal("tavern")
+
+
+func test_when_hints_show_only_while_the_thing_is_held() -> void:
+	var cfg: Dictionary = {"contexts": {"c": [
+		{"actions": ["move_left"], "text": "Attack"},
+		{"actions": ["move_right"], "text": "Cast", "when": "spell"},
+		{"actions": ["interact"], "text": "Item", "when": "item"},
+	]}}
+	var m := KeyHintModel.new(cfg)
+	var texts: Callable = func(hints: Array[Dictionary]) -> Array:
+		return hints.map(func(h: Dictionary) -> String: return str(h["text"]))
+	assert_array(texts.call(m.hints_for("c", _keys, {"spell": false, "item": false}))).is_equal(["Attack"])
+	assert_array(texts.call(m.hints_for("c", _keys, {"spell": true, "item": false}))).is_equal(["Attack", "Cast"])
+	assert_array(texts.call(m.hints_for("c", _keys, {"spell": false, "item": true}))).is_equal(["Attack", "Item"])
+	# nothing said about what is held: every hint shows
+	assert_array(texts.call(m.hints_for("c", _keys))).is_equal(["Attack", "Cast", "Item"])
+	var pads: Callable = func(_a: StringName) -> String: return "south"
+	assert_int(m.pad_hints_for("c", pads, {"spell": false, "item": false}).size()).is_equal(1)
+	assert_int(m.pad_hints_for("c", pads).size()).is_equal(3)
+
+
+## The combat strip after the first night: only the contextual essentials.
+func test_shipped_combat_short_list_is_the_essentials() -> void:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(UI_JSON)) as Dictionary
+	var cfg: Dictionary = (data["ui"] as Dictionary)["key_hints"] as Dictionary
+	var m := KeyHintModel.new(cfg)
+	var any_key: Callable = func(_a: StringName, _p: String) -> String: return "J"
+	var texts: Callable = func(hints: Array[Dictionary]) -> Array:
+		return hints.map(func(h: Dictionary) -> String: return str(h["text"]))
+	for scene: StringName in [&"combat_room", &"boss_room"]:
+		var ctx: String = m.context_for(scene, false, false, false, false)
+		assert_str(ctx).is_equal("combat_short")
+		assert_array(texts.call(m.hints_for(ctx, any_key, {"spell": false, "item": false}))).is_equal(["Attack", "Heavy", "Dash"])
+		assert_array(texts.call(m.hints_for(ctx, any_key, {"spell": true, "item": true}))).is_equal(["Attack", "Heavy", "Dash", "Cast", "Item"])
+		var full: Array = texts.call(m.hints_for(m.context_for(scene, false, false, false, true), any_key, {"spell": true, "item": true}))
+		for word: String in ["Move", "Jump", "Drop", "Attack", "Heavy", "Dash", "Cast", "Item", "Map", "Pause"]:
+			assert_bool(full.has(word)).override_failure_message("full list lost %s" % word).is_true()
+
+
+## The short combat strip fits one row at 640 x 360 in Jersey, at the normal
+## gap, with the default keys and everything held.
+func test_shipped_combat_short_list_fits_one_row_in_jersey() -> void:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(UI_JSON)) as Dictionary
+	var cfg: Dictionary = (data["ui"] as Dictionary)["key_hints"] as Dictionary
+	var controls: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CONTROLS_JSON)) as Dictionary
+	var keys: Dictionary = {}
+	for b: Variant in controls.get("actions", []):
+		for ev: InputEvent in InputService.events_for_binding(b as Dictionary):
+			if ev is InputEventKey and not keys.has(StringName(str((b as Dictionary)["id"]))):
+				var k := ev as InputEventKey
+				keys[StringName(str((b as Dictionary)["id"]))] = OS.get_keycode_string(k.physical_keycode if k.physical_keycode != KEY_NONE else k.keycode)
+	var resolve: Callable = func(action: StringName, _prefer: String) -> String: return str(keys.get(action, ""))
+	var m := KeyHintModel.new(cfg)
+	var hints: Array[Dictionary] = m.hints_for("combat_short", resolve, {"spell": true, "item": true})
+	assert_int(hints.size()).is_equal(5)
+	var font: Font = UiFonts.font_for(&"micro", UiFonts.JERSEY_STYLE, 100)
+	var word_px: int = UiThemeBuilder.role_size(&"micro", 100, UiFonts.JERSEY_STYLE)
+	var cap_px: int = UiFonts.crisp_size(font, maxi(UiThemeBuilder.MIN_FONT_SIZE, word_px - 1))
+	var widths := PackedFloat32Array()
+	for h: Dictionary in hints:
+		var w: float = float(cfg.get("cap_gap_px", 3))
+		for k: String in h["keys"]:
+			w += KeyCap.cap_size(k, cap_px, font).x + 1.0
+		w += ceilf(font.get_string_size(str(h["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, word_px).x)
+		widths.append(w)
+	var side: float = float(m.placement(&"combat_room")["side_px"])
+	var plan: Dictionary = KeyHintBar.plan(widths, float(m.gap_px()), float(cfg.get("tight_gap_px", 4)), 640.0 - side * 2.0, int(cfg.get("max_rows", 2)))
+	assert_array(Array(plan["rows"])).is_equal([5])
+	assert_float(float(plan["gap"])).is_equal(float(m.gap_px()))

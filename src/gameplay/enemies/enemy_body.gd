@@ -392,6 +392,8 @@ func _apply_intent(it: EnemyIntent, d: float) -> void:
 		velocity.y = minf(velocity.y + tune.f("gravity") * d, tune.f("max_fall"))
 		if it.jump_v != 0.0:
 			velocity.y = it.jump_v
+			if it.jump_v < 0.0:
+				_squash(&"enemy_leap", true)
 	else:
 		var goal := Vector2(it.move_x, it.move_y)
 		velocity = velocity.move_toward(goal, it.accel * d) if it.accel > 0.0 else velocity
@@ -430,6 +432,8 @@ func _update_look(d: float) -> void:
 	if _hurt_left > 0.0 and (st == EnemyBrain.State.MOVE or st == EnemyBrain.State.RECOVER):
 		anim = &"hurt"
 	visual.play(anim, length)
+	if OS.is_debug_build() and _spawn_left <= 0.0:
+		_debug_squash()
 	visual.tick(d)
 	telegraph.tick(d)
 	overlay.dazed = st == EnemyBrain.State.DAZED
@@ -499,6 +503,7 @@ func _on_hurt(info: HitInfo) -> void:
 		downed.emit(self)
 		return
 	visual.flash(P.CANDLE, tune.f("flash_s"))
+	_squash(&"enemy_hit", false)
 	_hurt_left = 0.12
 	var dealt: int = health.apply(dmg)
 	if dealt > 0:
@@ -563,9 +568,37 @@ func _on_health_changed(hp: int, max_hp: int) -> void:
 	overlay.max_hp = max_hp
 
 
+# Squash and stretch (balance.combat.fx.squash): kicks the look to the [x, y]
+# shape at [param key], softened for big bodies; [param stretch] picks the
+# lunge and leap timings over the hit's. Off with Reduce motion.
+func _squash(key: StringName, stretch: bool) -> void:
+	if db == null:
+		return
+	var cfg: Variant = db.balance_value("combat", "fx.squash", {})
+	if not (cfg is Dictionary) or not (cfg as Dictionary).has(String(key)):
+		return
+	var c: Dictionary = cfg
+	visual.squash.enabled = not AccessibilityApplier.motion_reduced(Profile.data.effective_settings() if Profile.data != null else {})
+	var shape: Vector2 = SquashStretch.pair(c[String(key)], Vector2.ONE)
+	if def.body_size.y > float(c.get("big_body_px", 80.0)):
+		shape = SquashStretch.softened(shape, float(c.get("big_body_factor", 0.4)))
+	var prefix: String = "enemy_stretch" if stretch else "enemy_hit"
+	visual.kick_squash(shape, float(c.get(prefix + "_hold_s", 0.03)), float(c.get(prefix + "_return_s", 0.1)))
+
+
+# Debug builds: --fx-enemy-squash=<key> holds that balance.combat.fx.squash
+# shape on every enemy (QA captures).
+func _debug_squash() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--fx-enemy-squash="):
+			_squash(StringName(arg.trim_prefix("--fx-enemy-squash=")), false)
+
+
 # --- Brain events -------------------------------------------------------------------
 
 func _on_state_changed(_from: EnemyBrain.State, to: EnemyBrain.State) -> void:
+	if to == EnemyBrain.State.ATTACK and brain.current != null and (brain.current.kind == &"charge" or brain.current.params.has("lunge")):
+		_squash(&"enemy_lunge", true)
 	match to:
 		EnemyBrain.State.PHASE_SHIFT:
 			hurtbox.invulnerable = true

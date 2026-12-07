@@ -23,7 +23,12 @@ extends RefCounted
 ## A hint names live actions ("actions", read from the InputMap so rebinds
 ## show) or fixed keys ("keys", for menu navigation that is not rebindable).
 ## "prefer" picks one of an action's keys when it has several; "pad" lists
-## the pad positions to show instead of the actions' own buttons.
+## the pad positions to show instead of the actions' own buttons; "when"
+## names something the hero must hold for the hint to show ("spell", "item").
+##
+## A scene may also name a "short_context": the essentials shown once the
+## player knows the basics ([method wants_full]: after "full_nights" nights,
+## unless tip cards are still on).
 ## [codeblock]
 ## var m := KeyHintModel.new(ui.get("key_hints", {}))
 ## var ctx: String = m.context_for(&"tavern", false, false, false)   # "tavern"
@@ -121,11 +126,26 @@ func scene_cfg(scene_id: StringName) -> Dictionary:
 	return {}
 
 
+## How many nights the full hint list stays before a scene's
+## "short_context" takes over (runs_started counts nights begun, so 1 keeps
+## the full list for the whole first night).
+func full_nights() -> int:
+	return int(cfg.get("full_nights", 1))
+
+
+## True when the full hint list should show: the player is within their
+## first [method full_nights] nights ([param runs_started] nights begun), or
+## tip cards are on ([param tips_on]).
+func wants_full(runs_started: int, tips_on: bool) -> bool:
+	return tips_on or runs_started <= full_nights()
+
+
 ## Which hint context fits the moment: dialogue over everything, then a
 ## paused tree (pause menu, roll panel), then a focused menu control in a
 ## scene that has a "focus_context" (a tavern panel, level-up cards), then
-## the scene's own context. "" means show nothing.
-func context_for(scene_id: StringName, paused: bool, dialogue_open: bool, menu_focus: bool) -> String:
+## the scene's own context, or its "short_context" when [param full] is
+## false and the scene has one. "" means show nothing.
+func context_for(scene_id: StringName, paused: bool, dialogue_open: bool, menu_focus: bool, full: bool = true) -> String:
 	if dialogue_open:
 		return "dialogue"
 	if paused:
@@ -133,16 +153,29 @@ func context_for(scene_id: StringName, paused: bool, dialogue_open: bool, menu_f
 	var s: Dictionary = scene_cfg(scene_id)
 	if menu_focus and str(s.get("focus_context", "")) != "":
 		return str(s["focus_context"])
+	if not full and str(s.get("short_context", "")) != "":
+		return str(s["short_context"])
 	return str(s.get("context", ""))
+
+
+## True when [param hint] shows for what the hero holds: a hint with a
+## "when" ("spell", "item") is dropped only when [param held] says that
+## thing is not held ({"spell": false}); anything [param held] does not
+## mention shows.
+static func hint_applies(hint: Dictionary, held: Dictionary) -> bool:
+	var when: String = str(hint.get("when", ""))
+	return when.is_empty() or bool(held.get(when, true))
 
 
 ## The hints for [param context]: [{keys: Array[String], text: String}].
 ## [param key_name] is called as key_name(action: StringName, prefer: String)
 ## and returns the raw key name ("" when the action has no key, which drops
-## the hint).
-func hints_for(context: String, key_name: Callable) -> Array[Dictionary]:
+## the hint). [param held] filters hints with a "when" ([method hint_applies]).
+func hints_for(context: String, key_name: Callable, held: Dictionary = {}) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for hint: Dictionary in _context_hints(context):
+		if not hint_applies(hint, held):
+			continue
 		var keys: Array[String] = []
 		if hint.has("keys"):
 			for k: Variant in hint["keys"]:
@@ -164,10 +197,13 @@ func hints_for(context: String, key_name: Callable) -> Array[Dictionary]:
 ## pad_position(action: StringName) and returns the position bound to that
 ## action ("" when none, which drops it). Repeated positions show once, and
 ## two or more d-pad directions show as the whole d-pad. A hint with nothing
-## to show on a pad is dropped.
-func pad_hints_for(context: String, pad_position: Callable) -> Array[Dictionary]:
+## to show on a pad is dropped. [param held] filters hints with a "when"
+## ([method hint_applies]).
+func pad_hints_for(context: String, pad_position: Callable, held: Dictionary = {}) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for hint: Dictionary in _context_hints(context):
+		if not hint_applies(hint, held):
+			continue
 		var pads: Array[String] = []
 		if hint.get("pad") is Array:
 			for p: Variant in hint["pad"]:

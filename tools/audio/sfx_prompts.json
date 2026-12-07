@@ -1,5 +1,5 @@
 {
- "_comment": "Prompts for assets/audio/sfx/oneshots (ElevenLabs eleven_text_to_sound_v3, prompt_influence 0.6). files lists each kept take; generation ids are the ElevenLabs flow 'Last Orders SFX pass 1'. Pass 2 (veterans and classes, December 2026) entries carry \"pass\": 2; their generation ids are on the ElevenLabs flow 'Last Orders SFX pass 2 (veterans and classes)' (eleven_text_to_sound_v3, prompt_influence 0.6, four takes per prompt), and the takes and loudness targets kept are in tools/audio/sfx_pass2_pick.json. Pass 3 (dice moments, stingers and transitions, December 2026) entries carry \"pass\": 3; their generation ids are on the ElevenLabs flow 'Last Orders SFX pass 3 (dice moments, stingers, transitions)' (flow id dR9kwmNRrMfqavEhBwhR, eleven_text_to_sound_v3, prompt_influence 0.6, duration_seconds as listed; four takes for nat20, nat1 and moment_last_kill, two for the rest), and the takes and loudness targets kept are in tools/audio/sfx_pass3_pick.json. Takes were chosen from measurements (length, level, spectrum), not by ear: listen before shipping.",
+ "_comment": "Prompts for assets/audio/sfx/oneshots (ElevenLabs eleven_text_to_sound_v3, prompt_influence 0.6). files lists each kept take; generation ids are the ElevenLabs flow 'Last Orders SFX pass 1'. Pass 2 (veterans and classes, December 2026) entries carry \"pass\": 2; their generation ids are on the ElevenLabs flow 'Last Orders SFX pass 2 (veterans and classes)' (eleven_text_to_sound_v3, prompt_influence 0.6, four takes per prompt), and the takes and loudness targets kept are in tools/audio/sfx_pass2_pick.json. Pass 3 (dice moments, stingers and transitions, December 2026) entries carry \"pass\": 3; their generation ids are on the ElevenLabs flow 'Last Orders SFX pass 3 (dice moments, stingers, transitions)' (flow id dR9kwmNRrMfqavEhBwhR, eleven_text_to_sound_v3, prompt_influence 0.6, duration_seconds as listed; four takes for nat20, nat1 and moment_last_kill, two for the rest), and the takes and loudness targets kept are in tools/audio/sfx_pass3_pick.json. Takes were chosen from measurements (length, level, spectrum), not by ear: listen before shipping. Pass 4 (enemy tell families, boss_dazed, cast_start, low_hp_heartbeat, xp_mote; December 2026) entries carry \"pass\": 4; their generation ids are on the ElevenLabs flow 'SFX pass 4 (enemy tells and HUD ticks)' (flow id ObJKBhmpzjJC30608EMT, eleven_text_to_sound_v3, prompt_influence 0.6, duration_seconds as listed, two takes per prompt, all listed under takes), and the takes and loudness targets kept are in tools/audio/sfx_pass4_pick.json. The six tell_fam_* files are shared wind-ups: data/audio.json points each remaining enemy's tell_<enemy> cue at its family's file with its own pitch.",
  "sounds": {
   "footstep": {
    "prompt": "Single leather boot footstep on damp stone floor, close-mic, short dry scuff",
@@ -1185,6 +1185,172 @@
    "takes_generated": [
     "LIxuSX9o4cNgRTL1YJoR",
     "Wvj1GJggGZypNChdtUhI"
+   ]
+  },
+  "tell_fam_vermin": {
+   "prompt": "Very short quiet small creature attack wind-up: a quick dry chitter and tiny claw scrabble on stone, one brief rising squeak, close-mic, no impact, game sound effect",
+   "pass": 4,
+   "duration_seconds": 0.5,
+   "files": [
+    {
+     "file": "tell_fam_vermin.ogg",
+     "generation": "ZLUcuSVBw3zCsasdX20P"
+    },
+    {
+     "file": "tell_fam_vermin_2.ogg",
+     "generation": "ffAI3JS7ubzEsoqobsBR"
+    }
+   ],
+   "takes": [
+    "ffAI3JS7ubzEsoqobsBR",
+    "ZLUcuSVBw3zCsasdX20P"
+   ]
+  },
+  "tell_fam_brute": {
+   "prompt": "Very short heavy brute attack wind-up: a low gruff grunt of effort with a leather and wood creak as a big club is raised, quiet, close-mic, no impact, game sound effect",
+   "pass": 4,
+   "duration_seconds": 0.5,
+   "files": [
+    {
+     "file": "tell_fam_brute.ogg",
+     "generation": "JyWqL2OfzePaKYiHnBJi"
+    },
+    {
+     "file": "tell_fam_brute_2.ogg",
+     "generation": "yWcivQcRZa6HHaxQiaQO"
+    }
+   ],
+   "takes": [
+    "JyWqL2OfzePaKYiHnBJi",
+    "yWcivQcRZa6HHaxQiaQO"
+   ]
+  },
+  "tell_fam_ranged": {
+   "prompt": "Very short wooden bow being drawn: a tight string and wood creak rising in tension, quiet, close-mic, no release, no arrow, game sound effect",
+   "pass": 4,
+   "duration_seconds": 0.5,
+   "files": [
+    {
+     "file": "tell_fam_ranged.ogg",
+     "generation": "z12qwyajXNRumvpnIpkT"
+    }
+   ],
+   "takes": [
+    "z12qwyajXNRumvpnIpkT",
+    "lYtD5rtOgM5WfZSib559"
+   ]
+  },
+  "tell_fam_caster": {
+   "prompt": "Very short ghostly spell wind-up: a soft breathy airy whisper swelling upward with a faint glassy shimmer, quiet, eerie, no impact, no voice words, game sound effect",
+   "pass": 4,
+   "duration_seconds": 0.5,
+   "files": [
+    {
+     "file": "tell_fam_caster.ogg",
+     "generation": "bFxisUUrvSjO8gLZb9dh"
+    },
+    {
+     "file": "tell_fam_caster_2.ogg",
+     "generation": "N16tmfByRqULudxrYNCU"
+    }
+   ],
+   "takes": [
+    "bFxisUUrvSjO8gLZb9dh",
+    "N16tmfByRqULudxrYNCU"
+   ]
+  },
+  "tell_fam_gambling": {
+   "prompt": "Very short mechanical wind-up in a gambling hall: a quick ratchet click of a spring being cocked with a light riffle of playing cards, quiet, dry, no impact, game sound effect",
+   "pass": 4,
+   "duration_seconds": 0.5,
+   "files": [
+    {
+     "file": "tell_fam_gambling.ogg",
+     "generation": "I4VQBVGJoc4Y03ib8Rp1"
+    }
+   ],
+   "takes": [
+    "I4VQBVGJoc4Y03ib8Rp1",
+    "8bZSEDMPpMJRqvF9gfo1"
+   ]
+  },
+  "tell_fam_boss": {
+   "prompt": "Short heavy boss attack wind-up: a deep ominous low growl swelling with a weighty iron and chain creak, dark and menacing, building tension, no impact, game sound effect",
+   "pass": 4,
+   "duration_seconds": 0.6,
+   "files": [
+    {
+     "file": "tell_fam_boss.ogg",
+     "generation": "8sVLXozTlB0aUTDFVznm"
+    },
+    {
+     "file": "tell_fam_boss_2.ogg",
+     "generation": "ZjfQf5x9UflyBxzAVWrd"
+    }
+   ],
+   "takes": [
+    "8sVLXozTlB0aUTDFVznm",
+    "ZjfQf5x9UflyBxzAVWrd"
+   ]
+  },
+  "boss_dazed": {
+   "prompt": "Wobbly stunned chime: a small bell tone that warbles and wavers in pitch like seeing stars, dizzy cartoon daze, soft, about one second, game sound effect",
+   "pass": 4,
+   "duration_seconds": 1.0,
+   "files": [
+    {
+     "file": "boss_dazed.ogg",
+     "generation": "DiFDRcF86sLdZSQlLMG3"
+    }
+   ],
+   "takes": [
+    "DiFDRcF86sLdZSQlLMG3",
+    "XkoxO7VVZcTe66XrN0tS"
+   ]
+  },
+  "cast_start": {
+   "prompt": "Short arcane inhale: magical energy being drawn inward, a soft reversed airy whoosh rising in pitch with a faint sparkle, quiet, no explosion, no impact, game sound effect",
+   "pass": 4,
+   "duration_seconds": 0.5,
+   "files": [
+    {
+     "file": "cast_start.ogg",
+     "generation": "6K6oFDlMWo66KR61M8Hb"
+    }
+   ],
+   "takes": [
+    "6K6oFDlMWo66KR61M8Hb",
+    "q69q4AkSoXoc3g82bPaz"
+   ]
+  },
+  "low_hp_heartbeat": {
+   "prompt": "A single soft low heartbeat thump, one muffled double pulse lub-dub, deep and dull, close, quiet, no other sound, game sound effect",
+   "pass": 4,
+   "duration_seconds": 0.6,
+   "files": [
+    {
+     "file": "low_hp_heartbeat.ogg",
+     "generation": "KqOVTv4ooDWSKDeVBE4f"
+    }
+   ],
+   "takes": [
+    "KqOVTv4ooDWSKDeVBE4f",
+    "eGciR3Mi4ZcxsASfImt9"
+   ]
+  },
+  "xp_mote": {
+   "prompt": "A tiny bright tick: one very short high glassy chime blip, like a small gem being collected, clean, dry, no reverb tail, game user interface sound effect",
+   "pass": 4,
+   "duration_seconds": 0.5,
+   "files": [
+    {
+     "file": "xp_mote.ogg",
+     "generation": "IzYcRItX9ak9YSYWfzPx"
+    }
+   ],
+   "takes": [
+    "IzYcRItX9ak9YSYWfzPx",
+    "jTXCRN5L6exULvJauHEW"
    ]
   }
  }
