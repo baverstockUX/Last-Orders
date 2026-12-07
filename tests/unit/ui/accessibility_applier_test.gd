@@ -31,7 +31,7 @@ func test_apply_scales_theme_font_sizes_and_never_below_10() -> void:
 	assert_int(t.get_font_size(&"font_size", &"LabelBody")).is_equal(UiThemeBuilder.role_size(&"body", 150))
 	assert_int(t.get_font_size(&"font_size", &"LabelMicro")).is_equal(UiThemeBuilder.role_size(&"micro", 150))
 	a.apply({"text_scale_pct": 100})
-	assert_int(t.get_font_size(&"font_size", &"LabelMicro")).is_equal(UiThemeBuilder.ROLE_SIZES[&"micro"])
+	assert_int(t.get_font_size(&"font_size", &"LabelMicro")).is_equal(UiThemeBuilder.role_size(&"micro", 100))
 	for type_name: StringName in UiThemeBuilder.TYPE_ROLES:
 		assert_int(t.get_font_size(&"font_size", type_name)).is_greater_equal(UiThemeBuilder.MIN_FONT_SIZE)
 

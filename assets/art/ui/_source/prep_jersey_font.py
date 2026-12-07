@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the UI's readable pixel body font, Jersey 10 Grid (art bible section 7).
+"""Builds the UI's readable pixel fonts, Jersey 10, 15 and 20 Grid (art bible section 7).
 
 Jersey 10 (SIL OFL 1.1, google/fonts ofl/jersey10, fetched 2026-12-07; the
 upstream file is kept beside this script as fonts/Jersey10-Regular.ttf, its
@@ -9,18 +9,25 @@ font. It is drawn on an exact 75 unit pixel grid: cap height 10 px, x-height
 gains three art pixels of height and two pixel stems without leaving the
 pixel look.
 
-Its em is 1400 units, 18.67 px: not a whole font size, which Godot's fixed
-size bitmap scaling needs. This script:
+Larger text uses the same design drawn on a finer grid, not Jersey 10
+doubled (cap 20 px would be far bigger than the old 2x text): Jersey 15 (cap
+15 px, 50 unit grid) where the pixel style set Pixelify at 2x (cap 14 px),
+and Jersey 20 (cap 20 px, 38 unit grid) where it set 3x (cap 21 px). Their
+upstream files sit beside Jersey 10's (fetched 2026-12-07, same licence).
 
-1. sets the em to 1425 units (19 px), so one font pixel is one game pixel at
-   font size 19 (no outline changes: every point is already on the grid);
-2. trims the line metrics to whole pixels that hold every ASCII glyph:
-   ascent 12 px, descent 3 px (upstream is 15 + 5, which would space lines
-   far apart in the small UI);
+Jersey 10's em is 1400 units, 18.67 px: not a whole font size, which Godot's
+fixed size bitmap scaling needs. For each face this script:
+
+1. sets the em to a whole number of pixels (Jersey 10: 1425 units, 19 px;
+   the others already are: 27 px and 34 px), so one font pixel is one game
+   pixel at that font size (no outline changes: every point is on the grid);
+2. trims the line metrics to whole pixels that hold every ASCII glyph
+   (upstream leaves a tall gap that would space lines far apart);
 3. maps the digits to the font's own tabular figures (its "tnum" glyphs), so
    counters do not jiggle as they change;
-4. names the family "Jersey 10 Grid" (a Modified Version under OFL 1.1; the
-   font declares no Reserved Font Name).
+4. names the family "Jersey 10 Grid" (and 15, 20; a Modified Version under
+   OFL 1.1; the fonts declare no Reserved Font Name). All three go in
+   assets/art/ui/fonts/jersey10/.
 
 Run from the repo root, then import in Godot:
   python3 -I assets/art/ui/_source/prep_jersey_font.py
@@ -30,14 +37,15 @@ import os
 from fontTools.ttLib import TTFont
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", ".."))
-SRC = os.path.join(ROOT, "assets", "art", "ui", "_source", "fonts", "Jersey10-Regular.ttf")
-OUT = os.path.join(ROOT, "assets", "art", "ui", "fonts", "jersey10", "Jersey10-Grid.ttf")
+SRC_DIR = os.path.join(ROOT, "assets", "art", "ui", "_source", "fonts")
+OUT_DIR = os.path.join(ROOT, "assets", "art", "ui", "fonts", "jersey10")
 
-UNIT = 75          # font units per font pixel (upstream grid)
-NATIVE_PX = 19     # font size at which one font pixel is one game pixel
-ASCENT_PX = 12
-DESCENT_PX = 3
-FAMILY = "Jersey 10 Grid"
+# name: (font units per font pixel, native px, ascent px, descent px)
+FACES = {
+    "Jersey10": (75, 19, 12, 3),
+    "Jersey15": (50, 27, 17, 4),
+    "Jersey20": (38, 34, 22, 5),
+}
 
 
 def _tnum_map(font: TTFont) -> dict:
@@ -55,10 +63,13 @@ def _tnum_map(font: TTFont) -> dict:
     return out
 
 
-def main() -> None:
-    f = TTFont(SRC)
-    f["head"].unitsPerEm = NATIVE_PX * UNIT
-    asc, desc = ASCENT_PX * UNIT, DESCENT_PX * UNIT
+def build(face: str, unit: int, native_px: int, ascent_px: int, descent_px: int) -> None:
+    src = os.path.join(SRC_DIR, face + "-Regular.ttf")
+    out = os.path.join(OUT_DIR, face + "-Grid.ttf")
+    family = face.replace("Jersey", "Jersey ") + " Grid"
+    f = TTFont(src)
+    f["head"].unitsPerEm = native_px * unit
+    asc, desc = ascent_px * unit, descent_px * unit
     f["hhea"].ascent, f["hhea"].descent, f["hhea"].lineGap = asc, -desc, 0
     os2 = f["OS/2"]
     os2.sTypoAscender, os2.sTypoDescender, os2.sTypoLineGap = asc, -desc, 0
@@ -72,13 +83,18 @@ def main() -> None:
     name = f["name"]
     for rec in list(name.names):
         if rec.nameID in (1, 4, 16):
-            name.setName(FAMILY if rec.nameID != 4 else FAMILY + " Regular", rec.nameID, rec.platformID, rec.platEncID, rec.langID)
+            name.setName(family if rec.nameID != 4 else family + " Regular", rec.nameID, rec.platformID, rec.platEncID, rec.langID)
         elif rec.nameID == 6:
-            name.setName("Jersey10Grid-Regular", 6, rec.platformID, rec.platEncID, rec.langID)
-    os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    f.save(OUT)
-    widths = {c: f["hmtx"][f.getBestCmap()[ord(c)]][0] // UNIT for c in "0123456789"}
-    print("wrote", OUT, "digit advances", widths)
+            name.setName(face + "Grid-Regular", 6, rec.platformID, rec.platEncID, rec.langID)
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    f.save(out)
+    widths = {c: f["hmtx"][f.getBestCmap()[ord(c)]][0] // unit for c in "0123456789"}
+    print("wrote", out, "digit advances", widths)
+
+
+def main() -> None:
+    for face, spec in FACES.items():
+        build(face, *spec)
 
 
 if __name__ == "__main__":

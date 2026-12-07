@@ -68,6 +68,10 @@ var _hint: Label
 var _hint_row: HBoxContainer
 var _hint_icon: TextureRect
 var _hint_more: Label
+## What the focused option does (and the low-HP warning), under the stats
+## line in the text column, where there is room for it in the larger face.
+var _outcome: RichTextLabel
+var _outcome_on: bool = false
 var _result_box: VBoxContainer
 var _status: Label
 var _gold_label: Label
@@ -182,11 +186,9 @@ func _build() -> void:
 	_hint_row.add_child(_hint_icon)
 	_hint = _ink_label("", &"micro", HORIZONTAL_ALIGNMENT_CENTER)
 	_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	UiFonts.use_compact(_hint, &"micro", UiThemeBuilder.live_text_pct())
 	_hint_row.add_child(_hint)
 	_hint_more = _ink_label("", &"micro", HORIZONTAL_ALIGNMENT_CENTER)
 	_hint_more.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	UiFonts.use_compact(_hint_more, &"micro", UiThemeBuilder.live_text_pct())
 	_hint_more.position = Vector2(PLATE_POS.x, cap_y + CAPTION_LINE_H)
 	_hint_more.size = Vector2(_plate.size.x, CAPTION_LINE_H * 2.0)
 	_page.add_child(_hint_more)
@@ -241,6 +243,17 @@ func _build() -> void:
 	# Under the choices, where the decision is made (the strip's right half
 	# belongs to the key hints).
 	_choices.add_sibling(_stats)
+	_outcome = RichTextLabel.new()
+	_outcome.bbcode_enabled = true
+	_outcome.fit_content = true
+	_outcome.scroll_active = false
+	_outcome.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_outcome.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_outcome.add_theme_font_size_override(&"normal_font_size", UiThemeBuilder.live_role_size(&"micro"))
+	_outcome.add_theme_color_override(&"default_color", get_theme_color(&"font_color", &"LabelInk"))
+	_outcome.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_outcome.visible = false
+	_stats.add_sibling(_outcome)
 	_refresh_status()
 	if Bus.has_signal(&"settings_changed"):
 		Bus.settings_changed.connect(_on_settings_changed)
@@ -413,20 +426,23 @@ func _show_hint(b: Button) -> void:
 		var l: PackedStringArray = EventCaption.lines(v)
 		_hint.text = l[0]
 		more.append(l[1])
-	_hint.remove_theme_color_override(&"font_color")
-	_hint_more.remove_theme_color_override(&"font_color")
+	_hint_more.text = "\n".join(more)
+	# What the option does, so the choice is an informed one, in the text
+	# column under the stats line (the caption keeps to the odds).
+	var lines: PackedStringArray = []
 	if EventCaption.warns(v):
 		# The low-HP warning alone is Ember red (bible 4.3).
-		more.append(EventCaption.LOW_HP)
-		if more.size() == 1:
-			_hint_more.add_theme_color_override(&"font_color", NodeUiKit.text_colour(NodeUiKit.EMBER_RED, NodeUiKit.STRAW))
-	# What the option does, so the choice is an informed one.
+		lines.append("[color=#%s]%s[/color]" % [NodeUiKit.text_colour(NodeUiKit.EMBER_RED, NodeUiKit.STRAW).to_html(false), EventCaption.LOW_HP])
 	var outcome: String = _preview.summary(_option_record(str(v.get("id", ""))))
 	if _is_best_check(v):
 		outcome = str((_preview.cfg.get("labels", {}) as Dictionary).get("best", "Your best odds here")) + ". " + outcome
-	if not outcome.is_empty() and more.size() < 2:
-		more.append(outcome)
-	_hint_more.text = "\n".join(more)
+	if not outcome.is_empty():
+		# Keep a number with its unit ("8% HP", "45 gold") on one line.
+		for unit: String in [" HP", " gold", " Luck", " Embers"]:
+			outcome = outcome.replace(unit, "\u00a0" + unit.strip_edges())
+		lines.append(outcome.replace("[", "[lb]"))
+	_outcome.text = "\n".join(lines)
+	_outcome_on = not lines.is_empty()
 	_focus_stat = stat
 	_refresh_status()
 	_set_hint_visible(true)
@@ -456,6 +472,8 @@ func _is_best_check(v: Dictionary) -> bool:
 func _set_hint_visible(on: bool) -> void:
 	_hint_row.visible = on
 	_hint_more.visible = on
+	if _outcome != null:
+		_outcome.visible = on and _outcome_on
 
 
 func _on_choice(option_id: StringName) -> void:

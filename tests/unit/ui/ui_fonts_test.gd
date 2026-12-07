@@ -4,11 +4,12 @@ extends GdUnitTestSuite
 
 
 func test_style_comes_from_config_with_pixel_as_default() -> void:
-	assert_str(String(UiFonts.style_from({}))).is_equal("pixel")
+	assert_str(String(UiFonts.style_from({}))).is_equal("jersey")
 	assert_str(String(UiFonts.style_from({"style": "mixed"}))).is_equal("mixed")
 	assert_str(String(UiFonts.style_from({"style": "smooth"}))).is_equal("smooth")
-	assert_str(String(UiFonts.style_from({"style": "comic"}))).is_equal("pixel")
-	assert_str(String(UiFonts.DEFAULT_STYLE)).is_equal("pixel")
+	assert_str(String(UiFonts.style_from({"style": "pixel"}))).is_equal("pixel")
+	assert_str(String(UiFonts.style_from({"style": "comic"}))).is_equal("jersey")
+	assert_str(String(UiFonts.DEFAULT_STYLE)).is_equal("jersey")
 
 
 func test_families_per_style_follow_the_bible_table() -> void:
@@ -111,23 +112,33 @@ func test_cap_and_descender_heights_are_whole_pixels_for_pixel_fonts() -> void:
 	assert_float(UiFonts.cap_px(&"body", UiFonts.PIXEL, 125)).is_equal(14.0)
 
 
-func test_jersey_style_sets_everyday_text_in_jersey_and_keeps_titles_and_counters() -> void:
+func test_jersey_style_swaps_each_pixelify_size_for_the_jersey_face_drawn_for_it() -> void:
 	assert_str(String(UiFonts.style_from({"style": "jersey"}))).is_equal("jersey")
-	for role: StringName in [&"micro", &"body", &"hud", &"subheading"]:
-		assert_str(String(UiFonts.family(role, UiFonts.JERSEY_STYLE))).is_equal(String(UiFonts.JERSEY))
-	assert_str(String(UiFonts.family(&"number", UiFonts.JERSEY_STYLE))).is_equal(String(UiFonts.BODY))
-	assert_str(String(UiFonts.family(&"heading", UiFonts.JERSEY_STYLE))).is_equal(String(UiFonts.TITLE))
-	assert_str(String(UiFonts.family(&"title", UiFonts.JERSEY_STYLE))).is_equal(String(UiFonts.TITLE))
+	# Where the pixel style uses Pixelify at 1x, 2x, 3x: Jersey 10, 15, 20.
+	for pct: int in [100, 125, 150]:
+		for role: StringName in UiThemeBuilder.ROLE_SIZES:
+			var pf: StringName = UiFonts.family(role, UiFonts.PIXEL, pct)
+			var jf: StringName = UiFonts.family(role, UiFonts.JERSEY_STYLE, pct)
+			if pf != UiFonts.BODY:
+				assert_str(String(jf)).is_equal(String(pf))
+				continue
+			var k: int = UiFonts.size_for(role, UiFonts.PIXEL, pct) / UiFonts.NATIVE[UiFonts.BODY]
+			assert_str(String(jf)).is_equal(String(UiFonts.JERSEY_BY_MULTIPLE[mini(k, 3) - 1]))
+			assert_int(UiFonts.size_for(role, UiFonts.JERSEY_STYLE, pct)).is_equal(UiFonts.NATIVE[jf])
+	assert_str(String(UiFonts.family(&"heading", UiFonts.JERSEY_STYLE, 100))).is_equal(String(UiFonts.TITLE))
 
 
-func test_jersey_body_is_one_crisp_multiple_with_a_ten_pixel_cap() -> void:
-	# Boundary values: Jersey 10 Grid's native size is 19, cap height 10 px.
-	var f: Font = UiFonts.family_font(UiFonts.JERSEY)
-	assert_bool(UiFonts.is_pixel_font(f)).is_true()
-	assert_int((f as FontFile).fixed_size).is_equal(19)
-	assert_int(UiFonts.size_for(&"body", UiFonts.JERSEY_STYLE, 100)).is_equal(19)
+func test_jersey_faces_are_crisp_with_whole_pixel_caps() -> void:
+	# Boundary values: native sizes 19, 27, 34 with caps 10, 15, 20 px.
+	var want: Dictionary = {UiFonts.JERSEY: [19, 10.0], UiFonts.JERSEY15: [27, 15.0], UiFonts.JERSEY20: [34, 20.0]}
+	for fam: StringName in want:
+		var f: Font = UiFonts.family_font(fam)
+		assert_bool(UiFonts.is_pixel_font(f)).is_true()
+		assert_int((f as FontFile).fixed_size).is_equal(want[fam][0])
+		assert_float(UiFonts.font_cap(f, want[fam][0])).is_equal(want[fam][1])
 	assert_float(UiFonts.cap_px(&"body", UiFonts.JERSEY_STYLE, 100)).is_equal(10.0)
-	assert_float(UiFonts.font_cap(f, 19)).is_equal(10.0)
+	assert_float(UiFonts.cap_px(&"body", UiFonts.JERSEY_STYLE, 125)).is_equal(15.0)
+	assert_float(UiFonts.cap_px(&"micro", UiFonts.JERSEY_STYLE, 125)).is_equal(10.0)
 
 
 func test_compact_style_keeps_the_narrow_face_only_for_jersey() -> void:

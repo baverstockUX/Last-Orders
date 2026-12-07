@@ -121,6 +121,15 @@ func setup(title: String, body: String, card_size: Vector2) -> void:
 	_chip = StatChip.new()
 	_chip_row.add_child(_chip)
 	_foot_label = _label(footer, &"LabelInkMicro", UiPalette.DARK_OAK)
+	# One short line ("UNCOMMON  1 of 1"): never wrapped, so a long
+	# description at a large Text size cannot push half of it off the card.
+	_foot_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	# It stays at the Text size 100% size: at 150% the full-size line
+	# would fill the card from frame to frame.
+	var foot_style: StringName = UiFonts.live_style()
+	if UiFonts.is_pixel(&"micro", foot_style, 100):
+		_foot_label.add_theme_font_override(&"font", UiFonts.font_for(&"micro", foot_style, 100))
+		_foot_label.add_theme_font_size_override(&"font_size", UiThemeBuilder.role_size(&"micro", 100, foot_style))
 	_col.add_child(_foot_label)
 	_badge = D20Glyph.new()
 	_badge.die_size = 16
@@ -151,6 +160,40 @@ func _label(text_value: String, variation: StringName, ink: Color) -> Label:
 	l.add_theme_color_override(&"font_color", ink)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
+
+
+## The height, in game px, the card needs to show all of its text at
+## [param width] (its frame padding included), measured from the fonts so it
+## is right before the next layout pass. Larger Text sizes need more.
+func content_height(width: float) -> float:
+	var inner: float = width - PAD.x - PAD.z
+	var sep: float = float(_col.get_theme_constant(&"separation"))
+	var h: float = PAD.y + PAD.w
+	var shown: int = 0
+	for child: Node in _col.get_children():
+		var c := child as Control
+		if c == null or not c.visible:
+			continue
+		shown += 1
+		var l := c as Label
+		if l != null and l.autowrap_mode != TextServer.AUTOWRAP_OFF:
+			h += _wrapped_height(l, inner)
+		else:
+			h += c.get_combined_minimum_size().y
+	return h + sep * maxf(shown - 1, 0)
+
+
+# Height of wrapped label [param l] at [param width]: its lines at the
+# font's height plus the theme's spacing between them.
+static func _wrapped_height(l: Label, width: float) -> float:
+	if l.text.is_empty():
+		return 0.0
+	var f: Font = l.get_theme_font(&"font")
+	var fs: int = l.get_theme_font_size(&"font_size")
+	var line_h: float = f.get_height(fs)
+	var block: float = f.get_multiline_string_size(l.text, HORIZONTAL_ALIGNMENT_CENTER, width, fs).y
+	var lines: int = maxi(1, roundi(block / line_h))
+	return line_h * lines + float(l.get_theme_constant(&"line_spacing")) * (lines - 1)
 
 
 ## Changes the card's size after [method setup] (a narrower row).

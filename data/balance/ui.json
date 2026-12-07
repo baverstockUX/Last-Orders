@@ -69,8 +69,8 @@
       "focus_pulse_low": 0.78
     },
     "fonts": {
-      "_comment": "The UI font switch (UiFonts, art bible 7 typography). style: \"pixel\" (the bible: pixel body font for body text and numbers, Jacquard 12 for short titles at 12 or 24 px), \"mixed\" (Jacquard 12 titles and pixel numbers, smooth body text) or \"smooth\" (the old smooth font everywhere). Applied whenever the theme is built or the Text size changes.",
-      "style": "pixel"
+      "_comment": "The UI font switch (UiFonts, art bible 7 typography). style: \"jersey\" (default, chosen 2026-12-07: Jersey 10 pixel font for everyday text, Pixelify Sans for big counters, the key strip and tight captions, Jacquard 12 for short titles), \"pixel\" (the bible: Pixelify Sans for body text and numbers, Jacquard 12 for short titles at 12 or 24 px), \"mixed\" (Jacquard 12 titles and pixel numbers, smooth body text) or \"smooth\" (the old smooth font everywhere). Applied whenever the theme is built or the Text size changes.",
+      "style": "jersey"
     },
     "gamepad": {
       "_comment": "Controller lane (src/input/pad_router.gd). menu_dead_zone: radial left-stick dead zone for menu navigation (held directions repeat at balance.input.menu_repeat_delay_s and menu_repeat_rate_s). focus_grace_s: how long focus may be missing in a menu before it is put back. connect_quiet_s: pads reported this soon after start were already plugged in (no toast). rumble_hurt and rumble_crit: weak and strong motor strength 0 to 1 and length in seconds (strong is the low, heavy motor).",
@@ -106,7 +106,7 @@
       "tight_gap_px": 4,
       "max_rows": 2,
       "row_gap_px": 2,
-      "band_alpha": 0.45,
+      "band_alpha": 0.7,
       "band_pad_px": [4, 2],
       "paused_context": "menu",
       "defaults": {

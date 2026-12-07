@@ -2,16 +2,15 @@ class_name UiFonts
 extends RefCounted
 ## The UI's one font switch, [code]ui.fonts.style[/code] in
 ## data/balance/ui.json (art bible section 7, typography table):
-## [br]- [code]"pixel"[/code] (default): the bible's table. Body text, rules
+## [br]- [code]"pixel"[/code]: the bible's table. Body text, rules
 ##   text and numbers in the pixel body font (Pixelify Sans Grid, the bible's
 ##   named fallback for monogram, rebuilt on a whole-pixel grid by
 ##   assets/art/ui/_source/prep_pixel_fonts.py); short titles in Jacquard 12
 ##   at 12 px or 24 px.
-## [br]- [code]"jersey"[/code]: the pixel style with a chunkier, taller
-##   pixel face for everyday text: micro, body, HUD and subheading text in
-##   Jersey 10 Grid (cap height 10 px against Pixelify's 7, two pixel stems;
-##   by the designer of Jacquard 12), big counters stay in Pixelify Sans Grid
-##   at 2x and titles in Jacquard 12.
+## [br]- [code]"jersey"[/code] (default): the pixel style with a chunkier, taller
+##   pixel face: wherever the pixel style sets Pixelify Sans Grid at 1x, 2x
+##   or 3x, Jersey 10, 15 or 20 Grid (cap height 10, 15, 20 px; two pixel
+##   stems; by the designer of Jacquard 12); titles stay in Jacquard 12.
 ## [br]- [code]"mixed"[/code]: Jacquard 12 titles and pixel numbers (HUD text
 ##   and counters), with the smooth font for body text.
 ## [br]- [code]"smooth"[/code]: exactly the look before the switch existed:
@@ -51,29 +50,38 @@ const MIXED: StringName = &"mixed"
 const SMOOTH: StringName = &"smooth"
 ## Every style, in the order a comparison sheet shows them.
 const STYLES: Array[StringName] = [PIXEL, JERSEY_STYLE, MIXED, SMOOTH]
-## The style when ui.json does not name one (the bible's recommendation).
-const DEFAULT_STYLE: StringName = PIXEL
+## The style when ui.json does not name one (Christian's pick, 2026-12-07:
+## the bible's pixel look, in the more readable Jersey 10 for everyday text).
+const DEFAULT_STYLE: StringName = JERSEY_STYLE
 
 ## Font families a role can use.
 const BODY: StringName = &"body_font"
 const TITLE: StringName = &"title_font"
 const JERSEY: StringName = &"jersey_font"
+const JERSEY15: StringName = &"jersey15_font"
+const JERSEY20: StringName = &"jersey20_font"
+## The Jersey face that stands in for Pixelify Sans Grid at each whole
+## multiple (1x, 2x, 3x and up): the same design drawn on a finer grid, so
+## the jersey style keeps one look at every size.
+const JERSEY_BY_MULTIPLE: Array[StringName] = [JERSEY, JERSEY15, JERSEY20]
 const SMOOTH_FAMILY: StringName = &"smooth_font"
 
 const BODY_PATH: String = "res://assets/art/ui/fonts/pixelify_sans/PixelifySans-Grid.ttf"
 const TITLE_PATH: String = "res://assets/art/ui/fonts/jacquard12/Jacquard12-Regular.ttf"
 const JERSEY_PATH: String = "res://assets/art/ui/fonts/jersey10/Jersey10-Grid.ttf"
+const JERSEY15_PATH: String = "res://assets/art/ui/fonts/jersey10/Jersey15-Grid.ttf"
+const JERSEY20_PATH: String = "res://assets/art/ui/fonts/jersey10/Jersey20-Grid.ttf"
 
 ## Native size (one font pixel = one game pixel) and cap height in game px.
-const NATIVE: Dictionary[StringName, int] = {BODY: 11, TITLE: 21, JERSEY: 19}
-const CAP_PX: Dictionary[StringName, int] = {BODY: 7, TITLE: 12, JERSEY: 10}
+const NATIVE: Dictionary[StringName, int] = {BODY: 11, TITLE: 21, JERSEY: 19, JERSEY15: 27, JERSEY20: 34}
+const CAP_PX: Dictionary[StringName, int] = {BODY: 7, TITLE: 12, JERSEY: 10, JERSEY15: 15, JERSEY20: 20}
 ## Largest multiple per family (bible: Jacquard 12 at 12 px or 24 px only).
-const MAX_MULTIPLE: Dictionary[StringName, int] = {BODY: 4, TITLE: 2, JERSEY: 2}
+const MAX_MULTIPLE: Dictionary[StringName, int] = {BODY: 4, TITLE: 2, JERSEY: 1, JERSEY15: 1, JERSEY20: 1}
 ## Cap height of the smooth default font (Open Sans) as a share of its size.
 const SMOOTH_CAP_RATIO: float = 0.714
 ## How far descenders (p, g, y) reach below the baseline: game px per
 ## multiple for the pixel fonts, a share of the size for the smooth font.
-const DESC_PX: Dictionary[StringName, int] = {BODY: 2, TITLE: 3, JERSEY: 2}
+const DESC_PX: Dictionary[StringName, int] = {BODY: 2, TITLE: 3, JERSEY: 2, JERSEY15: 4, JERSEY20: 5}
 const SMOOTH_DESC_RATIO: float = 0.24
 
 ## The family each text role uses, per style. Roles are those of
@@ -82,7 +90,9 @@ const SMOOTH_DESC_RATIO: float = 0.24
 ## (card names, ledger entries), which stay in the readable body font.
 const FAMILIES: Dictionary = {
 	PIXEL: {&"micro": BODY, &"body": BODY, &"hud": BODY, &"number": BODY, &"subheading": BODY, &"heading": TITLE, &"title": TITLE},
-	JERSEY_STYLE: {&"micro": JERSEY, &"body": JERSEY, &"hud": JERSEY, &"number": BODY, &"subheading": JERSEY, &"heading": TITLE, &"title": TITLE},
+	# Jersey 10 at Text size 100% ([method family] picks Jersey 15 or 20
+	# wherever the pixel style would set Pixelify at 2x or 3x).
+	JERSEY_STYLE: {&"micro": JERSEY, &"body": JERSEY, &"hud": JERSEY, &"number": JERSEY15, &"subheading": JERSEY15, &"heading": TITLE, &"title": TITLE},
 	MIXED: {&"micro": SMOOTH_FAMILY, &"body": SMOOTH_FAMILY, &"hud": BODY, &"number": BODY, &"subheading": SMOOTH_FAMILY, &"heading": TITLE, &"title": TITLE},
 	SMOOTH: {&"micro": SMOOTH_FAMILY, &"body": SMOOTH_FAMILY, &"hud": SMOOTH_FAMILY, &"number": SMOOTH_FAMILY, &"subheading": SMOOTH_FAMILY, &"heading": SMOOTH_FAMILY, &"title": SMOOTH_FAMILY},
 }
@@ -114,8 +124,10 @@ static func live_style() -> StringName:
 					var s := StringName(arg.trim_prefix(ARG_PREFIX))
 					if STYLES.has(s):
 						_override = s
-	if _override != &"":
-		return _override
+	return _override if _override != &"" else _config_style()
+
+
+static func _config_style() -> StringName:
 	var db: Object = _game_db()
 	if db == null:
 		return DEFAULT_STYLE
@@ -123,43 +135,44 @@ static func live_style() -> StringName:
 	return style_from(cfg as Dictionary if cfg is Dictionary else {})
 
 
-## The family ([constant BODY], [constant TITLE] or [constant SMOOTH_FAMILY])
-## of text [param role] in [param style]. Unknown roles read as body text.
-static func family(role: StringName, style: StringName) -> StringName:
+## The family ([constant BODY], [constant TITLE], [constant JERSEY] or
+## [constant SMOOTH_FAMILY]) of text [param role] in [param style] at Text
+## size [param pct] (the player's when -1). Unknown roles read as body text.
+## Only the jersey style depends on the Text size: it picks the Jersey face
+## by the multiple the pixel style would use (see [constant JERSEY_BY_MULTIPLE]).
+static func family(role: StringName, style: StringName, pct: int = -1) -> StringName:
 	var table: Dictionary = FAMILIES.get(style, FAMILIES[DEFAULT_STYLE])
+	if style == JERSEY_STYLE:
+		# Wherever the pixel style sets Pixelify Sans Grid at k x, the jersey
+		# style sets the Jersey face drawn for that size (cap 10, 15, 20 px
+		# against Pixelify's 7, 14, 21); titles stay in Jacquard 12.
+		var pf: StringName = FAMILIES[PIXEL].get(role, FAMILIES[PIXEL][&"body"])
+		if pf != BODY:
+			return pf
+		var at: int = pct if pct > 0 else UiThemeBuilder.live_text_pct()
+		var k: int = multiple(BODY, smooth_size(role, at))
+		return JERSEY_BY_MULTIPLE[clampi(k, 1, JERSEY_BY_MULTIPLE.size()) - 1]
 	return table.get(role, table[&"body"])
 
 
-## The style for compact text under [param style]: text in a space sized
-## for the small face, such as the key hint strip (a dozen hints on one row
-## above the floor) and the event page's odds caption (two lines under the
-## plate). The jersey style keeps the pixel style's narrower Pixelify Sans
-## Grid there; every other style is its own compact style.
+## The style the key hint strip falls back to under [param style] when its
+## hints do not fit one row (the combat strip's dozen hints): the jersey
+## style falls back to the pixel style's narrower Pixelify Sans Grid, keys
+## and words together. Every other style is its own compact style.
 static func compact_style(style: StringName) -> StringName:
 	return PIXEL if style == JERSEY_STYLE else style
 
 
-## Sets [param label] in the compact face of the live style for [param role]
-## (see [method compact_style]); does nothing when that is the theme's own.
-static func use_compact(label: Control, role: StringName, pct: int = 100) -> void:
-	var style: StringName = live_style()
-	var c: StringName = compact_style(style)
-	if c == style:
-		return
-	label.add_theme_font_override(&"font", font_for(role, c))
-	label.add_theme_font_size_override(&"font_size", UiThemeBuilder.role_size(role, pct, c))
-
-
 ## True when [param role] is set in a pixel font in [param style].
-static func is_pixel(role: StringName, style: StringName) -> bool:
-	return family(role, style) != SMOOTH_FAMILY
+static func is_pixel(role: StringName, style: StringName, pct: int = -1) -> bool:
+	return family(role, style, pct) != SMOOTH_FAMILY
 
 
 ## The font for text [param role] in [param style] (the live style when
 ## empty). Smooth roles get Godot's own default font.
-static func font_for(role: StringName, style: StringName = &"") -> Font:
+static func font_for(role: StringName, style: StringName = &"", pct: int = -1) -> Font:
 	var s: StringName = style if style != &"" else live_style()
-	return family_font(family(role, s))
+	return family_font(family(role, s, pct))
 
 
 ## The font of [param fam]: the configured pixel body font, Jacquard 12, or
@@ -172,6 +185,10 @@ static func family_font(fam: StringName) -> Font:
 			return _pixel_font(TITLE, TITLE_PATH)
 		JERSEY:
 			return _pixel_font(JERSEY, JERSEY_PATH)
+		JERSEY15:
+			return _pixel_font(JERSEY15, JERSEY15_PATH)
+		JERSEY20:
+			return _pixel_font(JERSEY20, JERSEY20_PATH)
 	return smooth_font()
 
 
@@ -188,7 +205,7 @@ static func smooth_font() -> Font:
 ## roles keep the old sizes; pixel roles follow the class's Text size rule.
 static func size_for(role: StringName, style: StringName, pct: int = 100) -> int:
 	var smooth_px: int = smooth_size(role, pct)
-	var fam: StringName = family(role, style)
+	var fam: StringName = family(role, style, pct)
 	if fam == SMOOTH_FAMILY:
 		return smooth_px
 	return NATIVE[fam] * multiple(fam, smooth_px)
@@ -219,7 +236,7 @@ static func multiple(fam: StringName, smooth_px: int) -> int:
 ## The cap height, in viewport px, of text [param role] in [param style] at
 ## Text size [param pct]: whole art pixels for a pixel font.
 static func cap_px(role: StringName, style: StringName, pct: int = 100) -> float:
-	var fam: StringName = family(role, style)
+	var fam: StringName = family(role, style, pct)
 	var px: int = size_for(role, style, pct)
 	if fam == SMOOTH_FAMILY:
 		return px * SMOOTH_CAP_RATIO
@@ -229,7 +246,7 @@ static func cap_px(role: StringName, style: StringName, pct: int = 100) -> float
 ## How far, in viewport px, the descenders of text [param role] in
 ## [param style] reach below the baseline at Text size [param pct].
 static func descender_px(role: StringName, style: StringName, pct: int = 100) -> float:
-	var fam: StringName = family(role, style)
+	var fam: StringName = family(role, style, pct)
 	var px: int = size_for(role, style, pct)
 	if fam == SMOOTH_FAMILY:
 		return px * SMOOTH_DESC_RATIO
@@ -271,15 +288,15 @@ static func font_cap(font: Font, px: int) -> float:
 ## font (used by text drawn in code and by Controls outside the theme) at
 ## the style's body font.
 static func apply(t: Theme, style: StringName, pct: int) -> void:
-	var body: Font = font_for(&"body", style)
-	var pixel_body: bool = is_pixel(&"body", style)
+	var body: Font = font_for(&"body", style, pct)
+	var pixel_body: bool = is_pixel(&"body", style, pct)
 	t.default_font = body if pixel_body else null
 	t.default_font_size = size_for(&"body", style, pct)
 	for type_name: StringName in UiThemeBuilder.TYPE_ROLES:
 		var role: StringName = UiThemeBuilder.TYPE_ROLES[type_name]
 		t.set_font_size(&"font_size", type_name, size_for(role, style, pct))
-		if is_pixel(role, style):
-			t.set_font(&"font", type_name, font_for(role, style))
+		if is_pixel(role, style, pct):
+			t.set_font(&"font", type_name, font_for(role, style, pct))
 		elif t.has_font(&"font", type_name):
 			t.clear_font(&"font", type_name)
 	# The smooth HUD keeps its tabular figures.
@@ -296,7 +313,7 @@ static func apply(t: Theme, style: StringName, pct: int) -> void:
 	for item: StringName in [&"normal_font_size", &"bold_font_size", &"italics_font_size", &"bold_italics_font_size", &"mono_font_size"]:
 		t.set_font_size(item, &"RichTextLabel", size_for(&"body", style, pct))
 	_apply_world_text(t, style)
-	install_fallback(style)
+	install_fallback(style, pct)
 
 
 ## Points [code]ThemeDB.fallback_font[/code] at [param style]'s body font
@@ -304,12 +321,12 @@ static func apply(t: Theme, style: StringName, pct: int) -> void:
 ## Only while a game scene is running: unit tests (no current scene) keep
 ## the engine's own fallback, so their text metrics never depend on which
 ## test happened to build a theme first.
-static func install_fallback(style: StringName) -> void:
+static func install_fallback(style: StringName, pct: int = -1) -> void:
 	var tree: SceneTree = Engine.get_main_loop() as SceneTree
 	if tree == null or tree.current_scene == null:
 		return
 	var smooth: Font = smooth_font()
-	ThemeDB.fallback_font = font_for(&"body", style) if is_pixel(&"body", style) else smooth
+	ThemeDB.fallback_font = font_for(&"body", style, pct) if is_pixel(&"body", style, pct) else smooth
 
 
 ## Text over the game world or on bright art: the smooth style keeps its
