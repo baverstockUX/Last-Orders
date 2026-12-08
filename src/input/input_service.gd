@@ -71,6 +71,13 @@ var prompt_style: StringName = &"auto"
 ## last pad disconnects).
 var last_other_scheme: StringName = SCHEME_KEYBOARD_MOUSE
 
+## Actions pressed again from held devices after [method release_all]:
+## movement only. Buttons are never re-pressed, so the press that closed a
+## menu does not also jump or attack.
+const RESYNC_ACTIONS: Array[StringName] = [&"move_left", &"move_right", &"move_down"]
+
+var _resync_pending: bool = false
+var _resynced: Dictionary = {}   # StringName action -> true while pressed by tick_resync
 var _defaults: Dictionary = {}  # action id -> binding dictionary from controls.json
 var _gameplay: PackedStringArray = PackedStringArray()
 
@@ -85,6 +92,12 @@ func _init() -> void:
 		var bot_script: Script = load("res://src/debug/pad_bot.gd") as Script
 		if bot_script != null and bot_script.has_method(&"launch"):
 			bot_script.call(&"launch")
+	# Debug builds only: `-- --input-probe` logs every pad event and the
+	# actions it matches (src/debug/input_probe.gd).
+	if OS.is_debug_build() and OS.get_cmdline_user_args().has("--input-probe") and Engine.get_main_loop() is SceneTree:
+		var probe_script: Script = load("res://src/debug/input_probe.gd") as Script
+		if probe_script != null and probe_script.has_method(&"launch"):
+			probe_script.call(&"launch")
 
 
 ## Builds every action in [param controls] ("actions" and "menu" lists).
@@ -169,9 +182,97 @@ func default_binding(action: String) -> Dictionary:
 
 
 ## Releases every gameplay action (menus opening, scene changes, focus loss).
+## The movement actions are pressed again from the devices on the first
+## unpaused frame after ([method tick_resync]), so a stick or key still held
+## when the menu closes keeps walking.
 func release_all() -> void:
 	for action: String in _gameplay:
 		Input.action_release(action)
+	_resynced.clear()
+	_resync_pending = true
+
+
+## Called every frame by [PadRouter]: once the tree runs again after
+## [method release_all], presses each of [constant RESYNC_ACTIONS] that a
+## device still holds. A pad stick held at full tilt sends no new events
+## (its value does not change), so without this the player stood still
+## after a tip, a menu or a door until the stick was let go and pushed
+## again (owner report 2026-12-08, Xbox pad).
+func tick_resync(tree_paused: bool) -> void:
+	if tree_paused:
+		return
+	if _resync_pending:
+		_resync_pending = false
+		if scheme == SCHEME_TOUCH:
+			return  # touch buttons press and release their own actions
+		for action: StringName in RESYNC_ACTIONS:
+			if InputMap.has_action(action) and not Input.is_action_pressed(action) and _held(action) > 0.0:
+				_resynced[action] = true
+	# Pressed here, the engine keeps the strength it was given until a device
+	# event releases the action, so it is followed every frame while held.
+	for action: StringName in _resynced.keys():
+		var strength: float = _held(action) if InputMap.has_action(action) else 0.0
+		if strength > 0.0:
+			Input.action_press(action, strength)
+		else:
+			if Input.is_action_pressed(action):
+				Input.action_release(action)
+			_resynced.erase(action)
+
+
+## How hard the devices behind [param events] are held now, 0 when none is:
+## 1 for a held key or button, the stick's travel past [param deadzone]
+## (0 to 1) for an axis. The device reads are injected so this is testable:
+## [param key_down] (Key -> bool), [param button_down] (JoyButton -> bool),
+## [param axis_value] (JoyAxis -> float).
+static func held_strength(events: Array, deadzone: float, key_down: Callable, button_down: Callable, axis_value: Callable) -> float:
+	var best: float = 0.0
+	for e: Variant in events:
+		if e is InputEventKey:
+			var k: InputEventKey = e
+			var code: Key = k.physical_keycode if k.physical_keycode != KEY_NONE else k.keycode
+			if code != KEY_NONE and bool(key_down.call(code)):
+				return 1.0
+		elif e is InputEventJoypadButton:
+			if bool(button_down.call((e as InputEventJoypadButton).button_index)):
+				return 1.0
+		elif e is InputEventJoypadMotion:
+			var m: InputEventJoypadMotion = e
+			var v: float = float(axis_value.call(m.axis)) * signf(m.axis_value)
+			if v > deadzone:
+				best = maxf(best, clampf((v - deadzone) / maxf(1.0 - deadzone, 0.001), 0.0, 1.0))
+	return best
+
+
+func _held(action: StringName) -> float:
+	return held_strength(InputMap.action_get_events(action), InputMap.action_get_deadzone(action),
+		Input.is_physical_key_pressed, _any_pad_button, _max_pad_axis)
+
+
+# Connected pads, plus the last pad heard from (the pad bot's synthetic pad
+# is never "connected" in the engine's list).
+func _pads() -> Array[int]:
+	var out: Array[int] = []
+	out.assign(Input.get_connected_joypads())
+	if pad_device >= 0 and not out.has(pad_device):
+		out.append(pad_device)
+	return out
+
+
+func _any_pad_button(button: JoyButton) -> bool:
+	for d: int in _pads():
+		if Input.is_joy_button_pressed(d, button):
+			return true
+	return false
+
+
+func _max_pad_axis(axis: JoyAxis) -> float:
+	var best: float = 0.0
+	for d: int in _pads():
+		var v: float = Input.get_joy_axis(d, axis)
+		if absf(v) > absf(best):
+			best = v
+	return best
 
 
 ## Feeds one event into device-class tracking. Returns true when the scheme

@@ -70,6 +70,9 @@ var _rescues: Array[String] = []
 var _recovers: int = 0
 var _tested: Dictionary = {}
 var _focus_bad_s: float = 0.0
+var _tip_key: String = ""
+var _tip_t: float = 0.0
+var _tip_failed: Dictionary = {}
 var _focus_play_warned: StringName = &""
 var _stick: Vector2 = Vector2.ZERO
 var _held: Dictionary = {}   # JoyButton -> true
@@ -190,8 +193,32 @@ func _process(delta: float) -> void:
 	if _quitting:
 		return
 	_watch_focus(delta)
+	_watch_tips(delta)
 	if _t >= seconds_limit:
 		_finish("time limit")
+
+
+# First-night tips (TipOverlay) pause the game over any screen. Each one is
+# closed with South, as a player would; one that South does not close within
+# CLOSE_LIMIT_S is a failure.
+func _watch_tips(delta: float) -> void:
+	var tips: TipOverlay = TipOverlay.current()
+	if tips == null or not tips.is_showing():
+		_tip_key = ""
+		_tip_t = 0.0
+		return
+	var key: String = tips.showing_key()
+	if key != _tip_key:
+		_tip_key = key
+		_tip_t = 0.0
+		_log("tip '%s' up: closing it with South" % key)
+		_shot_once("tip_" + key.replace(":", "_"))
+	_tip_t += delta
+	if _tip_t >= 0.3 and not _taps.has(JOY_BUTTON_A) and fmod(_tip_t, 0.5) < delta:
+		_tap(JOY_BUTTON_A)
+	if _tip_t >= 0.3 + CLOSE_LIMIT_S and not _tip_failed.has(key):
+		_tip_failed[key] = true
+		_fail("tip '%s' did not close with South" % key)
 
 
 func _finish(reason: String) -> void:

@@ -42,6 +42,10 @@ const NODE_NAME: StringName = &"UiPadRouter"
 const RUMBLE_KEY: String = "controller_rumble"
 ## Settings key of the "Button prompts" choice.
 const PROMPTS_KEY: String = "pad_prompts"
+## Said when the browser hands over a pad without the standard layout and
+## Godot has no layout of its own for it (Firefox with some Bluetooth pads):
+## its buttons arrive in raw order, so some do the wrong thing.
+const UNKNOWN_LAYOUT_TOAST: String = "This browser doesn't know your controller's layout, so some buttons may be wrong. Chrome, Edge or Safari read it properly."
 ## Most focus changes remembered for rescues.
 const HISTORY_MAX: int = 16
 
@@ -87,6 +91,14 @@ func _ready() -> void:
 	var svc: InputService = _svc()
 	if svc != null and Profile != null and Profile.data != null:
 		svc.set_prompt_style(Profile.data.get_setting(PROMPTS_KEY, "auto"))
+
+
+## True when a pad that just connected needs [constant UNKNOWN_LAYOUT_TOAST]:
+## only in the browser ([param web]), and only when the engine has no
+## layout for it ([param known] is [code]Input.is_joy_known[/code]). Desktop
+## pads always come through SDL's own mapping.
+static func warn_unknown_layout(web: bool, known: bool) -> bool:
+	return web and not known
 
 
 ## True when "Controller rumble" is on in [param settings] (default on).
@@ -150,6 +162,9 @@ func _process(delta: float) -> void:
 	if _dpad.step(d, delta, false):
 		_push_nav(d)
 	_guard_focus(delta)
+	var svc: InputService = _svc()
+	if svc != null:
+		svc.tick_resync(get_tree().paused)
 
 
 ## One menu step in [param dir], as the GUI and every screen's own handlers
@@ -322,6 +337,10 @@ func _on_joy_connection(device: int, connected: bool) -> void:
 	if svc == null:
 		return
 	if connected:
+		if warn_unknown_layout(_web, Input.is_joy_known(device)):
+			# Godot has no layout for this pad, so its buttons arrive in the
+			# browser's raw order and several land on the wrong action.
+			Bus.toast_requested.emit(tr(UNKNOWN_LAYOUT_TOAST))
 		if Time.get_ticks_msec() - _start_ms < int(connect_quiet_s * 1000.0):
 			return
 		svc.pad_device = device

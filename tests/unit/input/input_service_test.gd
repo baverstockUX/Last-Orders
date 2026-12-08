@@ -102,3 +102,45 @@ func test_pad_seen_after_a_connection_or_a_pad_input() -> void:
 	assert_bool(InputService.pad_seen(InputService.SCHEME_TOUCH, 0)).is_false()
 	assert_bool(InputService.pad_seen(InputService.SCHEME_KEYBOARD_MOUSE, 1)).is_true()
 	assert_bool(InputService.pad_seen(InputService.SCHEME_GAMEPAD, 0)).is_true()
+
+
+# --- held_strength: a device still held after release_all (owner report
+# 2026-12-08: the Xbox stick went dead after a tip or menu closed).
+
+func _left_events() -> Array:
+	var right_axis := InputService.pad_axis_event("left_x", 1)
+	return [_key("D"), InputService.pad_button_event("dpad_right"), right_axis]
+
+
+func test_held_strength_is_zero_when_nothing_is_held() -> void:
+	var none := func(_x: Variant) -> bool: return false
+	var rest := func(_a: Variant) -> float: return 0.0
+	assert_float(InputService.held_strength(_left_events(), 0.4, none, none, rest)).is_equal(0.0)
+
+
+func test_held_strength_reads_a_full_stick_as_one() -> void:
+	var none := func(_x: Variant) -> bool: return false
+	var full := func(a: Variant) -> float: return 1.0 if int(a) == JOY_AXIS_LEFT_X else 0.0
+	assert_float(InputService.held_strength(_left_events(), 0.4, none, none, full)).is_equal_approx(1.0, 0.001)
+
+
+func test_held_strength_scales_stick_travel_past_the_dead_zone() -> void:
+	# 0.7 with a 0.4 dead zone: (0.7 - 0.4) / 0.6 = 0.5.
+	var none := func(_x: Variant) -> bool: return false
+	var part := func(a: Variant) -> float: return 0.7 if int(a) == JOY_AXIS_LEFT_X else 0.0
+	assert_float(InputService.held_strength(_left_events(), 0.4, none, none, part)).is_equal_approx(0.5, 0.001)
+
+
+func test_held_strength_ignores_the_stick_pushed_the_other_way() -> void:
+	var none := func(_x: Variant) -> bool: return false
+	var wrong_way := func(_a: Variant) -> float: return -1.0
+	assert_float(InputService.held_strength(_left_events(), 0.4, none, none, wrong_way)).is_equal(0.0)
+
+
+func test_held_strength_counts_a_held_dpad_or_key() -> void:
+	var none := func(_x: Variant) -> bool: return false
+	var rest := func(_a: Variant) -> float: return 0.0
+	var dpad := func(b: Variant) -> bool: return int(b) == JOY_BUTTON_DPAD_RIGHT
+	var key_d := func(k: Variant) -> bool: return int(k) == KEY_D
+	assert_float(InputService.held_strength(_left_events(), 0.4, none, dpad, rest)).is_equal(1.0)
+	assert_float(InputService.held_strength(_left_events(), 0.4, key_d, none, rest)).is_equal(1.0)
