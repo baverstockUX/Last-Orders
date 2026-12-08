@@ -185,7 +185,8 @@ func _build() -> void:
 			var n: MapNode = _view.selected_node()
 			_card.show_node(n, n != null, n == null or _view.is_known(n), _view.route_kind(n) if n != null else &"")
 		else:
-			_card.show_looking())
+			var chosen: MapNode = _view.selected_node()
+			_card.show_looking(chosen.type if chosen != null and _view.is_known(chosen) else &""))
 	_view.setup(graph, run.visited, run.node_id, _flow.reachable_nodes(), info)
 	_card.queue_redraw()
 	_view.input_locked = true
@@ -197,7 +198,8 @@ func _build() -> void:
 		Bus.input_scheme_changed.connect(_on_scheme)
 	# Toasts drop from under the strip, centred on the cutaway: never over the
 	# boss teaser at the bottom nor the side card (screens round 2).
-	ToastLayer.use_top_lane(get_tree(), true, roundf(VIEW_RECT.get_center().x), VIEW_RECT.position.y + 4.0)
+	# 8 px down: on the rock under the top row's arches, not on the strip's lip.
+	ToastLayer.use_top_lane(get_tree(), true, roundf(VIEW_RECT.get_center().x), VIEW_RECT.position.y + 8.0)
 	_lane_toasts(run, db)
 
 
@@ -232,6 +234,9 @@ func _refresh_legend() -> void:
 	if mode == "all":
 		_card.set_legend(run.act)
 		return
+	if mode == "act":
+		_card.set_legend_kinds(act_legend_kinds(_flow.current_graph()))
+		return
 	var kinds: Array[StringName] = []
 	# The rows of the choice at hand and the one after it (screens round 2: a
 	# whole act's kinds outgrew the card and clipped at the screen edge).
@@ -246,6 +251,23 @@ func _refresh_legend() -> void:
 		if lane != &"" and n.row > run.row and not kinds.has(StringName("lane_" + String(lane))):
 			kinds.append(StringName("lane_" + String(lane)))
 	_card.set_legend_kinds(kinds)
+
+
+## The legend of an act ("act" mode, screens round 3): every chamber kind
+## on [param graph] except the boss and the Final Hand (the boss teaser
+## names those), then the lane pennants the act marks. Fixed for the act,
+## so the legend never changes height as the player scrolls.
+static func act_legend_kinds(graph: MapGraph) -> Array[StringName]:
+	var kinds: Array[StringName] = []
+	if graph == null:
+		return kinds
+	for n: MapNode in graph.all_nodes():
+		if n.type != MapNode.BOSS and n.type != MapNode.FINAL and not kinds.has(n.type):
+			kinds.append(n.type)
+		var lane: StringName = RouteLanes.lane_of(n)
+		if lane != &"" and not kinds.has(StringName("lane_" + String(lane))):
+			kinds.append(StringName("lane_" + String(lane)))
+	return kinds
 
 
 func _on_scheme(scheme: StringName) -> void:
@@ -450,6 +472,9 @@ class _InfoCard:
 	const LEGEND: Array[StringName] = [&"fight", &"elite", &"event", &"merchant", &"hearth", &"treasure", &"boss", &"final", &"lane_greedy", &"lane_safe"]
 	## Legend entries for the lane pennants (map-routes.md): kind -> lane id.
 	const LANE_LEGEND: Dictionary = {&"lane_greedy": "greedy", &"lane_safe": "safe"}
+	## The chosen chamber's picture while the player looks away from it:
+	## dimmed toward the board, a memory rather than the view.
+	const LOOK_DIM := Color(0.55, 0.5, 0.5, 1.0)
 	## Pixels between legend rows (16 px icons, so an 18 px pitch).
 	const LEGEND_GAP: int = 2
 
@@ -544,7 +569,8 @@ class _InfoCard:
 		_head_row = head_row
 		var head := Label.new()
 		_legend_head = head
-		head.text = "CHAMBERS"
+		# Chambers and the two lanes share it: a key, not a list of chambers.
+		head.text = "KEY"
 		head.theme_type_variation = &"LabelMicro"
 		head.modulate = Color(RunPalette.W5, 1.0)
 		head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -641,6 +667,7 @@ class _InfoCard:
 			ch.queue_free()
 		_fit.call_deferred()
 		_room_head.visible = false
+		_vignette.modulate = Color.WHITE
 		if type == &"":
 			_vignette.texture = MapArt.vignette_texture(&"unknown", act)
 			_title.text = "The way down"
@@ -698,13 +725,10 @@ class _InfoCard:
 		# Reachable: the Go button names the way down; otherwise a quiet note.
 		_status.text = "Out of reach"
 		_status.visible = not reachable
-		_go.text = str(ROUTES.get(route, "Go"))
-		# One line always: at large Text sizes the way down shortens to "Go"
-		# rather than wrap (screens round 2).
-		var gf: Font = _go.get_theme_font(&"font")
-		var gfs: int = _go.get_theme_font_size(&"font_size")
-		if gf != null and gf.get_string_size(_go.text, HORIZONTAL_ALIGNMENT_LEFT, -1, gfs).x > size.x - 32.0:
-			_go.text = "Go"
+		# One label at every size and in every view, matching the strip's
+		# "ENTER Go" (screens round 3); the way down stays in its spoken name.
+		_go.text = "Go"
+		_go.accessibility_name = "Go, %s" % str(ROUTES.get(route, "Go")).to_lower() if ROUTES.has(route) else "Go"
 		_go.visible = reachable
 
 	## Drops the vignette while the slip is taller than the card (a long line at
@@ -739,7 +763,10 @@ class _InfoCard:
 
 	## While the player looks away from the chosen chamber: say so, rather
 	## than describe a chamber out of sight (screens round 2).
-	func show_looking() -> void:
+	## [param chosen_type] is the chosen chamber's kind when the lantern shows
+	## it: its picture stays in the niche, dimmed, rather than a black box
+	## (screens round 3).
+	func show_looking(chosen_type: StringName = &"") -> void:
 		if debug_type != &"":
 			return
 		_room_head.visible = false
@@ -747,7 +774,8 @@ class _InfoCard:
 			_rewards.remove_child(ch)
 			ch.queue_free()
 		_fit.call_deferred()
-		_vignette.texture = MapArt.vignette_texture(&"unknown", act)
+		_vignette.texture = MapArt.vignette_texture(chosen_type if chosen_type != &"" else &"unknown", act)
+		_vignette.modulate = LOOK_DIM if chosen_type != &"" else Color.WHITE
 		_title.text = "Looking ahead"
 		_blurb.text = "Your chosen chamber is above. Scroll back up to it, or press Go."
 		_status.visible = false
@@ -759,6 +787,7 @@ class _InfoCard:
 	## once [param is_met] (the unlit one before).
 	func show_teaser(title: String, line: String, is_met: bool) -> void:
 		_room_head.visible = false
+		_vignette.modulate = Color.WHITE
 		for ch: Node in _rewards.get_children():
 			_rewards.remove_child(ch)
 			ch.queue_free()
@@ -804,7 +833,9 @@ class _InfoCard:
 			return Rect2()
 		var col: Control = _legend.get_parent() as Control
 		var top: float = col.position.y + _head_row.position.y
-		var bottom: float = col.position.y + _legend.position.y + _legend.size.y
+		# Down to the board's foot (screens round 3): no bare planks with a
+		# lone grain streak under the key.
+		var bottom: float = maxf(col.position.y + _legend.position.y + _legend.size.y, size.y - 4.0)
 		var r := Rect2(2.0, top - 2.0, size.x - 4.0, bottom - top + 4.0)
 		return Rect2(r.position.round(), r.size.round())
 

@@ -19,8 +19,15 @@ extends RefCounted
 
 ## Pennant size in game px.
 const PENNANT := Vector2i(9, 12)
-## Gap between the pennant and the purse or tally.
-const GAP: float = 2.0
+## Gap between the pennant and the purse or tally: 3 px of clear rock
+## between the pennant's Ink edge and the tag's (screens round 3).
+const GAP: float = 4.0
+## Clear rows between a tag's Ink edge and the top of the chamber's focus
+## bracket (drawn 3 px outside the chamber), at every Text size.
+const BRACKET_CLEAR: float = 3.0
+## How far above the chamber the pennant's foot hangs, so a tag centred on
+## it clears the focus bracket at Text size 100%.
+const PENNANT_LIFT: float = 10.0
 ## Icon sizes in the tally: the map's 12 px reward icons and 16 px chamber
 ## icons, each at 1x on the pixel grid.
 const ICON: float = 12.0
@@ -33,7 +40,17 @@ const CHAMBER_ICON: float = 16.0
 ## shoulder.
 static func pennant_origin(c: CutawayLayout.Chamber, right: bool = false) -> Vector2:
 	var x: float = c.rect.end.x - 3.0 - float(PENNANT.x) if right else c.rect.position.x + 3.0
-	return Vector2(roundf(x), roundf(c.rect.position.y - float(PENNANT.y) - 2.0))
+	return Vector2(roundf(x), roundf(c.rect.position.y - float(PENNANT.y) - PENNANT_LIFT))
+
+
+## The top of a tag [param tag_h] tall (its Ink edge included) beside a
+## pennant at [param at] over a chamber whose top is [param chamber_top]:
+## centred on the pennant, lifted when a large Text size would bring its
+## foot within [constant BRACKET_CLEAR] px of the focus bracket.
+static func tag_top(at: Vector2, tag_h: float, chamber_top: float) -> float:
+	var centred: float = roundf(at.y + float(PENNANT.y) * 0.5 - tag_h * 0.5)
+	var lowest: float = chamber_top - 3.0 - BRACKET_CLEAR - tag_h
+	return minf(centred, lowest)
 
 
 ## The left x of a tag [param w] wide beside a pennant at [param at]: to its
@@ -93,7 +110,9 @@ static func draw(ci: CanvasItem, plan: CutawayLayout, graph: MapGraph, known: Ca
 				items = [{"icon": &"gold", "text": "+%d" % int(n.content[RouteLanes.KEY_PURSE]), "kind": "reward"}]
 			if not items.is_empty():
 				var w: float = tag_width(items, font, fs)
-				_tag(ci, items, Vector2(tag_x(at, w, right), at.y - 2.0), font, fs)
+				# The box is drawn 1 px inside its Ink edge.
+				var top: float = tag_top(at, tag_height(items, font, fs) + 2.0, c.rect.position.y)
+				_tag(ci, items, Vector2(tag_x(at, w, right), top + 1.0), font, fs)
 
 
 ## A lane pennant with its top left at [param at]: crisp pixel rects in the
@@ -148,6 +167,15 @@ static func tag_width(items: Array[Dictionary], font: Font, fs: int) -> float:
 			w += 1.0 + ceilf(font.get_string_size(str(it["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
 		w += 2.0
 	return w
+
+
+## The height of a tag's box holding [param items] (its Ink edge not
+## included) in [param font] at [param fs].
+static func tag_height(items: Array[Dictionary], font: Font, fs: int) -> float:
+	var h: float = roundf(font.get_height(fs))
+	for it: Dictionary in items:
+		h = maxf(h, _icon_px(it))
+	return h + 2.0
 
 
 # A dark tag holding icon tokens, top left at [param at].

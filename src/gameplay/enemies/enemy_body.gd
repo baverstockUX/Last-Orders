@@ -262,7 +262,7 @@ func _build_nodes() -> void:
 	overlay.top = size.y
 	overlay.bar_width = tune.f("hp_bar_width")
 	overlay.bar_height = tune.f("hp_bar_height")
-	overlay.show_bar = def.tier == EnemyDef.TIER_NORMAL
+	overlay.show_bar = def.tier != EnemyDef.TIER_BOSS  # [lane:combat] an elite's crest sits on its own bar (art bible 4.3, art round 3)
 	overlay.crest = is_elite
 	overlay.hp = def.max_hp
 	overlay.max_hp = def.max_hp

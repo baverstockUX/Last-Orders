@@ -108,7 +108,7 @@ func gap_px() -> int:
 func placement(scene_id: StringName) -> Dictionary:
 	var d: Dictionary = (cfg.get("defaults", {}) as Dictionary).duplicate()
 	var s: Dictionary = scene_cfg(scene_id)
-	for k: String in ["align", "bottom_px", "side_px", "max_rows"]:  # [lane:combat] max_rows per scene
+	for k: String in ["align", "bottom_px", "side_px", "max_rows", "band_alpha"]:  # [lane:combat] max_rows per scene; [lane:screens] band_alpha per scene
 		if s.has(k):
 			d[k] = s[k]
 	if not d.has("align"):

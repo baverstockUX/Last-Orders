@@ -793,6 +793,7 @@ func _update_prompts() -> void:
 				level = 1
 		hl.level = level
 	# A patron's own prompt names them, so their tag gives way to it.
+	_names.set_blocker((_prompts[_focus] as InteractionPrompt).rect() if _prompts.has(_focus) and (_prompts[_focus] as InteractionPrompt).is_shown() else Rect2())  # [lane:screens]
 	_names.fade(get_process_delta_time(), _player.position.x, _mode == Mode.WALK, prompted)
 
 

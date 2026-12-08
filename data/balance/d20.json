@@ -41,7 +41,7 @@
       "text": "Glancing blow"
     },
     "tray": {
-      "_comment": "The dice tray (design/gdd/scorecard/dice-tray.md): the next attack d20 is drawn early from the run's attack stream and shown on the HUD, so the player decides what to spend it on. enabled false restores the old roll-on-the-swing exactly. dice: how many upcoming dice show (1 or 2, at most max_dice). luck_cost: Luck spent to reroll the front die (push your luck). view: HUD numbers in art px and seconds. die_px is the front die (16, 32 or 64 use the painted sprites) and numeral_px its numeral (12 draws the bible's 5 x 7 numerals at 1x, 24 at 2x, 0 picks by size) and crit_numeral_px the numeral of a die that will crit or glance (2x, art bible 7), next_die_px the second die; tumble_s the roll-in of a new die (eight hand-stepped frames, 50 ms each at 0.4, and a drop of drop_px), luck_s the Luck reroll's ring and flash, ring_px its radius, glint_s the slow crit glint period. Words: label sits under a plain die, crit_tag under a die that will crit, glance_tag and fumble_tag under a 1 (by fumble_mode), luck_hint beside the reroll key.",
+      "_comment": "The dice tray (design/gdd/scorecard/dice-tray.md): the next attack d20 is drawn early from the run's attack stream and shown on the HUD, so the player decides what to spend it on. enabled false restores the old roll-on-the-swing exactly. dice: how many upcoming dice show (1 or 2, at most max_dice). luck_cost: Luck spent to reroll the front die (push your luck). view: HUD numbers in art px and seconds. die_px is the front die (16, 32 or 64 use the painted sprites) and numeral_px its numeral (12 draws the bible's 5 x 7 numerals at 1x, 24 at 2x, 0 picks by size) and crit_numeral_px the numeral of a die that will crit or glance (2x, art bible 7), next_die_px the second die; tumble_s the roll-in of a new die (eight hand-stepped frames, 50 ms each at 0.4, and a drop of drop_px), luck_s the Luck reroll's ring and flash, ring_px its radius (art round 3: inside the oak plate, inset_px the die's inset from the plate edge), glint_s the slow crit glint period. Words: label sits under a plain die, crit_tag under a die that will crit, glance_tag and fumble_tag under a 1 (by fumble_mode), luck_hint beside the reroll key; loaded_tag the oak tag beside a die that glances only because the Loaded Die widens the fumble range.",
       "enabled": true,
       "dice": 1,
       "max_dice": 2,
@@ -57,7 +57,9 @@
         "tumble_turns": 1.0,
         "drop_px": 6,
         "luck_s": 0.45,
-        "ring_px": 22,
+        "ring_px": 17,
+        "inset_px": 11,
+        "loaded_tag": "1-2",
         "glint_s": 1.6,
         "label": "Next",
         "crit_tag": "CRIT",

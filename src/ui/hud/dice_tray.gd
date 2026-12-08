@@ -83,6 +83,10 @@ var _glint_t: float = 0.0
 var _laid_scale: float = 0.0
 var _tumble_faces: Array[int] = []
 var _die_origin: Vector2 = Vector2.ZERO
+# Local units per die art px (art round 3) and the oak plate painter.
+var _ds: float = 1.0
+var _plate: Control
+var _loaded_tag: PanelContainer
 var _cosmetic := RandomNumberGenerator.new()
 
 
@@ -188,24 +192,23 @@ static func ring_radius(k: float, ring_px: float, reduce_motion: bool) -> float:
 ## turn), and the upright frames flash a passing numeral.
 ## Each entry: [flip_h, flip_v, shows a numeral].
 const TUMBLE_FRAMES: Array = [
-	[false, true, false], [true, false, true], [true, true, false], [false, false, true],
-	[false, true, false], [true, false, true], [true, true, false], [false, false, true],
+	[false, true, false], [true, false, false], [true, true, false], [false, false, false],
+	[false, true, false], [true, false, false], [true, true, false], [false, false, true],
 ]
-## The tray's own filled horseshoe (Bone body, Candle light, Pewter shade,
-## Ink outline): the reroll hint's Luck mark, solid with a closed toe so it
-## never reads as a "U" at 1x.
-const SHOE_ROWS: PackedStringArray = [
-	"kkkk...kkkk",
-	"kwwbk.kwbbk",
-	"kwbbk.kbbpk",
-	"kwbbk.kbbpk",
-	"kwbbk.kbbpk",
-	"kwbbbkbbbpk",
-	"kbbbbbbbbpk",
-	".kbbbbbbpk.",
-	"..kpppppk..",
-	"...kkkkk...",
-]
+## Art round 3: the facet tones turn as the die rolls (the light moves round
+## it), one step a frame, so a tumble still never reads as a settled die;
+## numerals stay hidden until the landing frame.
+const TUMBLE_TONE_TURNS: int = 3
+
+
+## The light, mid and dark facet tones of [param cols] (a [D20Glyph]
+## look) turned [param turn] steps: the tumble's moving light.
+static func turned_tones(cols: Array, turn: int) -> Array:
+	var t: int = posmod(turn, TUMBLE_TONE_TURNS)
+	var out: Array = cols.duplicate()
+	for i: int in TUMBLE_TONE_TURNS:
+		out[i] = cols[(i + t) % TUMBLE_TONE_TURNS]
+	return out
 
 
 ## The tumble frame (0 to 7) at progress [param k] (0 to 1) of a roll-in.
@@ -233,6 +236,38 @@ static func die_extent(die_px: float, global_scale: float) -> float:
 	if g <= 0.0:
 		return die_px
 	return die_px * maxf(roundf(g), 1.0) / g
+
+
+## Art round 3: local units per die art px for a view whose global scale
+## is [param global_scale] under a HUD scale of [param hud_scale]: the die
+## is drawn at the 1x HUD's whole screen px per art px (2 at 1280 x 720),
+## whatever the HUD scale, so it never grows with the words.
+static func die_local_px(global_scale: float, hud_scale: float) -> float:
+	var g: float = absf(global_scale)
+	if g <= 0.0:
+		return 1.0
+	var k: float = maxf(roundf(g / maxf(hud_scale, 1.0)), 1.0)
+	return k / g
+
+
+## Art round 3: true when a crowded HUD (large HUD scale) can keep the
+## wave counter at the top centre on the second row: the counter, half
+## [param half_w] wide about the middle of a [param width] wide HUD, clears
+## the mana row ending at [param left_end] and the relic strip starting at
+## [param right_start].
+static func wave_on_second_row(width: float, half_w: float, left_end: float, right_start: float) -> bool:
+	return wave_centre_x(width, half_w, left_end, right_start) == width / 2.0
+
+
+## Art round 3: the centre x of the wave counter (half [param half_w]
+## wide, its margins included) on the HUD's second row: the middle of a
+## [param width] wide HUD, nudged only as far as it must go to clear the
+## mana row ending at [param left_end] and the relic strip starting at
+## [param right_start]; -1 when the gap between them is too narrow.
+static func wave_centre_x(width: float, half_w: float, left_end: float, right_start: float) -> float:
+	if right_start - left_end < half_w * 2.0:
+		return -1.0
+	return clampf(width / 2.0, left_end + half_w, right_start - half_w)
 
 
 ## The pixels of a whole-pixel circle of radius [param r] about the origin
@@ -310,6 +345,8 @@ func _exit_tree() -> void:
 
 func _build() -> void:
 	var die_px: int = int(_view.get("die_px", 32))
+	_plate = DiePainter.new(_paint_plate)
+	add_child(_plate)
 	_die_box = Control.new()
 	_die_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_die_box.size = Vector2(die_px, die_px)
@@ -331,6 +368,16 @@ func _build() -> void:
 	_tag.theme_type_variation = &"LabelHud"
 	_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_tag)
+	_loaded_tag = PanelContainer.new()
+	_loaded_tag.theme_type_variation = &"PanelTag"
+	_loaded_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var lt := Label.new()
+	lt.theme_type_variation = &"LabelMicro"
+	lt.text = str(_view.get("loaded_tag", "1-2"))
+	lt.add_theme_color_override(&"font_color", UiPalette.CANDLE)
+	_loaded_tag.add_child(lt)
+	_loaded_tag.visible = false
+	add_child(_loaded_tag)
 	_hint = HBoxContainer.new()
 	_hint.add_theme_constant_override(&"separation", 2)
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -450,17 +497,23 @@ func _lay_out() -> void:
 	var gs: float = get_global_transform().get_scale().x if is_inside_tree() else 1.0
 	_laid_scale = gs
 	var die_px: float = float(_die.die_size)
-	# The die and the small die are drawn at whole scales; lay the words out
-	# past what they really cover (art round 2: no overlap at 150 %).
-	var span: float = ceilf(die_extent(die_px, gs))
-	var inset: float = ceilf(die_extent(float(DIE_INSET_PX), gs))
+	# Art round 3: the die, its plate and the small die keep the 1x HUD's
+	# pixel size at any HUD scale (only the words grow); ds is local units
+	# per die art px.
+	var hs: float = maxf(float(_hud.get(&"_scale")) if _hud != null and is_instance_valid(_hud) and _hud.get(&"_scale") != null else 1.0, 1.0)
+	_ds = die_local_px(gs, hs)
+	_die_box.scale = Vector2(_ds, _ds)
+	_next.scale = Vector2(_ds, _ds)
+	_plate.scale = Vector2(_ds, _ds)
+	var span: float = die_px * _ds
+	var inset: float = float(int(_view.get("inset_px", DIE_INSET_PX))) * _ds
 	_die_origin = Vector2(inset, inset)
 	var gap: float = float(_view.get("gap_px", 3))
-	var fumble_sink: float = 1.0 if _die.look == LOOK_FUMBLE else 0.0
+	var fumble_sink: float = _ds if _die.look == LOOK_FUMBLE else 0.0
 	_die_box.position = _die_origin + Vector2(0, fumble_sink)
-	var x: float = inset + span + inset - 1.0
+	var x: float = inset + span + 3.0 * _ds
 	if _next.visible:
-		var next_span: float = ceilf(die_extent(float(_next.die_size), gs))
+		var next_span: float = float(_next.die_size) * _ds
 		_next.position = Vector2(x, inset + span - next_span)
 		x += next_span + gap
 	_tag.reset_size()
@@ -470,10 +523,21 @@ func _lay_out() -> void:
 	# The words stack beside the die, centred on it as a block.
 	var block_h: float = line_h + hint_h
 	var full: float = span + inset * 2.0
-	var top: float = roundf(maxf((full - block_h) / 2.0, 3.0))
+	var top: float = roundf(maxf((full - block_h) / 2.0, 8.0 * _ds))
 	_tag.position = Vector2(x, top)
+	_loaded_tag.visible = _loaded_glance()
+	var tag_w: float = _tag.get_combined_minimum_size().x
+	if _loaded_tag.visible:
+		_loaded_tag.reset_size()
+		_loaded_tag.position = Vector2(x + tag_w + 3.0, top + roundf((line_h - _loaded_tag.get_combined_minimum_size().y) / 2.0))
+		tag_w += 3.0 + _loaded_tag.get_combined_minimum_size().x
 	_hint.position = Vector2(x, top + line_h)
-	size = Vector2(x + maxf(_tag.get_combined_minimum_size().x, _hint.get_combined_minimum_size().x) + inset, maxf(full, block_h + 6.0)).ceil()
+	var right_pad: float = 8.0 * _ds
+	size = Vector2(x + maxf(tag_w, _hint.get_combined_minimum_size().x) + right_pad, maxf(full, block_h + 16.0 * _ds)).ceil()
+	# The plate covers the view in die px, on whole pixels.
+	_plate.position = Vector2.ZERO
+	_plate.size = (size / _ds).ceil()
+	_plate.queue_redraw()
 	queue_redraw()
 
 
@@ -489,10 +553,10 @@ func _tick(delta: float) -> void:
 		_die.spin = 0.0
 		if _reduce_motion:
 			_die.visible = true
-			_die_box.position.y = _die_origin.y + (1.0 if _die.look == LOOK_FUMBLE else 0.0)
+			_die_box.position.y = _die_origin.y + (_ds if _die.look == LOOK_FUMBLE else 0.0)
 		else:
 			_die.visible = false
-			_die_box.position.y = _die_origin.y + float(drop_offset(k, int(_view.get("drop_px", 6)), false)) + (1.0 if _die.look == LOOK_FUMBLE else 0.0)
+			_die_box.position.y = _die_origin.y + (float(drop_offset(k, int(_view.get("drop_px", 6)), false)) + (1.0 if _die.look == LOOK_FUMBLE else 0.0)) * _ds
 		_fx.queue_redraw()
 		if _tumble_t <= 0.0:
 			_die.visible = true
@@ -522,26 +586,29 @@ func _tick(delta: float) -> void:
 		_fx.queue_redraw()
 
 
-# The plate behind the die and its words (art bible 7 panels): outer 1 px
-# Ink, 1 px Dark oak, Soot fill, a 1 px Honey light on the top and left
-# inside edges, chamfered corners. Whole pixels at any HUD scale.
-func _draw() -> void:
-	if _die == null:
+# Art round 3: the plate behind the die and its words is the kit's oak
+# panel 9-slice (art bible 7: Ink outer, Dark oak, Soot fill, Honey top-left
+# light, brass studs, chamfered corners), painted in die art px so its
+# pixels match the die's at any HUD scale.
+func _paint_plate(ci: CanvasItem) -> void:
+	if _plate == null:
 		return
-	var r := Rect2(Vector2.ZERO, size)
-	r = Rect2(r.position.round(), r.size.round())
-	_bevel(r, UiPalette.INK)
-	_bevel(r.grow(-1.0), UiPalette.DARK_OAK)
-	var inner: Rect2 = r.grow(-2.0)
-	draw_rect(inner, UiPalette.SOOT)
-	draw_rect(Rect2(inner.position + Vector2(1, 0), Vector2(inner.size.x - 2.0, 1)), UiPalette.HONEY)
-	draw_rect(Rect2(inner.position + Vector2(0, 1), Vector2(1, inner.size.y - 2.0)), UiPalette.HONEY)
+	ci.draw_style_box(_plate_style(), Rect2(Vector2.ZERO, _plate.size))
 
 
-# A rectangle with its corner pixels cut (chamfer).
-func _bevel(r: Rect2, c: Color) -> void:
-	draw_rect(Rect2(r.position + Vector2(1, 0), Vector2(r.size.x - 2.0, r.size.y)), c)
-	draw_rect(Rect2(r.position + Vector2(0, 1), Vector2(r.size.x, r.size.y - 2.0)), c)
+static var _oak: StyleBox
+
+
+static func _plate_style() -> StyleBox:
+	if _oak == null:
+		_oak = UiKit.nine(&"panel-oak_normal")
+	return _oak
+
+
+# True when the front die glances only because the Loaded Die widened the
+# fumble range (a 2): the oak tag says why.
+func _loaded_glance() -> bool:
+	return _die != null and _die.look == LOOK_FUMBLE and _die.face > 1
 
 
 # Under the die, in die art px: the natural 20's starburst.
@@ -574,7 +641,7 @@ func _draw_tumble(ci: CanvasItem, s: int) -> void:
 	var k: float = 1.0 - _tumble_t / _tumble_s()
 	var i: int = tumble_frame(k)
 	var f: Array = TUMBLE_FRAMES[i]
-	ci.draw_texture(_frame_texture(s, _die.look, bool(f[0]), bool(f[1])), Vector2.ZERO)
+	ci.draw_texture(_frame_texture(s, _die.look, bool(f[0]), bool(f[1]), i), Vector2.ZERO)
 	if bool(f[2]) and s >= D20Glyph.MIN_NUMERAL_DIE:
 		var face: int = _tumble_faces[i] if i < _tumble_faces.size() else 10
 		if i == TUMBLE_FRAMES.size() - 1:
@@ -591,10 +658,22 @@ func _draw_tumble(ci: CanvasItem, s: int) -> void:
 static var _frames: Dictionary = {}
 
 
-static func _frame_texture(s: int, look: StringName, fh: bool, fv: bool) -> Texture2D:
-	var key: String = "%d|%s|%d|%d" % [s, look, int(fh), int(fv)]
+static func _frame_texture(s: int, look: StringName, fh: bool, fv: bool, turn: int = 0) -> Texture2D:
+	var t: int = posmod(turn, TUMBLE_TONE_TURNS)
+	var key: String = "%d|%s|%d|%d|%d" % [s, look, int(fh), int(fv), t]
 	if not _frames.has(key):
 		var img: Image = D20Glyph.body_image(s, look).duplicate()
+		if t != 0:
+			var cols: Array = D20Glyph.LOOKS.get(look, D20Glyph.LOOKS[&"bone"])
+			var to: Array = turned_tones(cols, t)
+			var swaps: Dictionary = {}
+			for i: int in TUMBLE_TONE_TURNS:
+				swaps[(cols[i] as Color).to_html(false)] = to[i]
+			for y: int in img.get_height():
+				for x: int in img.get_width():
+					var c: Color = img.get_pixel(x, y)
+					if c.a > 0.0 and swaps.has(c.to_html(false)):
+						img.set_pixel(x, y, Color(swaps[c.to_html(false)], c.a))
 		if fh:
 			img.flip_x()
 		if fv:
@@ -603,16 +682,62 @@ static func _frame_texture(s: int, look: StringName, fh: bool, fv: bool) -> Text
 	return _frames[key]
 
 
-# The natural 1's crack: a 1 px Ink zigzag across the face and through the
-# numeral, top left to bottom right (art bible 7 "a crack across the face").
+# Art round 3: the glancing die's crack (art bible 7 "a crack across the
+# face"): a 1 px Ink zigzag from the upper left facet down beside the 1's
+# stem, crossing it once low on the face, out to the lower right. A face
+# other than 1 (a Loaded Die 2) keeps its numeral clear: the crack runs
+# down the left facets only. The top edge just inside the outline is lit
+# Bone so the Pewter die separates from the dark plate.
 func _draw_crack(ci: CanvasItem, s: int) -> void:
+	for q: Vector2i in top_light_pixels(s, _die.look):
+		ci.draw_rect(Rect2(Vector2(q), Vector2.ONE), UiPalette.BONE)
+	for q: Vector2i in crack_pixels(s, _die.face):
+		ci.draw_rect(Rect2(Vector2(q), Vector2.ONE), UiPalette.INK)
+
+
+## The crack's pixels on a die of [param s] px showing [param face]
+## (see [method _draw_crack]); whole pixels, 8-connected.
+static func crack_pixels(s: int, face: int) -> Array[Vector2i]:
 	var f: float = float(s) / 32.0
+	var path: Array = [Vector2(7, 10), Vector2(10, 13), Vector2(11, 17), Vector2(19, 20), Vector2(21, 23), Vector2(24, 26)] if face == 1 \
+		else [Vector2(4, 10), Vector2(7, 13), Vector2(6, 17), Vector2(9, 21)]
 	var pts: Array[Vector2i] = []
-	for p: Vector2 in [Vector2(9, 9), Vector2(13, 13), Vector2(12, 16), Vector2(17, 20), Vector2(16, 22), Vector2(21, 26)]:
+	for p: Vector2 in path:
 		pts.append(Vector2i(roundi(p.x * f), roundi(p.y * f)))
+	var out: Array[Vector2i] = []
 	for i: int in pts.size() - 1:
 		for q: Vector2i in D20Glyph.line_pixels(pts[i], pts[i + 1]):
-			ci.draw_rect(Rect2(Vector2(q), Vector2.ONE), UiPalette.INK)
+			if out.is_empty() or out[out.size() - 1] != q:
+				out.append(q)
+	return out
+
+
+static var _top_light: Dictionary = {}
+
+
+## The first pixel inside the die's outline along its top edge (the upper
+## third), for the die of [param s] px in [param look]: lit Bone on a
+## glancing die.
+static func top_light_pixels(s: int, look: StringName) -> Array[Vector2i]:
+	var key: String = "%d|%s" % [s, look]
+	if _top_light.has(key):
+		return _top_light[key]
+	var out: Array[Vector2i] = []
+	var img: Image = D20Glyph.body_image(s, look)
+	var ink: Color = UiPalette.INK
+	for x: int in img.get_width():
+		for y: int in mini(img.get_height(), s / 3 + 1):
+			var c: Color = img.get_pixel(x, y)
+			if c.a <= 0.5:
+				continue
+			# The outline pixel; the next one down is the facet's top.
+			if y + 1 < img.get_height():
+				var under: Color = img.get_pixel(x, y + 1)
+				if under.a > 0.5 and not under.is_equal_approx(ink):
+					out.append(Vector2i(x, y + 1))
+			break
+	_top_light[key] = out
+	return out
 
 
 # The natural 20's Candle glint on the top-left facet (two frames).
@@ -623,27 +748,44 @@ func _draw_glint(ci: CanvasItem, s: int) -> void:
 		ci.draw_rect(Rect2(Vector2(c + d), Vector2.ONE), UiPalette.CANDLE)
 
 
-# The Luck reroll: a closed 1 px ring of horseshoe iron round the die (Gold
-# with Spark at its two open ends while it closes over the tumble), on whole
-# pixels. Reduce flashing: a Bone ring at half strength; Reduce motion: the
-# ring is closed from the start and only fades.
+# Art round 3: the Luck reroll ring, the player's own effect: a
+# whole-pixel ring of 1 px Straw over 1 px Ink round the die, inside the
+# oak plate, closing from a horseshoe (open heels down) over the reroll,
+# with the three Luck pips (small horseshoes) riding its top. Reduce
+# motion: closed and still at full value for the whole reroll, then gone;
+# Reduce flashing: no fade flicker, the same Straw ring.
 func _draw_luck(ci: CanvasItem, s: int) -> void:
-	var c := Vector2i(s >> 1, s >> 1)
+	# The ring stays on the plate while the die drops in under it.
+	var lift: int = roundi((_die_box.position.y - _die_origin.y) / maxf(_ds, 0.001))
+	var c := Vector2i(s >> 1, (s >> 1) - lift)
 	var luck_s: float = maxf(float(_view.get("luck_s", 0.45)), 0.001)
 	var k: float = 1.0 - _luck_t / luck_s
-	var fade: float = 1.0 if k < 0.5 else 1.0 - (k - 0.5) * 2.0
-	var r: int = roundi(ring_radius(k, float(_view.get("ring_px", 22)), _reduce_motion))
+	var fade: float = 1.0 if (_reduce_motion or k < 0.6) else clampf(1.0 - (k - 0.6) / 0.4, 0.0, 1.0)
+	var r: int = roundi(ring_radius(k, float(_view.get("ring_px", 17)), _reduce_motion))
 	var sweep: float = ring_sweep(k, _reduce_motion)
-	var gold: Color = Color(UiPalette.BONE, 0.5 * fade) if _reduce_flashing else Color(UiPalette.GOLD, fade)
-	var spark: Color = gold if _reduce_flashing else Color(UiPalette.SPARK, fade)
-	var gap: float = (1.0 - sweep) * TAU
+	var straw := Color(UiPalette.STRAW, fade)
+	var ink := Color(UiPalette.INK, fade)
+	for p: Vector3 in ring_pixels(r + 1):
+		if ring_lit(p.z, sweep):
+			ci.draw_rect(Rect2(Vector2(c.x + int(p.x), c.y + int(p.y)), Vector2.ONE), ink)
 	for p: Vector3 in ring_pixels(r):
-		if not ring_lit(p.z, sweep):
-			continue
-		var at := Vector2(c.x + int(p.x), c.y + int(p.y))
-		var end: bool = sweep < 1.0 and absf(absf(fposmod(p.z, TAU) - PI) - gap * 0.5) < 0.2
-		ci.draw_rect(Rect2(at - Vector2(0, 1), Vector2(1, 1)), Color(UiPalette.INK, 0.6 * fade))
-		ci.draw_rect(Rect2(at, Vector2.ONE), spark if end else gold)
+		if ring_lit(p.z, sweep):
+			ci.draw_rect(Rect2(Vector2(c.x + int(p.x), c.y + int(p.y)), Vector2.ONE), straw)
+	for a: float in LUCK_PIP_ANGLES:
+		var at := Vector2i(roundi(c.x + sin(a) * r), roundi(c.y - cos(a) * r))
+		for py: int in LUCK_PIP.size():
+			var row: String = LUCK_PIP[py]
+			for px: int in row.length():
+				var ch: String = row[px]
+				if ch == ".":
+					continue
+				ci.draw_rect(Rect2(Vector2(at.x - 2 + px, at.y - 2 + py), Vector2.ONE), straw if ch == "s" else ink)
+
+
+## The Luck pips on the reroll ring (a 3 x 3 horseshoe in a 1 px Ink
+## edge), at these angles from straight up, clockwise.
+const LUCK_PIP_ANGLES: Array[float] = [-0.6, 0.0, 0.6]
+const LUCK_PIP: PackedStringArray = ["kk.kk", "ksksk", "ksksk", "ksssk", ".kkk."]
 
 
 # The natural 20's starburst (art bible 4.3, 7): eight rays on whole
@@ -711,27 +853,16 @@ func _update_hint() -> void:
 			var cap: Dictionary = KeyHintModel.pad_cap(pos, SceneRouter.input_service.prompt_family())
 			var tex: Texture2D = InputPrompts.texture(str(cap["glyph"]))
 			if tex != null:
-				var icon := TextureRect.new()
-				icon.texture = tex
-				icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-				icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-				icon.custom_minimum_size = Vector2(tex.get_width(), tex.get_height())
-				icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-				icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				_hint.add_child(icon)
+				_hint.add_child(_icon(tex))
 			else:
 				_hint.add_child(KeyCap.make(str(cap["label"]), micro, UiPalette.BONE))
 	elif scheme != InputService.SCHEME_TOUCH:
 		var key: String = KeyHintModel.display_name(KeyHintModel.key_for_action(ACTION))
 		if not key.is_empty():
 			_hint.add_child(KeyCap.make(key, micro, UiPalette.BONE))
-	var shoe := TextureRect.new()
-	shoe.texture = _shoe_texture()
-	shoe.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	shoe.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-	shoe.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	shoe.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hint.add_child(shoe)
+	# Art round 3: the HUD's own Luck horseshoe (top right), so the mark
+	# reads as Luck and never as a letter.
+	_hint.add_child(_icon(LuckToken.texture(true)))
 	var word := Label.new()
 	word.theme_type_variation = &"LabelMicro"
 	word.text = str(_view.get("luck_hint", "Reroll"))
@@ -739,6 +870,26 @@ func _update_hint() -> void:
 	word.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hint.add_child(word)
 	_lay_out()
+
+
+## Art round 3: whole-pixel scale of an icon beside text at
+## [param text_pct] %: 2x from 150 % up, so glyphs grow with the words.
+static func icon_scale(text_pct: int) -> int:
+	return 2 if text_pct >= 150 else 1
+
+
+# A pixel icon for the hint row, scaled with the Text size.
+func _icon(tex: Texture2D) -> TextureRect:
+	var k: int = icon_scale(AccessibilityApplier.text_scale_pct(_settings))
+	var icon := TextureRect.new()
+	icon.texture = tex
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_SCALE
+	icon.custom_minimum_size = Vector2(tex.get_width(), tex.get_height()) * k
+	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return icon
 
 
 # Shows the touch LUCK button only while a reroll is possible.
@@ -757,12 +908,3 @@ func _set_touch_shown(on: bool) -> void:
 	if _touch.has_method(&"set_action_shown"):
 		_touch.call(&"set_action_shown", ACTION, on)
 	_touch_shown = want
-
-
-static var _shoe: Texture2D
-
-
-static func _shoe_texture() -> Texture2D:
-	if _shoe == null:
-		_shoe = ImageTexture.create_from_image(HudArt.from_rows(SHOE_ROWS))
-	return _shoe

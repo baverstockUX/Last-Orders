@@ -18,6 +18,11 @@ const HAZARDS: Dictionary = {
 	"mould": preload("res://src/gameplay/rooms/hazards/mould_patch.gd"),
 }
 const LIGHT_SCRIPT: GDScript = preload("res://src/gameplay/rooms/room_light.gd")
+## Art round 3 ([lane:combat]): the decor layer (bottle racks, candles,
+## cobwebs, casks) draws under the stepped candle pools (z -2), so a pool
+## lights the racks as a whole round disc instead of being cut into a cone
+## by them. Still over the backdrop (z -10).
+const DECOR_Z: int = -3
 const WATER_SCRIPT: GDScript = preload("res://src/gameplay/rooms/room_water.gd")
 
 var _tiles: RoomTileset
@@ -58,7 +63,7 @@ func build(layout: RoomLayout, root: Node2D) -> Dictionary:
 	_ctx.tiles = _tiles
 	var solid: TileMapLayer = _layer(root, "Solid", 0)
 	var oneway: TileMapLayer = _layer(root, "OneWay", 0)
-	var decor: TileMapLayer = _layer(root, "Decor", 1)
+	var decor: TileMapLayer = _layer(root, "Decor", DECOR_Z)  # [lane:combat] under the candle pools (art round 3)
 	decor.collision_enabled = false
 	_paint_tiles(layout, solid, oneway)
 	_paint_decor(layout, decor)

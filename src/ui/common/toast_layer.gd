@@ -1,7 +1,7 @@
 class_name ToastLayer
 extends CanvasLayer
 ## Short notices from [code]Bus.toast_requested[/code] ("Saved", "Luck full",
-## save recovery messages), stacked at the bottom centre on small oak tags.
+## save recovery messages), stacked at the bottom centre on small oak plates.
 ## Each slides up, stays balance.ui.toast_s, then fades. A persistent overlay:
 ## [UiShell] adds it to the SceneRouter shell so it survives scene changes.
 ## Layer 95: above menus (20) and the data overlay (90), below the fader (100).
@@ -89,7 +89,9 @@ func show_toast(text: String) -> void:
 	if queue.items.size() <= before:
 		_drop_missing()
 	var tag := PanelContainer.new()
-	tag.theme_type_variation = &"PanelTag"
+	# The kit's oak 9-slice, Honey-lit edge and all, so a toast reads as
+	# game UI over busy art (screens round 3: the thin tag frame did not).
+	tag.theme_type_variation = &"PanelOak"
 	tag.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var label := Label.new()

@@ -41,6 +41,8 @@ func setup(area: String, ramp_id: String, parallax: Dictionary, ambience: Dictio
 	var cap: float = lighting.value_cap_for(act) if lighting != null else 1.0  # [lane:combat]
 	if cap < 1.0:
 		_cap_layers(cap)
+	if lighting != null and lighting.backdrop_unlit:  # [lane:combat] art round 3
+		_unlit_layers()
 	_add_dust(bounds, Color(str(ambience.get("dust", "#988C94"))), int(ambience.get("dust_amount", 24)))
 	var cm := CanvasModulate.new()
 	cm.name = "Gloom"
@@ -69,6 +71,16 @@ func _cap_layers(cap: float) -> void:
 					# Candle lights add after the cap; under a cap they skip the
 					# backdrop (the stepped pools still light the wall).
 					(s as Sprite2D).light_mask = 0
+
+
+# Art round 3 ([lane:combat]): the soft lights skip the backdrop layers
+# (the stepped pools light the wall instead).
+func _unlit_layers() -> void:
+	for layer: Node in get_children():
+		if layer is Parallax2D:
+			for s: Node in layer.get_children():
+				if s is CanvasItem:
+					(s as CanvasItem).light_mask = 0
 
 
 static func _cached(ramp_id: String, layer: String) -> Texture2D:

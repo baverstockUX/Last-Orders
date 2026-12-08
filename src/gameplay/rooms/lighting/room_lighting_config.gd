@@ -84,6 +84,11 @@ var gloom_lift: Dictionary = {}
 ## backdrop pixel may keep (art bible 4.5 value cap; art round 2). Brighter
 ## pixels are scaled down to it, so the lift stays in the dark stripes.
 var value_cap: Dictionary = {}
+## Art round 3: true keeps the soft candle and hero lights off the backdrop
+## in every act, so the wall is lit only by the stepped three-band pools
+## (one round pool shape everywhere; a soft light on a pillar read as a
+## searchlight cone).
+var backdrop_unlit: bool = false
 ## Act -> energy of the character light, a [DirectionalLight2D] that lights
 ## only the hero and the enemies, so figures sit a clear value step above
 ## the lifted wall (art bible 4.5 figure and ground).
@@ -157,6 +162,7 @@ func _init(block: Dictionary = {}, settings: Dictionary = {}) -> void:
 	mid_gain = _dict(bd, "mid_gain")
 	gloom_lift = _dict(bd, "gloom_lift")
 	value_cap = _dict(bd, "value_cap")
+	backdrop_unlit = bool(bd.get("unlit", false)) and not legacy
 	var ch: Dictionary = _dict(block, "characters")
 	character_energy = _dict(ch, "light_energy")
 	character_colour = _colour(ch, "light_colour", character_colour)

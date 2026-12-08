@@ -46,6 +46,7 @@ func begin(seconds: float, save_stat: StringName = &"", kind: StringName = &"mel
 	_active = true
 	_t = 0.0
 	_len = maxf(0.05, seconds)
+	light_mask = 0  # [lane:combat] the glyph keeps Ember red under candle and figure lights
 	_save_color = P.stat_color(save_stat) if save_stat != &"" else Color.TRANSPARENT
 	threat = TellStyle.threat_type(kind)
 	glyph = TellStyle.glyph_for(kind)  # [lane:combat]
@@ -168,9 +169,9 @@ static func draw_glyph(ci: CanvasItem, kind: StringName, at: Vector2, col: Color
 
 # Art round 2 ([lane:combat]): one mark per tell, by attack class. The
 # class glyph sits over the head; a melee swing adds a swing arc at the
-# weapon that sweeps open over the tell, a shot a plain closing ring (no
-# ticks, so it never reads as a second reticle) at the bow hand. Drops and
-# charges carry their timing on the ground mark instead, so nothing sits
+# weapon that sweeps open over the tell. A shot carries its timing on the
+# aim line and brackets (art round 3: the head reticle is its only
+# reticle); drops and charges on their ground marks, so nothing else sits
 # on the body. A save attack keeps its save-colour ring.
 func _draw_styled() -> void:
 	var k: float = clampf(_t / _len, 0.0, 1.0)
@@ -186,12 +187,6 @@ func _draw_styled() -> void:
 			var c: Vector2 = g + Vector2(-4.0 * f, 6.0)
 			draw_arc(c, r, mid - sweep * 0.5, mid + sweep * 0.5, 12, P.INK, 4.0 if heavy else 3.0)
 			draw_arc(c, r, mid - sweep * 0.5, mid + sweep * 0.5, 12, tc, 2.0 if heavy else 1.0)
-		TellStyle.GLYPH_RETICLE:
-			var ring_r: float = roundf(lerpf(8.0, 4.0, k))
-			draw_arc(g, ring_r, 0.0, TAU, 20, P.INK, 3.0)
-			draw_arc(g, ring_r, 0.0, TAU, 20, tc, 1.0)
-			draw_rect(Rect2(g - Vector2(2, 2), Vector2(4, 4)), P.INK)
-			draw_rect(Rect2(g - Vector2(1, 1), Vector2(2, 2)), tc)
 	if _save_color.a > 0.0:
 		var sr: float = lerpf(18.0, 6.0, k) + 4.0
 		draw_arc(g, sr, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - k), 24, _save_color, 2.0)
@@ -200,50 +195,82 @@ func _draw_styled() -> void:
 		_edge_arrow()
 
 
+## Height and width of the box every class glyph fits, Ink outline
+## included, in art px (art round 3: one size for "!", reticle and
+## chevrons).
+const GLYPH_BOX_PX: int = 12
+## The class glyphs as pixel rows ("#" lit, "." clear), 10 x 10 at most,
+## inside the 1 px Ink outline that [method draw_class_glyph] adds. The
+## charge glyph is the drop glyph turned to point the way it runs.
+const GLYPH_ROWS: Dictionary = {
+	&"bang": [
+		"....##....", "....##....", "....##....", "....##....", "....##....",
+		"....##....", "....##....", "..........", "....##....", "....##....",
+	],
+	&"reticle": [
+		"....##....", "...####...", "..#.##.#..", ".#......#.", "###.##.###",
+		"###.##.###", ".#......#.", "..#.##.#..", "...####...", "....##....",
+	],
+	&"drop": [
+		"##......##", ".##....##.", "..##..##..", "...####...", "....##....",
+		"##......##", ".##....##.", "..##..##..", "...####...", "....##....",
+	],
+}
+
+
+## The lit pixels of class glyph [param kind] facing [param dir] (charge
+## only), as offsets from the glyph's top left inside its outline.
+static func glyph_pixels(kind: StringName, dir: int = 1) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var key: StringName = kind
+	if kind == TellStyle.GLYPH_CHARGE:
+		key = &"drop"
+	elif kind == TellStyle.GLYPH_RETICLE:
+		key = &"reticle"
+	elif kind == TellStyle.GLYPH_DROP:
+		key = &"drop"
+	else:
+		key = &"bang"
+	var rows: Array = GLYPH_ROWS[key]
+	var n: int = rows.size()
+	for y: int in n:
+		var row: String = rows[y]
+		for x: int in row.length():
+			if row[x] != "#":
+				continue
+			if kind == TellStyle.GLYPH_CHARGE:
+				# Turned a quarter: the chevrons point right, mirrored for left.
+				var cx: int = y if dir >= 0 else n - 1 - y
+				out.append(Vector2i(cx, x))
+			else:
+				out.append(Vector2i(x, y))
+	return out
+
+
 ## Draws attack-class glyph [param kind] ([constant TellStyle.GLYPH_BANG]
-## and so on) on [param ci] centred above [param at], Ink backed, on whole
-## pixels at [param size] times its art size: "!" for a swing, a reticle for
-## a shot, two chevrons pointing [param dir] for a charge, two down
-## chevrons for a drop. [param heavy] (imminent) draws it a pixel bolder.
-## Shared with the room overlay's edge arrows. ([lane:combat])
+## and so on) on [param ci] with its box's bottom centre at [param at],
+## Ink backed, on whole pixels at [param size] times its art size: "!" for
+## a swing, a reticle for a shot, two chevrons pointing [param dir] for a
+## charge, two down chevrons for a drop. Every glyph fits the one
+## [constant GLYPH_BOX_PX] box. [param heavy] (imminent) widens the "!"
+## by a pixel (the rim and its pulse carry imminence for the others). Shared with the room overlay's edge arrows.
+## ([lane:combat])
 static func draw_class_glyph(ci: CanvasItem, kind: StringName, at: Vector2, col: Color, size: float, dir: int = 1, heavy: bool = false) -> void:
 	var s: float = maxf(roundf(size), 1.0)
-	var o: Vector2 = at.round()
-	var b: float = 1.0 if heavy else 0.0
-	match kind:
-		TellStyle.GLYPH_RETICLE:
-			var c: Vector2 = o + Vector2(0, -5) * s
-			ci.draw_arc(c, 5.0 * s, 0.0, TAU, 16, P.INK, (3.0 + b) * s)
-			ci.draw_arc(c, 5.0 * s, 0.0, TAU, 16, col, (1.0 + b) * s)
-			for d: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
-				ci.draw_line(c + d * 3.0 * s, c + d * 9.0 * s, P.INK, 3.0 * s)
-			for d: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
-				ci.draw_line(c + d * 3.5 * s, c + d * 8.5 * s, col, 1.0 * s)
-		TellStyle.GLYPH_DROP, TellStyle.GLYPH_CHARGE:
-			var down: bool = kind == TellStyle.GLYPH_DROP
-			var f: float = 1.0 if dir >= 0 else -1.0
-			for i: int in 2:
-				var tip: Vector2
-				var outer: PackedVector2Array
-				var inner: PackedVector2Array
-				if down:
-					tip = o + Vector2(0, -7.0 + 6.0 * float(i)) * s
-					outer = PackedVector2Array([tip + Vector2(-7, -5) * s, tip + Vector2(7, -5) * s, tip + Vector2(0, 2 + b) * s])
-					inner = PackedVector2Array([tip + Vector2(-5, -4) * s, tip + Vector2(5, -4) * s, tip + Vector2(0, b) * s])
-				else:
-					tip = o + Vector2(f * (-3.0 + 6.0 * float(i)), -6.0) * s
-					outer = PackedVector2Array([tip + Vector2(-5 * f, -7) * s, tip + Vector2(-5 * f, 7) * s, tip + Vector2((2 + b) * f, 0) * s])
-					inner = PackedVector2Array([tip + Vector2(-4 * f, -5) * s, tip + Vector2(-4 * f, 5) * s, tip + Vector2(b * f, 0) * s])
-				ci.draw_colored_polygon(outer, P.INK)
-				ci.draw_colored_polygon(inner, col)
-		_:
-			# "!": a 2 px bar 7 tall and a 2 x 2 dot, a 1 px Ink outline round both.
-			var w: float = 2.0 + b
-			var x: float = o.x - roundf(w * 0.5) * s
-			ci.draw_rect(Rect2(Vector2(x - s, o.y - 12.0 * s), Vector2(w + 2.0, 9.0) * s), P.INK)
-			ci.draw_rect(Rect2(Vector2(x, o.y - 11.0 * s), Vector2(w, 7.0) * s), col)
-			ci.draw_rect(Rect2(Vector2(x - s, o.y - 2.0 * s), Vector2(w + 2.0, 4.0) * s), P.INK)
-			ci.draw_rect(Rect2(Vector2(x, o.y - 1.0 * s), Vector2(w, 2.0) * s), col)
+	var pix: Array[Vector2i] = glyph_pixels(kind, dir)
+	var lit: Dictionary = {}
+	for p: Vector2i in pix:
+		lit[p] = true
+		if heavy and kind == TellStyle.GLYPH_BANG:
+			lit[p + Vector2i(1, 0)] = true
+	# Top left of the 10 x 10 lit area, so the 12 px box sits on [param at].
+	var o: Vector2 = at.round() + Vector2(-5.0, -float(GLYPH_BOX_PX) + 1.0) * s
+	for p: Variant in lit:
+		var q: Vector2i = p
+		ci.draw_rect(Rect2(o + Vector2(q.x - 1, q.y - 1) * s, Vector2(3, 3) * s), P.INK)
+	for p: Variant in lit:
+		var q: Vector2i = p
+		ci.draw_rect(Rect2(o + Vector2(q) * s, Vector2(s, s)), col)
 
 
 func _star(c: Vector2, s: float, col: Color) -> void:

@@ -95,7 +95,7 @@
       "claim_reward": "Win tonight: {title}, +{embers} Embers",
       "claim_rewards": "Win tonight: {count} prizes, +{embers} Embers",
       "next_rank": "Next rank (+{pts}): {line}",
-      "top_rank": "Top rank. Press again to wipe it off the board.",
+      "top_rank": "Top rank. Press again to remove it.",
       "all_rewards": "Every prize on the board is yours.",
       "best": "Best night won: {points} pts",
       "best_none": "No night won at stakes yet",

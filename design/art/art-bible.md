@@ -354,6 +354,23 @@ Spark pixel) at the corners, chamfered corners. Parchment panel (Straw fill, Hon
 torn 2 px edge) for the map, Ledger and events. Buttons have 3 states: normal, hover (Candle
 outline), pressed (shifted down 1 px).
 
+**Focus.** Keyboard and gamepad focus is always a Candle N8 outline drawn outside the element's own
+edge, on every background. Spark is never a focus colour (it means a crit or a natural 20, 4.3).
+
+**The close X (one rule, decided 2026-12-07, screens round 3).** Every modal panel or card the player
+may leave without answering it carries the corner X, inset `ui.close_button.corner_inset_px` from the
+frame, even when a labelled button ("Done", "Cancel", "Got it") or a key in the hint strip also leaves.
+The X is the one mouse and touch way out that looks the same everywhere, so it is never dropped for
+being redundant. Two cases have no X: a card that asks a question the player must answer (the Gentle
+Nights offer, a level-up or spoils choice: its buttons are the answer, and a close attempt nudges
+them), and full-screen pages that are not modals (the run results and recap page, whose buttons lead
+on). The X never collides with a tab, a title ribbon or the frame: when it would at a large Text size,
+it moves up onto the banner line.
+
+**World labels in the tavern.** Name tags and interaction prompts sit on a Soot N2 plate with a 1 px
+Ink edge, 2 px of padding, so they read over firelight, candles and bright windows. A prompt shows the
+key as the kit keycap (the same cap as the key hint strip), never typed brackets such as "[E]".
+
 **Typography.**
 
 | Use | Font | Licence | Size |

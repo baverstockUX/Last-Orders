@@ -37,6 +37,9 @@ var _body_size: Vector2 = Vector2(24, 32)
 
 ## How far the act rim colour replaces the top inner edge (art round 2).
 const RIM_AMOUNT: float = 0.85
+## The low beat of the elite rim's 1 Hz pulse (art round 3).
+const ELITE_RIM_LOW: float = 0.55
+var _gold_rim: bool = false
 
 
 ## The act rim light of art bible 4.6.3 for an enemy of [param act]: Bone N7
@@ -48,6 +51,23 @@ static func act_rim(act: int) -> Color:
 		3:
 			return P.VELVET[5]
 	return P.BONE
+
+
+## The rim colour of an enemy of [param act]: Gold F5 for an
+## [param elite], else [method act_rim] (art bible 4.6.3, art round 3).
+static func rim_colour_for(act: int, elite: bool) -> Color:
+	return P.GOLD if elite else act_rim(act)
+
+
+## Rim thickness in art px: 2 on a boss's head and shoulders, else 1.
+static func rim_px_for(boss: bool) -> int:
+	return 2 if boss else 1
+
+
+## The elite rim's strength at [param t] seconds: a 1 Hz pulse between
+## [constant ELITE_RIM_LOW] and 1 that never drops to the body colour.
+static func elite_pulse(t: float) -> float:
+	return ELITE_RIM_LOW + (1.0 - ELITE_RIM_LOW) * (0.5 + 0.5 * sin(t * TAU))
 
 
 ## Builds the look for [param def]; [param use_art] false forces the fallback.
@@ -65,10 +85,12 @@ func build(def: EnemyDef, use_art: bool = true) -> void:
 		sprite.material = material_fx
 		sprite.centered = true
 		add_child(sprite)
-		# Art round 2 ([lane:combat]): the act rim light inside the top outline.
-		if not def.is_boss():
-			material_fx.set_shader_parameter(&"rim_color", act_rim(def.home_act))
-			material_fx.set_shader_parameter(&"rim_amount", RIM_AMOUNT)
+		# Art rounds 2 and 3 ([lane:combat]): the rim light inside the outline
+		# (art bible 4.6.3): the act colour, Gold for an elite, and 2 px on a
+		# boss's head and shoulders.
+		material_fx.set_shader_parameter(&"rim_color", rim_colour_for(def.home_act, def.is_elite() and not def.is_champion()))
+		material_fx.set_shader_parameter(&"rim_amount", RIM_AMOUNT)
+		material_fx.set_shader_parameter(&"rim_px", rim_px_for(def.is_boss()))
 	else:
 		art = ProceduralEnemyArt.new()
 		art.archetype = def.id
@@ -78,6 +100,9 @@ func build(def: EnemyDef, use_art: bool = true) -> void:
 		art.material = material_fx
 		add_child(art)
 	elite_rim = def.is_elite() or def.is_champion()
+	# An elite's Gold rim is the inner rim light, pulsing (below); only a
+	# veteran champion keeps the outer affix outline. ([lane:combat])
+	_gold_rim = sprite != null and def.is_elite() and not def.is_champion()
 	# Veteran champions wear their affix colour as the rim (veterans-and-classes.md rule 3).
 	if def.is_champion() and def.champion_rim.a > 0.0:
 		material_fx.set_shader_parameter(&"outline_color", def.champion_rim)
@@ -194,7 +219,9 @@ func tick(delta: float) -> void:
 		amount = 1.0
 	material_fx.set_shader_parameter(&"flash_color", _flash_color)
 	material_fx.set_shader_parameter(&"flash_amount", amount)
-	if elite_rim:
+	if _gold_rim:
+		material_fx.set_shader_parameter(&"rim_amount", elite_pulse(_t))
+	elif elite_rim:
 		material_fx.set_shader_parameter(&"outline_amount", 0.55 + 0.45 * sin(_t * TAU))
 
 

@@ -24,6 +24,10 @@ var _panel: PanelContainer
 var _row: HBoxContainer
 var _icon: TextureRect
 var _label: Label
+## The keyboard key as the kit keycap (art bible 7: never typed "[E]").
+var _cap: KeyCap
+## The key's bracketed text ("[E]") while the cap shows, for [method text].
+var _inline: String = ""
 var _glyph: String = "E"
 var _verb: String = ""
 var _shown: bool = false
@@ -62,6 +66,9 @@ func _ready() -> void:
 	_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_icon.visible = false
 	_row.add_child(_icon)
+	_cap = KeyCap.make("", UiThemeBuilder.live_role_size(&"micro"), UiPalette.BONE)
+	_cap.visible = false
+	_row.add_child(_cap)
 	_label = Label.new()
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# HUD role size at the player's Text size, Candle with the world-text
@@ -110,7 +117,19 @@ func set_prompt(verb: String, prompt: Dictionary) -> void:
 	var tex: Texture2D = InputPrompts.texture(glyph_path)
 	_icon.texture = tex
 	_icon.visible = tex != null
+	var key_name: String = str(prompt.get("text", ""))
+	_inline = ""
+	_cap.visible = false
 	if tex != null:
+		_label.text = verb
+	elif is_key_name(key_name):
+		# A keyboard key: the kit keycap, as in the key hint strip.
+		_inline = str(prompt.get("inline", "[%s]" % key_name))
+		_cap.key_text = key_name
+		_cap.font_size = UiThemeBuilder.live_role_size(&"micro")
+		_cap.update_minimum_size()
+		_cap.queue_redraw()
+		_cap.visible = true
 		_label.text = verb
 	else:
 		var inline: String = str(prompt.get("inline", ""))
@@ -121,9 +140,16 @@ func set_prompt(verb: String, prompt: Dictionary) -> void:
 	_panel.position = Vector2(-roundf(_panel.size.x / 2.0), -_panel.size.y)
 
 
-## The prompt's text, for tests and accessibility.
+## The prompt's text, for tests and accessibility ("[E] Talk to Mara"
+## while the keycap shows).
 func text() -> String:
-	return _label.text
+	return "%s %s" % [_inline, _label.text] if _cap != null and _cap.visible else _label.text
+
+
+## True when [param key] names a keyboard key to draw as a keycap, not a
+## word such as "Tap" or "Click" (touch and mouse prompts stay words).
+static func is_key_name(key: String) -> bool:
+	return not key.is_empty() and not (key in ["Tap", "Click"])
 
 
 ## True while a gamepad glyph picture shows beside the text.

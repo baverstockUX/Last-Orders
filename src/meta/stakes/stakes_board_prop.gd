@@ -100,17 +100,28 @@ func _draw() -> void:
 	_rect(Rect2i(left + 3, top + 3, _w - 6, board_h - 6), P.N3)
 	_rect(Rect2i(left + 3, top + 3, _w - 6, 1), P.N4)
 	_rect(Rect2i(left + 3, top + board_h - 4, _w - 6, 1), P.N2)
-	# The heading: a chalk die and a scrawled underline.
-	var hx: int = left + 5
-	var hy: int = top + 5
-	_rect(Rect2i(hx, hy, 5, 5), CHALK)
-	_rect(Rect2i(hx + 1, hy + 1, 3, 3), P.N3)
-	_rect(Rect2i(hx + 2, hy + 2, 1, 1), CHALK)
-	for i: int in range(0, _w - 18):
-		_rect(Rect2i(hx + 7 + i, hy + 2 + (1 if i % 5 == 2 else 0), 1, 1), CHALK_DIM if i % 7 == 6 else CHALK)
+	# The heading (screens round 3: the board needs the House's mark to read
+	# as the Stakes, not a menu slate): a Blood house band across the slate's
+	# top with a bone die between two Gold studs, the panel ribbon's colours.  # [lane:screens]
+	var bx: int = left + 3
+	var by: int = top + 3
+	var bw: int = _w - 6
+	_rect(Rect2i(bx, by, bw, 9), UiPalette.BLOOD)
+	_rect(Rect2i(bx, by, bw, 1), UiPalette.EMBER_RED)
+	_rect(Rect2i(bx, by + 8, bw, 1), UiPalette.WINE)
+	var dx: int = -4
+	var dy: int = by + 1
+	_rect(Rect2i(dx, dy, 7, 7), UiPalette.INK)
+	_rect(Rect2i(dx + 1, dy + 1, 5, 5), UiPalette.BONE)
+	_rect(Rect2i(dx + 1, dy + 1, 5, 1), UiPalette.CANDLE)
+	for i: int in 3:
+		_rect(Rect2i(dx + 1 + i * 2, dy + 1 + i * 2, 1, 1), UiPalette.INK)
+	for sx: int in [bx + 3, bx + bw - 6]:
+		_rect(Rect2i(sx, by + 3, 3, 3), UiPalette.GOLD)
+		_rect(Rect2i(sx + 1, by + 3, 1, 1), UiPalette.SPARK)
 	# Tallies: one stroke a point, struck through in fives.
 	var tx: int = left + 5
-	var ty: int = top + 14
+	var ty: int = top + 15
 	var drawn: int = 0
 	var row_w: int = _w - 10
 	while drawn < _points and ty + 6 <= top + board_h - 4:

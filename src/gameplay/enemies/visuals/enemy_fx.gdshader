@@ -19,11 +19,17 @@ uniform vec4 tell_color : source_color = vec4(0.702, 0.196, 0.184, 1.0);
 uniform float tell_amount : hint_range(0.0, 1.0) = 0.0;
 uniform int tell_px = 1;
 uniform float tell_fill : hint_range(0.0, 1.0) = 0.0;
-// Act rim light (art bible 4.6.3, art round 2): the first pixel inside the
-// Ink outline along the top edge takes the act's rim colour (Bone in Act 1,
-// T6 in Act 2, V6 in Act 3), rim_amount of the way. Sprites only.
+// Act rim light (art bible 4.6.3, art rounds 2 and 3): the first pixel
+// inside the Ink outline along the top edge, and along the outer sides in
+// the upper part of the figure (head, shoulders, outer arm), takes the rim
+// colour (Bone in Act 1, T6 in Act 2, V6 in Act 3, Gold for elites),
+// rim_amount of the way. rim_px 2 thickens the top edge (bosses: head and
+// shoulders). rim_side_share: how far down the figure (0 to 1 of the
+// texture height) the side rim runs. Sprites only.
 uniform vec4 rim_color : source_color = vec4(0.796, 0.749, 0.722, 1.0);
 uniform float rim_amount : hint_range(0.0, 1.0) = 0.0;
+uniform int rim_px = 1;
+uniform float rim_side_share : hint_range(0.0, 1.0) = 0.6;
 
 varying vec2 local_pos;
 
@@ -64,9 +70,27 @@ void fragment() {
 	}
 	if (rim_amount > 0.0 && c.a > 0.5) {
 		vec2 px = TEXTURE_PIXEL_SIZE;
+		// Top edge: the outline pixel above, open air above that (or, for a
+		// 2 px rim, one more inner row under it).
 		float up1 = texture(TEXTURE, UV - vec2(0.0, px.y)).a;
 		float up2 = texture(TEXTURE, UV - vec2(0.0, px.y * 2.0)).a;
-		if (up1 > 0.5 && up2 < 0.5) {
+		float up3 = texture(TEXTURE, UV - vec2(0.0, px.y * 3.0)).a;
+		bool top = up1 > 0.5 && up2 < 0.5;
+		if (rim_px > 1 && !top) {
+			top = up1 > 0.5 && up2 > 0.5 && up3 < 0.5;
+		}
+		// Outer sides, upper part only: the outline pixel beside, air past it.
+		bool side = false;
+		if (UV.y < rim_side_share) {
+			float l1 = texture(TEXTURE, UV - vec2(px.x, 0.0)).a;
+			float l2 = texture(TEXTURE, UV - vec2(px.x * 2.0, 0.0)).a;
+			float r1 = texture(TEXTURE, UV + vec2(px.x, 0.0)).a;
+			float r2 = texture(TEXTURE, UV + vec2(px.x * 2.0, 0.0)).a;
+			side = (l1 > 0.5 && l2 < 0.5) || (r1 > 0.5 && r2 < 0.5);
+		}
+		// The outline itself stays Ink: only inner pixels take the rim.
+		float lum_here = dot(c.rgb, vec3(0.299, 0.587, 0.114));
+		if ((top || side) && lum_here > 0.08) {
 			c.rgb = mix(c.rgb, rim_color.rgb, rim_amount);
 		}
 	}

@@ -208,10 +208,10 @@ func _tell_plate(body: Node2D, tel: Telegraph, centre: Vector2, zoom: Vector2, v
 	var r := Rect2((pos - Vector2(half, half)).round(), Vector2(half, half) * 2.0)
 	# Arrow on the side that faces the attacker.
 	var side: Vector2 = dir.orthogonal()
-	var tip: Vector2 = pos + dir * (half + 7.0)
+	var tip: Vector2 = pos + dir * (half + 8.0)
 	var base: Vector2 = pos + dir * (half - 1.0)
-	draw_colored_polygon(PackedVector2Array([tip + dir, base + side * 7.0, base - side * 7.0]), RoomPalette.INK)
-	draw_colored_polygon(PackedVector2Array([tip - dir, base + side * 5.0, base - side * 5.0]), col)
+	draw_colored_polygon(PackedVector2Array([tip + dir, base + side * 8.0, base - side * 8.0]), RoomPalette.INK)
+	draw_colored_polygon(PackedVector2Array([tip - dir, base + side * 6.0, base - side * 6.0]), col)
 	draw_rect(r, RoomPalette.INK)
 	draw_rect(r.grow(-1.0), RoomPalette.SOOT)
 	var f: int = 1 if dir.x >= 0.0 else -1

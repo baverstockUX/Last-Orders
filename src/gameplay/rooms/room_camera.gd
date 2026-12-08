@@ -241,6 +241,11 @@ func _frame(goal: Vector2, delta: float) -> Vector2:
 	var hero: Vector2 = target.global_position
 	var box := Rect2(hero + Vector2(-16, -56), Vector2(32, 56))
 	var any: bool = false
+	# Art round 3: the nearest framed threat pulls the focus to the
+	# midpoint, and a framed boss keeps a margin to the screen edge.
+	var nearest: Vector2 = Vector2.INF
+	var nearest_d: float = INF
+	var nearest_h: float = 40.0
 	for t: Variant in threats:
 		if not is_instance_valid(t) or not (t is Node2D):
 			continue
@@ -248,11 +253,20 @@ func _frame(goal: Vector2, delta: float) -> Vector2:
 		var tel: Variant = n.get(&"telegraph")
 		var telling: bool = tel is Object and (tel as Object).has_method(&"is_active") and bool((tel as Object).call(&"is_active"))
 		if framing.frames(hero, n.global_position, telling):
-			box = box.expand(n.global_position).expand(n.global_position + Vector2(0, -40))
+			var d: Variant = n.get(&"def")
+			var size := Vector2(24, 40)
+			if d is Object and (d as Object).get(&"body_size") is Vector2:
+				size = (d as Object).get(&"body_size")
+			box = box.merge(framing.threat_box(n.global_position, size, bool(n.get(&"is_boss"))))
 			any = true
+			var dist: float = hero.distance_to(n.global_position)
+			if dist < nearest_d:
+				nearest_d = dist
+				nearest = n.global_position
+				nearest_h = size.y
 	var want: float = framing.rest_zoom()
 	if any:
-		goal = framing.framed_focus(goal, box)
+		goal = framing.nearest_focus(goal, box, nearest, nearest_h * 0.5)
 		want = framing.fit_zoom(goal, box, get_viewport_rect().size if is_inside_tree() else Vector2(640, 360))
 	framing.update(delta, framing.crisp(want, stretch_scale()))
 	return goal

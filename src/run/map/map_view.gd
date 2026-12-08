@@ -775,7 +775,7 @@ func _draw_marks() -> void:
 		if c.node.type == MapNode.BOSS or c.node.type == MapNode.FINAL:
 			var bname: String = str(_info.get("final_name", "")) if c.node.type == MapNode.FINAL else str(_info.get("boss_label", _info.get("boss_name", "")))
 			if bname != "":
-				_glyph(bname.to_upper(), Vector2(c.centre().x, c.rect.end.y + 14.0), &"LabelMicro", RunPalette.W6)
+				_glyph(bname, Vector2(c.centre().x, c.rect.end.y + 14.0), &"LabelMicro", RunPalette.W6)
 		elif known and c.node.content.get("tale_pin", false):
 			# Tobin's quill pinned on the wall at the top right of the
 			# chamber's picture (clear of the ladders at the chamber's sides).
@@ -863,8 +863,9 @@ func _draw_boss_teaser() -> void:
 	var font: Font = _tfont(&"LabelMicro")
 	var fs: int = _tsize(&"LabelMicro")
 	var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	# 8 px clear of both edges of the view (never under the side card).
-	var cx: float = clampf(r.get_center().x, w * 0.5 + 8.0, size.x - w * 0.5 - 8.0)
+	# 8 px clear of the left edge and 16 px of the side card's frame, so a
+	# long line at a large Text size never reads as touching it (screens round 3).
+	var cx: float = clampf(r.get_center().x, w * 0.5 + 8.0, size.x - w * 0.5 - 16.0)
 	# Straw W6: an atmospheric line, not a warning (art bible 4.3; no off-palette tint).
 	_glyph(text, Vector2(cx, r.position.y - 4.0), &"LabelMicro", Color(RunPalette.W6, _teaser_alpha), true, _teaser_alpha)
 

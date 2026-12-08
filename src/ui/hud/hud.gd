@@ -575,6 +575,11 @@ func _layout() -> void:
 	_wave_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if crowded else HORIZONTAL_ALIGNMENT_CENTER
 	_wave_label.size = Vector2(minf(w, 220.0) if crowded else w, line_h)
 	_wave_label.position = Vector2(6, lines[0]) if crowded else Vector2(0, lines[0])
+	var wave_cx: float = DiceTrayHud.wave_centre_x(w, centre_half, mana_right, _relic_box.position.x if _relic_box.size.x > 0.0 else w) if crowded else -1.0  # [lane:combat]
+	if wave_cx >= 0.0:  # [lane:combat] the wave counter stays at the top centre, one row down
+		_wave_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER  # [lane:combat]
+		_wave_label.size = Vector2(centre_half * 2.0, line_h)  # [lane:combat]
+		_wave_label.position = Vector2(roundf(wave_cx - centre_half), HudLayout.centred_y(rows[1], line_h))  # [lane:combat]
 	# Boss box at the top centre; in a boss room it takes the wave line's place.
 	var boss_on: bool = _boss_box.visible
 	_wave_label.visible = _wave_total > 0 and not boss_on

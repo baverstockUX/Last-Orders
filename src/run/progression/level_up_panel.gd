@@ -45,6 +45,10 @@ const ROW_MAX_H: float = 252.0
 const CARD_RIM: int = 3
 ## Width of the Spoils Skip card as a share of a relic card.
 const SKIP_W_SHARE: float = 0.6
+## Parchment above and below the Skip card's words, game px.
+const SKIP_PAD_Y: float = 4.0
+## The key hint context the cards show ("Choose", "Take").
+const KEY_HINT_CONTEXT: String = "card_pick"
 
 var _root: Control
 var _veil: ColorRect
@@ -347,6 +351,9 @@ func _card(title: String, body: String, card_size: Vector2, id: String) -> Choic
 	var c := ChoiceCard.new()
 	_row.add_child(c)
 	c.setup(title, body, card_size)
+	# The key hint strip says how to choose while a card has focus
+	# (balance.ui.key_hints.contexts.card_pick; screens round 3).
+	c.set_meta(&"key_hint_context", KEY_HINT_CONTEXT)
 	c.pressed.connect(_on_pressed.bind(id))
 	_ids.append(id)
 	# The panel places its cards itself, so it adds the lift's offset.
@@ -401,13 +408,17 @@ func _layout(cards: Array[ChoiceCard]) -> void:
 	h = maxf(h, ceilf(minf(need, ROW_MAX_H - (row_y - ROW_Y))))
 	for i: int in cards.size():
 		var want := Vector2(roundf(w * share[i]), h)
+		if _is_skip(cards[i]):
+			# Skip is only as tall as its words (screens round 3: two thirds
+			# of it was bare parchment), centred on the row below.
+			want.y = minf(h, ceilf(cards[i].content_height(want.x)) + SKIP_PAD_Y * 2.0)
 		if cards[i].size != want:
 			cards[i].resize_card(want)
 	var total: float = w * units + GAP * (cards.size() - 1)
 	var x: float = roundf(320.0 - total * 0.5)
 	for i: int in cards.size():
 		var c: ChoiceCard = cards[i]
-		var target := Vector2(x, roundf(row_y + maxf(CARD.y - c.size.y, 0.0) * 0.5))
+		var target := Vector2(x, roundf(row_y + maxf(CARD.y - h, 0.0) * 0.5 + (h - c.size.y) * 0.5))
 		x += c.size.x + GAP
 		_slots.append(target)
 		var prev: ChoiceCard = cards[(i - 1 + cards.size()) % cards.size()]
@@ -441,9 +452,16 @@ func _align_costs(cards: Array[ChoiceCard]) -> void:
 	for c: ChoiceCard in cards:
 		if is_instance_valid(c) and not _is_skip(c):
 			tallest = maxf(tallest, c.body_height())
+	var chip_h: float = 0.0
 	for c: ChoiceCard in cards:
 		if is_instance_valid(c) and not _is_skip(c):
 			c.hold_body_height(tallest)
+			chip_h = maxf(chip_h, c.chip_height())
+	# A card with no stat mark keeps the mark's room, so every family tag and
+	# footer in the row sits on one line (screens round 3).
+	for c: ChoiceCard in cards:
+		if is_instance_valid(c) and not _is_skip(c):
+			c.reserve_chip_height(chip_h)
 
 
 func _process(delta: float) -> void:

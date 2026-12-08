@@ -299,11 +299,21 @@ func _build() -> void:
 	var moon := GentleMoonIcon.new()
 	moon.custom_minimum_size = Vector2(24, 24)
 	moon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	# The moon sits in from the well's left rim like the rows' text, at
+	# every Text size (screens round 3: it touched the edge at 150%).
+	var inset := Control.new()
+	inset.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_note_row.add_child(inset)
+	_note_row.move_child(inset, 0)
 	_note_row.add_child(moon)
 	var words := VBoxContainer.new()
 	words.add_theme_constant_override(&"separation", 1)
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_note_row.add_child(words)
+	# And the same air on the right, so a long help line wraps before the rim.
+	var inset_r := Control.new()
+	inset_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_note_row.add_child(inset_r)
 	# The focused row explained (Straw), then the standing promise (Pewter).
 	# Two lines are kept for the help so the rows above never jump.
 	_help = Label.new()
@@ -339,6 +349,9 @@ func _build() -> void:
 	# (keep everything, save, close). Cancel and pause stay handled above.
 	var closer: ModalCloser = ModalCloser.attach(self, panel, _on_back)
 	closer.handle_cancel = false
+	# Art bible 7 close rule: at a large Text size the tab row reaches the
+	# corner, so the X rides the frame's top rail instead (screens round 3).
+	closer.on_rail = AccessibilityApplier.text_scale_pct(Profile.data.effective_settings()) >= 150 if Profile.data != null else false
 	PanelMotion.open(panel, dim)
 
 
@@ -494,9 +507,12 @@ func _fit_view() -> void:
 	_scroll.size = Vector2(_view.size.x, h)
 	var cue: Vector2 = _more.get_minimum_size()
 	_more.size = cue
-	# In the open band between the label and value columns, level with the
-	# bottom of the last whole row: it costs the window no row.
-	_more.position = Vector2(_view.size.x - VALUE_W - cue.x - 24, h - LIST_PAD - cue.y)
+	# Centred under the last whole row, in the band above the well's rim, so
+	# it reads as the list's own "more below" and not part of a row
+	# (screens round 3). The arrow is drawn 9 px left of the word.
+	var band: float = maxf(0.0, _view.size.y - h)
+	var y: float = h + floorf((band - cue.y) * 0.5) if band >= cue.y else _view.size.y - cue.y
+	_more.position = Vector2(roundf((_view.size.x - cue.x) * 0.5) + 5.0, y)
 	_scroll_to_first()
 
 

@@ -176,9 +176,11 @@ func _draw_card(b: Button, id: String) -> void:
 	var chosen: bool = id == _selected
 	b.draw_rect(r, P.N2 if not chosen else P.W1)
 	var edge: Color = P.H5 if chosen else (P.W3 if owned else P.N4)
-	if b.has_focus():
-		edge = P.F6
 	b.draw_rect(r.grow(-1), edge, false, 2.0 if (chosen or b.has_focus()) else 1.0)
+	if b.has_focus():
+		# Focus is the kit's Candle outline, outside the card's own edge;
+		# Spark is kept for crits and natural 20s (art bible 4.3).  # [lane:screens]
+		b.draw_rect(Rect2(r.position + Vector2(0.5, 0.5), r.size - Vector2.ONE), UiPalette.CANDLE, false, 1.0)
 	var entry: Dictionary = db.entry(&"keepsakes", id) if not id.is_empty() else {}
 	var tex: Texture2D = BondGlyphs.keepsake_texture(entry)
 	var s: Vector2 = tex.get_size() * float(ICON_SCALE)

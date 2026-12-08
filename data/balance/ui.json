@@ -26,8 +26,8 @@
         "left_clear_px": 296,
         "lair_glow": 0.35
       },
-      "_comment_declutter": "Playtest 2026-12-06 (too much on screen). legend: ahead (only chamber kinds the lantern shows below the hero), all (every kind of the act) or off. show_seed: the run seed under the notice.",
-      "legend": "ahead",
+      "_comment_declutter": "Playtest 2026-12-06 (too much on screen). legend: act (every chamber kind on this act's map but the boss, and its lanes: fixed, so it never jumps while scrolling; screens round 3), ahead (only chamber kinds the lantern shows below the hero), all (every kind any act has) or off. show_seed: the run seed under the notice.",
+      "legend": "act",
       "legend_rows": 2,
       "show_seed": false
     },
@@ -75,7 +75,7 @@
     "roll_speed_factors": {"normal": 1.0, "fast": 0.5, "instant": 0.0},
     "relic_strip_max": 10,
     "relic_new_pulse_s": 2.0,
-    "banner_s": 1.2,
+    "banner_s": 0.9,
     "dialogue_cps": 40,
     "dialogue_log_lines": 50,
     "panel_swing_s": 0.14,
@@ -281,6 +281,7 @@
       "max_rows": 2,
       "row_gap_px": 2,
       "band_alpha": 0.7,
+      "band_colour": "#1C1622",
       "band_pad_px": [4, 2],
       "paused_context": "menu",
       "defaults": {
@@ -291,16 +292,16 @@
       "scenes": {
         "title": {"context": "title", "align": "left", "side_px": 10},
         "tavern": {"context": "tavern", "focus_context": "menu"},
-        "run_map": {"context": "map", "align": "left", "side_px": 10},
+        "run_map": {"context": "map", "align": "left", "side_px": 10, "band_alpha": 0.92},
         "combat_room": {"context": "combat", "short_context": "combat_short", "focus_context": "menu",
-        "max_rows": 1},
+        "max_rows": 1, "band_alpha": 0.85, "drop_first": ["Pause", "Map", "Use", "Drop", "Heavy"]},
         "boss_room": {"context": "combat", "short_context": "combat_short", "focus_context": "menu",
-        "max_rows": 1},
+        "max_rows": 1, "band_alpha": 0.85, "drop_first": ["Pause", "Map", "Use", "Drop", "Heavy"]},
         "event": {"context": "run_menu", "align": "right", "bottom_px": 8, "side_px": 26},
         "merchant": {"context": "run_menu", "align": "right", "bottom_px": 8, "side_px": 26},
         "hearth": {"context": "run_menu", "align": "right", "bottom_px": 8, "side_px": 26},
         "treasure": {"context": "run_menu", "align": "right", "bottom_px": 8, "side_px": 26},
-        "run_results": {"context": "confirm", "align": "right", "side_px": 10},
+        "run_results": {"context": "confirm", "align": "right", "side_px": 14},
         "ending": {"context": "confirm", "align": "right", "side_px": 10}
       },
       "contexts": {
@@ -369,6 +370,10 @@
         "card": [
           {"keys": ["Enter"], "text": "Select"},
           {"keys": ["Escape"], "text": "Back"}
+        ],
+        "card_pick": [
+          {"keys": ["Left", "Right"], "text": "Choose"},
+          {"keys": ["Enter"], "text": "Take"}
         ],
         "card_pair": [
           {"keys": ["Left", "Right"], "text": "Choose"},
@@ -556,7 +561,7 @@
         "gap_px": 1,
         "near_px": 72,
         "far_px": 224,
-        "far_alpha": 0.55,
+        "far_alpha": 0.8,
         "fade_per_s": 8.0,
         "candle_gap_px": 2,
         "prompt_gap_px": 2,
@@ -564,7 +569,7 @@
       }
     },
     "results": {
-      "_comment": "Run results page (src/run/results/). reveal: the staged reveal (ResultsReveal), seconds: open_s before anything writes, killer_s for the portrait card to come out of the dark, row_stagger_s between ledger rows, row_count_s for one row's count-up, embers_gap_s then embers_count_s for the payout, seal_s for the wax stamp, verdict_gap_s then Mara's line at verdict_cps characters a second, best_pop_s for a New best mark. Confirm during the reveal skips to the end; the next confirm continues. Reduce motion lands everything at once. sounds: cue ids (a cue with no entry falls back to its parent by dropping trailing _words, so ui_tick_results plays ui_tick). bests: which ledger rows can earn a New best mark (ResultsBests; kept in profile.bests), and min_nights recorded before any mark shows (the first night beats nothing). verdict: order lists situation tags from most to least particular; the first tag that fits the night and has lines wins, and the run seed picks the line (ResultsVerdict). Tags: victory_best, victory_tale, victory, abandon, death_first_room (first_room_nodes rooms or fewer), killer:<enemy id> (written killer in order), death_boss, death_elite, death_hazard, death_unknown, death_best, death_no_kills, death_act3, death_act2, death. killer_lines_pct: share of deaths to a plain enemy with its own lines that use them (the rest fall through to the general tags). layout: rects are [x, y, w, h] on the 640x360 base; stage_min_h is the least height of the figure's stage on the killer card (it takes what the words leave), figure_scales the scales a figure may be drawn at (the largest that fits the stage wins), procedural_margin how far a procedural figure draws past its body box, crown_gap_px the gap between the hero's head and the crown. compact_drop: the rows the page gives up, in order, when big text leaves no room (after the Embers breakdown, the sub heading and the seed line; a row with a New best mark is never dropped). Placeholders: {killer} name, {killer_a} with article, {act} act name, {kills}, {gold}, {embers}.",
+      "_comment": "Run results page (src/run/results/). reveal: the staged reveal (ResultsReveal), seconds: open_s before anything writes, killer_s for the portrait card to come out of the dark, row_stagger_s between ledger rows, row_count_s for one row's count-up, embers_gap_s then embers_count_s for the payout, seal_s for the wax stamp, verdict_gap_s then Mara's line at verdict_cps characters a second, best_pop_s for a New best mark. Confirm during the reveal skips to the end; the next confirm continues. Reduce motion lands everything at once. sounds: cue ids (a cue with no entry falls back to its parent by dropping trailing _words, so ui_tick_results plays ui_tick). bests: which ledger rows can earn a New best mark (ResultsBests; kept in profile.bests), and min_nights recorded before any mark shows (the first night beats nothing). verdict: order lists situation tags from most to least particular; the first tag that fits the night and has lines wins, and the run seed picks the line (ResultsVerdict). Tags: victory_best, victory_tale, victory, abandon, death_first_room (first_room_nodes rooms or fewer), killer:<enemy id> (written killer in order), death_boss, death_elite, death_ranged and death_area (the killing blow was a shot or a blast), death_hazard, death_unknown, death_best, death_no_kills, death_act3, death_act2, death. killer_lines_pct: share of deaths to a plain enemy with its own lines that use them (the rest fall through to the general tags). layout: rects are [x, y, w, h] on the 640x360 base; stage_min_h is the least height of the figure's stage on the killer card (it takes what the words leave), figure_scales the scales a figure may be drawn at (the largest that fits the stage wins), procedural_margin how far a procedural figure draws past its body box, crown_gap_px the gap between the hero's head and the crown. compact_drop: the rows the page gives up, in order, when big text leaves no room (after the Embers breakdown, the sub heading and the seed line; a row with a New best mark is never dropped). Placeholders: {killer} name, {killer_a} with article, {act} act name, {kills}, {gold}, {embers}.",
       "layout": {
         "page": [12, 22, 330, 292],
         "killer_card": [352, 12, 276, 190],
@@ -614,7 +619,7 @@
         },
         "sub": {
           "death": "You fell in {act}",
-          "victory": "The House pays out, for once",
+          "victory": "You climbed out of {act}",
           "abandon": "You walked out of {act}"
         },
         "depth": "Act {act}, row {row}",
@@ -635,10 +640,10 @@
         },
         "tale_told": "{tale}, told",
         "embers": "Embers earned",
-        "embers_parts": "Rooms {rooms}  Gold {gold}  Tip {tip}",
-        "embers_bonus": "  Bonus {bonus}",
-        "embers_stakes": "  Stakes +{stakes}",
-        "embers_prize": "  Prize +{prize}",
+        "embers_parts": "Rooms {rooms} · Gold {gold} · Tip {tip}",
+        "embers_bonus": " · Bonus {bonus}",
+        "embers_stakes": " · Stakes {stakes}",
+        "embers_prize": " · Prize {prize}",
         "seed": "Seed {seed}",
         "new_best": "New best",
         "new_best_a11y": "{label}: {value}, a new best",
@@ -666,7 +671,7 @@
       "verdict": {
         "first_room_nodes": 1,
         "killer_lines_pct": 70,
-        "order": ["victory_best", "victory_tale", "victory", "abandon", "death_first_room", "death_no_kills", "killer", "death_boss", "death_elite", "death_hazard", "death_best", "death_unknown", "death_act3", "death_act2", "death"],
+        "order": ["victory_best", "victory_tale", "victory", "abandon", "death_first_room", "death_no_kills", "killer", "death_boss", "death_elite", "death_ranged", "death_area", "death_hazard", "death_best", "death_unknown", "death_act3", "death_act2", "death"],
         "lines": {
           "victory_best": [
             "Won, and tidier than last time. Now you're just showing off.",
@@ -756,6 +761,14 @@
             "All the way to the tables. You could smell the cards from there, couldn't you?",
             "So close I had the good bottle out. It'll keep."
           ],
+          "death_ranged": [
+            "Shot from somewhere you never looked. Next time, look.",
+            "Arrows don't care how brave you are. Keep moving."
+          ],
+          "death_area": [
+            "You stood in it. Whatever it was, don't stand in it again.",
+            "Caught in the blast. Sit down before you fall down."
+          ],
           "death_act2": [
             "The cistern takes a lot of good boots. Yours will dry by the fire.",
             "Wet through and beaten. I'll put the kettle on."
@@ -768,6 +781,18 @@
             "Sit by the fire a while. The cellar keeps its own hours."
           ]
         }
+      }
+    },
+    "build_badge": {
+      "_comment": "[lane:icons] The HUD build badge's set-rule card (BuildBadge, builds.md rule 4; art critique round 2). When a set bonus switches on, a card no wider than the badge shows two lines for news_s seconds: title (the rule's name, in the family colour) and line (what it does, Candle). No tier number: the badge's pips already count the tiers. The full rule stays in builds.json and on the badge's hover tooltip. cards.<family id>.<tier>.",
+      "news_s": 3.2,
+      "cards": {
+        "gambler": {"2": {"title": "Opening gambit", "line": "First hit crits"}, "3": {"title": "Hot streak", "line": "Crits: next +20%"}},
+        "bruiser": {"2": {"title": "Sure grip", "line": "No heavy fumbles"}, "3": {"title": "Shockwave", "line": "Heavy crits burst"}},
+        "spellwright": {"2": {"title": "Siphon", "line": "Kills give 6 mana"}, "3": {"title": "Spellblade", "line": "Spells hit +20%"}},
+        "fumbler": {"2": {"title": "Happy accident", "line": "Fumbles hit full"}, "3": {"title": "Second try", "line": "Fumble, then crit"}},
+        "purse": {"2": {"title": "Interest", "line": "Clears pay 5%"}, "3": {"title": "Bribe", "line": "50 gold to live"}},
+        "bulwark": {"2": {"title": "Retaliate", "line": "Hits strike back"}, "3": {"title": "Last stand", "line": "Cheat death once"}}
       }
     },
     "stat_marks": {

@@ -38,6 +38,16 @@ var tell_fit_range_px: float = 520.0
 var fit_margin_px: float = 40.0
 ## How far (0 to 1) the focus leans from the hero towards the framed box.
 var frame_bias: float = 0.35
+## Art round 3: how far (0 to 1) the focus leans from the hero's follow
+## point towards the nearest framed threat (0.5: their midpoint), so hero
+## and threat share the frame instead of the threat sitting at its edge.
+var nearest_bias: float = 0.5
+## Art round 3: free space kept between a framed boss's body and the
+## screen edge, world px.
+var boss_margin_px: float = 32.0
+## Art round 3: the hero's entry cell stays this far from any enemy spawn
+## marker, px ([method entry_cell]).
+var entry_clear_px: float = 48.0
 
 ## Zoom held under Reduce motion: the framing never moves the zoom then
 ## (edge arrows cover what is off screen).
@@ -66,6 +76,9 @@ func _init(tuning: Dictionary = {}) -> void:
 	tell_fit_range_px = maxf(_num(tuning, "tell_fit_range_px", 520.0), 0.0)
 	fit_margin_px = maxf(_num(tuning, "fit_margin_px", 40.0), 0.0)
 	frame_bias = clampf(_num(tuning, "frame_bias", 0.35), 0.0, 1.0)
+	nearest_bias = clampf(_num(tuning, "nearest_bias", 0.5), 0.0, 1.0)
+	boss_margin_px = maxf(_num(tuning, "boss_margin_px", 32.0), 0.0)
+	entry_clear_px = maxf(_num(tuning, "entry_clear_px", 48.0), 0.0)
 	reduced_zoom = clampf(_num(tuning, "reduced_motion_zoom", 1.0), 1.0, 3.0)
 	target = zoom_base
 	current = zoom_base
@@ -146,6 +159,40 @@ func framed_focus(follow: Vector2, box: Rect2) -> Vector2:
 	return follow.lerp(box.get_center(), frame_bias)
 
 
+## Art round 3: the focus with a nearest threat at [param nearest] (its
+## feet, or INF for none): [param follow] leaning [member nearest_bias] of
+## the way to the threat's middle ([param threat_mid_y] px above its feet),
+## then [member frame_bias] of what is left towards the centre of
+## [param box]. Hero and nearest threat meet near the middle of the frame.
+func nearest_focus(follow: Vector2, box: Rect2, nearest: Vector2, threat_mid_y: float = 20.0) -> Vector2:
+	if not nearest.is_finite():
+		return framed_focus(follow, box)
+	var mid: Vector2 = follow.lerp(nearest + Vector2(0.0, -threat_mid_y), nearest_bias)
+	return mid.lerp(box.get_center(), frame_bias * (1.0 - nearest_bias))
+
+
+## The box a framed threat adds (world px): its body ([param size], feet at
+## [param feet]) plus, for a boss, [member boss_margin_px] all round, so a
+## boss never touches the screen edge while it is framed.
+func threat_box(feet: Vector2, size: Vector2, boss: bool) -> Rect2:
+	var sz := Vector2(maxf(size.x, 1.0), maxf(size.y, 40.0))
+	var r := Rect2(feet - Vector2(sz.x * 0.5, sz.y), sz)
+	return r.grow(boss_margin_px) if boss else r
+
+
+## The view rect (world px) the camera shows centred on [param centre] at
+## [param zoom] in a [param view] px viewport, clamped to [param limits]
+## like a [Camera2D]: for tests of what is in frame.
+static func view_rect(centre: Vector2, zoom: float, view: Vector2, limits: Rect2) -> Rect2:
+	var size: Vector2 = view / maxf(zoom, 0.01)
+	var c: Vector2 = centre
+	if limits.size.x > size.x:
+		c.x = clampf(c.x, limits.position.x + size.x * 0.5, limits.end.x - size.x * 0.5)
+	if limits.size.y > size.y:
+		c.y = clampf(c.y, limits.position.y + size.y * 0.5, limits.end.y - size.y * 0.5)
+	return Rect2(c - size * 0.5, size)
+
+
 ## Advances [param delta] seconds towards [param want] (already crisp) and
 ## returns the zoom to use. A farther zoom is taken at once as the target;
 ## a closer one only after it has been wanted for [member zoom_in_hold_s].
@@ -180,6 +227,18 @@ func update(delta: float, want: float) -> float:
 ## safe distance from wherever the hero stands), so the opening frame shows
 ## the hero about a third in with the room ahead. 0 cells keeps the
 ## authored spawn.
+## Art round 3: the hero's entry cell for [param layout] from
+## [param tuning] (balance.rooms.camera: entry_inset_cells, and
+## entry_clear_px, the distance kept from enemy spawn markers, 48 px by
+## default, so hero and the nearest threat never start on top of each
+## other).
+static func entry_for(layout: RoomLayout, tuning: Variant) -> Vector2i:
+	var t: Dictionary = tuning if tuning is Dictionary else {}
+	if layout == null:
+		return Vector2i.ZERO
+	return entry_cell(layout, layout.player_spawn, int(_num(t, "entry_inset_cells", 0.0)), maxf(_num(t, "entry_clear_px", 48.0), 0.0))
+
+
 static func entry_cell(layout: RoomLayout, spawn: Vector2i, cells: int, clear_px: float = 16.0) -> Vector2i:
 	if layout == null or cells <= 0 or not layout.has_cell(spawn):
 		return spawn

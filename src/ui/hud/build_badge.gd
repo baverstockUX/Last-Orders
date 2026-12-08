@@ -3,9 +3,10 @@ extends Control
 ## The build badge of the combat HUD (design/gdd/scorecard/builds.md rule 4):
 ## once a build family holds 2 items it names the build ("The Gambler")
 ## under the relic strip, with the family emblem and one pip per set tier
-## (lit when on). When a set bonus switches on, the badge pops, flashes and
-## shows the new rule for a few seconds ("Gambler 2: your first attack in
-## each room is a guaranteed crit."), with the relic landing chime.
+## (lit when on). When a set bonus switches on, the badge flashes Candle, a
+## four-ray burst lights the new pip, and a two-line card as wide as the badge
+## names the rule for a few seconds ("Hot streak" / "Crits: next +20%"), with
+## the relic landing chime. Hovering the badge shows every set rule in full.
 ##
 ## Self-contained: it polls [code]RunState.data[/code] (cheap: the summary is
 ## rebuilt only when the owned relics or perks change) and places itself
@@ -14,13 +15,18 @@ extends Control
 ## _root.add_child(BuildBadge.new())
 ## [/codeblock]
 
-## Family emblem symbols (art critique round 2): hand-drawn 3/4 objects in
-## their own materials, in the [PaletteGrid] legend, outlined in Ink. The
+## Family emblem symbols (art critiques rounds 2 and 3): hand-drawn 3/4 objects
+## in their own materials, in the [PaletteGrid] legend, outlined in Ink. The
 ## 16 px emblem sets the 12 x 12 symbol in a chamfered Soot frame whose ring
-## is the family colour (one frame for the whole set); the 12 px emblem is a
-## separate hand-drawn 10 x 10 symbol for small spots, never a downscale.
-## Keys are the [code]emblem[/code] ids of builds.json. "boot" (the Fumbler)
-## is drawn as a cracked Pewter d20 showing a 1, the fumble sign (art bible 4.3).
+## is the family colour from builds.json (one frame for the whole set); the
+## 12 px emblem is a separate hand-drawn symbol for small spots, never a
+## downscale. Keys are the [code]emblem[/code] ids of builds.json: a Bone d6
+## (Gambler), a clenched fist with stepped knuckles and the thumb folded across
+## (Bruiser), an open book with single-pixel text lines and pages dipping to the
+## spine (Spellwright), "boot" a face-on Pewter d20 with an Ink crack, the
+## natural-1 sign (Fumbler, art bible 7), a drawstring purse with a coin
+## against its belly (Purse) and a heater shield with a Frost band and a domed
+## boss (Bulwark).
 const EMBLEMS: Dictionary = {
 	"die": {
 		"big": [
@@ -38,108 +44,156 @@ const EMBLEMS: Dictionary = {
 			"............",
 		],
 		"small": [
-			"..........", "...88886..", "..888886..", ".7777766..", ".7277276..",
-			".7777766..", ".7727765..", ".7777765..", ".777776...", "..........",
+			"..........",
+			"...88886..",
+			"..888886..",
+			".7777766..",
+			".7277276..",
+			".7777766..",
+			".7727765..",
+			".7777765..",
+			".777776...",
+			"..........",
 		],
 	},
 	"fist": {
 		"big": [
 			"............",
-			"....fdfd....",
-			"..fdfdfdfd..",
+			"....fe......",
+			"..fefdfe....",
+			"..ededdefe..",
 			"..edededed..",
-			"..fdfdfdfd..",
+			"..cccccccd..",
 			"..edededed..",
-			".fffffedcd..",
-			".ccccccdcd..",
-			"..eddddddc..",
-			"...ddddcc...",
-			"...dddccc...",
+			".feeeeecdd..",
+			".dddddbcdd..",
+			"..bbbbbcd...",
+			"...dddcc....",
 			"............",
 		],
 		"small": [
-			"..........", "...fdfd...", ".fdfdfdfd.", ".edededed.", ".fdfdfdfd.",
-			"fffffedcd.", "ccccccdcd.", ".eddddddc.", "..ddddcc..", "..........",
+			"..........",
+			"...fe.....",
+			".fefdfe...",
+			".edededfe.",
+			".ccccccdd.",
+			"feeeeecdd.",
+			"dddddbcd..",
+			".bbbbbcc..",
+			"..ddcc....",
+			"..........",
 		],
 	},
 	"book": {
 		"big": [
-			"......r.....",
-			".....rFr....",
-			".888..r.888.",
-			".8p888.888p8",
-			".88pp8.8pp88",
-			".8p888.888p8",
-			".88pp8.8pp88",
-			".8888877888.",
-			"..qq7q.qq7q.",
-			"....qq.qq...",
 			"............",
 			"............",
+			".88......88.",
+			".8888..8888.",
+			".8rr8768rr8.",
+			".8888768888.",
+			".8rrr768r88.",
+			".8888768888.",
+			".8rr8768rr8.",
+			".7777767777.",
+			".qqqqqqqqqq.",
+			"..pppp.pppp.",
 		],
 		"small": [
-			"....r.....", ".888..888.", ".8p8888p8.", ".88p88p88.", ".8p8888p8.",
-			".88887888.", "..qq7qq7q.", "...qq.qq..", "..........", "..........",
+			"...........",
+			".88.....88.",
+			".888,,,888.",
+			".8rr878rr8.",
+			".888878888.",
+			".8rr878r88.",
+			".777767777.",
+			".qqqqqqqqq.",
+			"..ppp.ppp..",
+			"...........",
 		],
 	},
 	"boot": {
 		"big": [
 			"............",
-			".....66.....",
-			"...666655...",
-			".6666776555.",
-			".6667747455.",
-			".6677747455.",
-			".6777747775.",
-			".7777777777.",
-			".5556666555.",
-			"...555555...",
-			".....44.....",
+			".....76.....",
+			"...667755...",
+			".6666775555.",
+			".6661887555.",
+			".6677177755.",
+			".6777717775.",
+			".6777771775.",
+			".6555555555.",
+			"...655555...",
+			".....55.....",
 			"............",
 		],
 		"small": [
-			"..........", "....66....", "..666655..", ".66677555.", ".66747455.",
-			".67747775.", ".77777777.", "..555555..", "....44....", "..........",
+			"..........",
+			"....76....",
+			"..667755..",
+			".6618755..",
+			".6771775..",
+			".6777175..",
+			".6555555..",
+			"..6555....",
+			"....5.....",
+			"..........",
 		],
 	},
 	"coin": {
 		"big": [
 			"............",
-			"....c.c.....",
-			"...cdcdc....",
-			"....eee.....",
-			"...dddd.....",
-			"..eeeedd....",
-			".eeeeeddEE..",
-			".eeeedddEFE.",
-			".eedddddEE..",
-			"..dddddcc...",
-			"...cccc.....",
-			"............",
+			".....b.b....",
+			"......b.....",
+			".....cdc....",
+			"....eddd....",
+			"...eecddc...",
+			"...ecdddcc..",
+			"..EE1dddcc..",
+			".EFEE1ddcc..",
+			".EEED1dccc..",
+			".EEED1cccc..",
+			"..DD1.......",
 		],
 		"small": [
-			"..........", "...c.c....", "...cdc....", "...eed....", "..eeedd...",
-			".eeeeddEF.", ".eedddcEE.", "..ddddcc..", "...cccc...", "..........",
+			"..........",
+			"....b.b...",
+			".....b....",
+			"....dc....",
+			"...edcc...",
+			"..EE1dcc..",
+			".EFED1cc..",
+			".EEED1c...",
+			"..DD1.....",
+			"..........",
 		],
 	},
 	"shield": {
 		"big": [
 			"............",
-			".kkkkkkkkkk.",
-			".kkkkkkkkkj.",
-			".kkkk77kkjj.",
-			".jjjj76jjii.",
-			".jjj7665iii.",
-			".kkkj55jkjj.",
-			"..kkkkkkjj..",
-			"..kkkkkjjj..",
-			"...kkkjjj...",
-			"....kjjj....",
+			".iiiiiiiiii.",
+			".ijjjjjjjjh.",
+			".kkkk7kkkkk.",
+			".jjj766jjjh.",
+			".jjj655jjjh.",
+			".ijjj55jjhh.",
+			"..ijjjjjjh..",
+			"..iijjjjhh..",
+			"...iijjhh...",
+			"....ihhh....",
 			"............",
 		],
 		"small": [
-			"..........", ".kkkkkkkk.", ".kkk77kkj.", ".jjj76jji.", ".jj7665ii.",
-			".kkj55jjj.", "..kkkkjj..", "...kkjj...", "....kj....", "..........",
+			"..........",
+			".iiiiiiii.",
+			".jjjjjjjh.",
+			".kkk7kkkk.",
+			".jjj65jjh.",
+			".ijj55jhh.",
+			"..ijjjjh..",
+			"...ijhh...",
+			"....ih....",
+			"..........",
 		],
 	},
 }
@@ -151,15 +205,18 @@ const PIP_PX: int = 6
 const PIP_GAP: int = 2
 ## Padding inside the oak tag, px.
 const PAD := Vector2(4, 3)
-## Width of the set-rule card, px (it wraps to two or three lines).
-const CARD_W: float = 168.0
+## The set-rule card is as wide as the badge, and never narrower than this, px.
+const CARD_MIN_W: float = 112.0
 ## The badge's Candle flash and the new pip's spark, seconds.
 const FLASH_S: float = 0.06
 const SPARK_S: float = 0.45
 ## How often the run is polled, seconds.
 const POLL_S: float = 0.25
-## How long a new set rule stays up, seconds.
+## How long a new set rule stays up, seconds (ui.json build_badge.news_s wins).
 const NEWS_S: float = 3.2
+## The flourish burst: a four-ray burst on the new pip (Gold rays, a Spark
+## centre, a Candle tip on each ray), as unit steps from its centre.
+const BURST_RAYS: Array[Vector2i] = [Vector2i(0, -1), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0)]
 ## Gap under the relic strip, px.
 const GAP: float = 3.0
 
@@ -184,11 +241,20 @@ var _flash_t: float = 0.0
 var _spark_t: float = 0.0
 var _spark_pip: int = -1
 var _primed: bool = false
+## Debug only: [code]--badge-flash-hold=<s>[/code] keeps the flourish's flash
+## and burst on for that long, so a still capture can show them (evidence).
+var _hold_s: float = 0.0
 
 
 func _ready() -> void:
 	name = "BuildBadge"
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# PASS (not STOP) so the badge shows its full set rules on hover without
+	# eating clicks meant for the room.
+	mouse_filter = Control.MOUSE_FILTER_PASS
+	if OS.is_debug_build():
+		for a: String in OS.get_cmdline_user_args():
+			if a.begins_with("--badge-flash-hold="):
+				_hold_s = maxf(a.get_slice("=", 1).to_float(), 0.0)
 	visible = false
 	_row = HBoxContainer.new()
 	_row.add_theme_constant_override(&"separation", 3)
@@ -223,6 +289,7 @@ func _ready() -> void:
 	_news.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_news.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_news.add_theme_color_override(&"default_color", UiPalette.CANDLE)
+	_news.add_theme_constant_override(&"line_separation", -1)
 	_card.add_child(_news)
 
 
@@ -237,8 +304,11 @@ func _process(delta: float) -> void:
 		if _news_t <= 0.0:
 			_card.visible = false
 	if _flash_t > 0.0 or _spark_t > 0.0:
-		_flash_t = maxf(_flash_t - delta, 0.0)
-		_spark_t = maxf(_spark_t - delta, 0.0)
+		if _hold_s > 0.0:
+			_hold_s = maxf(_hold_s - delta, 0.0)
+		else:
+			_flash_t = maxf(_flash_t - delta, 0.0)
+			_spark_t = maxf(_spark_t - delta, 0.0)
 		queue_redraw()
 		_pips.queue_redraw()
 	_place()
@@ -302,6 +372,7 @@ func refresh(summary: Dictionary, db: GameDb) -> void:
 	_family = fam
 	_emblem.texture = emblem_texture(str(BuildIdentity.family(db, fam).get("emblem", "die")), colour)
 	_name.text = str(summary.get("name", ""))
+	tooltip_text = rules_tooltip(db, fam)
 	_name.add_theme_color_override(&"font_color", colour)
 	var count: int = int(summary.get("count", 0))
 	var tiers: Array = BuildIdentity.tiers(db, fam)
@@ -320,37 +391,67 @@ func refresh(summary: Dictionary, db: GameDb) -> void:
 		return
 	if not fresh.is_empty():
 		var b: Dictionary = fresh.back()
-		_show_news(BuildIdentity.short_name(db, str(b["family"])), int(b["tier"]), str(b["text"]))
+		var c: Dictionary = card_text(db, str(b["family"]), int(b["tier"]), str(b["text"]))
+		_show_news(str(c["title"]), str(c["line"]), _news_seconds(db))
 		_flourish(colour)
 	elif changed:
 		_flourish(colour)
 
 
-## The set rule as card text: "Gambler 3" in Straw, the rule's name (the
-## words before its first colon) in the family colour, the rest in Candle.
-static func news_bbcode(family_name: String, tier: int, text: String, colour: Color) -> String:
-	var head: String = "[color=#%s]%s %d[/color]  " % [UiPalette.STRAW.to_html(false), family_name, tier]
+## The two lines of the set-rule card for [param family_id] at [param tier]:
+## {"title", "line"} from ui.json [code]build_badge.cards[/code], else made from
+## the rule [param text] (its name before a colon, or the family's short name).
+## No tier number: the badge's pips already show the tiers (art critique round 2).
+static func card_text(db: GameDb, family_id: String, tier: int, text: String) -> Dictionary:
+	var v: Variant = db.balance_value("ui", "build_badge.cards.%s.%d" % [family_id, tier], null) if db != null else null
+	if v is Dictionary and (v as Dictionary).has("title") and (v as Dictionary).has("line"):
+		return {"title": str(v["title"]), "line": str(v["line"])}
 	var cut: int = text.find(": ")
 	if cut > 0 and cut <= 24:
-		return head + "[color=#%s]%s[/color]%s" % [colour.to_html(false), text.left(cut), text.substr(cut)]
-	return head + text
+		return {"title": text.left(cut), "line": text.substr(cut + 2)}
+	return {"title": BuildIdentity.short_name(db, family_id) if db != null else family_id.capitalize(), "line": text}
 
 
-func _show_news(family_name: String, tier: int, text: String) -> void:
-	_news_plain = "%s %d: %s" % [family_name, tier, text]
-	var f: Font = get_theme_font(&"font", &"LabelHud")
+## The card as bbcode: the title in the family [param colour], then the line
+## under it (Candle, the label's default colour).
+static func card_bbcode(title: String, line: String, colour: Color) -> String:
+	return "[color=#%s]%s[/color]\n%s" % [colour.to_html(false), title, line]
+
+
+## The full set rules of [param family_id], one tier a line, for the hover
+## tooltip ("2 items: Your first attack in each room is a guaranteed crit.").
+static func rules_tooltip(db: GameDb, family_id: String) -> String:
+	var lines: PackedStringArray = [str(BuildIdentity.family(db, family_id).get("name", family_id))]
+	for t: int in BuildIdentity.tiers(db, family_id):
+		lines.append("%d items: %s" % [t, str(BuildIdentity.set_bonus(db, family_id, t).get("text", ""))])
+	return "\n".join(lines)
+
+
+func _news_seconds(db: GameDb) -> float:
+	var v: Variant = db.balance_value("ui", "build_badge.news_s", NEWS_S) if db != null else NEWS_S
+	return float(v) if (v is float or v is int) else NEWS_S
+
+
+func _card_w() -> float:
+	return maxf(size.x, CARD_MIN_W)
+
+
+func _show_news(title: String, line: String, seconds: float = NEWS_S) -> void:
+	_news_plain = "%s: %s" % [title, line]
+	var f: Font = get_theme_font(&"font", &"LabelMicro")
 	if f != null:
 		_news.add_theme_font_override(&"normal_font", f)
-	_news.add_theme_font_size_override(&"normal_font_size", get_theme_font_size(&"font_size", &"LabelHud"))
-	_news.text = news_bbcode(family_name, tier, text, _colour)
-	_news.position = PAD + Vector2(1, 0)
-	_news.custom_minimum_size = Vector2(CARD_W - PAD.x * 2.0 - 2.0, 0)
+	_news.add_theme_font_size_override(&"normal_font_size", get_theme_font_size(&"font_size", &"LabelMicro"))
+	_news.text = card_bbcode(title, line, _colour)
+	_news.position = PAD + Vector2(1, -1)
+	var w: float = _card_w()
+	_news.custom_minimum_size = Vector2(w - PAD.x * 2.0 - 2.0, 0)
 	_news.size = _news.custom_minimum_size
-	_card.size = Vector2(CARD_W, 0.0)
+	_card.size = Vector2(w, 0.0)
 	_fit_card()
 	_card.visible = true
 	_card.modulate.a = 1.0
-	_news_t = NEWS_S
+	_news_t = seconds
 	_place()
 	var reduced: bool = AccessibilityApplier.motion_reduced(UiThemeBuilder.live_settings())
 	if reduced:
@@ -394,15 +495,17 @@ func _draw_pips() -> void:
 		if i < _pips_lit:
 			_pips.draw_rect(Rect2(at + Vector2.ONE, Vector2(1, 1)), UiPalette.SPARK)
 	if _spark_t > 0.0 and _spark_pip >= 0 and _spark_pip < _pip_count:
-		# A small 4-ray Gold spark on the new pip (a cousin of the crit burst).
-		var c := Vector2(_spark_pip * (PIP_PX + PIP_GAP) + PIP_PX / 2 - 1, PIP_PX / 2 - 1)
-		var reach: int = 2 + int(ceilf(3.0 * _spark_t / SPARK_S))
-		for d: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
-			for k: int in range(2, reach + 1):
-				var p: Vector2 = c + d * float(k)
-				var p2: Vector2 = p + (Vector2(1, 0) if d.x == 0.0 else Vector2(0, 1))
-				_pips.draw_rect(Rect2(p, Vector2(1, 1)), UiPalette.GOLD if k > 2 else UiPalette.SPARK)
-				_pips.draw_rect(Rect2(p2, Vector2(1, 1)), UiPalette.GOLD if k > 2 else UiPalette.SPARK)
+		# A four-ray burst on the new pip (a cousin of the crit burst): Spark
+		# centre, Gold rays and a Candle tip on each ray, 7 x 7 so the tips break
+		# out past the pip's Ink edge. It holds full size
+		# for the first half, then shrinks to the bare centre.
+		var c := Vector2i(_spark_pip * (PIP_PX + PIP_GAP) + PIP_PX / 2 - 1, PIP_PX / 2 - 1)
+		var reach: int = 3 if (_hold_s > 0.0 or _spark_t > SPARK_S * 0.5) else (1 if _spark_t > SPARK_S * 0.2 else 0)
+		for d: Vector2i in BURST_RAYS:
+			for k: int in range(1, reach + 1):
+				var col: Color = UiPalette.CANDLE if k == 3 else UiPalette.GOLD
+				_pips.draw_rect(Rect2(Vector2(c + d * k), Vector2.ONE), col)
+		_pips.draw_rect(Rect2(Vector2(c), Vector2.ONE), UiPalette.SPARK)
 
 
 ## The HUD's oak tag (art bible 7 panels, small): Ink outside, a Dark oak
@@ -451,10 +554,12 @@ func _place() -> void:
 
 # The card hugs the wrapped rule text (it settles after the text's layout pass).
 func _fit_card() -> void:
-	var h: float = roundf(float(_news.get_content_height()) + PAD.y * 2.0)
-	if not is_equal_approx(_card.size.y, h) or not is_equal_approx(_card.size.x, CARD_W):
-		_card.size = Vector2(CARD_W, h)
-		_card.pivot_offset = Vector2(CARD_W * 0.5, 0.0)
+	var h: float = roundf(float(_news.get_content_height()) + PAD.y * 2.0 - 1.0)
+	var w: float = _card_w()
+	if not is_equal_approx(_card.size.y, h) or not is_equal_approx(_card.size.x, w):
+		_card.size = Vector2(w, h)
+		_news.custom_minimum_size.x = w - PAD.x * 2.0 - 2.0
+		_card.pivot_offset = Vector2(w * 0.5, 0.0)
 		_card.queue_redraw()
 
 

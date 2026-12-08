@@ -43,7 +43,15 @@ func refresh() -> void:
 	_steps.clear()
 	for p: String in _book.patrons():
 		_steps[p] = _book.step(p)
+	_sync_trails()
 	_root.queue_redraw()
+
+
+# The tankards sit on the name's own plate: widen it for every patron with
+# a bond, so plate, name and mugs read as one label.  # [lane:screens]
+func _sync_trails() -> void:
+	for p: String in _steps:
+		_names.set_trail(p, GAP_PX + _row_w() if int(_steps[p]) > 0 else 0.0)
 
 
 func _process(_delta: float) -> void:
@@ -52,6 +60,7 @@ func _process(_delta: float) -> void:
 	if Engine.get_process_frames() % 30 == 0:
 		for p: String in _steps:
 			_steps[p] = _book.step(p)
+		_sync_trails()  # [lane:screens]
 	_root.queue_redraw()
 
 
@@ -62,7 +71,7 @@ func _draw_pips() -> void:
 			continue
 		var r: Rect2 = _names.label_rect(p)
 		var a: float = _names.alpha(p)
-		_draw_row(Vector2(r.end.x + GAP_PX + _row_w() * 0.5, r.get_center().y + 1.0), step, a)
+		_draw_row(Vector2(r.end.x + GAP_PX + _row_w() * 0.5, _names.plate_rect(p).get_center().y), step, a)  # [lane:screens] centred on the plate
 
 
 func _draw_row(centre: Vector2, step: int, alpha: float) -> void:

@@ -34,13 +34,19 @@ func tick(delta: float) -> void:
 	queue_redraw()
 
 
+## True when the health bar shows: once hurt, and always for an elite
+## ([param crest]), whose crest pip sits on it (art bible 4.3; art round 3).
+static func bar_shown(show: bool, has_crest: bool, hp_now: int, hp_max: int) -> bool:
+	return show and hp_now > 0 and (hp_now < hp_max or has_crest)
+
+
 func _draw() -> void:
 	var y: float = -top - 10.0
 	if spawning > 0.0:
 		var k: float = spawning
 		draw_arc(Vector2(0, -2), 10.0 + 20.0 * k, 0.0, TAU, 24, Color(P.ARCANE, 0.4 + 0.5 * (1.0 - k)), 2.0)
 		draw_arc(Vector2(0, -2), 6.0 + 10.0 * k, _t * 4.0, _t * 4.0 + PI, 12, P.ARCANE_LIGHT, 1.0)
-	if show_bar and hp < max_hp and hp > 0:
+	if bar_shown(show_bar, crest, hp, max_hp):
 		var w: float = bar_width
 		var r := Rect2(-w * 0.5, y, w, bar_height)
 		draw_rect(r.grow(1.0), P.INK)

@@ -204,6 +204,29 @@ static func nine(piece: StringName, content: Vector4 = Vector4.ZERO) -> StyleBox
 	return sb
 
 
+## The parchment 9-slice with its corner mug stain taken out (the top-right
+## corner is the top-left one mirrored), for small notes where a lone ring
+## reads as a stray mark (screens round 3: Mara's note on the results page).
+## [param content] as in [method nine].  # [lane:screens]
+static func plain_parchment(content: Vector4) -> StyleBoxTexture:
+	var sb: StyleBoxTexture = nine(&"panel-parchment_normal", content)
+	if not _textures.has(&"panel-parchment_plain"):
+		var plain: Texture2D = sb.texture
+		var img: Image = sb.texture.get_image() if sb.texture != null else null
+		if img != null and not img.is_empty():
+			img = img.duplicate() as Image
+			if img.is_compressed():
+				img.decompress()
+			var c: int = margins(&"panel-parchment_normal").x
+			var corner: Image = img.get_region(Rect2i(0, 0, c, c))
+			corner.flip_x()
+			img.blit_rect(corner, Rect2i(0, 0, c, c), Vector2i(img.get_width() - c, 0))
+			plain = ImageTexture.create_from_image(img)
+		_textures[&"panel-parchment_plain"] = plain
+	sb.texture = _textures[&"panel-parchment_plain"]
+	return sb
+
+
 ## The shared focus ring: a Candle line over Hearth 3 between two Ink lines, drawn
 ## [constant FOCUS_EXPAND] px outside the control so it reads on dark wood,
 ## parchment and bright scene art alike. [FocusPulse] breathes it.

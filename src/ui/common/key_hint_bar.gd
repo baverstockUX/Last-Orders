@@ -321,6 +321,21 @@ func _build(ctx: String, sid: StringName) -> void:
 	var tight: float = float(model.cfg.get("tight_gap_px", 4))
 	var max_rows: int = int(place.get("max_rows", model.cfg.get("max_rows", 2)))  # [lane:combat] fights keep one row in the bottom band
 	var fit: Dictionary = plan(widths, float(model.gap_px()), tight, max_w, max_rows)
+	# Art round 3 ([lane:combat]): a strip that cannot show every hint drops
+	# the scene's least used ones first (drop_first), not whatever is last.
+	var keep: PackedInt32Array = KeyHintBar.keep_by_priority(widths, _hint_texts(hints), _drop_first(sid), float(model.gap_px()), tight, max_w, max_rows)
+	if keep.size() < items.size():
+		var kept_items: Array[HBoxContainer] = []
+		var kept_w := PackedFloat32Array()
+		for i: int in items.size():
+			if keep.has(i):
+				kept_items.append(items[i])
+				kept_w.append(widths[i])
+			else:
+				items[i].free()
+		items = kept_items
+		widths = kept_w
+		fit = plan(widths, float(model.gap_px()), tight, max_w, max_rows)
 	var rows: PackedInt32Array = fit["rows"]
 	var at: int = 0
 	for count: int in rows:
@@ -339,6 +354,53 @@ func _build(ctx: String, sid: StringName) -> void:
 	_place(place)
 
 
+## Art round 3 ([lane:combat]): which hints to keep (indices, in order)
+## when [param widths] do not all fit [param max_rows] rows of
+## [param max_w]: hints whose text is in [param drop_first] go first, in
+## that order, until the rest fit; if they still do not, [method plan]
+## drops from the end as before. Every hint is kept when all fit.
+static func keep_by_priority(widths: PackedFloat32Array, texts: PackedStringArray, drop_first: PackedStringArray, gap: float, tight_gap: float, max_w: float, max_rows: int) -> PackedInt32Array:
+	var keep := PackedInt32Array()
+	for i: int in widths.size():
+		keep.append(i)
+	for name: String in drop_first:
+		if _fits_all(widths, keep, gap, tight_gap, max_w, max_rows):
+			break
+		var at: int = texts.find(name)
+		if at >= 0 and keep.has(at):
+			keep.remove_at(keep.find(at))
+	return keep
+
+
+static func _fits_all(widths: PackedFloat32Array, keep: PackedInt32Array, gap: float, tight_gap: float, max_w: float, max_rows: int) -> bool:
+	var w := PackedFloat32Array()
+	for i: int in keep:
+		w.append(widths[i])
+	var fit: Dictionary = plan(w, gap, tight_gap, max_w, max_rows)
+	var n: int = 0
+	for c: int in (fit["rows"] as PackedInt32Array):
+		n += c
+	return n == w.size()
+
+
+func _hint_texts(hints: Array[Dictionary]) -> PackedStringArray:
+	var out := PackedStringArray()
+	for h: Dictionary in hints:
+		out.append(str(h.get("text", "")))
+	return out
+
+
+func _drop_first(sid: StringName) -> PackedStringArray:
+	var scenes: Variant = model.cfg.get("scenes", {})
+	var sc: Variant = (scenes as Dictionary).get(String(sid), {}) if scenes is Dictionary else {}
+	var list: Variant = (sc as Dictionary).get("drop_first", []) if sc is Dictionary else []
+	var out := PackedStringArray()
+	if list is Array:
+		for v: Variant in list:
+			out.append(str(v))
+	return out
+
+
 # Adds one glyph per pad position to [param item] (a text cap when the
 # glyph file is missing) and returns the width they take.
 func _add_pad_caps(item: HBoxContainer, positions: Array, cap_px: int, font: Font) -> float:
@@ -353,16 +415,19 @@ func _add_pad_caps(item: HBoxContainer, positions: Array, cap_px: int, font: Fon
 			item.add_child(text_cap)
 			w += KeyCap.cap_size(str(cap["label"]), cap_px, font).x + 1.0
 			continue
+		# Art round 3 ([lane:combat]): pad glyphs grow with the Text size.
+		var gk: int = DiceTrayHud.icon_scale(_text_pct)
 		var icon := TextureRect.new()
 		icon.texture = tex
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_SCALE
 		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		icon.custom_minimum_size = Vector2(tex.get_width(), tex.get_height())
+		icon.custom_minimum_size = Vector2(tex.get_width(), tex.get_height()) * gk
 		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		icon.set_meta(&"pad_glyph", str(cap["glyph"]))
 		item.add_child(icon)
-		w += float(tex.get_width()) + 1.0
+		w += float(tex.get_width() * gk) + 1.0
 	return w
 
 
@@ -395,7 +460,15 @@ func _place(place: Dictionary) -> void:
 	_row.offset_bottom = bottom
 	_row.offset_top = bottom - h
 	_row.reset_size()
+	# A scene may want a more solid plate (the map: busy room art and lane
+	# marks behind the strip; screens round 3).  # [lane:screens]
+	_band_alpha = float(place.get("band_alpha", model.cfg.get("band_alpha", 0.45)))
 	_fit_band()
+
+
+## The band's opacity for the scene on screen (balance.ui.key_hints
+## band_alpha, or the scene's own).  # [lane:screens]
+var _band_alpha: float = 0.7
 
 
 # Keeps the backing band round the rows, on whole pixels.
@@ -415,8 +488,8 @@ func _fit_band() -> void:
 # The band: Ink at ui.key_hints.band_alpha, its corners cut by a pixel like
 # every kit rectangle.
 func _draw_band() -> void:
-	var a: float = clampf(float(model.cfg.get("band_alpha", 0.45)), 0.0, 1.0)
-	var c := Color(UiPalette.INK, a)
+	var a: float = clampf(_band_alpha, 0.0, 1.0)  # [lane:screens] per scene (placement)
+	var c := Color(Color.from_string(str(model.cfg.get("band_colour", "#0E0A12")), UiPalette.INK), a)  # [lane:combat] a Soot plate (art round 3)
 	var s: Vector2 = _band.size
 	if s.x < 3.0 or s.y < 3.0:
 		return

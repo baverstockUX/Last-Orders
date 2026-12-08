@@ -57,8 +57,8 @@ func _init(p_db: GameDb, p_profile: ProfileData) -> void:
 	title = Stakes.word(db, "title")
 	frame_size = Vector2(600, 322)
 	footer = "Confirm: raise the stake    Cancel: step back from the board"
-	# "Done" already leads out: no corner X as well (screens round 2).
-	close_rules.hide_button = true
+	# Art bible 7.x close rule: every modal the player may leave keeps the
+	# corner X, even beside "Done" (screens round 3).  # [lane:screens]
 
 
 func _build() -> void:

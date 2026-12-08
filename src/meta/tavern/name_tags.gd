@@ -34,11 +34,23 @@ const ROLE: StringName = &"micro"
 const COLOUR: Color = UiPalette.STRAW
 ## Canvas layer of the names: the prompts' layer, under the HUD (10).
 const LAYER: int = 1
+## The plate behind each name (art bible 7, world labels): Soot with a 1 px
+## Ink edge, this many px of padding round the capitals and any trail.
+const PLATE_PAD_PX: float = 2.0
+## Plate fill and edge.
+const PLATE_FILL: Color = UiPalette.SOOT
+const PLATE_EDGE: Color = UiPalette.INK
 
 ## Tuning (balance.ui.tavern.names through [method NameTagLayout.config]).
 var cfg: Dictionary = NameTagLayout.config({})
 
+## Rows under a shown prompt where a name would read as that prompt's
+## subject (Pip's name under "Read the House Stakes"): such a name gives way.
+const PROMPT_SHADOW_PX: float = 16.0
+
 var _layer: CanvasLayer
+## The shown prompt's box (empty when none): see [method set_blocker].
+var _blocker: Rect2 = Rect2()
 ## Mirrors this node's world placement on [member _layer].
 var _root: Node2D
 ## id -> {"node": Node2D (draws the name), "text": String,
@@ -52,6 +64,8 @@ var _ascent: float = 10.0
 var _line_h: float = 13.0
 ## Rows from the top of a line box to the top of its capitals.
 var _cap_offset: float = 3.0
+## Rows below the baseline that descenders reach (the p of "Pip").
+var _descent: float = 2.0
 
 
 func _init() -> void:
@@ -83,8 +97,25 @@ func add_tag(id: String, patron: PatronView, text: String) -> void:
 	n.visible = false
 	n.draw.connect(_draw_tag.bind(id))
 	_root.add_child(n)
-	_tags[id] = {"node": n, "text": text, "patron": patron, "alpha": 0.0, "size": Vector2.ZERO, "rect": Rect2(), "top": INF}
+	_tags[id] = {"node": n, "text": text, "patron": patron, "alpha": 0.0, "size": Vector2.ZERO, "rect": Rect2(), "top": INF, "trail": 0.0}
 	_measure(id)
+
+
+## Widens the plate under [param id] by [param px] on the right, for marks
+## drawn after the name on the same plate (the bond tankards).
+func set_trail(id: String, px: float) -> void:
+	if _tags.has(id) and not is_equal_approx(float(_tags[id]["trail"]), px):
+		_tags[id]["trail"] = maxf(0.0, px)
+		(_tags[id]["node"] as Node2D).queue_redraw()
+
+
+## The plate under [param id] in the patrons' parent coordinates (empty
+## when it has no tag): the name's capitals and trail, padded.
+func plate_rect(id: String) -> Rect2:
+	if not _tags.has(id):
+		return Rect2()
+	var local: Rect2 = _plate_local(id)
+	return Rect2((_tags[id]["rect"] as Rect2).position + local.position, local.size)
 
 
 ## Measures every name again (the Text size or font style setting changed).
@@ -128,9 +159,25 @@ func layout() -> void:
 		var r := Rect2(rects[i].position + Vector2(offs[i], 0), rects[i].size)
 		t["rect"] = r
 		(t["node"] as Node2D).position = r.position
-		var candle: Vector2 = NameTagLayout.candle_position(r, _cap_offset, float(cfg["candle_gap_px"]), PatronView.CANDLE_DOWN_PX)
+		# The candle stands clear of the plate, not just the capitals.
+		var candle: Vector2 = NameTagLayout.candle_position(r, _cap_offset, float(cfg["candle_gap_px"]) + PLATE_PAD_PX + 1.0, PatronView.CANDLE_DOWN_PX)
 		p.set_marker_position(candle - p.position)
 		t["top"] = NameTagLayout.stack_top(candle, PatronView.CANDLE_UP_PX)
+
+
+## Tells the tags where the one shown prompt is, in the patrons' parent
+## coordinates ([code]Rect2()[/code] when none): a name whose plate sits in
+## the prompt's box or just under it hides, so the prompt is never read as
+## that patron's action.
+func set_blocker(r: Rect2) -> void:
+	_blocker = r
+
+
+## True when the plate of [param id] lies under the shown prompt.
+func is_blocked(id: String) -> bool:
+	if _blocker.size == Vector2.ZERO or not _tags.has(id):
+		return false
+	return _blocker.grow_individual(0.0, 0.0, 0.0, PROMPT_SHADOW_PX).intersects(plate_rect(id))
 
 
 ## Fades each tag toward its opacity for this frame: hidden unless
@@ -142,7 +189,7 @@ func fade(delta: float, hero_x: float, walking: bool, prompts: Dictionary = {}) 
 		var t: Dictionary = _tags[id]
 		var p: PatronView = t["patron"]
 		var n: Node2D = t["node"]
-		var shown: bool = walking and is_instance_valid(p) and p.is_visible_in_tree() and not bool(prompts.get(id, false))
+		var shown: bool = walking and is_instance_valid(p) and p.is_visible_in_tree() and not bool(prompts.get(id, false)) and not is_blocked(id)
 		var centre: float = (t["rect"] as Rect2).get_center().x
 		var target: float = NameTagLayout.target_alpha(shown, hero_x - centre, cfg)
 		var a: float = NameTagLayout.fade(float(t["alpha"]), target, delta, cfg)
@@ -200,6 +247,7 @@ func _measure_font() -> void:
 		return
 	_ascent = roundf(_font.get_ascent(_px))
 	_line_h = roundf(_font.get_height(_px))
+	_descent = roundf(_font.get_descent(_px))
 	_cap_offset = maxf(0.0, roundf(_ascent - UiFonts.font_cap(_font, _px)))
 
 
@@ -207,4 +255,18 @@ func _draw_tag(id: String) -> void:
 	if not _tags.has(id) or _font == null:
 		return
 	var n: Node2D = _tags[id]["node"]
+	var plate: Rect2 = _plate_local(id)
+	n.draw_rect(plate, PLATE_EDGE)
+	n.draw_rect(plate.grow(-1.0), PLATE_FILL)
 	UiThemeBuilder.draw_world_text(n, Vector2(0, _ascent), str(_tags[id]["text"]), _px, COLOUR, -1.0, HORIZONTAL_ALIGNMENT_LEFT, _font)
+
+
+# The plate in the tag node's own coordinates: from the top of the capitals
+# to the font's descent, plus the trail, padded, with the Ink edge outside.
+func _plate_local(id: String) -> Rect2:
+	var t: Dictionary = _tags[id]
+	var size: Vector2 = t["size"]
+	var pad: float = PLATE_PAD_PX + 1.0
+	var top: float = _cap_offset - pad
+	var bottom: float = _ascent + _descent + 1.0
+	return Rect2(Vector2(-pad, top), Vector2(size.x + float(t["trail"]) + pad * 2.0, bottom - top))

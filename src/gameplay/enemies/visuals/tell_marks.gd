@@ -224,31 +224,94 @@ static func tick_length(k: float, radius: float) -> float:
 	return lerpf(2.0, radius * 0.45, clampf(k, 0.0, 1.0))
 
 
-## A drop marker on [param ci]: a dotted arc from local [param from] along
-## the throw's path down to [param ground], and a ground ring of
-## [param radius] (flattened, Ink backed) with eight inward ticks that close
-## over tell progress [param k]. The arc's last stretch comes straight down
-## onto the ring. [param time_s] runs the light dot down the arc.
+## Where on the throw the drop preview starts: its apex (art round 3: the
+## mark shows the fall onto the hero, not the throw up from the moth).
+const DROP_FROM_SHARE: float = 0.5
+## The ticks of a drop ring, as angles on its upper (far) half: both ends,
+## the far middle and the two quarters between.
+const DROP_TICK_ANGLES: Array[float] = [PI, PI * 1.25, PI * 1.5, PI * 1.75, TAU]
+
+
+## A drop marker on [param ci]: a dotted line down the second half of the
+## throw's path (from its apex) onto [param ground], and a ground ring of
+## [param radius] lying flat on the floor's top surface: only its far half
+## shows above the floor line (so it never paints over the floor's front
+## face), Ink backed, with inward ticks that close over tell progress
+## [param k] (art bible 4.3: hazard telegraphs carry ticks; inward only, so
+## they read as closing on you). [param time_s] runs the light dot down.
 static func draw_drop(ci: CanvasItem, from: Vector2, ground: Vector2, radius: float, k: float, col: Color, style: TellStyle, arc_h: float = LOB_ARC_PX, time_s: float = 0.0) -> void:
-	var dots: int = clampi(int(from.distance_to(ground) / 7.0) + 8, 10, 64)
-	# A light dot runs down the arc towards the ring (none under Reduce motion).
+	var dots: int = clampi(int(from.distance_to(ground) / 14.0) + 5, 6, 40)
+	# A light dot runs down the fall towards the ring (none under Reduce motion).
 	var lit: int = -1 if style.reduce_motion else posmod(int(time_s / 0.07), 4)
-	for i: int in range(1, dots):
-		var p: Vector2 = lob_point(from, ground, float(i) / float(dots), arc_h).round()
+	for i: int in range(0, dots):
+		var f: float = lerpf(DROP_FROM_SHARE, 1.0, float(i) / float(dots))
+		var p: Vector2 = lob_point(from, ground, f, arc_h).round()
 		ci.draw_rect(Rect2(p - Vector2(2, 2), Vector2(4, 4)), P.INK)
 		ci.draw_rect(Rect2(p - Vector2(1, 1), Vector2(2, 2)), style.pulse_colour if i % 4 == lit else col)
 	var flat := Vector2(1.0, 0.35)
 	var ring_w: float = style.drop_ring_px
-	_ellipse(ci, ground, radius, flat, P.INK, ring_w + 2.0)
-	_ellipse(ci, ground, radius, flat, col, ring_w)
+	var g: Vector2 = ground.round()
+	_half_ellipse(ci, g, radius, flat, P.INK, ring_w + 2.0)
+	_half_ellipse(ci, g, radius, flat, col, ring_w)
 	var tick: float = tick_length(k, radius)
-	for i: int in 8:
-		var a: float = TAU * float(i) / 8.0
+	for pair: Array in drop_ticks(g, radius, ring_w, tick, flat):
+		ci.draw_line(pair[0], pair[1], P.INK, 4.0)
+		ci.draw_line(pair[0], pair[1], col, 2.0)
+
+
+## The inward ticks of a drop ring centred on [param ground]: for each of
+## [constant DROP_TICK_ANGLES], [from, to] starting at the ring's inner edge
+## (half of [param ring_w] in) and running [param tick] px towards the
+## centre, flattened by [param flat]. Never outside the ring.
+static func drop_ticks(ground: Vector2, radius: float, ring_w: float, tick: float, flat: Vector2 = Vector2(1.0, 0.35)) -> Array:
+	var out: Array = []
+	var r0: float = maxf(radius - ring_w * 0.5 - 1.0, 0.0)
+	var r1: float = maxf(r0 - tick, 0.0)
+	for a: float in DROP_TICK_ANGLES:
 		var dir := Vector2(cos(a) * flat.x, sin(a) * flat.y)
-		var outer: Vector2 = ground + dir * radius
-		var inner: Vector2 = ground + dir * maxf(radius - tick, 0.0)
-		ci.draw_line(outer, inner, P.INK, 4.0)
-		ci.draw_line(outer, inner, col, 2.0)
+		out.append([(ground + dir * r0).round(), (ground + dir * r1).round()])
+	return out
+
+
+## Art round 3 ([lane:combat]): dresses a spike trap's resting floor
+## plate (a [Polygon2D] bar [param width] px long at local y 15 to 17) as
+## a hazard telegraph (art bible 4.3: a bar with tick marks): the bar goes
+## Ink and carries an Ember red F3 tooth every [constant PLATE_TOOTH_PX]
+## px, each 3 px wide and 2 px tall on a 1 px Ink edge, so the mark reads
+## as "spikes here" rather than a stray dash.
+static func dress_hazard_plate(plate: Polygon2D, width: float) -> void:
+	if plate == null:
+		return
+	plate.color = P.INK
+	for x: float in plate_teeth(width):
+		var ink := Polygon2D.new()
+		ink.polygon = PackedVector2Array([Vector2(x - 1, 16), Vector2(x + 1.5, 12), Vector2(x + 4, 16)])
+		ink.color = P.INK
+		plate.add_child(ink)
+		var tooth := Polygon2D.new()
+		tooth.polygon = PackedVector2Array([Vector2(x, 16), Vector2(x + 1.5, 13), Vector2(x + 3, 16)])
+		tooth.color = P.TELL
+		plate.add_child(tooth)
+	var line := Polygon2D.new()
+	line.polygon = PackedVector2Array([Vector2(1, 15), Vector2(width - 1, 15), Vector2(width - 1, 16), Vector2(1, 16)])
+	line.color = P.TELL
+	plate.add_child(line)
+
+
+## Spacing of the teeth on a hazard plate, px.
+const PLATE_TOOTH_PX: float = 5.0
+
+
+## The left x of each tooth on a hazard plate [param width] px long: whole
+## px, [constant PLATE_TOOTH_PX] apart, centred, clear of both ends.
+static func plate_teeth(width: float) -> Array[float]:
+	var out: Array[float] = []
+	var n: int = maxi(int(floorf((width - 4.0) / PLATE_TOOTH_PX)), 1)
+	var span: float = float(n - 1) * PLATE_TOOTH_PX + 3.0
+	var x0: float = roundf((width - span) * 0.5)
+	for i: int in n:
+		out.append(x0 + float(i) * PLATE_TOOTH_PX)
+	return out
 
 
 static func _solid(length: float) -> Array[Vector2]:
@@ -260,5 +323,14 @@ static func _ellipse(ci: CanvasItem, c: Vector2, r: float, flat: Vector2, col: C
 	var pts := PackedVector2Array()
 	for i: int in 33:
 		var a: float = TAU * float(i) / 32.0
+		pts.append(c + Vector2(cos(a) * flat.x, sin(a) * flat.y) * r)
+	ci.draw_polyline(pts, col, width)
+
+
+# The far (upper) half of a flattened ring, the part above the floor line.
+static func _half_ellipse(ci: CanvasItem, c: Vector2, r: float, flat: Vector2, col: Color, width: float) -> void:
+	var pts := PackedVector2Array()
+	for i: int in 17:
+		var a: float = PI + PI * float(i) / 16.0
 		pts.append(c + Vector2(cos(a) * flat.x, sin(a) * flat.y) * r)
 	ci.draw_polyline(pts, col, width)

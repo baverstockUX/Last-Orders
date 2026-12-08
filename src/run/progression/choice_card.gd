@@ -353,17 +353,37 @@ func body_height() -> float:
 
 
 ## Holds the rules text at least [param h] px tall, so cards in a row start
-## their cost lines on one baseline.
+## their cost lines on one baseline. On a card with a cost the rules text
+## sits at the foot of that height, straight above its cost, so gain and
+## cost read as one block on every card (screens round 3).
 func hold_body_height(h: float) -> void:
 	if _body_label != null:
 		_body_label.custom_minimum_size.y = h
+		_body_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM if _cost_label.visible else VERTICAL_ALIGNMENT_TOP
 
 
-## Updates the footer line.
+## Height of the stat mark row, px (0 when the card shows none).
+func chip_height() -> float:
+	return _chip_row.get_combined_minimum_size().y if _chip_row != null and _chip_row.visible else 0.0
+
+
+## Keeps [param h] px for the stat mark row even on a card with no mark, so
+## the family tags and footers of a row line up (screens round 3).
+func reserve_chip_height(h: float) -> void:
+	if _chip_row == null or _chip_row.visible or h <= 0.0:
+		return
+	_chip_row.custom_minimum_size.y = h
+	_chip_row.visible = true
+	_chip.visible = false
+
+
+## Updates the footer line ("" hides it, so a card with no footer keeps
+## no empty line at its foot).
 func set_footer(text_value: String) -> void:
 	footer = text_value
 	if _foot_label != null:
 		_foot_label.text = text_value
+		_foot_label.visible = text_value != ""
 
 
 ## The card's name as shown (for bots and accessibility checks).

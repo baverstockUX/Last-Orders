@@ -238,7 +238,7 @@ func _spawn_player() -> void:
 	_player.add_to_group(&"player")
 	if _player.has_method(&"setup"):
 		_player.call(&"setup", _run, _db, _streams, RunState.flow.combat_mods())
-	_player.position = layout.feet_px(CameraFraming.entry_cell(layout, layout.player_spawn, int(_db.balance("rooms").get("camera", {}).get("entry_inset_cells", 0))))  # [lane:combat] opening frame
+	_player.position = layout.feet_px(CameraFraming.entry_for(layout, _db.balance("rooms").get("camera", {})))  # [lane:combat] opening frame
 	_actors.add_child(_player)
 	_player.z_index = 1  # [lane:combat] the hero draws over enemies (a boss never swallows him)
 	_mark_figure(_player)

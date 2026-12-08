@@ -514,8 +514,8 @@
       "name": "The Loaded Die",
       "rarity": "boss",
       "family": "gambler",
-      "description": "Crit range +2. Your attacks fumble on a natural 1 or 2.",
-      "cost": "Your attacks fumble on a natural 1 or 2.",
+      "description": "Crit range +2. A natural 1 or 2 is a glancing blow.",
+      "cost": "A natural 1 or 2 is a glancing blow.",
       "effects": [
         {
           "type": "build_modifier",
@@ -831,8 +831,8 @@
       "name": "Loose Cobble",
       "rarity": "common",
       "family": "fumbler",
-      "description": "A fumble knocks loose a burst: 10 + 1 per level damage within 64 px. Your attacks fumble on a natural 1 or 2.",
-      "cost": "Your attacks fumble on a natural 1 or 2.",
+      "description": "A fumble knocks loose a burst: 10 + 1 per level damage within 64 px. A natural 1 or 2 is a glancing blow.",
+      "cost": "A natural 1 or 2 is a glancing blow.",
       "effects": [
         {
           "type": "build_hook",

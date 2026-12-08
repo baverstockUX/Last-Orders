@@ -38,6 +38,7 @@ func _build() -> void:
 	plate.color = RoomPalette.EMBER_RED.darkened(0.35)
 	plate.position = o
 	add_child(plate)
+	TellMarks.dress_hazard_plate(plate, w)  # [lane:combat] a toothed hazard bar, art bible 4.3
 	_area = make_area(Rect2(o + Vector2(2, 4), Vector2(w - 4, 12)))
 	_t = rules.num("dormant_s", 2.0) + phase_offset
 

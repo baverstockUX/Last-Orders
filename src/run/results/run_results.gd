@@ -58,7 +58,7 @@ const ROW_SEP: int = 2
 const ROW_FADE_S: float = 0.08
 ## Gap between Mara's portrait and her note (px).
 const MARA_GAP: int = 4
-## Where the seal's centre sits from the page's top left corner when it is
+## Where the seal's centre sits in from the page's top right corner when it is
 ## stamped there (px).
 const SEAL_CORNER := Vector2(10, 12)
 
@@ -290,6 +290,7 @@ func _compose() -> void:
 	var night: Dictionary = {
 		"outcome": ResultsLedger.outcome_of(_result), "nodes": int(_result.get("nodes", 0)), "kills": int(_result.get("kills", 0)),
 		"act": act, "killer_id": killer_id, "killer_kind": str(_who["kind"]), "new_best": not _marks.is_empty(),
+		"killer_group": str((_recap.get("killing", {}) as Dictionary).get("group", "")) if _recap.get("killing") is Dictionary else "",
 		"tale_completed": _result.get("tale_completed", false) == true,
 	}
 	var line: Dictionary = ResultsVerdict.pick(_sub(_cfg, "verdict"), night, "%s|%d" % [str(_result.get("seed_code", "")), int(_result.get("run_id", 0))])
@@ -408,20 +409,30 @@ func _build_buttons(layout: Dictionary) -> void:
 		_tavern_first = _tavern_waits()
 		_button.theme_type_variation = &""
 		if _tavern_first:
-			_news = _label(str(quick_words.get("waits", "")), &"LabelMicro")
-			_news.add_theme_color_override(&"font_color", UiPalette.readable_on(UiPalette.SPARK, UiKit.surface(&"oak")))
-			_news.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			_news = _label(str(quick_words.get("waits_tag", quick_words.get("waits", ""))), &"LabelMicro")
+			_news.add_theme_color_override(&"font_color", UiPalette.readable_on(UiPalette.STRAW, UiKit.surface(&"tag")))
 			_news.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			# An oak tag hung on the tavern button's top-right corner, 2 px
-			# clear of it (screens round 2: bare Spark words on the torn
-			# parchment edge were lost against the paper).
+			# A small "New" tag pinned on the tavern button's top-right corner
+			# (screens round 3: a full-height plate in the button row read as
+			# a third button). A Candle dot, the player's own news, then the
+			# word; the full sentence stays the button's accessible name.
 			_news_tag = PanelContainer.new()
 			_news_tag.theme_type_variation = &"PanelTag"
 			_news_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			_news_tag.add_child(_news)
+			var news_row := HBoxContainer.new()
+			news_row.add_theme_constant_override(&"separation", 2)
+			news_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_news_tag.add_child(news_row)
+			var dot := Control.new()
+			dot.custom_minimum_size = Vector2(3, 3)
+			dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			dot.draw.connect(func() -> void: dot.draw_rect(Rect2(Vector2.ZERO, Vector2(3, 3)), UiPalette.CANDLE))
+			news_row.add_child(dot)
+			news_row.add_child(_news)
 			add_child(_news_tag)
 			_place_pair()
-			_button.accessibility_name = "%s, %s" % [_button.text, _news.text]
+			_button.accessibility_name = "%s, %s" % [_button.text, str(quick_words.get("waits", _news.text))]
 	_button.pressed.connect(_on_confirm)
 	# Corner close button on the ledger page, cancel and the back gesture
 	# all act as confirm; a tap beside the page does nothing (the night's
@@ -431,6 +442,8 @@ func _build_buttons(layout: Dictionary) -> void:
 	close_rules.hide_button = true
 	ModalCloser.attach(self, _page, _on_confirm, close_rules)
 	add_child(_button)
+	if _news_tag != null:
+		move_child(_news_tag, -1)  # the badge draws over its button's frame
 	var pair: Array[Button] = [_button]
 	if _quick != null:
 		pair.append(_quick)
@@ -454,27 +467,41 @@ func _place_pair() -> void:
 	var single: Rect2 = _rect(_sub(_cfg, "layout"), "button", Rect2(235, 322, 170, 26))
 	var view: Vector2 = get_viewport_rect().size
 	var gap: float = float(rl.get("button_gap", 10))
-	var tw: float = maxf(float(rl.get("tavern_w", 150)), _button_need(_button).x)
-	var qw: float = maxf(float(rl.get("quick_w", 170)), _button_need(_quick).x)
+	# Words never touch the button's frame: 6 px of air each side beyond the
+	# style's own margin when big text grows them (screens round 3).
+	var air: float = 2.0 * float(rl.get("button_air_px", 6))
+	var tw: float = maxf(float(rl.get("tavern_w", 150)), _button_need(_button).x + air)
+	var qw: float = maxf(float(rl.get("quick_w", 170)), _button_need(_quick).x + air)
 	var h: float = maxf(float(rl.get("button_h", single.size.y)), maxf(_button_need(_button).y, _button_need(_quick).y))
 	var y: float = minf(float(rl.get("buttons_y", single.position.y)), view.y - h - 4.0)
 	var x0: float = floorf((view.x - tw - gap - qw) * 0.5)
+	if _stacked():
+		# The hint strip keeps the bottom line alone; the pair sits above it, centred.
+		y = _stacked_buttons_y(h)
+		_place(_button, Rect2(x0, y, tw, h))
+		_place(_quick, Rect2(x0 + tw + gap, y, qw, h))
+		_place_news(x0, y, tw)
+		return
 	# The hint strip's words grow with the Text size, so its clearance does too.
 	var pct: float = float(AccessibilityApplier.text_scale_pct(UiThemeBuilder.live_settings())) / 100.0
 	var right: float = view.x - float(rl.get("hint_clear_px", 0)) * maxf(1.0, pct)
 	x0 = maxf(float(rl.get("buttons_min_x", 8)), minf(x0, right - tw - gap - qw))
 	_place(_button, Rect2(x0, y, tw, h))
 	_place(_quick, Rect2(x0 + tw + gap, y, qw, h))
+	_place_news(x0, y, tw)
+
+
+# Pins the news badge on the tavern button at ([param x0], [param y]),
+# [param tw] wide.
+func _place_news(x0: float, y: float, tw: float) -> void:
 	if _news_tag != null:
-		# Beside the tavern button on its left, centred on it with a 4 px gap
-		# (screens round 2: above the button it sat on the parchment's torn
-		# edge); over its top-left corner when the row leaves no room.
+		# Pinned on the tavern button's top-right corner: it sits on the
+		# frame's top rail (3 px over it, clear of the words) and ends 2 px
+		# past the button's edge, so it reads as the button's own badge,
+		# never a sibling in the row.
 		var ns: Vector2 = _news_tag.get_combined_minimum_size()
-		var nx: float = x0 - ns.x - 4.0
-		var ny: float = y + (h - ns.y) * 0.5
-		if nx < 2.0:
-			nx = x0
-			ny = y - ns.y + 3.0
+		var nx: float = x0 + tw + 2.0 - ns.x
+		var ny: float = y - ns.y + 3.0
 		_news_tag.position = Vector2(roundf(nx), roundf(ny))
 		_news_tag.size = ns
 
@@ -504,8 +531,32 @@ func _quick_words() -> Dictionary:
 # Mara's card: below the recap card when there is one.
 func _mara_rect() -> Rect2:
 	if _recap_card != null:
-		return _rect(_recap_layout(), "mara_card", Rect2(352, 220, 276, 94))
-	return _rect(_sub(_cfg, "layout"), "mara_card", Rect2(352, 188, 276, 126))
+		return _above_buttons(_rect(_recap_layout(), "mara_card", Rect2(352, 220, 276, 94)))
+	return _above_buttons(_rect(_sub(_cfg, "layout"), "mara_card", Rect2(352, 188, 276, 126)))
+
+
+# True at a Text size where the buttons and the key hint strip no longer
+# fit on one line (screens round 3: "ENTER Continue" butted the buttons at
+# 150%): the hint keeps the bottom line and the buttons sit above it.
+func _stacked() -> bool:
+	if _quick == null:
+		return false
+	var pct: int = AccessibilityApplier.text_scale_pct(UiThemeBuilder.live_settings())
+	return pct >= int(_recap_layout().get("stack_hint_text_pct", 130))
+
+
+# The top of the button row in stacked mode (see [method _stacked]).
+func _stacked_buttons_y(h: float) -> float:
+	var rl: Dictionary = _recap_layout()
+	return get_viewport_rect().size.y - float(rl.get("hint_band_px", 24)) - h - float(rl.get("stack_gap_px", 2))
+
+
+# [param r] with its bottom kept clear of the raised button row when stacked.
+func _above_buttons(r: Rect2) -> Rect2:
+	if not _stacked():
+		return r
+	var limit: float = _stacked_buttons_y(float(_recap_layout().get("button_h", 26))) - float(_recap_layout().get("stack_clear_px", 4))
+	return Rect2(r.position, Vector2(r.size.x, minf(r.end.y, limit) - r.position.y))
 
 
 # Straight back down is offered for a real ended night it can start (the
@@ -641,7 +692,9 @@ func _footer(outcome: String) -> HBoxContainer:
 	_parts_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	left.add_child(_parts_label)
 	var seed_label: Label = _label(str(_words.get("seed", "{seed}")).format({"seed": str(_result.get("seed_code", ""))}), &"LabelMicro")
-	seed_label.size_flags_vertical = Control.SIZE_SHRINK_END | Control.SIZE_EXPAND
+	# Straight under the breakdown, not pushed to the foot (screens round 3:
+	# 25 px of blank parchment sat between them); the seal keeps the corner.
+	seed_label.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	left.add_child(seed_label)
 	_seal = ResultsSeal.new()
 	_seal.outcome = outcome
@@ -667,6 +720,8 @@ func _mara_card(r: Rect2) -> Control:
 	root.add_child(_mara_portrait)
 	_mara_note = PanelContainer.new()
 	_mara_note.theme_type_variation = &"PanelParchment"
+	# No mug ring in the note's corner (screens round 3: it read as a stray).
+	_mara_note.add_theme_stylebox_override(&"panel", UiKit.plain_parchment(UiThemeBuilder.PANEL_CONTENT[&"parchment"]))
 	_mara_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_mara_note.size_flags_vertical = Control.SIZE_SHRINK_END
 	UiKit.use_ink(_mara_note)
@@ -693,7 +748,7 @@ func _mara_card(r: Rect2) -> Control:
 # it needs from her portrait and the killer's card.
 func _fit() -> void:
 	var layout: Dictionary = _sub(_cfg, "layout")
-	var r: Rect2 = _rect(layout, "page", Rect2(12, 22, 330, 292))
+	var r: Rect2 = _above_buttons(_rect(layout, "page", Rect2(12, 22, 330, 292)))
 	# Room for the ribbon above the page's top edge.
 	var top: float = maxf(r.position.y, float(ScreenTitle.rise(_title)) + 2.0)
 	r = Rect2(r.position.x, top, r.size.x, r.end.y - top)
@@ -713,10 +768,13 @@ func _fit() -> void:
 	var first: int = mini(int(layout.get("compact_drop_first", 1)), drop.size())
 	for i: int in first:
 		plan.append("row:" + str(drop[i]))
-	plan.append_array(["parts", "sub", "corner"])
+	# The sub heading outlasts the seed line (screens round 3: "You fell in
+	# ..." is the night's one line of place, kept at 150% Text).
+	plan.append_array(["parts", "corner", "sub"])
 	for i: int in range(first, drop.size()):
 		plan.append("row:" + str(drop[i]))
 	_wrap_long_values(r.size.x - _page.get_theme_stylebox(&"panel").get_minimum_size().x - 2.0 * float(layout.get("page_text_inset_px", 6)))
+	_break_parts(r.size.x - _page.get_theme_stylebox(&"panel").get_minimum_size().x - 2.0 * float(layout.get("page_text_inset_px", 6)))
 	while _page.get_combined_minimum_size().y > r.size.y and step < plan.size():
 		var what: String = plan[step]
 		match what:
@@ -729,8 +787,14 @@ func _fit() -> void:
 			_:
 				_drop_row(what.trim_prefix("row:"))
 		step += 1
-	# Give back what still fits, the sub heading before the breakdown (a
-	# wrapped value can over-count the first measure).
+	# Give back what still fits, the footer (seed and seal) first, then the
+	# sub heading, then the breakdown (a wrapped value can over-count the
+	# first measure).
+	if _seal_on_corner:
+		_parts_label.visible = false
+		_unstamp()
+		if _page.get_combined_minimum_size().y > r.size.y:
+			_stamp_on_corner()
 	for give: Label in [_sub_label, _parts_label]:
 		if give.visible or (give == _parts_label and not _footer_row.visible):
 			continue
@@ -752,10 +816,25 @@ func _fit() -> void:
 		(_embers_best.get_child(1) as Control).visible = false
 	_place(_page, r)
 	if _recap_card != null:
-		_fit_mara(_mara_rect(), _rect(_recap_layout(), "card", Rect2(352, 12, 276, 202)))
+		_fit_mara(_mara_rect(), _above_buttons(_rect(_recap_layout(), "card", Rect2(352, 12, 276, 202))))
 		_place_pair()
 	else:
 		_fit_mara(_rect(layout, "mara_card", Rect2(352, 208, 276, 106)), _rect(layout, "killer_card", Rect2(352, 12, 276, 190)))
+
+
+# The Embers breakdown breaks between its items only, never after a "·"
+# (screens round 3), in the width the footer leaves beside the seal.
+func _break_parts(inner_w: float) -> void:
+	if _parts_label == null:
+		return
+	var font: Font = _parts_label.get_theme_font(&"font")
+	var fs: int = _parts_label.get_theme_font_size(&"font_size")
+	var row_sep: float = float(_footer_row.get_theme_constant(&"separation")) if _footer_row != null else 6.0
+	var seal_w: float = _seal.get_combined_minimum_size().x + row_sep if _seal != null and _seal.get_parent() == _footer_row else 0.0
+	var sep: String = str(_words.get("embers_sep", " · "))
+	var raw: String = ResultsLedger.embers_parts(_result, _words)
+	_parts_label.text = ResultsLedger.wrap_parts(raw, sep, inner_w - seal_w - 2.0, func(t: String) -> float:
+		return font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
 
 
 # A value too long for its row (a Tale's name at 150% Text) moves to a
@@ -793,6 +872,16 @@ func _stamp_on_corner() -> void:
 	_seal_on_corner = true
 
 
+# Takes the seal back off the corner into the footer (the first measure
+# over-counted and the footer fits after all).
+func _unstamp() -> void:
+	_page.remove_child(_seal)
+	_seal.top_level = false
+	_footer_row.add_child(_seal)
+	_footer_row.visible = true
+	_seal_on_corner = false
+
+
 func _drop_row(key: String) -> void:
 	for i: int in _row_views.size():
 		if str((_row_views[i]["row"] as Dictionary)["key"]) == key and not _marks.has(key):
@@ -827,6 +916,7 @@ func _fit_mara(r: Rect2, killer: Rect2) -> void:
 		height = frame.y + plate_h + ceilf(text_h)
 		if height <= r.size.y:
 			break
+	_balance_verdict()
 	if _mara_portrait.visible:
 		height = maxf(height, float(_mara_portrait.texture.get_height()))
 	height = maxf(height, r.size.y if _mara_portrait.visible else 0.0)
@@ -847,6 +937,29 @@ func _fit_mara(r: Rect2, killer: Rect2) -> void:
 		_place(_recap_card, card_rect)
 	else:
 		_place(_killer_card, card_rect)
+
+
+# Mara's line wraps to even lines: the narrowest width that keeps the
+# same number of lines, so no word is left alone on the last one
+# (screens round 3: "morning." sat by itself).
+func _balance_verdict() -> void:
+	var font: Font = _verdict_label.get_theme_font(&"font")
+	var fs: int = _verdict_label.get_theme_font_size(&"font_size")
+	var w: float = _verdict_label.custom_minimum_size.x
+	if font == null or w <= 0.0:
+		return
+	var lines_at: Callable = func(width: float) -> int:
+		return roundi(font.get_multiline_string_size(_verdict, HORIZONTAL_ALIGNMENT_LEFT, width, fs).y / maxf(1.0, font.get_height(fs)))
+	var n: int = lines_at.call(w)
+	if n < 2:
+		return
+	var best: float = w
+	var trial: float = w - 2.0
+	while trial > w * 0.6 and lines_at.call(trial) == n:
+		best = trial
+		trial -= 2.0
+	_verdict_label.custom_minimum_size.x = best
+	_verdict_label.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 
 
 # Starts the reveal (after the class card, when there is one).
@@ -895,7 +1008,10 @@ func _write() -> void:
 		_pop(_embers_best, _reveal.since_finished("embers"), pop_s)
 	_seal.stamp = _back_out(_reveal.progress("seal"))
 	if _seal_on_corner:
-		_seal.global_position = (_page.global_position + SEAL_CORNER - _seal.size * 0.5).floor()
+		# The page's top right corner, clear of the title ribbon on the left
+		# (screens round 3: at the top left it sat by the ribbon's tail and
+		# read as a stray mark).
+		_seal.global_position = (_page.global_position + Vector2(_page.size.x - SEAL_CORNER.x, SEAL_CORNER.y) - _seal.size * 0.5).floor()
 	var said: float = _reveal.progress("verdict")
 	_mara.modulate.a = 1.0 if _reveal.started("verdict") else 0.0
 	_verdict_label.visible_ratio = said
@@ -1032,9 +1148,13 @@ func _show_quick() -> void:
 	row.add_theme_constant_override(&"separation", 4)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.add_child(row)
-	var die := PixelIcon.new()
-	die.icon = &"coin"
-	die.custom_minimum_size = Vector2(12, 12)
+	# Ysolde's own die, the 16 px Velvet d20 (art bible 7; screens round 3:
+	# a gold coin read as money, not a roll).
+	var die := D20Glyph.new()
+	die.die_size = 16
+	die.look = &"velvet"
+	die.face = 0
+	die.custom_minimum_size = Vector2(16, 16)
 	die.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(die)
 	var who: Label = _label(str(words.get("fortune", "")), &"LabelMicro")
@@ -1045,7 +1165,9 @@ func _show_quick() -> void:
 	var tale_name: String = str(GameData.db.tale(str(_quick_night.get("tale_id", ""))).get("name", ""))
 	_quick_sub = _label(str(words.get("tale", "")).format({"tale": tale_name}) if tale_name != "" else "", &"LabelMicro")
 	_quick_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_quick_sub.visible = tale_name != ""
+	# The Tale is already on the page two lines up: the strip says only what
+	# the die did (screens round 3); the Tale stays in the spoken name.
+	_quick_sub.visible = false
 	col.add_child(_quick_sub)
 	_button.visible = false
 	_quick.visible = false
@@ -1060,7 +1182,7 @@ func _show_quick() -> void:
 	# round 2: it sat on the parchment's bottom edge), kept on screen.
 	var h: float = maxf(min_size.y, float(rl.get("button_h", 26)))
 	var view: Vector2 = get_viewport_rect().size
-	var y: float = minf(maxf(_page.position.y + _page.size.y, _mara.position.y + _mara.size.y) + 6.0, view.y - h - 2.0)
+	var y: float = minf(maxf(_page.position.y + _page.size.y, _mara.position.y + _mara.size.y) + 6.0, view.y - h - float(rl.get("quick_bottom_px", 8)))
 	_place(_quick_panel, Rect2(floorf((view.x - w) * 0.5), y, w, h))
 	_quick_t = 0.0
 	_tick_quick(0.0)

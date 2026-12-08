@@ -64,7 +64,10 @@ func setup(layout: RoomLayout, act: int, cfg: RoomLightingConfig, cobweb_tex: Te
 	_hero_pool.position = _rest
 	behind.add_child(_hero_pool)
 	_edges = edge_runs(layout, cfg.edge_px, cfg.oneway_edge_px)
-	_drips = [] if cfg.reduce_motion else drip_sites(layout, cfg.drips_for(act), cfg.drip_period_s)
+	# [lane:combat] typed empty array: an untyped [] stopped setup under Reduce motion.
+	_drips.clear()
+	if not cfg.reduce_motion:
+		_drips = drip_sites(layout, cfg.drips_for(act), cfg.drip_period_s)
 	_front = Node2D.new()
 	_front.name = "Edges"
 	_front.z_index = Z_FRONT
@@ -107,9 +110,10 @@ static func mark_character(node: Node, mask: int) -> void:
 
 
 ## Puts the figure halo behind [param figure] (feet origin, [param size]
-## its body in px; taller figures get a taller halo). Drawn at absolute z -1:
-## over the candle pools, under the tiles and the figures. Returns the
-## sprite, or null when the halo is off.
+## its body in px; taller figures get a taller halo). Drawn at absolute z -3
+## (art round 3): over the backdrop, under the candle pools (so a pool keeps
+## its round shape), the tiles and the figures. Returns the sprite, or null
+## when the halo is off.
 func add_halo(figure: Node2D, size: Vector2) -> Sprite2D:
 	var a: float = _cfg.halo_alpha_for()
 	if a <= 0.0 or figure == null:
@@ -121,7 +125,9 @@ func add_halo(figure: Node2D, size: Vector2) -> Sprite2D:
 	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	s.modulate = Color(_cfg.halo_colour, a)
 	s.z_as_relative = false
-	s.z_index = Z_BEHIND + 1
+	# Art round 3 ([lane:combat]): under the candle pools, so a pool stays
+	# a whole round disc and a halo never cuts it into a cone.
+	s.z_index = Z_BEHIND - 1
 	var k: Vector2 = halo_scale(size, _cfg.halo_radius_px)
 	s.scale = k
 	s.position = Vector2(0, -size.y * 0.5).round()
@@ -212,6 +218,27 @@ func _process(delta: float) -> void:
 		_front.queue_redraw()
 
 
+## Art round 3: how much of the hero pool shows at [param at] with candle
+## pools at [param centres] (radius [param pool_r]; the hero pool's
+## radius [param hero_r]): 1 when clear of them all, 0 once the two discs
+## overlap by half the hero radius, linear between.
+static func hero_pool_fade(at: Vector2, centres: PackedVector2Array, pool_r: float, hero_r: float) -> float:
+	var touch: float = pool_r + hero_r
+	var gone: float = pool_r + hero_r * 0.5
+	var f: float = 1.0
+	for c: Vector2 in centres:
+		var d: float = at.distance_to(c)
+		f = minf(f, clampf((d - gone) / maxf(touch - gone, 1.0), 0.0, 1.0))
+	return f
+
+
+func _pool_centres() -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for p: Sprite2D in _pools:
+		out.append(p.position)
+	return out
+
+
 ## Finds the hero by group and keeps the hero pool (and the carried light)
 ## on whole pixels behind them. A hero that already carries a light of its
 ## own (the stand-in, or a later player scene) keeps it and gets no second.
@@ -232,6 +259,9 @@ func _follow_hero() -> void:
 		target = to_local(_hero.global_position) + _cfg.hero_offset_px
 	target = target.round()
 	_hero_pool.position = target
+	# Art round 3 ([lane:combat]): the hero pool fades out as it meets a
+	# candle pool, so two stepped discs never stack into a cone.
+	_hero_pool.modulate.a = _cfg.hero_alpha * hero_pool_fade(target, _pool_centres(), float(_cfg.pool_radius_px), float(_cfg.hero_radius_px))
 	if _hero_light != null:
 		_hero_light.position = target
 

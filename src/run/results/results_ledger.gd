@@ -101,6 +101,27 @@ static func embers_parts(result: Dictionary, words: Dictionary) -> String:
 	return parts
 
 
+## [param parts] (the Embers breakdown, its items joined by [param sep])
+## broken into lines no wider than [param width], as [param measure]
+## (func(String) -> float) measures them: lines break only between items,
+## so no separator is left dangling at a line's end or start (screens
+## round 3). One item wider than [param width] keeps a line of its own.
+static func wrap_parts(parts: String, sep: String, width: float, measure: Callable) -> String:
+	var items: PackedStringArray = parts.split(sep, false)
+	var lines: PackedStringArray = []
+	var cur: String = ""
+	for it: String in items:
+		var trial: String = it if cur == "" else cur + sep + it
+		if cur != "" and float(measure.call(trial)) > width:
+			lines.append(cur)
+			cur = it
+		else:
+			cur = trial
+	if cur != "":
+		lines.append(cur)
+	return "\n".join(lines)
+
+
 ## [param seconds] as minutes and seconds ("7:05"), or hours too past an
 ## hour ("1:02:09").
 static func clock(seconds: int) -> String:

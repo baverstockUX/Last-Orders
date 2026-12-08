@@ -78,6 +78,9 @@ func _backdrop() -> void:
 
 func _cards(mode: String) -> void:
 	_backdrop()
+	# The shell's key hint strip, as on the map (screens round 3: the cards
+	# show "Choose" and "Take").  # [lane:screens]
+	UiShell.install(SceneRouter)
 	var db: GameDb = GameData.db
 	var run: RunData = _run(["chipped_whetstone", "iron_knuckles"], ["keen_edge"])
 	var choice: Dictionary

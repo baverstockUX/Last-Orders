@@ -166,6 +166,15 @@ func _wrap_to(card_w: float) -> void:
 	# the last thing to go): the last hits move under the figure and facts
 	# on a line of their own, then the figure's stage narrows, and only a
 	# name that still cannot fit beside it sends the figure away.
+	# The last hits stay in the facts column, under the context tag, at
+	# every size that allows (screens round 3: melee and ranged differed):
+	# the figure's stage narrows first, and only then does the strip move.
+	if _strip.get_combined_minimum_size().x > facts_w and _strip.get_parent() == _facts:
+		var layout0: Dictionary = _cfg.get("layout", {}) if _cfg.get("layout") is Dictionary else {}
+		var narrow: float = minf(_stage.custom_minimum_size.x, float(layout0.get("figure_w_compact", 60)))
+		if _strip.get_combined_minimum_size().x <= floorf(inner - narrow - 4.0):
+			_stage.custom_minimum_size.x = narrow
+			facts_w = floorf(inner - narrow - 4.0)
 	if _strip.get_combined_minimum_size().x > facts_w and _strip.get_parent() == _facts:
 		var row: Control = _stage.get_parent() as Control
 		var col: Control = row.get_parent() as Control
@@ -186,6 +195,11 @@ func _wrap_to(card_w: float) -> void:
 	_one_line_or_smaller(_facts.get_child(0) as Label, facts_w, &"Label")
 	_one_line_or_smaller(_facts.get_child(1) as Label, facts_w, &"LabelMicro")
 	var hp_line: Label = _facts.get_child(2) as Label
+	# One line always: the short form when the full one would wrap.
+	var hp_font: Font = hp_line.get_theme_font(&"font")
+	var short: String = str(hp_line.get_meta(&"short", ""))
+	if short != "" and hp_font.get_string_size(hp_line.text, HORIZONTAL_ALIGNMENT_LEFT, -1, hp_line.get_theme_font_size(&"font_size")).x > facts_w:
+		hp_line.text = short
 	hp_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	for l: Label in [_facts.get_child(0) as Label, _facts.get_child(1) as Label, hp_line, _states]:
 		_wrap(l, facts_w)
@@ -247,14 +261,17 @@ func _killing_row(k: Dictionary) -> HBoxContainer:
 	row.add_child(_facts)
 	var name: Label = _label(str(k.get("name", "")), &"LabelHeading")
 	name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	if str(k.get("tier", "")) == "boss":
-		name.add_theme_color_override(&"font_color", UiPalette.readable_on(UiPalette.EMBER_RED, UiKit.surface(&"oak")))
+	# Every killer's name in the card's Straw heading, a boss's too: the
+	# attack under it is the one Flame line, so the two never merge
+	# (screens round 3).
 	_facts.add_child(name)
 	var hit: Label = _label(str(_words.get("killing", "")).format({"attack": str(k.get("attack", "")), "damage": int(k.get("damage", 0))}), &"Label")
 	hit.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hit.add_theme_color_override(&"font_color", UiPalette.readable_on(UiPalette.FLAME, UiKit.surface(&"oak")))
 	_facts.add_child(hit)
-	_facts.add_child(_label(str(_words.get("hp_before", "")).format({"hp": int(k.get("hp", 0)), "damage": int(k.get("damage", 0))}), &"LabelMicro"))
+	var hp_line: Label = _label(str(_words.get("hp_before", "")).format({"hp": int(k.get("hp", 0)), "damage": int(k.get("damage", 0))}), &"LabelMicro")
+	hp_line.set_meta(&"short", str(_words.get("hp_before_short", "")).format({"hp": int(k.get("hp", 0)), "damage": int(k.get("damage", 0))}))
+	_facts.add_child(hp_line)
 	var said: Array = k.get("state_words", []) if k.get("state_words") is Array else []
 	_states = _label(ResultsKiller.sentence_case(", ".join(PackedStringArray(said)).to_lower()), &"LabelMicro")
 	_states.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -272,6 +289,7 @@ func _advice_strip() -> PanelContainer:
 	var advice: Dictionary = _recap.get("advice", {}) if _recap.get("advice") is Dictionary else {}
 	_advice = PanelContainer.new()
 	_advice.theme_type_variation = &"PanelParchment"
+	_advice.add_theme_stylebox_override(&"panel", UiKit.plain_parchment(UiThemeBuilder.PANEL_CONTENT[&"parchment"]))
 	_advice.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	UiKit.use_ink(_advice)
 	var row := HBoxContainer.new()

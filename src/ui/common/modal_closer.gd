@@ -43,6 +43,10 @@ var button: ModalCloseButton
 ## True once the panel has begun to close ([PanelMotion]): the closer no
 ## longer counts as open, so input goes to whatever is underneath while the
 ## panel plays its exit.
+## True: the X is centred on the frame's top rail rather than inset below
+## it (art bible 7: where a tab row or a large Text size would reach the
+## corner). The inset from the right edge is kept.  # [lane:screens]
+var on_rail: bool = false
 var retired: bool = false:
 	set(value):
 		retired = value
@@ -189,6 +193,8 @@ func _place() -> void:
 	var corner: Vector2 = frame.get_global_transform() * Vector2(frame.size.x, 0.0)
 	var r: float = floorf(button.disc_px / 2.0)
 	var centre: Vector2 = corner + Vector2(-r - _inset, r + _inset)
+	if on_rail:  # [lane:screens]
+		centre.y = corner.y + 1.0
 	var half: float = _hit / 2.0
 	centre.x = clampf(centre.x, half, view.size.x - half)
 	centre.y = clampf(centre.y, half, view.size.y - half)
