@@ -21,6 +21,18 @@ const FPS_BASE: float = 100.0
 ## recovery, so the art always matches the hitbox whatever the weapon timing.
 const SMEAR_FRAME: Dictionary = {&"attack_1": 1, &"attack_2": 1, &"attack_3": 1, &"heavy": 2}
 
+## Opacity of the hero on the off frames of the hurt blink (R11): a ghost,
+## never gone. ([lane:combat])
+const BLINK_GHOST_ALPHA: float = 0.4
+## Art round 9 ([lane:combat]): the ghost frame fades only the interior
+## fill to [constant BLINK_GHOST_ALPHA]; the Ink outline and the rim stay
+## fully opaque (figure_light_cap.gdshader or this fallback shader).
+const GHOST_SHADER: Shader = preload("res://src/gameplay/player/hero_ghost.gdshader")
+const CAP_SHADER_PATH: String = "res://src/gameplay/rooms/lighting/figure_light_cap.gdshader"
+## Seconds after a blink-off frame that count as still inside the i-frame
+## window (the debug blink phase holds only there).
+const BLINK_WINDOW_S: float = 0.2
+
 var sprite: AnimatedSprite2D = null
 var puppet: PlayerPuppet = null
 var current: StringName = &""
@@ -33,6 +45,10 @@ var _flash_colour: Color = Color.WHITE
 var squash: SquashStretch = SquashStretch.new()
 ## Size in px of the drawn figure, for whole-pixel squash steps.
 var squash_size: Vector2 = Vector2(24, 48)
+## Art round 9 debug ([lane:combat]): --blink-phase=ghost or lit holds the
+## hurt blink on that phase through the i-frame window (QA evidence of both).
+var _blink_force: int = -2
+var _blink_seen_t: float = 1000.0
 
 
 ## Builds the sprite (or the fallback when [param force_fallback] or no art).
@@ -70,7 +86,12 @@ func anim_length(anim: StringName) -> float:
 ## Per frame update. [param frozen] pauses the animation during hit-stop.
 func update_visual(motor: PlayerMotor, runner: AttackRunner, delta: float, frozen: bool, blink_hidden: bool) -> void:
 	scale.x = float(motor.facing)
-	visible = not blink_hidden
+	# Art round 2 ([lane:combat]): a blink-off frame ghosts the hero instead
+	# of hiding him, so his place never vanishes in a crowded fight.
+	visible = true
+	var ghost: Node2D = sprite if sprite != null else puppet
+	if ghost != null:
+		set_ghost(ghost, _debug_blink(blink_hidden, delta))
 	var anim: StringName = _anim_for(motor, runner)
 	var restart: bool = anim != current
 	if motor.state == PlayerMotor.State.ATTACK and runner.move != null and runner.move != _last_move:
@@ -126,6 +147,37 @@ func play(anim: StringName) -> void:
 		sprite.play(anim)
 		sprite.frame = 0
 		sprite.frame_progress = 0.0
+
+
+## Art round 9 ([lane:combat]): shows [param node] as the hurt blink's ghost
+## frame when [param on]: a sprite fades its interior fill only (shader
+## parameter ghost_alpha; the outline and rim stay opaque); anything else
+## (the procedural puppet) fades whole.
+static func set_ghost(node: CanvasItem, on: bool) -> void:
+	var a: float = BLINK_GHOST_ALPHA if on else 1.0
+	if node is Sprite2D or node is AnimatedSprite2D:
+		if node.material == null and on:
+			var gm := ShaderMaterial.new()
+			gm.shader = GHOST_SHADER
+			node.material = gm
+		var sm: ShaderMaterial = node.material as ShaderMaterial
+		if sm != null and sm.shader != null and (sm.shader == GHOST_SHADER or sm.shader.resource_path == CAP_SHADER_PATH):
+			sm.set_shader_parameter(&"ghost_alpha", a)
+			node.self_modulate.a = 1.0
+			return
+	node.self_modulate.a = a
+
+
+func _debug_blink(blink_hidden: bool, delta: float) -> bool:
+	if _blink_force == -2:
+		_blink_force = -1
+		for arg: String in OS.get_cmdline_user_args():
+			if arg.begins_with("--blink-phase="):
+				_blink_force = 1 if arg.get_slice("=", 1) == "ghost" else 0
+	if _blink_force < 0:
+		return blink_hidden
+	_blink_seen_t = 0.0 if blink_hidden else _blink_seen_t + delta
+	return _blink_force == 1 if _blink_seen_t < BLINK_WINDOW_S else blink_hidden
 
 
 ## Restarts the current animation (double jump).

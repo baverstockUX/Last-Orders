@@ -15,6 +15,10 @@ var source: Node2D = null
 var knockback: Vector2 = Vector2.ZERO
 var is_crit: bool = false
 var is_fumble: bool = false
+## A natural 1 under fumble_mode glance ([FumbleRules]): the roll is still a
+## fumble, but the hit lands as a glancing blow, so [member is_fumble] is
+## false and the target reacts by its poise rules (no knockback).
+var is_glance: bool = false
 ## Whether this hit may stagger (combat.md R8; poise decides for elites).
 var can_stagger: bool = true
 ## Poise damage dealt (enemies.md elites).

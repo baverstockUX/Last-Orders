@@ -10,12 +10,18 @@ extends EnemyAction
 ## How far below the shooter to look for the floor a wave or barrel runs on.
 const GROUND_PROBE_PX: float = 2000.0
 
+## Styled aim line length this tick (clipped at the first solid tile), px.
+var _aim_len: float = -1.0
+## Instance id of the hero this archer's aim is noted against (0: none).
+var _aim_target: int = 0
+
 
 func _on_tell() -> void:
 	global_position = body.global_position
 
 
 func _on_release() -> void:
+	_on_release_marks()
 	if not _body_ok():
 		return
 	if attack.kind == &"shockwave":
@@ -86,9 +92,39 @@ static func spawn_waves(owner_body: EnemyBody, a: EnemyAttack, w: Dictionary, at
 		owner_body.spawn_world(p)
 
 
+## Styled tells (scorecard readability): the aim line stops at the first
+## solid tile, probed in the physics step (never from _draw).
+func _tick(_d: float) -> void:
+	if released or attack.kind != &"projectile" or not _body_ok() or not body.telegraph.styled() or not body.is_inside_tree():
+		return
+	var line_len: float = attack.pf("aim_line", 0.0)
+	var muzzle: Vector2 = attack.pv("muzzle", EnemyAim.DEFAULT_MUZZLE)
+	var from: Vector2 = EnemyAim.muzzle_point(body.global_position, muzzle, body.facing)
+	var aim_at: Vector2 = EnemyAim.body_centre(body.target_feet(), attack.pf("aim_dy", EnemyAim.DEFAULT_AIM_DY))
+	var to: Vector2 = from + (aim_at - from).normalized() * line_len
+	var q := PhysicsRayQueryParameters2D.create(from, to, PhysicsLayers.WORLD_SOLID)
+	var hit: Dictionary = body.get_world_2d().direct_space_state.intersect_ray(q)
+	_aim_len = from.distance_to(hit["position"]) if not hit.is_empty() else line_len
+	# Art round 2: archers aiming at one hero share one set of brackets.
+	if body.target != null and is_instance_valid(body.target):
+		_aim_target = body.target.get_instance_id()
+		TellMarks.note_aim(_aim_target, get_instance_id(), tell_k(), Engine.get_physics_frames())
+
+
+func _on_release_marks() -> void:
+	if _aim_target != 0:
+		TellMarks.drop_aim(_aim_target, get_instance_id())
+
+
+func _exit_tree() -> void:
+	_on_release_marks()
+
+
 func _draw() -> void:
 	if released or attack.kind != &"projectile" or not _body_ok():
 		return
+	if material == null:
+		material = TellMarks.unshaded_material()  # [lane:combat] art round 8: aim lines sample exact F3 and F4, no light
 	var line_len: float = attack.pf("aim_line", 0.0)
 	if line_len <= 0.0:
 		return
@@ -98,5 +134,16 @@ func _draw() -> void:
 	var aim_at: Vector2 = EnemyAim.body_centre(body.target_feet(), attack.pf("aim_dy", EnemyAim.DEFAULT_AIM_DY))
 	var dir: Vector2 = (aim_at - (global_position + start)).normalized()
 	var k: float = tell_k()
+	if body.telegraph.styled():
+		# Art round 2: the line ends at the brackets round the hero's box.
+		var st: TellStyle = body.telegraph.style
+		var feet: Vector2 = body.target_feet() - global_position
+		var hero := Rect2(feet + Vector2(-st.hero_box_px.x * 0.5, -st.hero_box_px.y), st.hero_box_px)
+		var group: Dictionary = TellMarks.aim_group(_aim_target, get_instance_id(), Engine.get_physics_frames()) if _aim_target != 0 else {}
+		var gap: float = TellMarks.bracket_gap(float(group.get("k", k)), st.bracket_px) + 1.0
+		var reach: float = _aim_len if _aim_len >= 0.0 else line_len
+		var length: float = TellMarks.aim_length(start, dir, reach, hero.grow(gap))
+		TellMarks.draw_aim(self, start, dir, length, hero, k, body.telegraph.tell_colour(), st, t, body.telegraph.imminent(), group)
+		return
 	draw_line(start, start + dir * line_len, Color(P.TELL, 0.15 + 0.6 * k), 1.0 if k < 0.6 else 2.0)
 	draw_circle(start, 2.0 + 2.0 * k, Color(P.TELL, 0.6 + 0.4 * k))

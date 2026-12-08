@@ -65,6 +65,533 @@
           "conditions": [],
           "once": false,
           "effects": []
+        },
+        {
+          "id": "hal_death_any",
+          "text": "Came up the stairs dead again? I did it for sixty years the other way round. Sit by the forge. It helps.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "brenna_brother_found",
+              "op": "==",
+              "value": true
+            },
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            }
+          ],
+          "once": false,
+          "effects": []
+        },
+        {
+          "id": "hal_death_cellar_warden",
+          "text": "The Warden's keys are mine. I made them. The lanes that stay dark are where I left the locks loose. Stand there.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "brenna_brother_found",
+              "op": "==",
+              "value": true
+            },
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "cellar_warden"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "hal_death_debt_collector",
+          "text": "The Collector's chain is my work too. I'm sorry. Every link pulls one way. Roll across the pull, not with it.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "brenna_brother_found",
+              "op": "==",
+              "value": true
+            },
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "debt_collector"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "hal_death_croupiers_champion",
+          "text": "The Champion. I held the light while it fought others. It opens with three cards. Cut them, then close in.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "brenna_brother_found",
+              "op": "==",
+              "value": true
+            },
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "croupiers_champion"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "hal_death_croupier",
+          "text": "You reached its table. I could feel the light swinging from up here. Next time it swings your way.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "brenna_brother_found",
+              "op": "==",
+              "value": true
+            },
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "croupier"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "hal_death_drowned_choirmaster",
+          "text": "The Choirmaster used to sing to me, down in the cistern. Same verse, sixty years. Stand in a silent bell.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "brenna_brother_found",
+              "op": "==",
+              "value": true
+            },
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "drowned_choirmaster"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "hal_win",
+          "text": "A hand won, and I'm sitting up here to hear about it. Sixty years I'd have given anything for that sentence.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "brenna_brother_found",
+              "op": "==",
+              "value": true
+            },
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "victory"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "hal_sys_bruiser",
+          "text": "You hit like a forge hammer last night. Two beats and a rest, though. Even a hammer needs the rest.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "brenna_brother_found",
+              "op": "==",
+              "value": true
+            },
+            {
+              "flag": "build_family",
+              "op": "==",
+              "value": "bruiser"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "hal_sys_fumbler",
+          "text": "A run of ones and you kept swinging? That's smithing. Most of the trade is mistakes you hammer flat.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "brenna_brother_found",
+              "op": "==",
+              "value": true
+            },
+            {
+              "flag": "build_family",
+              "op": "==",
+              "value": "fumbler"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "hal_sys_mitt",
+          "text": "My mitt went down with you. Did it get warm? It does that near the House. It remembers.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "brenna_brother_found",
+              "op": "==",
+              "value": true
+            },
+            {
+              "flag": "keepsake_held",
+              "op": "==",
+              "value": "hals_cinder_mitt"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "hal_sys_gentle",
+          "text": "Easy nights. Good. I'd have done with a few of those, down there.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "brenna_brother_found",
+              "op": "==",
+              "value": true
+            },
+            {
+              "flag": "assist_on",
+              "op": "==",
+              "value": true
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "hal_about_brenna",
+          "text": "Brenna's the better smith. Don't tell her. She'll stop trying, and then where would we be.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "brenna_brother_found",
+              "op": "==",
+              "value": true
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "hal_about_mara",
+          "text": "Mara gave me my old stool back. Nobody sat on it for sixty years. She says that was a coincidence.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "brenna_brother_found",
+              "op": "==",
+              "value": true
+            },
+            {
+              "flag": "deaths_total",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "hal_about_tobin",
+          "text": "Tobin's written a harmony for my hammer. I'm pretending not to hear it. It's very good. I'll never say so.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "brenna_brother_found",
+              "op": "==",
+              "value": true
+            },
+            {
+              "flag": "act_reached_max",
+              "op": ">=",
+              "value": 2
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "hal_about_pip",
+          "text": "Pip asked me if I'd grown, down there. I said a bit. He went very quiet. I think I said the wrong thing.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "brenna_brother_found",
+              "op": "==",
+              "value": true
+            },
+            {
+              "flag": "hands_won",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "hal_idle_spoon",
+          "text": "Every chain in the Vault bears my mark. I'm going to make something that isn't a chain. A spoon, maybe.",
+          "priority": 1,
+          "conditions": [
+            {
+              "flag": "brenna_brother_found",
+              "op": "==",
+              "value": true
+            }
+          ],
+          "once": false,
+          "effects": []
+        },
+        {
+          "id": "hal_round_first",
+          "text": "A drink for me? Brenna's going to say I'm being spoiled. She's right. Keep doing it.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "brenna_brother_found",
+              "op": "==",
+              "value": true
+            },
+            {
+              "flag": "bond_rounds.hal",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "hal_round_third",
+          "text": "Third round. Sixty years I breathed lantern fumes. This is better. Marginally.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "brenna_brother_found",
+              "op": "==",
+              "value": true
+            },
+            {
+              "flag": "bond_rounds.hal",
+              "op": ">=",
+              "value": 3
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "hal_bond_1",
+          "text": "Hold out your hand. Hm. Calluses in the right places now. Brenna's been teaching you, or the cellar has.",
+          "priority": 5,
+          "conditions": [
+            {
+              "flag": "bond.hal",
+              "op": ">=",
+              "value": 1
+            },
+            {
+              "flag": "bond_heard.hal",
+              "op": "==",
+              "value": 0
+            },
+            {
+              "flag": "brenna_brother_found",
+              "op": "==",
+              "value": true
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "bond_heard.hal",
+              "amount": 1
+            }
+          ],
+          "next": "hal_bond_1_b"
+        },
+        {
+          "id": "hal_bond_1_b",
+          "text": "Both, probably. They're the same teacher, some nights.",
+          "priority": 5,
+          "conditions": [],
+          "once": true,
+          "effects": [],
+          "chain": true
+        },
+        {
+          "id": "hal_bond_2",
+          "text": "This is my cinder mitt. I wore it holding the House's lantern. Sixty years, and it never once let me burn.",
+          "priority": 5,
+          "conditions": [
+            {
+              "flag": "bond.hal",
+              "op": ">=",
+              "value": 2
+            },
+            {
+              "flag": "bond_heard.hal",
+              "op": "==",
+              "value": 1
+            },
+            {
+              "flag": "brenna_brother_found",
+              "op": "==",
+              "value": true
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "bond_heard.hal",
+              "amount": 1
+            }
+          ],
+          "next": "hal_bond_2_b"
+        },
+        {
+          "id": "hal_bond_2_b",
+          "text": "Take it down there. When the dice go against you, it'll keep your hand warm until they turn.",
+          "priority": 5,
+          "conditions": [],
+          "once": true,
+          "effects": [
+            {
+              "type": "give_keepsake",
+              "keepsake": "hals_cinder_mitt"
+            }
+          ],
+          "chain": true
+        },
+        {
+          "id": "hal_bond_3",
+          "text": "From the lantern I saw everyone go past. Hundreds. I lit the way for every one and couldn't call out.",
+          "priority": 5,
+          "conditions": [
+            {
+              "flag": "bond.hal",
+              "op": ">=",
+              "value": 3
+            },
+            {
+              "flag": "bond_heard.hal",
+              "op": "==",
+              "value": 2
+            },
+            {
+              "flag": "brenna_brother_found",
+              "op": "==",
+              "value": true
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "bond_heard.hal",
+              "amount": 1
+            }
+          ],
+          "next": "hal_bond_3_b"
+        },
+        {
+          "id": "hal_bond_3_b",
+          "text": "You were the first who looked up at the light like it was a person. I noticed. I couldn't say. I'm saying now.",
+          "priority": 5,
+          "conditions": [],
+          "once": true,
+          "effects": [],
+          "chain": true
+        },
+        {
+          "id": "hal_bond_4",
+          "text": "Brenna and I are making a lantern for the front door. Not a House lantern. One for whoever comes in out of the rain.",
+          "priority": 5,
+          "conditions": [
+            {
+              "flag": "bond.hal",
+              "op": ">=",
+              "value": 4
+            },
+            {
+              "flag": "bond_heard.hal",
+              "op": "==",
+              "value": 3
+            },
+            {
+              "flag": "brenna_brother_found",
+              "op": "==",
+              "value": true
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "bond_heard.hal",
+              "amount": 1
+            }
+          ],
+          "next": "hal_bond_4_b"
+        },
+        {
+          "id": "hal_bond_4_b",
+          "text": "We're hammering two beats and a rest into the frame, so whoever it is knows someone's waiting.",
+          "priority": 5,
+          "conditions": [],
+          "once": true,
+          "effects": [],
+          "chain": true
         }
       ]
     }

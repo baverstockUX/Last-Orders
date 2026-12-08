@@ -92,7 +92,7 @@ const MIN_NUMERAL_DIE: int = 16
 const LOOKS: Dictionary[StringName, Array] = {
 	# light, mid, dark, face, numeral
 	&"bone": [UiPalette.CANDLE, UiPalette.BONE, UiPalette.PEWTER, UiPalette.CANDLE, UiPalette.SOOT],
-	&"crit": [UiPalette.SPARK, UiPalette.GOLD, UiPalette.HEARTH_3, UiPalette.SPARK, UiPalette.CHAR],
+	&"crit": [UiPalette.SPARK, UiPalette.GOLD, UiPalette.HEARTH_3, UiPalette.SPARK, UiPalette.SOOT],  # [lane:combat] Soot numerals, art bible 7
 	&"fumble": [UiPalette.PEWTER, UiPalette.ASH, UiPalette.DUSK, UiPalette.PEWTER, UiPalette.INK],
 	&"dropped": [UiPalette.ASH, UiPalette.DUSK, UiPalette.UMBRA, UiPalette.DUSK, UiPalette.BONE],
 	&"velvet": [Color("#8E2C6E"), Color("#631C55"), Color("#3A1238"), Color("#8E2C6E"), UiPalette.GOLD],
@@ -513,7 +513,25 @@ func _draw_numeral(colour: Color, down: int = 0) -> void:
 	var y0: int = maxi(rows.x, rows.y - box.y - k)
 	var x0: int = (die_size - box.x + 1) >> 1
 	var face_col: Color = UiPalette.CANDLE if flash else (LOOKS.get(look, LOOKS[&"bone"]) as Array)[3]
+	# Art round 4 ([lane:combat]): a two-digit 2x numeral (the crit's "20")
+	# is wider than the central face, and its face-coloured outline
+	# filled the facets round it, so the die read as a plain gold hexagon.
+	# It drops a pixel and keeps only a 1 px face-coloured edge: the facet
+	# tones and the face's edges show between and round the digits.
+	if wide_numeral(text, k, die_size) and not flash:
+		var at := Vector2(x0, y0 + down + 1)
+		var none := Color(0, 0, 0, 0)
+		for d: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+			PixelNumerals.draw(self, at + d, text, face_col, k, none)
+		PixelNumerals.draw(self, at, text, colour, k, none)
+		return
 	PixelNumerals.draw(self, Vector2(x0, y0 + down), text, colour, k, face_col)
+
+
+## Art round 4: true when [param text] at scale [param k] is wider than
+## the central face of a die of [param s] px (its two digits overrun it).
+static func wide_numeral(text: String, k: int, s: int) -> bool:
+	return text.length() > 1 and k >= 2 and s < 64
 
 
 ## The numeral's whole-pixel scale: from [member numeral_size] when set,

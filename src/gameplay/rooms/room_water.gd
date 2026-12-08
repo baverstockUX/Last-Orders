@@ -9,6 +9,9 @@ const SURFACE_SPEED: float = 1.5
 var _rects: Array[Rect2] = []
 var _speed_mult: float = 1.0
 var _time: float = 0.0
+## Art round 8 ([lane:combat]): the glints draw on their own unshaded child
+## in Ice C6, so no candle or hero light lifts them to pure white.
+var _glints: Node2D = null
 
 
 ## Collects the water runs of [param layout] and builds their zones;
@@ -29,6 +32,12 @@ func setup(layout: RoomLayout, speed_mult: float) -> void:
 				_add_run(Rect2(start * RoomLayout.TILE_PX, y * RoomLayout.TILE_PX + 4, (x - start) * RoomLayout.TILE_PX, depth * RoomLayout.TILE_PX - 4))
 				start = -1
 	set_process(not _rects.is_empty())
+	if not _rects.is_empty() and _glints == null:
+		_glints = Node2D.new()
+		_glints.name = "Glints"
+		_glints.material = RoomLighting.unshaded_material()
+		_glints.draw.connect(_draw_glints)
+		add_child(_glints)
 
 
 func _add_run(r: Rect2) -> void:
@@ -50,13 +59,27 @@ func _add_run(r: Rect2) -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	queue_redraw()
+	if _glints != null:
+		_glints.queue_redraw()
 
 
 func _draw() -> void:
 	for r: Rect2 in _rects:
 		draw_rect(r, Color(RoomPalette.ramp("T", 3), 0.55))
 		draw_rect(Rect2(r.position, Vector2(r.size.x, 2)), Color(RoomPalette.ramp("T", 5), 0.8))
-		var n: int = int(r.size.x / 12.0)
-		for i: int in n:
-			var x: float = r.position.x + fposmod(i * 12.0 + _time * SURFACE_SPEED * 8.0, r.size.x - 4.0)
-			draw_rect(Rect2(x, r.position.y, 3, 1), RoomPalette.ramp("T", 6))
+		if _glints == null:
+			_draw_glints_on(self, r)
+
+
+func _draw_glints() -> void:
+	for r: Rect2 in _rects:
+		_draw_glints_on(_glints, r)
+
+
+## The moving glints along the top of water run [param r], on [param ci]:
+## whole pixels of Ice C6 (art bible 4.1; never brighter).
+func _draw_glints_on(ci: CanvasItem, r: Rect2) -> void:
+	var n: int = int(r.size.x / 12.0)
+	for i: int in n:
+		var x: float = roundf(r.position.x + fposmod(i * 12.0 + _time * SURFACE_SPEED * 8.0, r.size.x - 4.0))
+		ci.draw_rect(Rect2(x, r.position.y, 3, 1), RoomPalette.ICE)

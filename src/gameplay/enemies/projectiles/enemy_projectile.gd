@@ -104,6 +104,7 @@ func _ready() -> void:
 		add_child(_cut_box)
 		_cut_box.hurt.connect(_on_cut)
 	_knock = Vector2(signf(velocity.x) * 200.0, -140.0)
+	material = TellMarks.unshaded_material()  # [lane:combat] art round 8: projectiles sample their palette colours, no light
 	if is_instance_valid(owner_body) and owner_body.def.home_act == 2:
 		_wave_core = P.TEAL[5]
 	ctx.projectiles.append(self)
@@ -223,17 +224,29 @@ func _draw() -> void:
 	var dir: Vector2 = velocity.normalized() if velocity.length() > 0.1 else Vector2.RIGHT
 	match style:
 		&"arrow":
-			draw_line(-dir * 20.0, Vector2.ZERO, P.INK, 4.0)
-			draw_line(-dir * 20.0, Vector2.ZERO, P.OAK, 2.0)
-			draw_line(-dir * 4.0, dir * 2.0, P.CANDLE, 3.0)
-			draw_line(-dir * 20.0, -dir * 14.0, P.TELL, 4.0)
+			# Art round 8 ([lane:combat]): art bible 4.3, a hostile shot is an
+			# F3 rim around a palette core: Bone shaft on an Ink edge, an
+			# Ember red head and fletching, each Ink edged, no white.
+			for pts: PackedVector2Array in arrow_shapes(dir):
+				draw_colored_polygon(TellMarks.grow_polygon(pts, 1.0), P.INK)
+			draw_line(-dir * 18.0, -dir * 2.0, P.INK, 4.0)
+			draw_line(-dir * 18.0, -dir * 2.0, P.BONE, 2.0)
+			for pts: PackedVector2Array in arrow_shapes(dir):
+				draw_colored_polygon(pts, P.TELL)
 		&"orb":
-			draw_circle(Vector2.ZERO, radius + 4.0, Color(P.TEAL[4], 0.3))
-			draw_circle(Vector2.ZERO, radius + 1.0, P.TELL)
-			draw_circle(Vector2.ZERO, radius, P.TEAL[5])
-			draw_circle(Vector2(-2, -2), radius * 0.4, P.CANDLE)
+			# Art round 8 ([lane:combat]): an F3 rim with four spikes on an
+			# Ink edge, around an Ice C6 core with a Candle centre; a solid
+			# Frost trail, no alpha.
 			for i: int in 3:
-				draw_circle(-dir * (6.0 + 5.0 * float(i)), radius * 0.5 - float(i), Color(P.TEAL[4], 0.6 - 0.2 * float(i)))
+				draw_circle(-dir * (radius + 4.0 + 5.0 * float(i)), maxf(radius * 0.5 - float(i), 1.0), P.FROST)
+			for pts: PackedVector2Array in orb_spikes(radius):
+				draw_colored_polygon(TellMarks.grow_polygon(pts, 1.0), P.INK)
+			draw_circle(Vector2.ZERO, radius + 2.0, P.INK)
+			for pts: PackedVector2Array in orb_spikes(radius):
+				draw_colored_polygon(pts, P.TELL)
+			draw_circle(Vector2.ZERO, radius + 1.0, P.TELL)
+			draw_circle(Vector2.ZERO, radius - 1.0, P.ICE)
+			draw_circle(Vector2(-1, -1), maxf(radius * 0.35, 1.5), P.CANDLE)
 		&"card":
 			draw_set_transform(Vector2.ZERO, _spin, Vector2.ONE)
 			draw_rect(Rect2(-7, -9, 14, 18), P.TELL)
@@ -268,3 +281,26 @@ func _draw() -> void:
 			var pts := PackedVector2Array([Vector2(-w * 0.5 * s, h * 0.5), Vector2(w * 0.5 * s, h * 0.5), Vector2(w * 0.1 * s, -h * 0.5), Vector2(-w * 0.3 * s, -h * 0.2)])
 			draw_colored_polygon(pts, Color(P.TELL, 0.85))
 			draw_colored_polygon(PackedVector2Array([pts[0] + Vector2(s * 3, -2), pts[1] + Vector2(-s * 3, -2), pts[2] + Vector2(0, 4)]), _wave_core)
+
+
+## Art round 8 ([lane:combat]): the arrow's Ember red parts for flight
+## direction [param dir]: the head (a triangle at the tip) and the
+## fletching (two vanes swept back from the tail).
+static func arrow_shapes(dir: Vector2) -> Array[PackedVector2Array]:
+	var n := Vector2(-dir.y, dir.x)
+	var head := PackedVector2Array([dir * 3.0, -dir * 3.0 + n * 3.0, -dir * 3.0 - n * 3.0])
+	var up := PackedVector2Array([-dir * 13.0 + n * 1.0, -dir * 16.0 + n * 4.0, -dir * 21.0 + n * 4.0, -dir * 18.0 + n * 1.0])
+	var down := PackedVector2Array([-dir * 13.0 - n * 1.0, -dir * 18.0 - n * 1.0, -dir * 21.0 - n * 4.0, -dir * 16.0 - n * 4.0])
+	return [head, up, down]
+
+
+## Art round 8 ([lane:combat]): four spikes round an orb of [param r], on
+## the diagonals, each reaching 6 px past the rim.
+static func orb_spikes(r: float) -> Array[PackedVector2Array]:
+	var out: Array[PackedVector2Array] = []
+	for i: int in 4:
+		var a: float = PI * 0.25 + PI * 0.5 * float(i)
+		var d := Vector2(cos(a), sin(a))
+		var n := Vector2(-d.y, d.x)
+		out.append(PackedVector2Array([d * r + n * 3.0, d * (r + 6.0), d * r - n * 3.0]))
+	return out

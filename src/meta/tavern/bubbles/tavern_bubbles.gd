@@ -26,6 +26,14 @@ var _articles: PackedStringArray = PackedStringArray()
 var _patrons: Dictionary = {}
 
 
+## Air kept between a bubble and a covering screen box (px).  # [lane:screens]
+const COVER_GAP_PX: float = 4.0
+## A speaker whose bubble anchor is less than this many rows above the
+## dialogue box shows only a hood tip or a hairline over it, so counts as
+## behind it (screens round 7: with the talk camera's drop, Ysolde's hood
+## tip peeked over the box and her "..." sat on the hearth).  # [lane:screens]
+const SPEAKER_HEAD_PX: float = 12.0
+
 ## Makes the bubbles for every regular who has a name tag in [param names]
 ## ([param patrons]: station id -> [PatronView]), reading
 ## [code]balance.barks[/code] from [param db] and drawing on [param rng].
@@ -83,13 +91,43 @@ static func facts(last_result: String, killer: String, killer_name: String, embe
 ## "..." dots hop), [param prompts] the room's [InteractionPrompt]s,
 ## [param hud_boxes] the HUD's boxes in viewport pixels
 ## ([method TavernHud.blocking_rects]): no bubble rises into them.
+## [param covers] are screen boxes in viewport pixels that no bubble may
+## touch (the open dialogue box: screens round 4 found the "..." bubble
+## wedged on its top rail); they are kept [constant COVER_GAP_PX] clear.
 func frame(delta: float, view_rect: Rect2, hero_x: float, walking: bool, typing: bool, prompts: Array,
-		hud_boxes: Array[Rect2] = []) -> void:
+		hud_boxes: Array[Rect2] = [], covers: Array[Rect2] = []) -> void:
 	view.set_dots_moving(typing)
 	var ceilings: Array[Rect2] = []
 	for r: Rect2 in hud_boxes:
 		ceilings.append(Rect2(r.position + view_rect.position, r.size))
-	view.update(delta, view_rect, hero_x, walking, anchors(), obstacles(prompts), state, ceilings)
+	var obs: Dictionary = obstacles(prompts)
+	for r: Rect2 in covers:  # [lane:screens]
+		if r.has_area():
+			(obs[""] as Array).append(Rect2(r.position + view_rect.position, r.size).grow(COVER_GAP_PX))
+	var at: Dictionary = anchors()
+	view.update(delta, view_rect, hero_x, walking, at, obs, state, ceilings)
+	# The "..." bubble shows only while its speaker can be seen: when the
+	# dialogue box covers them (every bond scene and talk at the bar) it
+	# would float over the room with no owner (screens round 5: it sat on
+	# the hearth fire), so it hides, as the name plates do.  # [lane:screens]
+	var dots: SpeechBubble = view.dots_bubble()
+	if dots != null:
+		var talker: String = view.talking()
+		dots.visible = at.has(talker) and not speaker_covered(at[talker] as Vector2, covers, view_rect.position)
+
+
+## True when a speaker whose tail would aim at [param anchor] (patrons'
+## parent coordinates) stands behind one of [param covers] (viewport
+## boxes; [param view_origin] is the room point at the viewport's corner):
+## their head is inside the box, or below its top edge within its width.
+static func speaker_covered(anchor: Vector2, covers: Array[Rect2], view_origin: Vector2) -> bool:  # [lane:screens]
+	for r: Rect2 in covers:
+		if not r.has_area():
+			continue
+		var room := Rect2(r.position + view_origin, r.size)
+		if anchor.x >= room.position.x and anchor.x <= room.end.x and anchor.y >= room.position.y - COVER_GAP_PX - SPEAKER_HEAD_PX:  # [lane:screens] round 7
+			return true
+	return false
 
 
 ## Where each regular's tail aims (id -> point, in the patrons' parent
@@ -136,8 +174,10 @@ func obstacles(prompts: Array) -> Dictionary:
 			if _names.alpha(id) > 0.0:
 				boxes.append(label)
 			if p.is_fresh():
-				var top: float = _names.stack_top(id)
-				boxes.append(Rect2(label.get_center().x - 4.0, top, 8.0, maxf(1.0, label.position.y - top)))
+				# The candle beside the plate (screens round 5).  # [lane:screens]
+				var c: Rect2 = _names.candle_rect(id)
+				if c.has_area():
+					boxes.append(c)
 			if not boxes.is_empty():
 				out[id] = boxes
 	for pr: Variant in prompts:

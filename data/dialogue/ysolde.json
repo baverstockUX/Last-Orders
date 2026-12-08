@@ -3,7 +3,7 @@
   "dialogue": [
     {
       "speaker_id": "ysolde",
-      "name": "Sister Ysolde",
+      "name": "Ysolde",
       "portrait": "res://assets/art/portraits/ysolde.png",
       "lines": [
         {
@@ -129,7 +129,7 @@
         },
         {
           "id": "ysolde_pity",
-          "text": "The dice owed you. I keep the account. Don't thank me; thank the arithmetic.",
+          "text": "Arithmetic again: the dice owed you. Don't thank me; thank the arithmetic.",
           "priority": 3,
           "conditions": [
             {
@@ -419,6 +419,1237 @@
           "conditions": [],
           "once": false,
           "effects": []
+        },
+        {
+          "id": "ysolde_death_cellar_grunt",
+          "text": "A Grunt. Strike first. They wind up slowly; patience is the one thing the cellar never taught them.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "cellar_grunt"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "ysolde_death_rat_swarm",
+          "text": "Rats. Three bodies, one squeak. When their eyes flash, leave the ground.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "rat_swarm"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "ysolde_death_cellar_archer",
+          "text": "The archer's line brightens before it looses. Three quarters of a breath. Enough, if you're listening.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "cellar_archer"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "ysolde_death_mould_caster",
+          "text": "Spores. The ring is drawn where you stood, not where you'll be. Don't be there.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "mould_caster"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "ysolde_death_cellar_warden",
+          "text": "The Warden. Three of five lanes glow. You need only one dark one. The odds were always yours.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "cellar_warden"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "ysolde_death_drowned_choirmaster",
+          "text": "The Choirmaster sings in the House's key. In his last verse, find a silent bell. Silence answers a hymn.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "drowned_choirmaster"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "ysolde_death_drowned_thrall",
+          "text": "A Thrall rises once. Never twice, if you put it down properly. That isn't the House's rule. It's drowning's.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "drowned_thrall"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "ysolde_death_siren_matron",
+          "text": "The Siren's song is a wager: your Wits against her pull. You can refuse the wager. Walls refuse it for you.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "siren_matron"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "ysolde_death_barrel_brute",
+          "text": "The Brute picks his blows by weight, never the same one thrice running. Two of a kind, and the third won't match.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "barrel_brute"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "ysolde_death_card_knight",
+          "text": "A Card Knight. The House's suit, armed. Its guard faces one way. So do most guards.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "card_knight"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "ysolde_death_chip_golem",
+          "text": "A Chip Stack. Every chip in it is a night someone lost. Strike it anyway. Their nights are spent; yours isn't.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "chip_golem"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "ysolde_death_loan_shark",
+          "text": "Loan Sharks pull you in, then bite. Like interest. Roll when the hook is thrown, not when it lands.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "loan_shark"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "ysolde_death_debt_collector",
+          "text": "The Collector asks for your purse with a Charm check. Pass it and he staggers. He isn't used to refusal.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "debt_collector"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "ysolde_death_rat_king",
+          "text": "The Rat King coughs plague over half the room. Only half. Choose the other half.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "rat_king"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "ysolde_death_croupier",
+          "text": "You sat across from it. I know that table. It deals from the bottom, and still it had to give you odds.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "croupier"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "ysolde_death_lantern_keeper",
+          "text": "The Lantern-Keeper's chain glows where it's weak. The House never could hide a weakness. It's in the rules.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "lantern_keeper"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "ysolde_death_bell_ringer",
+          "text": "The Bellringer's ring has an edge. Be beyond it when the bell falls. Distance is the oldest kind of luck.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "bell_ringer"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "ysolde_death_hollow_cantor",
+          "text": "The Cantor marks where you stand and strikes there later. Move. It wagers that you won't.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "hollow_cantor"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "ysolde_death_dice_imp_again",
+          "text": "My imps, three times. Read the face as it lands. A one is a nudge; a six is a sermon. Leave before the sermon.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "dice_imp"
+            },
+            {
+              "flag": "deaths_by_enemy.dice_imp",
+              "op": ">=",
+              "value": 3
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "ysolde_death_croupiers_champion_again",
+          "text": "The Champion's floor shows red where it will burn. At least two segments always stay safe. It's obliged.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "croupiers_champion"
+            },
+            {
+              "flag": "deaths_by_enemy.croupiers_champion",
+              "op": ">=",
+              "value": 3
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "ysolde_death_choir_wisp_again",
+          "text": "Wisps again. They turn slowly. Make them chase you round, then cut what follows.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "last_run.killer",
+              "op": "==",
+              "value": "choir_wisp"
+            },
+            {
+              "flag": "deaths_by_enemy.choir_wisp",
+              "op": ">=",
+              "value": 3
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "ysolde_death_ten",
+          "text": "Ten deaths. Bad luck doesn't last ten nights. Something else does. Practice, mostly. You've had plenty.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "deaths_total",
+              "op": ">=",
+              "value": 10
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "ysolde_death_any_a",
+          "text": "Tonight it was {killer_a} who rolled higher. The die forgets by morning. You needn't.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            }
+          ],
+          "once": false,
+          "effects": []
+        },
+        {
+          "id": "ysolde_death_any_b",
+          "text": "Sit. Hold the die. Don't throw it, just hold it. There. Steadier already.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            }
+          ],
+          "once": false,
+          "effects": []
+        },
+        {
+          "id": "ysolde_abandon",
+          "text": "You turned back. A fold is a move, not a loss. The House hates a player who knows when to fold.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "abandon"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "ysolde_fortune_mark",
+          "text": "You threw the House's Mark. A one. I'm sorry. Even I can't load every throw.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.fortune_row",
+              "op": "==",
+              "value": 1
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "ysolde_fortune_high",
+          "text": "Nineteen or better on the Fortune die. Don't look at me. Well. Perhaps look at me a little.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.fortune_row",
+              "op": ">=",
+              "value": 19
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "ysolde_win_shadow",
+          "text": "You won a hand on the night my shadow walked. It came back up before you. It's sitting very still.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "victory"
+            },
+            {
+              "flag": "last_run.tale",
+              "op": "==",
+              "value": "dealers_shadow"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "ysolde_win_rats",
+          "text": "A hand won through the Rat Court. Rats bet poorly. They always back the king.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "victory"
+            },
+            {
+              "flag": "last_run.tale",
+              "op": "==",
+              "value": "rat_court"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "ysolde_win_daggers",
+          "text": "You won with the daggers. Wide crits, quick hands. You'd have made a fine dealer.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "victory"
+            },
+            {
+              "flag": "last_run.weapon",
+              "op": "==",
+              "value": "twin_daggers"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "ysolde_win_long_road",
+          "text": "After so many losses, a win. That's not luck changing. That's you, changing. Luck only noticed.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "victory"
+            },
+            {
+              "flag": "deaths_total",
+              "op": ">=",
+              "value": 15
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "ysolde_sys_gentle",
+          "text": "Gentle Nights. Wise. Even the House softens its odds at some tables. You've simply asked it to.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "assist_on",
+              "op": "==",
+              "value": true
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "ysolde_sys_quick",
+          "text": "Straight back down with a quick throw on the way. The die didn't mind. It likes a player in a hurry.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "quick_restarted_last",
+              "op": "==",
+              "value": true
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "ysolde_sys_stakes_win",
+          "text": "You raised the stakes and won. I know exactly how rarely the House pays out at those odds.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "victory"
+            },
+            {
+              "flag": "stakes_points",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "ysolde_sys_stakes_high",
+          "text": "You keep raising the House's stakes. It's starting to watch you the way it watched Edric. Be careful.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "stakes_points",
+              "op": ">=",
+              "value": 6
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "ysolde_sys_gambler",
+          "text": "The Gambler. I saw it in your hands before you went down. Spend your Luck. It's no use in a pocket.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "build_family",
+              "op": "==",
+              "value": "gambler"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "ysolde_sys_fumbler",
+          "text": "You fumbled your way through, and it served you. Ones have their uses. Ask any one.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "build_family",
+              "op": "==",
+              "value": "fumbler"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "ysolde_sys_bone_die",
+          "text": "You carried my bone die. It came back warm. It always does when it's been honest.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "keepsake_held",
+              "op": "==",
+              "value": "ysoldes_bone_die"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "ysolde_bg_sharp",
+          "text": "A card sharp. Show me your hands. Hm. You've been honest a while. It's spoiling them.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "background",
+              "op": "==",
+              "value": "card_sharp"
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 2
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "ysolde_bg_acolyte",
+          "text": "A lapsed acolyte. I was a sister once, of a sort. We lapsed together, you and I.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "background",
+              "op": "==",
+              "value": "lapsed_acolyte"
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 2
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "ysolde_witch_first",
+          "text": "A hedge witch. You'll want to read the die yourself. Go on. I'll only correct you a little.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "hero_class",
+              "op": "==",
+              "value": "hedge_witch"
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "ysolde_witch_death",
+          "text": "Witches read bones; I read dice. Neither of us saw that coming. Sit. We'll compare notes.",
+          "priority": 3,
+          "conditions": [
+            {
+              "flag": "last_run.result",
+              "op": "==",
+              "value": "death"
+            },
+            {
+              "flag": "hero_class",
+              "op": "==",
+              "value": "hedge_witch"
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "ysolde_about_pip",
+          "text": "I let Pip win at knucklebones. He knows. He lets me let him. It's the kindest game in the house.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 6
+            },
+            {
+              "flag": "deaths_total",
+              "op": ">=",
+              "value": 3
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "ysolde_about_mara",
+          "text": "I tell Mara everything but what the dice say. She tells me everything but what her grandfather did. We're even.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 9
+            },
+            {
+              "flag": "deaths_total",
+              "op": ">=",
+              "value": 4
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "ysolde_about_tobin",
+          "text": "Tobin's voice is coming back. I was there when it left. Hearing it return is the best sound in sixty years.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 2
+            },
+            {
+              "flag": "hands_won",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "ysolde_about_brenna",
+          "text": "Brenna watches my hands. She's right to. Not because I cheat her. Because I cheat for her.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 13
+            },
+            {
+              "flag": "pity_triggered_total",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "ysolde_about_hal",
+          "text": "Hal's shadow sits when he sits. I checked. I check everyone's now.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "brenna_brother_found",
+              "op": "==",
+              "value": true
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "ysolde_thread_1",
+          "text": "You've noticed I cover one die after I throw. Everyone notices by the fourth night. Nobody asks. You may.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "patron_thread.ysolde",
+              "op": "==",
+              "value": 0
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 4
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "patron_thread.ysolde",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "id": "ysolde_thread_2",
+          "text": "It's an old die. Older than the others. It came off the table on the night of the rematch.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "patron_thread.ysolde",
+              "op": "==",
+              "value": 1
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 6
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "patron_thread.ysolde",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "id": "ysolde_thread_3",
+          "text": "It hasn't changed face in sixty years. I throw it every night and it lands the same. I cover it so nobody has to see.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "patron_thread.ysolde",
+              "op": "==",
+              "value": 2
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 9
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "patron_thread.ysolde",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "id": "ysolde_thread_4",
+          "text": "Edric lost the rematch on this die. I was at the table when it fell. I've never once been able to turn it over.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "patron_thread.ysolde",
+              "op": "==",
+              "value": 3
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 12
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "patron_thread.ysolde",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "id": "ysolde_thread_5",
+          "text": "There. Look. A one. It's shown a one for sixty years. Tonight it wobbled. Only wobbled. But it wobbled.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "patron_thread.ysolde",
+              "op": "==",
+              "value": 4
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 12
+            },
+            {
+              "flag": "hands_won",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "patron_thread.ysolde",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "id": "ysolde_faceless_dealer",
+          "text": "The faceless dealer asked you to hold or draw. Did you hold? It always hopes you'll draw.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "event_seen.a3_faceless_dealer",
+              "op": ">=",
+              "value": 1
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "ysolde_rat_dice",
+          "text": "The rats asked you to dice? They cheat. They learned it from somebody. I'm not saying who.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "event_seen.a1_rat_dice",
+              "op": ">=",
+              "value": 1
+            },
+            {
+              "flag": "runs_started",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "ysolde_idle_twenty",
+          "text": "A twenty is only a one that kept going. Remember that on the stairs.",
+          "priority": 1,
+          "conditions": [],
+          "once": false,
+          "effects": []
+        },
+        {
+          "id": "ysolde_round_first",
+          "text": "You bought me a drink? I'll take it. I don't drink, but I like holding the glass. It's warm.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "bond_rounds.ysolde",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "ysolde_round_third",
+          "text": "Another. People will say the dice-reader has a patron. Let them. The dice have had worse.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "bond_rounds.ysolde",
+              "op": ">=",
+              "value": 3
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "ysolde_round_sixth",
+          "text": "Six rounds. I've stopped predicting when you'll come over. It's nicer not to know, sometimes.",
+          "priority": 2,
+          "conditions": [
+            {
+              "flag": "bond_rounds.ysolde",
+              "op": ">=",
+              "value": 6
+            }
+          ],
+          "once": true,
+          "effects": []
+        },
+        {
+          "id": "ysolde_bond_1",
+          "text": "Throw one for me. No reading. Just throw it.",
+          "priority": 5,
+          "conditions": [
+            {
+              "flag": "bond.ysolde",
+              "op": ">=",
+              "value": 1
+            },
+            {
+              "flag": "bond_heard.ysolde",
+              "op": "==",
+              "value": 0
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "bond_heard.ysolde",
+              "amount": 1
+            }
+          ],
+          "next": "ysolde_bond_1_b"
+        },
+        {
+          "id": "ysolde_bond_1_b",
+          "text": "Fourteen. Nothing special. That's the point. Not every number has to mean something. Some can just be yours.",
+          "priority": 5,
+          "conditions": [],
+          "once": true,
+          "effects": [],
+          "chain": true
+        },
+        {
+          "id": "ysolde_bond_2",
+          "text": "This is my bone die. Not ivory: bone. It's never once lied to me, and I've lied to it often.",
+          "priority": 5,
+          "conditions": [
+            {
+              "flag": "bond.ysolde",
+              "op": ">=",
+              "value": 2
+            },
+            {
+              "flag": "bond_heard.ysolde",
+              "op": "==",
+              "value": 1
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "bond_heard.ysolde",
+              "amount": 1
+            }
+          ],
+          "next": "ysolde_bond_2_b"
+        },
+        {
+          "id": "ysolde_bond_2_b",
+          "text": "Take it down with you. When the House thinks it has you, the bone will disagree.",
+          "priority": 5,
+          "conditions": [],
+          "once": true,
+          "effects": [
+            {
+              "type": "give_keepsake",
+              "keepsake": "ysoldes_bone_die"
+            }
+          ],
+          "chain": true
+        },
+        {
+          "id": "ysolde_bond_3",
+          "text": "My name wasn't always Ysolde. Where I came from, names were handed out like chips. I chose this one myself.",
+          "priority": 5,
+          "conditions": [
+            {
+              "flag": "bond.ysolde",
+              "op": ">=",
+              "value": 3
+            },
+            {
+              "flag": "bond_heard.ysolde",
+              "op": "==",
+              "value": 2
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "bond_heard.ysolde",
+              "amount": 1
+            }
+          ],
+          "next": "ysolde_bond_3_b"
+        },
+        {
+          "id": "ysolde_bond_3_b",
+          "text": "And the Sister, after. I wanted a name that sounded like someone who'd forgive. I'm still earning it.",
+          "priority": 5,
+          "conditions": [],
+          "once": true,
+          "effects": [],
+          "chain": true
+        },
+        {
+          "id": "ysolde_bond_4",
+          "text": "If the House ever asks me to deal against you, I will refuse. I have never refused it anything. Not once.",
+          "priority": 5,
+          "conditions": [
+            {
+              "flag": "bond.ysolde",
+              "op": ">=",
+              "value": 4
+            },
+            {
+              "flag": "bond_heard.ysolde",
+              "op": "==",
+              "value": 3
+            }
+          ],
+          "once": true,
+          "effects": [
+            {
+              "type": "add_story_flag",
+              "flag": "bond_heard.ysolde",
+              "amount": 1
+            }
+          ],
+          "next": "ysolde_bond_4_b"
+        },
+        {
+          "id": "ysolde_bond_4_b",
+          "text": "There. I've said it out loud, and the dice heard. They'll hold me to it. So will you.",
+          "priority": 5,
+          "conditions": [],
+          "once": true,
+          "effects": [],
+          "chain": true
         }
       ]
     }

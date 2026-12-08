@@ -123,7 +123,7 @@ func dress(b: Button) -> void:
 	for s: StringName in [&"normal", &"hover", &"pressed", &"focus", &"disabled", &"hover_pressed"]:
 		b.add_theme_stylebox_override(s, _empty)
 	var plain: Color = UiPalette.readable_on(UiPalette.CANDLE, UiPalette.DARK_OAK)
-	var lit: Color = UiPalette.readable_on(UiPalette.SPARK, UiPalette.OAK)
+	var lit: Color = UiPalette.readable_on(UiPalette.CANDLE, UiPalette.OAK)  # [lane:screens] Spark is never focus (art bible 7)
 	b.add_theme_color_override(&"font_color", plain)
 	b.add_theme_color_override(&"font_hover_color", UiPalette.CANDLE)
 	b.add_theme_color_override(&"font_focus_color", lit)

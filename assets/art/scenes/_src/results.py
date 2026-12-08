@@ -233,10 +233,13 @@ def scene() -> Canvas:
     _tankard(c, 540, 96)
     _candle(c)
     _key(c, 520, 236)
-    for (cx_, cy_) in ((28, 196), (40, 203), (112, 206), (594, 214), (602, 220), (30, 318)):
+    # Screens round 3: no prop where the page's cards leave a narrow gap
+    # (a coin at (30, 318) under the ledger, two at (594, 214) between the
+    # killer card and Mara's note, a d20 at (560, 296) beside the buttons):
+    # seen through a gap alone, each read as a stray badge.
+    for (cx_, cy_) in ((28, 196), (40, 203), (112, 206)):
         _coin(c, cx_, cy_)
     _d20(c, 56, 252)
-    _d20(c, 560, 296)
     c.despeckle(protect=(INK, "n8", "f6", "n5", "n2"), passes=1)
     return c
 

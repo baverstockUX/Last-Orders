@@ -1,0 +1,16 @@
+Round 8 vs round 9 1x contact sheet (560, 150). Baseline regenerated from the live tree before editing; it is pixel-identical to the round 8 sheet (/tmp/icons8/contact_raw.png).
+pixels differing: 110
+changed: 4
+ changed boot_16
+ changed boot_12
+ changed wager_hearth
+ changed wager_purse
+identical: 60
+ brawlers_tankard_24 brawlers_tankard_16 loose_cobble_24 loose_cobble_16 quake_gauntlet_24 quake_gauntlet_16 blood_ink_quill_24 blood_ink_quill_16 gilded_tooth_24 gilded_tooth_16 apprentices_slip_24 apprentices_slip_16 iron_kettle_helm_24 iron_kettle_helm_16 counting_board_24 counting_board_16 hollow_hourglass_24 hollow_hourglass_16 moneylenders_scale_24 moneylenders_scale_16 wardens_buckler_24 wardens_buckler_16 berserkers_knot_24 berserkers_knot_16 die_16 die_12 fist_16 fist_12 book_16 book_12 coin_16 coin_12 shield_16 shield_12 towel_16 towel_12 whetstone_16 whetstone_12 bone_die_16 bone_die_12 lockpick_16 lockpick_12 tuning_fork_16 tuning_fork_12 cinder_mitt_16 cinder_mitt_12 travel_light_16 travel_light_12 pip_full pip_empty locket locket_mitt wager_champion wager_crown wager_escort wager_hide wager_coin wager_broth wager_omen wager_cut
+pixels changed outside the changed items: none
+
+Palette check of changed sprites, every pixel against the art bible 4.1 legend (src/ui/icons/palette_grid.gd):
+boot_16        colours 6 (incl. Soot ground) off_palette 0 partial_alpha 0 (sheet is opaque; source grids are binary PaletteGrid)
+boot_12        colours 5 (incl. Soot ground) off_palette 0 partial_alpha 0 (sheet is opaque; source grids are binary PaletteGrid)
+wager_hearth   colours 9 (incl. Soot ground) off_palette 0 partial_alpha 0 (sheet is opaque; source grids are binary PaletteGrid)
+wager_purse    colours 8 (incl. Soot ground) off_palette 0 partial_alpha 0 (sheet is opaque; source grids are binary PaletteGrid)

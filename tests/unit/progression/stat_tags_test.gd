@@ -180,10 +180,12 @@ func test_every_shipped_modifier_key_is_mapped_or_known_neutral() -> void:
 
 func test_shipped_items_wear_the_designed_stat() -> void:
 	# The design table (hud-and-menus.md rule 16): one line per kind of call.
+	# Old Hand became "a fumble heals 6 HP and refunds 10 mana" (builds lane):
+	# a mana refund is a Wits buff (balance builds.hook_stats).
 	var expect: Dictionary = {
 		&"perks": {"keen_edge": [&"might"], "iron_constitution": [&"might"], "eagle_eye": [&"finesse"],
 			"light_feet": [&"finesse"], "deep_reserves": [&"wits"], "quick_study": [&"wits"],
-			"silver_tongue": [&"charm"], "light_fingers": [&"charm"], "old_hand": [], "lucky_charm": [],
+			"silver_tongue": [&"charm"], "light_fingers": [&"charm"], "old_hand": [&"wits"], "lucky_charm": [],
 			"hearty_meal": [], "fates_favour": []},
 		&"relics": {"chipped_whetstone": [&"might"], "the_loaded_die": [&"finesse"], "cellar_lantern": [&"wits"],
 			"merchants_ledger_page": [&"charm"], "debtors_golden_chain": [], "twin_faced_coin": [],

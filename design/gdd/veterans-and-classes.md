@@ -32,9 +32,9 @@ Repeat runs of Last Orders were drawing from 2 to 4 enemies per act, one boss pe
 
 Stats follow enemies.md tier budgets at their home act (HP, damage, telegraph at least 0.4 s for normals). Existing weights are kept; the new rows only add to the pool.
 
-2. **Veteran Nights gate.** Active when `runs_started >= veteran.runs_required` (5) or `legacy.stories_completed >= 1`. The gate is read once at run start and stored on the run (`run.run_flags.veteran`), so a resumed run never changes. The first tavern visit with the gate open shows a one-time reveal card ("Word travels below...").
+2. **Veteran Nights gate.** Open when `runs_started >= veteran.runs_required` (5) or `legacy.stories_completed >= 1`. *Changed 2026-12-07 (House Stakes, design/gdd/scorecard/house-stakes.md):* the open gate no longer switches Veteran Nights on. It unlocks Mara's House Stakes board, where champions (rule 3) and boss forms (rules 4 and 5) are two wagers the player may chalk before a night. The night's wagers are read once at run start into `run.run_flags.stakes`, and `run.run_flags.veteran` is true when either Veteran wager is on, so a resumed run never changes. The first tavern visit with the gate open shows a one-time card ("Word travels below...") introducing the board; it replaces the old Veteran card, and profiles that had automatic Veteran Nights see a "Veteran Nights are a wager now" text with nothing forced on.
 
-3. **Champions (veteran).** In Fight rooms, each spawned normal enemy rolls on the `rooms` stream: chance `veteran.champion_chance` per act (0.08, 0.12, 0.16); at most `veteran.champion_max_per_wave` (1) per wave and none in the first room of a run. Elites roll at `veteran.elite_champion_chance` (0.25). A champion takes one affix by weight:
+3. **Champions (Champions wager).** In Fight rooms, each spawned normal enemy rolls on the `rooms` stream: chance `veteran.champion_chance` per act (0.08, 0.12, 0.16); at most `veteran.champion_max_per_wave` (1) per wave and none in the first room of a run. Elites roll at `veteran.elite_champion_chance` (0.25). A champion takes one affix by weight:
 
 | Affix | Effect | Look |
 | --- | --- | --- |
@@ -46,7 +46,7 @@ Stats follow enemies.md tier budgets at their home act (HP, damage, telegraph at
 
 Every champion gives XP x1.5 and shows its affix name above its HP bar. Telegraph timings are never shortened (fairness rule in enemies.md).
 
-4. **Boss forms (veteran).** When a boss node is generated in a veteran run, it rolls `veteran.boss_form_chance` (0.5) for a form from that boss's list. A form: display name, tint, `hp_mult`, `damage_mult`, `move_mult`, `cooldown_mult` (not below 0.75), and `add_attacks` (attack defs borrowed from the existing kinds). The map and the boss bar show the form's name. Forms:
+4. **Boss forms (Boss Forms wager).** When a boss node is generated on a night with the Boss Forms wager, it rolls `veteran.boss_form_chance` (0.5) for a form from that boss's list. A form: display name, tint, `hp_mult`, `damage_mult`, `move_mult`, `cooldown_mult` (not below 0.75), and `add_attacks` (attack defs borrowed from the existing kinds). The map and the boss bar show the form's name. Forms:
 
 | Boss | Form | Gist |
 | --- | --- | --- |
@@ -96,12 +96,12 @@ Wave planner (pools, champion rolls), map generator (boss pool and forms), enemy
 
 ## Edge Cases
 
-- A resumed run reads `run_flags.veteran`, never the live profile, so a run never changes mid-way.
+- A resumed run reads `run_flags.stakes` (or, for saves from before the board, `run_flags.veteran`), never the live profile, so a run never changes mid-way.
 - Champions never spawn in Tale scripted fights' first wave, the first room, or as summons.
 - A boss form that borrows an attack the boss's art lacks uses the boss's generic attack animation.
 - The Witch with a background that gives Might still floors at 0 before the bonus.
 - A save from before this change has no `legacy` block: treated as empty; a profile that already has `final_hand_won` unlocks the Witch on the next results or tavern visit.
-- Debug: `--veteran` forces the gate; `--class=hedge_witch` selects the class for screenshots.
+- Debug: `--veteran` forces the gate and puts both Veteran wagers on; `--stakes=id:rank,...` chalks any wagers; `--class=hedge_witch` selects the class for screenshots.
 
 ## Dependencies
 
@@ -113,7 +113,7 @@ See header. Content data in `data/enemies.json`, `data/weapons.json`, `data/forg
 
 ## Acceptance Criteria
 
-1. A fresh profile never sees champions, boss forms or the new weapons; a profile with `runs_started >= 5` does (unit tests on the gate, the wave planner and the map generator with fixed seeds).
+1. A fresh profile never sees champions, boss forms or the new weapons; a profile with `runs_started >= 5` can forge the weapons and sees champions and boss forms only on nights it wagers them (unit tests on the gate, the board, the wave planner and the map generator with fixed seeds).
 2. Each new enemy spawns in its act's Fight rooms and has a full sprite set (idle, move, windup, attack, hurt, death) that passed critic review.
 3. Every boss form changes the boss's name on the map and boss bar and its numbers as listed.
 4. Hollow Cantor appears in Act 2 elite nodes outside its Tale.

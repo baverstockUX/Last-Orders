@@ -31,6 +31,9 @@ var parchment: bool = false
 ## Kept for callers and bots: the panel's keys in words ("Confirm: forge
 ## Cancel: step back"). Not drawn: the key hint strip already shows them.
 var footer: String = "Cancel: leave"
+## When true the frame shrinks to its content's height (never grows past
+## [member frame_size]) and stays centred.  # [lane:screens]
+var fit_height: bool = false
 var body: VBoxContainer
 ## The title ribbon hung on the frame's top rail.
 var title_ribbon: PanelContainer
@@ -76,7 +79,39 @@ func _ready() -> void:
 	ScreenTitle.hang(self, title_ribbon, Rect2(_frame.position, frame_size))
 	var top_pad: float = _frame.get_theme_stylebox(&"panel").get_margin(SIDE_TOP)
 	drop.custom_minimum_size = Vector2(0, maxf(0.0, ScreenTitle.inner_drop(title_ribbon.size) - top_pad - 4.0))
+	if fit_height:  # [lane:screens] no half-empty frames
+		_fit_frame_height(outer)
 	_closer = ModalCloser.attach(self, _frame, dismiss, close_rules)
+
+
+# [lane:screens] Shrinks the frame to [param column]'s height and re-centres
+# it (and its title ribbon) on screen.
+func _fit_frame_height(column: Control) -> void:
+	var sb: StyleBox = _frame.get_theme_stylebox(&"panel")
+	var need: float = ceilf(column.get_combined_minimum_size().y + sb.get_margin(SIDE_TOP) + sb.get_margin(SIDE_BOTTOM))
+	if need >= frame_size.y:
+		return
+	frame_size.y = need
+	_frame.size = frame_size
+	_frame.position = ((Vector2(640, 360) - frame_size) / 2.0).round()
+	title_ribbon.position = ScreenTitle.hang_position(Rect2(_frame.position, frame_size), title_ribbon.size)
+
+
+## [lane:screens] How much of [member body]'s top-right corner the close X
+## covers, as a width: a child in the body's top row ends this far from the
+## body's right edge, plus a 2 px gap, so the X never touches it (art bible
+## 7, close X rule; screens round 4: the stakes info box). Read from
+## [code]ui.close_button[/code] (disc_px, corner_inset_px).
+func close_clearance() -> float:
+	var cfg: Variant = {}
+	if GameData != null and GameData.db != null and GameData.db.is_loaded():
+		cfg = GameData.db.balance_value("ui", "close_button", {})
+	var d: Dictionary = cfg if cfg is Dictionary else {}
+	var reach: float = float(d.get("disc_px", 24)) + float(d.get("corner_inset_px", 8)) + 2.0
+	var margin: float = 0.0
+	if _frame != null:
+		margin = _frame.get_theme_stylebox(&"panel").get_margin(SIDE_RIGHT)
+	return maxf(0.0, reach - margin)
 
 
 ## Shows the panel with the swing-in motion and focuses the first control.

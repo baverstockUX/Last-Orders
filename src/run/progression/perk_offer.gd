@@ -13,6 +13,12 @@ extends RefCounted
 ## cost needs a spell; a perk that widens the crit range is not offered once
 ## the range is at the floor (Eagle Eye).
 ##
+## Build families (design/gdd/scorecard/builds.md): the last slot leans
+## towards the run's leading family (perk weight x [code]builds.offer.lead_bias[/code])
+## and, when every earlier card shares one family, leaves that family out
+## while another eligible perk remains, so a shortlist shows at least
+## [code]builds.offer.min_families[/code] families.
+##
 ## Usage:
 ## [codeblock]
 ## var offer := PerkOffer.new(db, streams)
@@ -85,19 +91,24 @@ func shortlist(run: RunData, level: int, crit_min: int = 20) -> Array[String]:
 	var out: Array[String] = []
 	var base_w: Array[int] = rarity_weights(level)
 	var force_rare: bool = int(run.pity.get(PITY_KEY, 0)) >= _db.balance_int("progression", "rare_pity_shortlists", 3)
+	var builds_on: bool = BuildIdentity.enabled(_db)
+	var lead: String = BuildIdentity.leading_family(run, _db) if builds_on else ""
+	var bias: float = _db.balance_float(BuildIdentity.SECTION, "offer.lead_bias", 1.0) if builds_on else 1.0
+	var min_families: int = _db.balance_int(BuildIdentity.SECTION, "offer.min_families", 2) if builds_on else 1
 	for slot: int in size:
+		var last: bool = slot == size - 1
+		var avoid: Array = _avoid_families(out, pool, min_families) if last else []
 		var by_rarity: Array = [[], [], []]
 		for p: Dictionary in pool:
-			if out.has(str(p["id"])):
+			if out.has(str(p["id"])) or avoid.has(BuildIdentity.family_of(p)):
 				continue
 			var ri: int = RARITIES.find(rarity_of(str(p["id"])))
 			by_rarity[maxi(ri, 0)].append(p)
 		var w: Array = []
 		for ri: int in RARITIES.size():
 			w.append(base_w[ri] if not (by_rarity[ri] as Array).is_empty() else 0)
-		var last_slot: bool = slot == size - 1
 		var rare_i: int = RARITIES.size() - 1
-		if force_rare and last_slot and not (by_rarity[rare_i] as Array).is_empty() and not _has_rare(out):
+		if force_rare and last and not (by_rarity[rare_i] as Array).is_empty() and not _has_rare(out):
 			w = [0, 0, 1]
 		var ri_pick: int = _rng.pick_weighted(&"perks", w)
 		if ri_pick < 0:
@@ -105,12 +116,33 @@ func shortlist(run: RunData, level: int, crit_min: int = 20) -> Array[String]:
 		var bucket: Array = by_rarity[ri_pick]
 		var pw: Array = []
 		for p: Dictionary in bucket:
-			pw.append(maxf(float(p.get("weight", 1.0)), 0.0))
+			var perk_w: float = maxf(float(p.get("weight", 1.0)), 0.0)
+			if last and lead != "" and BuildIdentity.family_of(p) == lead:
+				perk_w *= bias
+			pw.append(perk_w)
 		var pick: int = _rng.pick_weighted(&"perks", pw)
 		if pick < 0:
 			pick = 0
 		out.append(str(bucket[pick]["id"]))
 	return out
+
+
+## The families the last card must avoid: the one family every card in
+## [param picked] shares, when fewer than [param min_families] families are
+## on show and [param pool] still holds an unpicked perk of another family.
+func _avoid_families(picked: Array[String], pool: Array[Dictionary], min_families: int) -> Array:
+	var fams: Array = []
+	for id: String in picked:
+		var f: String = BuildIdentity.family_of(_db.perk(id))
+		if f != "" and not fams.has(f):
+			fams.append(f)
+	if picked.is_empty() or fams.size() >= min_families or fams.size() != 1:
+		return []
+	for p: Dictionary in pool:
+		var f: String = BuildIdentity.family_of(p)
+		if not picked.has(str(p["id"])) and f != "" and not fams.has(f):
+			return fams
+	return []
 
 
 ## Updates the Rare pity counter after [param ids] were shown.

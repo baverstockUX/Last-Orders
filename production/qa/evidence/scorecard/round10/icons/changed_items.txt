@@ -1,0 +1,3 @@
+Round 10: only Lean Purses changed (src/meta/stakes/stakes_icons.gd &"purse").
+before_after: left = round 8/9 committed grid (HEAD), right = round 10; top row on Oak W2, bottom on Soot.
+Round 10 applies the round 9 critic's rows exactly, then shifts the bag 1 px right so the widest rows keep their Ink outline inside the 12 px cell (coin unchanged).

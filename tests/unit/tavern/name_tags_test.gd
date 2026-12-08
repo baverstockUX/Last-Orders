@@ -100,16 +100,19 @@ func test_tag_follows_a_patrol_and_a_turn() -> void:
 	assert_float(absf(t.label_rect("pip").get_center().x - p.body_rect().get_center().x)).is_less_equal(0.5)
 
 
-func test_candle_stands_over_the_name_and_turns_with_it() -> void:
+# Screens round 5 changed this rule on purpose: the candle stood over the
+# name, a flame over a plate; it now stands beside the plate, on its left.
+func test_candle_stands_beside_the_plate_never_over_it() -> void:
 	var p: PatronView = _patron("brenna", 512.0)
 	var t: NameTags = _tags({"candle_gap_px": 2})
 	t.add_tag("brenna", p, "Brenna")
 	t.layout()
-	var r: Rect2 = t.label_rect("brenna")
+	var plate: Rect2 = t.plate_rect("brenna")
 	var candle: Vector2 = p.position + p.marker_position()
-	assert_float(candle.x).is_equal(floorf(r.get_center().x))
-	assert_float(candle.y + PatronView.CANDLE_DOWN_PX).is_less_equal(r.position.y + t._cap_offset - 2.0)
-	assert_float(t.stack_top("brenna")).is_equal(candle.y - PatronView.CANDLE_UP_PX)
+	assert_float(candle.x + PatronView.CANDLE_GLOW_R).is_less_equal(plate.position.x - 2.0)
+	assert_float(candle.y).is_between(plate.position.y, plate.end.y)
+	assert_float(t.stack_top("brenna")).is_equal(minf(plate.position.y, candle.y - PatronView.CANDLE_UP_PX))
+	assert_bool(t.candle_rect("brenna").intersects(plate)).is_false()
 
 
 func test_tobins_tag_sits_on_his_seated_lute_art() -> void:

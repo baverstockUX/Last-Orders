@@ -41,6 +41,12 @@ static func tags(night: Dictionary, first_room_nodes: int = 1) -> Array[String]:
 	var kind: String = str(night.get("killer_kind", "unknown"))
 	if killer != "" and kind != "hazard" and kind != "unknown":
 		out.append("%s:%s" % [KILLER, killer])
+	# How the killing blow came (the death recap's attack group): a shot or
+	# a blast gets its own line, so a ranged death does not echo a melee one
+	# (screens round 3).
+	var group: String = str(night.get("killer_group", ""))
+	if kind != "hazard" and kind != "unknown" and group in ["ranged", "area"]:
+		out.append("death_%s" % group)
 	match kind:
 		"boss":
 			out.append("death_boss")

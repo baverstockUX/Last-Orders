@@ -217,3 +217,22 @@ func test_custom_schema_table_supports_new_types() -> void:
 	var result: Dictionary = v.validate({"widgets.json": {"schema_version": 1, "widgets": [{"id": "cog", "size": 2}]}})
 	assert_int(v.error_count()).is_equal(0)
 	assert_int(result["entries"][&"widgets"]["cog"]["size"]).is_equal(2)
+
+
+func test_registered_balance_extra_key_is_not_a_warning() -> void:
+	# Arrange: debug.json carries the batch bot's policies beside its section.
+	var v := DataFactory.validator()
+	var file: Dictionary = DataFactory.balance_file("debug", {"max_errors_shown": 50})
+	file["bot_policies"] = {"careful": {"dodge": 0.8}}
+	# Act
+	v.validate({"balance/debug.json": file})
+	# Assert
+	assert_array(Array(_lines(v))).is_empty()
+
+
+func test_unregistered_balance_extra_key_still_warns() -> void:
+	var v := DataFactory.validator()
+	var file: Dictionary = DataFactory.balance_file("ui", {})
+	file["bot_policies"] = {}
+	v.validate({"balance/ui.json": file})
+	assert_str("\n".join(_lines(v))).contains("unknown envelope key \"bot_policies\"")

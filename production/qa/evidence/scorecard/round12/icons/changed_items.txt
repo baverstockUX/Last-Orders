@@ -1,0 +1,1 @@
+Round 12: the round 11 critic fix applied exactly: (8,6) to Oak, (2,8) to Oak, (8,7) and (8,8) to Ink.

@@ -131,7 +131,42 @@ func best(lines: Array[Dictionary]) -> Array[Dictionary]:
 	for line: Dictionary in lines:
 		if int(line.get("priority", 1)) == top and (line.get("conditions", []) as Array).size() == most:
 			out.append(line)
+	return earliest_bond_step(out)
+
+
+## Bond scenes play in step order: among [param lines], when any carries a
+## [code]bond.<patron>[/code] condition, keep only those with the lowest bond
+## step named (bonds-keepsakes.md: two steps gained in one night play one
+## scene a visit, the earlier first). Other sets pass through unchanged.
+static func earliest_bond_step(lines: Array[Dictionary]) -> Array[Dictionary]:
+	if lines.size() < 2:
+		return lines
+	var low: int = 1 << 30
+	var steps: Array[int] = []
+	for line: Dictionary in lines:
+		var s: int = _bond_step_of(line.get("conditions", []))
+		steps.append(s)
+		low = mini(low, s)
+	if low == 1 << 30:
+		return lines
+	var out: Array[Dictionary] = []
+	for i: int in lines.size():
+		if steps[i] == low:
+			out.append(lines[i])
 	return out
+
+
+static func _bond_step_of(conditions: Variant) -> int:
+	if not (conditions is Array):
+		return 1 << 30
+	for c: Variant in conditions:
+		if not (c is Dictionary):
+			continue
+		var d: Dictionary = c
+		var v: Variant = d.get("value")
+		if str(d.get("flag", "")).begins_with("bond.") and (v is int or v is float):
+			return int(v)
+	return 1 << 30
 
 
 ## Picks the line [param speaker_id] says now, or {} when the speaker has no

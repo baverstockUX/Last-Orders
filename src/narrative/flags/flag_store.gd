@@ -27,6 +27,7 @@ const RUN_SCOPED_PREFIX: String = "tale_progress."
 
 var _profile: ProfileData
 var _db: GameDb
+var _derived: DerivedFlags = null
 
 
 ## [param profile] holds the values; [param db] holds the flag registry.
@@ -67,6 +68,9 @@ func get_value(flag: String) -> Variant:
 	var type: String = str(def.get("type", ""))
 	if flag.begins_with(STATS_PREFIX):
 		return _profile.stat(flag.substr(STATS_PREFIX.length()))
+	if DerivedFlags.handles(flag):
+		var dv: Variant = _coerce(type, derived().value(flag))
+		return dv if dv != null else _coerce(type, def.get("default"))
 	var raw: Variant = _profile.flags.get(flag, def.get("default"))
 	var v: Variant = _coerce(type, raw)
 	return v if v != null else _coerce(type, def.get("default"))
@@ -100,6 +104,9 @@ func set_value(flag: String, value: Variant) -> bool:
 	if flag.begins_with(RUN_SCOPED_PREFIX):
 		push_error("FlagStore: \"%s\" is run-scoped; write it through TaleTracker" % flag)
 		return false
+	if DerivedFlags.handles(flag):
+		push_error("FlagStore: \"%s\" is derived and read only" % flag)
+		return false
 	var typed: Variant = _coerce(str(def.get("type", "")), value)
 	if typed == null:
 		push_error("FlagStore: \"%s\" expects %s, got %s" % [flag, def.get("type"), value])
@@ -124,6 +131,24 @@ func add(flag: String, amount: int = 1) -> int:
 func raise_to(flag: String, value: int) -> void:
 	if get_int(flag) < value:
 		set_value(flag, value)
+
+
+## The profile this store reads and writes.
+func owner_profile() -> ProfileData:
+	return _profile
+
+
+## The [DerivedFlags] answering read-only flags such as [code]bond.<patron>[/code]
+## (built on first use).
+func derived() -> DerivedFlags:
+	if _derived == null:
+		_derived = DerivedFlags.new(_profile, _db)
+	return _derived
+
+
+## Injects [param d] (tests use providers that say a system is absent or on).
+func set_derived(d: DerivedFlags) -> void:
+	_derived = d
 
 
 ## A Callable suitable for [ConditionEvaluator]: [code]func(flag) -> Variant[/code].

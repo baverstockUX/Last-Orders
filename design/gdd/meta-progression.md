@@ -110,6 +110,7 @@ Each forge or Blessing item: `hidden` (renovations before the forge is half boug
 - `save-and-settings.md` persists `meta.embers`, forge ranks, Blessing rank, unlocks and lifetime stats (`stats.*`).
 - `d20-resolution.md` resolves the Lucky Nail roll.
 - `progression.md` owns in-run levels; meta never raises the level cap or starting level.
+- `scorecard/house-stakes.md` (2026-12-07): the House Stakes board multiplies the Embers banked at run end by `1 + 0.05 x stake points` (at most x2), pays one-time stakes prizes in Embers, and a won night at 8 points or more adds two hands instead of one.
 
 ## Formulas
 

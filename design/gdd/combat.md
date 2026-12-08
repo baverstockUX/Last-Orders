@@ -32,7 +32,7 @@ Combat is real-time melee with one spell slot. Each weapon has a light combo (2 
 
 **R4. Hits.** Each swing damages each enemy at most once (a hit list per swing). There is no target cap. Hits apply on the frame of overlap; hitboxes are rectangles mirrored by facing.
 
-**R5. The roll.** One d20 per swing (d20-resolution.md R4). Crit: damage x2, knockback x1.5, hit-stop x2.5, shake +4 px. Fumble: damage x0.5, knockback 0, no stagger, no hit-stop, no shake. The roll is consumed even if the swing hits nothing.
+**R5. The roll.** One d20 per swing (d20-resolution.md R4). Crit: damage x2, knockback x1.5, hit-stop x2.5, shake +4 px. Fumble: damage x0.5, knockback 0, no stagger, no hit-stop, no shake. The roll is consumed even if the swing hits nothing. Under `fumble_mode: glance` (shipped 2026-12-07, `design/gdd/scorecard/dice-tray.md`) a fumble is a glancing blow instead: damage x0.5 (x1.0 with Graceful Recovery or Steady Grip), knockback 0, poise x0.5 so the foe still flinches by its poise, hit-stop x0.5, no shake. The die itself is drawn ahead and shown in the HUD's dice tray (d20-resolution.md R14), so a swing at the air spends a die the player does not want.
 
 **R6. Weapon move table** (canonical for all five weapons; times in s; knock in px/s as (x away from player, y); hitbox w x h px; offset from feet (x forward, y up negative); stop = hit-stop s; shake in screen px (not doubled); lunge px/s). Distances, knockback and lunges are the prototype-scale values doubled for the 48 px Newcomer.
 

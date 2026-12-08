@@ -43,6 +43,12 @@ const ROW_MAX_H: float = 252.0
 ## The kit card frames keep this transparent rim inside the button's rect
 ## (room for the focus ring), game px.
 const CARD_RIM: int = 3
+## Width of the Spoils Skip card as a share of a relic card.
+const SKIP_W_SHARE: float = 0.6
+## Parchment above and below the Skip card's words, game px.
+const SKIP_PAD_Y: float = 4.0
+## The key hint context the cards show ("Choose", "Take").
+const KEY_HINT_CONTEXT: String = "card_pick"
 
 var _root: Control
 var _veil: ColorRect
@@ -220,6 +226,9 @@ func open(choice: Dictionary, db: GameDb, run: RunData) -> void:
 	_ids.clear()
 	_lifts.clear()
 	_motion = CardMotion.live()
+	# Bible 7: a focused card lifts 1 px, no overshoot.
+	_motion.lift_px = 1
+	_motion.overshoot_px = 0
 	_picker.motion = _motion
 	TipOverlay.notify("choice:" + _kind)
 	# Spoils keep the Blood ribbon; Level up is good news and takes the
@@ -265,11 +274,12 @@ func open(choice: Dictionary, db: GameDb, run: RunData) -> void:
 				var counts: Dictionary = ModifierStack.perk_counts(run)
 				for id: Variant in options:
 					var p: Dictionary = db.perk(str(id))
-					var c := _card(str(p.get("name", id)), str(p.get("description", "")), CARD, str(id))
+					var c := _card(str(p.get("name", id)), gain_text(p), CARD, str(id))
 					c.rarity = db.balance_string("progression", "perk_rarity." + str(id), "common")
 					c.icon_texture = IconLibrary.texture_or_fallback(&"perk", str(id))
 					c.set_footer("%s  %d of %d" % [c.rarity.to_upper(), int(counts.get(str(id), 0)) + 1, int(p.get("max_stacks", 1))])
 					c.set_stats(tags.for_entry(p))
+					dress_build(c, p, run, db, int(counts.get(str(id), 0)) > 0)
 					cards.append(c)
 		"boss_relic":
 			_title.text = "Spoils"
@@ -279,20 +289,23 @@ func open(choice: Dictionary, db: GameDb, run: RunData) -> void:
 			_subtitle.text = spoils_subtitle(tiers, int(choice.get("skip_gold", 0)))
 			for id: Variant in choice.get("options", []):
 				var r: Dictionary = db.relic(str(id))
-				var c := _card(str(r.get("name", id)), str(r.get("description", "")), CARD, str(id))
+				var c := _card(str(r.get("name", id)), gain_text(r), CARD, str(id))
 				# The frame shows the relic's own tier (Spoils can hold any tier).
 				c.rarity = str(r.get("rarity", "boss"))
 				c.icon_texture = IconLibrary.texture_or_fallback(&"relic", str(id))
 				c.dice_badge = (r.get("tags", []) as Array).has("dice")
-				c.set_footer("%s RELIC" % c.rarity.to_upper())
+				# The notched frame already says relic: the footer names the tier.
+				c.set_footer(c.rarity.to_upper())
 				c.set_stats(tags.for_entry(r))
+				dress_build(c, r, run, db, false)
 				cards.append(c)
 			var skip_gold: int = int(choice.get("skip_gold", 0))
-			var skip_text: String = "Take %d gold instead" % skip_gold if skip_gold > 0 else "Leave it on the floor"
-			var skip := _card("Skip", skip_text, CARD, "")
+			var skip_text: String = "Take %d gold instead." % skip_gold if skip_gold > 0 else "Leave it on the floor."
+			# Skip is the way out, not a fourth prize: a narrower card.
+			var skip := _card("Skip", skip_text, Vector2(roundf(CARD.x * SKIP_W_SHARE), CARD.y), "")
 			skip.rarity = OakCard.RARITY
 			skip.icon_texture = PixelIcon.make_texture(&"coin")
-			skip.set_footer("GOLD")
+			skip.set_footer("")
 			cards.append(skip)
 	_cards = cards
 	_layout(cards)
@@ -313,10 +326,34 @@ func open(choice: Dictionary, db: GameDb, run: RunData) -> void:
 			break
 
 
+## The rules text of a perk or relic [param entry] without its cost
+## sentence (the card shows the cost on its own line).
+static func gain_text(entry: Dictionary) -> String:
+	var desc: String = str(entry.get("description", ""))
+	var cost: String = str(entry.get("cost", ""))
+	if cost != "" and desc.ends_with(cost):
+		return desc.trim_suffix(cost).strip_edges()
+	return desc
+
+
+## Shows the cost line and the family tag of [param entry] on [param card]
+## (design/gdd/scorecard/builds.md). [param owned] is true when taking it
+## does not add an item (a further stack of a perk already taken).
+static func dress_build(card: ChoiceCard, entry: Dictionary, run: RunData, db: GameDb, owned: bool) -> void:
+	var cost: String = str(entry.get("cost", ""))
+	if not str(entry.get("description", "")).ends_with(cost):
+		cost = ""
+	var fam: String = BuildIdentity.family_of(entry)
+	card.set_build(cost, BuildIdentity.card_progress(run, db, fam, owned), BuildIdentity.colour(db, fam))
+
+
 func _card(title: String, body: String, card_size: Vector2, id: String) -> ChoiceCard:
 	var c := ChoiceCard.new()
 	_row.add_child(c)
 	c.setup(title, body, card_size)
+	# The key hint strip says how to choose while a card has focus
+	# (balance.ui.key_hints.contexts.card_pick; screens round 3).
+	c.set_meta(&"key_hint_context", KEY_HINT_CONTEXT)
 	c.pressed.connect(_on_pressed.bind(id))
 	_ids.append(id)
 	# The panel places its cards itself, so it adds the lift's offset.
@@ -324,6 +361,7 @@ func _card(title: String, body: String, card_size: Vector2, id: String) -> Choic
 	lift.auto_apply = false
 	lift.rim_px = CARD_RIM
 	lift.sound = false
+	lift.glow = false
 	lift.moved.connect(_apply_reveal)
 	_lifts.append(lift)
 	return c
@@ -335,7 +373,13 @@ func _layout(cards: Array[ChoiceCard]) -> void:
 		return
 	var w: float = cards[0].size.x
 	var h: float = cards[0].size.y
-	var fit: float = floorf((ROW_MAX_W - GAP * (cards.size() - 1)) / cards.size())
+	# A narrow Skip card counts as a share of a card.
+	var share: Array[float] = []
+	var units: float = 0.0
+	for c: ChoiceCard in cards:
+		share.append(SKIP_W_SHARE if _is_skip(c) else 1.0)
+		units += share[-1]
+	var fit: float = floorf((ROW_MAX_W - GAP * (cards.size() - 1)) / units)
 	if fit < w:
 		w = fit
 	# The subtitle sits under the ribbon however tall the title's text size
@@ -349,7 +393,8 @@ func _layout(cards: Array[ChoiceCard]) -> void:
 	# A part that cannot wrap (a stat mark at a large Text size) widens the
 	# cards, up to the row's width.
 	for c: ChoiceCard in cards:
-		w = clampf(ceilf(c.content_width()), w, maxf(w, fit))
+		if not _is_skip(c):
+			w = clampf(ceilf(c.content_width()), w, maxf(w, fit))
 	# Larger Text sizes: widen the cards (up to the row's width), then grow
 	# them, so no text spills out of the frame.
 	var need: float = _tallest(cards, w)
@@ -361,14 +406,20 @@ func _layout(cards: Array[ChoiceCard]) -> void:
 		# font measure did not (word-smart wrapping breaks a little sooner).
 		need += float(UiThemeBuilder.live_role_size(&"micro"))
 	h = maxf(h, ceilf(minf(need, ROW_MAX_H - (row_y - ROW_Y))))
-	for c: ChoiceCard in cards:
-		if c.size != Vector2(w, h):
-			c.resize_card(Vector2(w, h))
-	var total: float = w * cards.size() + GAP * (cards.size() - 1)
-	var x0: float = roundf(320.0 - total * 0.5)
+	for i: int in cards.size():
+		var want := Vector2(roundf(w * share[i]), h)
+		if _is_skip(cards[i]):
+			# Skip is only as tall as its words (screens round 3: two thirds
+			# of it was bare parchment), centred on the row below.
+			want.y = minf(h, ceilf(cards[i].content_height(want.x)) + SKIP_PAD_Y * 2.0)
+		if cards[i].size != want:
+			cards[i].resize_card(want)
+	var total: float = w * units + GAP * (cards.size() - 1)
+	var x: float = roundf(320.0 - total * 0.5)
 	for i: int in cards.size():
 		var c: ChoiceCard = cards[i]
-		var target := Vector2(x0 + i * (w + GAP), roundf(row_y + maxf(CARD.y - c.size.y, 0.0) * 0.5))
+		var target := Vector2(x, roundf(row_y + maxf(CARD.y - h, 0.0) * 0.5 + (h - c.size.y) * 0.5))
+		x += c.size.x + GAP
 		_slots.append(target)
 		var prev: ChoiceCard = cards[(i - 1 + cards.size()) % cards.size()]
 		var next: ChoiceCard = cards[(i + 1) % cards.size()]
@@ -384,6 +435,33 @@ func _layout(cards: Array[ChoiceCard]) -> void:
 	_reveal_t = 0.0
 	_apply_reveal()
 	set_process(true)
+	_align_costs.call_deferred(cards)
+
+
+# True for the Spoils Skip card.
+func _is_skip(c: ChoiceCard) -> bool:
+	return _kind == "boss_relic" and OakCard.is_oak(c.rarity) and c.title_text() == "Skip"
+
+
+# The rules text of every card in the row is held to the tallest one's
+# height, so the cost lines start on one baseline (after a layout pass, when
+# the wrapped heights are known).
+func _align_costs(cards: Array[ChoiceCard]) -> void:
+	await get_tree().process_frame
+	var tallest: float = 0.0
+	for c: ChoiceCard in cards:
+		if is_instance_valid(c) and not _is_skip(c):
+			tallest = maxf(tallest, c.body_height())
+	var chip_h: float = 0.0
+	for c: ChoiceCard in cards:
+		if is_instance_valid(c) and not _is_skip(c):
+			c.hold_body_height(tallest)
+			chip_h = maxf(chip_h, c.chip_height())
+	# A card with no stat mark keeps the mark's room, so every family tag and
+	# footer in the row sits on one line (screens round 3).
+	for c: ChoiceCard in cards:
+		if is_instance_valid(c) and not _is_skip(c):
+			c.reserve_chip_height(chip_h)
 
 
 func _process(delta: float) -> void:

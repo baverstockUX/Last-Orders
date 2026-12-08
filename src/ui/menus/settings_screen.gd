@@ -55,6 +55,21 @@ var _touch: bool = false
 var _panel: PanelContainer
 var _dim: ColorRect
 var _closing: bool = false
+var _assist_cfg: Dictionary = {}
+var _note: Label
+var _note_row: HBoxContainer
+var _reset_steadying: Button
+## The Assist tab's help line: what the focused row does.
+var _help: Label
+## The row whose help shows ("" for none).  # [lane:screens]
+var _help_key: String = ""
+## The "more below" cue under the rows when the list scrolls.
+var _more: Label
+var _well: PanelContainer
+## Takes the spare height under the help line when the Assist rows all fit.
+var _spare: Control
+## Viewport px kept clear under the last whole row, above the well's rim.
+const LIST_FOOT_PX: int = 4
 
 
 func _ready() -> void:
@@ -63,6 +78,16 @@ func _ready() -> void:
 	theme = THEME
 	_ui = GameData.db.balance("ui") if GameData.db != null else {}
 	var ui_defaults: Variant = _ui.get("settings_defaults", {})
+	_assist_cfg = Assist.config(GentleNights.cfg_of(GameData.db))
+	SettingsModel.use_assist_config(_assist_cfg)
+	if OS.is_debug_build():
+		# Evidence: -- --gentle-preset turns Gentle Nights on before the
+		# screen opens; --steadying-falls=N banks N Steadying falls.
+		for arg: String in OS.get_cmdline_user_args():
+			if arg == "--gentle-preset":
+				GentleNights.set_master(Profile.data, GameData.db, true)
+			elif arg.begins_with("--steadying-falls="):
+				Profile.data.assist[Assist.STEADYING_FALLS] = arg.trim_prefix("--steadying-falls=").to_int()
 	model = SettingsModel.new(Profile.data.effective_settings(), ui_defaults if ui_defaults is Dictionary else {})
 	_applier = SettingsApplier.new(get_window(), AudioDirector, SceneRouter.input_service)
 	if OS.has_feature("web"):
@@ -98,7 +123,9 @@ func _change(key: String, v: Variant) -> void:
 	_commit(key)
 
 
-func _commit(key: String) -> void:
+## [param from_user] false when Cancel restores a value: the Gentle Nights
+## switch then restores only itself instead of applying its preset again.
+func _commit(key: String, from_user: bool = true) -> void:
 	var v: Variant = model.value(key)
 	Profile.data.set_setting(key, v)
 	var all: Dictionary = Profile.data.effective_settings()
@@ -117,6 +144,28 @@ func _commit(key: String) -> void:
 			_rebuild_tab.call_deferred(key)
 	_refresh_row(key)
 	Bus.settings_changed.emit(StringName(key))
+	if Assist.KEYS.has(key):
+		_after_assist(key, from_user)
+
+
+# Gentle Nights: the master switch applies its preset (or clears every
+# option); any single option keeps the switch showing whether help is on.
+# A night in progress becomes a Gentle Night as soon as help is on.
+func _after_assist(key: String, from_user: bool) -> void:
+	if from_user:
+		var follow: Dictionary = {}
+		if key == Assist.KEY_GENTLE:
+			follow = Assist.master_values(_assist_cfg, bool(model.value(key)))
+			follow.erase(Assist.KEY_GENTLE)
+		else:
+			follow[Assist.KEY_GENTLE] = Assist.any_help(model.values, _assist_cfg)
+		for k: String in follow.keys():
+			if model.set_value(k, follow[k]):
+				Profile.data.set_setting(k, model.value(k))
+				_refresh_row(k)
+				Bus.settings_changed.emit(StringName(k))
+	GentleNights.note_settings(RunState.data, Profile.data, GameData.db)
+	_refresh_steadying()
 
 
 # Rebuilds the current tab and puts focus back on [param key]'s control.
@@ -138,7 +187,7 @@ func _bus_for(key: String) -> StringName:
 
 func _on_cancel() -> void:
 	for key: String in model.revert(SettingsModel.TABS[_tab]):
-		_commit(key)
+		_commit(key, false)
 	AudioDirector.play_sfx(&"ui_back")
 
 
@@ -195,6 +244,7 @@ func _build() -> void:
 	# on a pad), not as a bracketed line: the strip below names the rest.
 	var tab_row := HBoxContainer.new()
 	tab_row.add_theme_constant_override(&"separation", 4)
+	tab_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_child(tab_row)
 	var cap_px: int = THEME.get_font_size(&"font_size", &"LabelMicro")
 	tab_row.add_child(TabKeyGlyph.make(&"ui_tab_prev", cap_px, UiPalette.BONE))
@@ -214,6 +264,7 @@ func _build() -> void:
 	well.theme_type_variation = &"PanelInset"
 	well.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(well)
+	_well = well
 	_view = Control.new()
 	_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_view.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -232,19 +283,77 @@ func _build() -> void:
 	_list.add_theme_constant_override(&"separation", ROW_SEP)
 	pad.add_child(_list)
 	_view.resized.connect(_fit_view)
+	_style_scroll_bar(_scroll.get_v_scroll_bar())
+	_more = Label.new()
+	_more.theme_type_variation = &"LabelMicro"
+	_more.add_theme_color_override(&"font_color", UiPalette.HONEY)
+	_more.text = tr("more")
+	_more.visible = false
+	_more.draw.connect(_draw_more_arrow)
+	_view.add_child(_more)
 	_scroll.get_v_scroll_bar().value_changed.connect(_on_scrolled)
+	# The Assist tab's warm note, under the rows (it wraps, so it stays out
+	# of the whole-row scroll list).
+	_note_row = HBoxContainer.new()
+	_note_row.add_theme_constant_override(&"separation", 6)
+	_note_row.visible = false
+	box.add_child(_note_row)
+	var moon := GentleMoonIcon.new()
+	moon.custom_minimum_size = Vector2(24, 24)
+	moon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	# The moon sits in from the well's left rim like the rows' text, at
+	# every Text size (screens round 3: it touched the edge at 150%).
+	var inset := Control.new()
+	inset.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_note_row.add_child(inset)
+	_note_row.move_child(inset, 0)
+	_note_row.add_child(moon)
+	var words := VBoxContainer.new()
+	words.add_theme_constant_override(&"separation", 1)
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_note_row.add_child(words)
+	# And the same air on the right, so a long help line wraps before the rim.
+	var inset_r := Control.new()
+	inset_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_note_row.add_child(inset_r)
+	# The focused row explained (Straw), then the standing promise (Pewter).
+	# Two lines are kept for the help so the rows above never jump.
+	_help = Label.new()
+	_help.theme_type_variation = &"LabelMicro"
+	_help.add_theme_color_override(&"font_color", UiPalette.STRAW)
+	_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_help.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.add_child(_help)
+	_note = Label.new()
+	_note.theme_type_variation = &"LabelMicro"
+	_note.add_theme_color_override(&"font_color", UiPalette.PEWTER)
+	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_note.text = tr(str((_assist_cfg.get("text", {}) as Dictionary).get("tab_note", "")))
+	# The promise is the help line itself when no row has focus (and part of
+	# the Gentle Nights help), so it costs the rows no extra line.
+	_note.visible = false
+	words.add_child(_note)
+	_spare = Control.new()
+	_spare.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_spare.visible = false
+	box.add_child(_spare)
 	var foot := HBoxContainer.new()
 	foot.alignment = BoxContainer.ALIGNMENT_END
 	foot.add_theme_constant_override(&"separation", 6)
 	box.add_child(foot)
 	_cancel = _footer_button(tr("Cancel"), _on_cancel)
 	foot.add_child(_cancel)
-	_back = _footer_button(tr("Back"), _on_back)
+	# "Back" beside "Cancel" read as two ways out; this one keeps the changes.
+	_back = _footer_button(tr("Save"), _on_back)
 	foot.add_child(_back)
 	# Corner close button and a tap outside the panel do what Back does
 	# (keep everything, save, close). Cancel and pause stay handled above.
 	var closer: ModalCloser = ModalCloser.attach(self, panel, _on_back)
 	closer.handle_cancel = false
+	# Art bible 7 close rule: at a large Text size the tab row reaches the
+	# corner, so the X rides the frame's top rail instead (screens round 3).
+	closer.on_rail = AccessibilityApplier.text_scale_pct(Profile.data.effective_settings()) >= 150 if Profile.data != null else false
 	PanelMotion.open(panel, dim)
 
 
@@ -255,6 +364,7 @@ func _footer_button(text: String, cb: Callable) -> Button:
 	b.custom_minimum_size = Vector2(80, _row_h())
 	b.pressed.connect(cb)
 	b.focus_entered.connect(func() -> void: AudioDirector.play_sfx(&"ui_move"))
+	b.focus_entered.connect(_show_help.bind(""))
 	return b
 
 
@@ -282,8 +392,31 @@ func _show_tab(i: int) -> void:
 		# Chained where it sits (below the rows), so up and down on a pad
 		# move the way the screen reads; it still takes the first focus.
 		focusables.append(_rebind)
+	_reset_steadying = null
+	_note_row.visible = SettingsModel.TABS[i] == &"assist" and not str((_assist_cfg.get("text", {}) as Dictionary).get("tab_note", "")).is_empty()  # [lane:screens]
+	if SettingsModel.TABS[i] == &"assist":
+		# The reset sits in the value column under Steadying, so the
+		# label and value columns run unbroken down the tab.
+		var reset_row := HBoxContainer.new()
+		reset_row.custom_minimum_size = Vector2(0, _row_h())
+		reset_row.add_theme_constant_override(&"separation", 8)
+		var gap := Control.new()
+		gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		reset_row.add_child(gap)
+		_reset_steadying = Button.new()
+		_reset_steadying.custom_minimum_size = Vector2(VALUE_W, _row_h())
+		_reset_steadying.pressed.connect(_on_reset_steadying)
+		_reset_steadying.focus_entered.connect(_reveal.bind(reset_row))
+		_reset_steadying.focus_entered.connect(func() -> void: AudioDirector.play_sfx(&"ui_move"))
+		_reset_steadying.focus_entered.connect(_show_help.bind("steadying_reset"))
+		reset_row.add_child(_reset_steadying)
+		_list.add_child(reset_row)
+		focusables.append(_reset_steadying)
+		_refresh_steadying()
 	focusables.append(_cancel)
 	focusables.append(_back)
+	_show_help("")
+	_fit_well.call_deferred()
 	_first_row = 0
 	_fit_view()
 	var chain: Array[Control] = UiFocus.chain(focusables)
@@ -337,6 +470,7 @@ func _add_row(key: String) -> Control:
 			check.text = model.display(key)
 			check.accessibility_name = label.text
 			check.custom_minimum_size = Vector2(VALUE_W, _row_h())
+			check.alignment = HORIZONTAL_ALIGNMENT_CENTER
 			check.toggled.connect(func(on: bool) -> void: _change(key, on))
 			row.add_child(check)
 			ctl = check
@@ -353,6 +487,7 @@ func _add_row(key: String) -> Control:
 			ctl = stepper
 	ctl.focus_entered.connect(func() -> void: AudioDirector.play_sfx(&"ui_move"))
 	ctl.focus_entered.connect(_reveal.bind(row))
+	ctl.focus_entered.connect(_show_help.bind(key))
 	_rows[key] = ctl
 	return ctl
 
@@ -364,12 +499,22 @@ func _pitch() -> int:
 
 # Sizes the scroll view to the whole rows that fit in the well.
 func _fit_view() -> void:
-	if _view == null or _scroll == null:
+	if _view == null or _scroll == null or _more == null:
 		return
-	_rows_shown = RowWindow.rows_fit(_view.size.y, float(_pitch()), float(ROW_SEP), float(LIST_PAD))
-	var h: float = minf(RowWindow.window_height(_rows_shown, float(_pitch()), float(ROW_SEP), float(LIST_PAD)), _view.size.y)
+	# A clear band under the last whole row, above the well's rim.
+	var room: float = _view.size.y - LIST_FOOT_PX
+	_rows_shown = RowWindow.rows_fit(room, float(_pitch()), float(ROW_SEP), float(LIST_PAD))
+	var h: float = minf(RowWindow.window_height(_rows_shown, float(_pitch()), float(ROW_SEP), float(LIST_PAD)), room)
 	_scroll.position = Vector2.ZERO
 	_scroll.size = Vector2(_view.size.x, h)
+	var cue: Vector2 = _more.get_minimum_size()
+	_more.size = cue
+	# Centred under the last whole row, in the band above the well's rim, so
+	# it reads as the list's own "more below" and not part of a row
+	# (screens round 3). The arrow is drawn 9 px left of the word.
+	var band: float = maxf(0.0, _view.size.y - h)
+	var y: float = h + floorf((band - cue.y) * 0.5) if band >= cue.y else _view.size.y - cue.y
+	_more.position = Vector2(roundf((_view.size.x - cue.x) * 0.5) + 5.0, y)
 	_scroll_to_first()
 
 
@@ -384,6 +529,7 @@ func _reveal(row: Control) -> void:
 func _scroll_to_first() -> void:
 	_last_offset = _first_row * _pitch()
 	_scroll.scroll_vertical = _last_offset
+	_update_more()
 
 
 # A wheel or a drag of the bar lands between rows: snap it to a whole row
@@ -394,6 +540,102 @@ func _on_scrolled(value: float) -> void:
 	_first_row = floori(float(snapped_px) / float(maxi(_pitch(), 1)))
 	if absf(float(snapped_px) - value) >= 0.5:
 		_scroll.scroll_vertical = snapped_px
+	_update_more()
+
+
+# On the Assist tab the well shrinks to its rows when they all fit, so the
+# help line sits right under them; the spare height goes below the help.
+# Other tabs keep the full well.
+func _fit_well() -> void:
+	if _well == null or not is_instance_valid(_well):
+		return
+	_well.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_well.custom_minimum_size.y = 0
+	_spare.visible = false
+	_note.visible = false
+	if SettingsModel.TABS[_tab] != &"assist":
+		return
+	await get_tree().process_frame
+	var rows: int = _list.get_child_count()
+	var need: float = RowWindow.window_height(rows, float(_pitch()), float(ROW_SEP), float(LIST_PAD)) + LIST_FOOT_PX + (_well.size.y - _view.size.y)
+	if need < _well.size.y - 1.0:
+		_well.size_flags_vertical = Control.SIZE_FILL
+		_well.custom_minimum_size.y = ceilf(need)
+		_spare.visible = true
+	_show_help(_help_key)  # [lane:screens] the lines follow the room found
+
+
+# Shows the "more" cue while rows lie below the window.
+func _update_more() -> void:
+	if _more != null and _list != null:
+		_more.visible = _first_row + _rows_shown < _list.get_child_count()
+
+
+# A small down arrow to the left of the "more" word.
+func _draw_more_arrow() -> void:
+	var h: float = _more.size.y
+	var c := Vector2(-5.0, roundf(h * 0.5))
+	_more.draw_colored_polygon(PackedVector2Array([c + Vector2(-4, -2), c + Vector2(4, -2), c + Vector2(0, 3)]), UiPalette.HONEY)
+
+
+# A wider bar with a Honey thumb, so the scroll state reads at a glance.
+func _style_scroll_bar(bar: VScrollBar) -> void:
+	var track := StyleBoxFlat.new()
+	track.bg_color = UiPalette.UMBRA
+	track.content_margin_left = 3
+	track.content_margin_right = 3
+	bar.add_theme_stylebox_override(&"scroll", track)
+	for state: StringName in [&"grabber", &"grabber_highlight", &"grabber_pressed"]:
+		var thumb := StyleBoxFlat.new()
+		thumb.bg_color = UiPalette.HONEY if state == &"grabber" else UiPalette.STRAW
+		thumb.content_margin_left = 3
+		thumb.content_margin_right = 3
+		bar.add_theme_stylebox_override(state, thumb)
+
+
+# The Assist tab's help line: what [param key] does, from balance.assist
+# text.help ("" shows none; the promise line stays either way).
+func _show_help(key: String) -> void:
+	if _help == null:
+		return
+	_help_key = key  # [lane:screens]
+	var text: Dictionary = _assist_cfg.get("text", {})
+	var steady: Dictionary = _assist_cfg.get("steadying", {})
+	# Screens round 6: with no spare room (150% Text) the short help and the
+	# short promise share the two lines, so the promise is never dropped.  # [lane:screens]
+	var roomy: bool = _spare != null and _spare.visible
+	var tr_text: Dictionary = AssistHelpLines.translated(text, func(s: String) -> String: return tr(s))  # [lane:screens]
+	var l: Dictionary = AssistHelpLines.lines(tr_text, key, roomy, int(steady.get("per_fall_pct", 2)), int(steady.get("cap_pct", 20)))  # [lane:screens]
+	_help.text = str(l["help"])
+	_help.visible = not _help.text.is_empty()
+	_note.text = str(l["note"])  # [lane:screens]
+	_note.visible = not _note.text.is_empty()  # [lane:screens]
+	# Two lines held, whichever row has focus (one each when the promise
+	# takes the second).
+	var font: Font = _help.get_theme_font(&"font")
+	var line_h: float = font.get_height(_help.get_theme_font_size(&"font_size")) if font != null else 8.0
+	_help.custom_minimum_size = Vector2(0, ceilf(line_h * float(l["help_rows"])))  # [lane:screens]
+
+
+# The Steadying reset button names the resistance banked so far.
+func _refresh_steadying() -> void:
+	if _reset_steadying == null or not is_instance_valid(_reset_steadying):
+		return
+	var pct: int = Assist.new(Profile.data.effective_settings(), Profile.data.assist, _assist_cfg).steadying_pct()
+	var text: Dictionary = _assist_cfg.get("text", {})
+	_reset_steadying.text = (tr(str(text.get("steadying_reset", "Reset Steadying ({pct}% now)"))).replace("{pct}", str(pct))
+		if pct > 0 else tr(str(text.get("steadying_reset_empty", "Steadying is at 0%"))))
+	_reset_steadying.accessibility_name = _reset_steadying.text
+	_reset_steadying.disabled = pct <= 0
+
+
+func _on_reset_steadying() -> void:
+	GentleNights.reset_steadying(Profile.data)
+	SaveService.request_save(&"settings")
+	AudioDirector.play_sfx(&"ui_back")
+	Bus.toast_requested.emit(tr(str((_assist_cfg.get("text", {}) as Dictionary).get("steadying_reset_toast", "Steadying starts afresh."))))
+	_refresh_steadying()
+	_back.grab_focus()
 
 
 func _stepper_input(key: String, stepper: Button, e: InputEvent) -> void:

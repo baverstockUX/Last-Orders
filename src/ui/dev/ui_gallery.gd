@@ -111,7 +111,7 @@ func _show(screen: String) -> void:
 			if screen == "abandon":
 				await get_tree().create_timer(0.3, true, false, true).timeout
 				pause.call(&"_on_abandon")
-		"settings", "settings_display", "settings_audio", "settings_controls":
+		"settings", "settings_display", "settings_audio", "settings_controls", "settings_assist":  # [lane:screens] assist tab
 			_title_backdrop()
 			var layer := CanvasLayer.new()
 			layer.layer = 20
@@ -119,7 +119,7 @@ func _show(screen: String) -> void:
 			var s: SettingsScreen = preload("res://src/ui/menus/settings_screen.tscn").instantiate()
 			layer.add_child(s)
 			await get_tree().process_frame
-			var tab: int = ["settings", "settings_display", "settings_audio", "settings_controls"].find(screen)
+			var tab: int = ["settings", "settings_display", "settings_audio", "settings_controls", "settings_assist"].find(screen)  # [lane:screens]
 			if tab > 0:
 				s.call(&"_show_tab", tab)
 			if _args.has("focus"):

@@ -7,7 +7,8 @@ extends RefCounted
 ## Run end writes: deaths_total, deaths_by_enemy.<killer>, bosses_beaten.<id>,
 ## act_reached_max, hands_won (victory, max 3), final_hand_won, the Tale's
 ## tale_completed.<id>, tales_completed_total, its _on_complete and (first
-## time only) _on_first_complete effects, and every last_run.* flag.
+## time only) _on_first_complete effects, every last_run.* flag, and the
+## night's bond points ([BondNights], bonds-keepsakes.md).
 ##
 ## Usage (RunFlow, before banking Embers):
 ## [codeblock]
@@ -115,6 +116,7 @@ func record_run_end(run: RunData, outcome: String, killer_id: String = "", info:
 		if not outcome_key.is_empty():
 			_flags.set_value("last_run.debt_outcome", outcome_key)
 	_profile.tavern[RECORDED_KEY] = run.run_id
+	summary["bonds_moved"] = BondNights.record(_db, _profile, _flags, run, outcome, completed)
 	summary["recorded"] = true
 	summary["tale_completed"] = completed
 	summary["tale_first"] = first

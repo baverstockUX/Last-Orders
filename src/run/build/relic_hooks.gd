@@ -13,13 +13,20 @@ extends RefCounted
 ## {"burst_damage": 30, "burst_radius": 96.0}                     # Snake Eyes Charm
 ## {"burn": {"dps": 3, "duration_s": 3.0}}                         # Ember Vow
 ## {"luck": 1, "gold": 0, "luck_lost": 0}                          # already applied to RunData
+## {"mana": 15, "hp_cost": 3, "damage_pct": 0.2}                   # build actions (BuildRuntime applies)
+## {"force_crit": true, "no_fumble": true}                         # this attack roll (BuildRuntime)
+## {"prevent_death": true}                                          # set with "survive" (the player's name)
 ## {"triggered": ["relic:weighted_die"]}                           # for VFX and toasts
 ## [/codeblock]
 ## Luck and gold are run resources, so they are written to [RunData] here
 ## and reported for display; heals are instructions because combat owns the
 ## live HP. Context keys: [code]natural[/code] (int), [code]node_type[/code],
 ## [code]lethal[/code] (bool, on [code]on_damaged[/code]), [code]max_hp[/code],
-## [code]only[/code] ("relic:<id>" or "perk:<id>" restricts the dispatch).
+## [code]only[/code] ("relic:<id>" or "perk:<id>" restricts the dispatch),
+## [code]move_id[/code] (filter [code]moves[/code]: "heavy", "light" matches
+## light_1..n), [code]crit[/code] (filter [code]if_crit[/code]),
+## [code]damage[/code] (shrug). Build family set bonuses fire as owners
+## "set:<family>:<tier>" ([BuildIdentity]).
 ##
 ## Hook state lives in the owner's state: the relic's [code]state[/code] or
 ## [code]run_flags.perk_state[perk_id][/code], one sub-dictionary per hook
@@ -29,7 +36,7 @@ extends RefCounted
 const EVENTS: PackedStringArray = [
 	"on_pickup", "on_act_started", "on_node_entered", "on_room_entered", "on_room_cleared",
 	"on_attack_roll", "on_check_roll", "on_save_roll", "on_hit", "on_crit", "on_fumble", "on_kill",
-	"on_damaged", "on_lethal",
+	"on_damaged", "on_lethal", "on_cast",
 ]
 ## The effect type this dispatcher reads.
 const EFFECT_TYPE: String = "build_hook"
@@ -110,6 +117,14 @@ func _owners() -> Array[Dictionary]:
 		var id: String = str(r["id"])
 		out.append({"source": "relic:" + id, "kind": "relic", "id": id, "stacks": 1,
 			"effects": _db.relic(id).get("effects", []), "state": st})
+	for set_owner: Dictionary in BuildIdentity.active_sets(_run, _db):
+		var src: String = str(set_owner["source"])
+		out.append({"source": src, "kind": "set", "id": src, "stacks": 1,
+			"effects": set_owner["effects"], "state": BuildIdentity.state_for(_run, src)})
+	# The carried keepsake fires like a relic ("keepsake:<id>").
+	var keepsake: Dictionary = Keepsakes.hook_owner(_run, _db)
+	if not keepsake.is_empty():
+		out.append(keepsake)
 	return out
 
 
@@ -123,6 +138,12 @@ func _try_fire(owner: Dictionary, hook: Dictionary, index: int, ctx: Dictionary,
 	if hook.has("if_luck_at_most") and _run.luck > int(hook["if_luck_at_most"]):
 		return
 	if action == "survive" and result.get("survive", false):
+		return
+	if hook.has("moves") and not _move_matches(hook["moves"] as Array, str(ctx.get("move_id", ""))):
+		return
+	if bool(hook.get("if_crit", false)) and not bool(ctx.get("crit", false)):
+		return
+	if action == "survive" and int(hook.get("gold_cost", 0)) > _run.gold:
 		return
 	var owner_state: Dictionary = owner["state"]
 	var key: String = str(hook.get("group", "h%d" % index))
@@ -164,13 +185,20 @@ func _try_fire(owner: Dictionary, hook: Dictionary, index: int, ctx: Dictionary,
 		"luck_refill":
 			_gain_luck(luck_max - _run.luck, luck_max, result)
 		"gold":
-			var g: int = roundi(amount * stacks)
+			var g: int = maxi(roundi(amount * stacks), -_run.gold)
+			if g == 0:
+				return
 			_run.gold += g
 			result["gold"] = int(result.get("gold", 0)) + g
 		"reroll":
 			result["reroll"] = true
 		"survive":
 			result["survive"] = true
+			result["prevent_death"] = true
+			var cost: int = int(hook.get("gold_cost", 0))
+			if cost > 0:
+				_run.gold -= cost
+				result["gold"] = int(result.get("gold", 0)) - cost
 			result["set_hp"] = maxi(1, roundi(amount))
 			result["heal"] = int(result.get("heal", 0)) + roundi(float(hook.get("heal_pct", 0.0)) * max_hp)
 			result["invuln_s"] = maxf(float(result.get("invuln_s", 0.0)), float(hook.get("invuln_s", 0.0)))
@@ -181,6 +209,51 @@ func _try_fire(owner: Dictionary, hook: Dictionary, index: int, ctx: Dictionary,
 			result["burn"] = {"dps": amount, "duration_s": float(hook.get("duration_s", 0.0))}
 		"natural_as":
 			result["natural"] = roundi(amount)
+		"mana":
+			result["mana"] = int(result.get("mana", 0)) + roundi(amount * stacks)
+		"hp_cost":
+			result["hp_cost"] = int(result.get("hp_cost", 0)) + roundi(amount * stacks)
+		"no_fumble":
+			result["no_fumble"] = true
+		"force_crit":
+			if bool(hook.get("needs_charge", false)):
+				if int(st.get("charges", 0)) <= 0:
+					return
+				st["charges"] = 0
+			result["force_crit"] = true
+		"charge":
+			var cap_n: int = maxi(1, int(hook.get("cap", 1)))
+			var had: int = int(st.get("charges", 0))
+			if had >= cap_n:
+				return
+			st["charges"] = had + 1
+		"damage_pct":
+			var pct: float = amount * stacks
+			if bool(hook.get("per_charge", false)):
+				var charges: int = int(st.get("charges", 0))
+				if charges <= 0:
+					return
+				pct *= charges
+				st["charges"] = 0
+			result["damage_pct"] = float(result.get("damage_pct", 0.0)) + pct
+		"interest":
+			var paid: int = floori(float(_run.gold) * amount)
+			if hook.has("cap"):
+				paid = mini(paid, int(hook["cap"]))
+			if paid <= 0:
+				return
+			_run.gold += paid
+			result["gold"] = int(result.get("gold", 0)) + paid
+		"shrug":
+			var dmg: int = int(ctx.get("damage", 0))
+			if dmg <= 0:
+				return
+			if bool(ctx.get("lethal", false)):
+				# A lethal hit shrugged off leaves the player standing on 1 HP.
+				result["prevent_death"] = true
+			else:
+				result["heal"] = int(result.get("heal", 0)) + dmg
+			result["shrugged"] = true
 		_:
 			return
 	for scope: String in ["room", "act", "run"]:
@@ -191,6 +264,18 @@ func _try_fire(owner: Dictionary, hook: Dictionary, index: int, ctx: Dictionary,
 		result["triggered"] = []
 	(result["triggered"] as Array).append(owner["source"])
 	hook_fired.emit(owner["source"], action)
+
+
+## True when [param move_id] is one of [param moves] or begins with one of
+## them followed by "_" ("light" matches "light_3").
+static func _move_matches(moves: Array, move_id: String) -> bool:
+	if move_id == "":
+		return false
+	for m: Variant in moves:
+		var name: String = str(m)
+		if move_id == name or move_id.begins_with(name + "_"):
+			return true
+	return false
 
 
 func _gain_luck(amount: int, luck_max: int, result: Dictionary) -> void:

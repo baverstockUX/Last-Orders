@@ -48,6 +48,7 @@ var _aliases: Dictionary = {}
 var _modifier_keys: Dictionary = {}
 var _effect_types: Dictionary = {}
 var _buff_ids: Dictionary = {}
+var _hook_actions: Dictionary = {}
 var _lower_is_better: Array = []
 var _never_buffs: Array = []
 
@@ -61,6 +62,7 @@ func _init(rules: Dictionary = {}) -> void:
 	_modifier_keys = _dict(rules.get("modifier_keys"))
 	_effect_types = _dict(rules.get("effect_types"))
 	_buff_ids = _dict(rules.get("buff_ids"))
+	_hook_actions = _dict(rules.get("hook_actions"))
 	_lower_is_better = _list(rules.get("lower_is_better"))
 	_never_buffs = _list(rules.get("never_buffs"))
 
@@ -71,7 +73,12 @@ static func of(db: GameDb) -> StatTags:
 		return StatTags.new()
 	if _shared == null or _shared_db_id != db.get_instance_id():
 		var rules: Variant = db.balance_value(SECTION, RULES_PATH, {})
-		_shared = StatTags.new(rules if rules is Dictionary else {})
+		var merged: Dictionary = (rules as Dictionary).duplicate() if rules is Dictionary else {}
+		# Build hooks that buff a stat (balance builds.hook_stats): a heavier
+		# swing is Might, mana is Wits, gold is Charm.
+		if BuildIdentity.enabled(db):
+			merged["hook_actions"] = db.balance_value(BuildIdentity.SECTION, "hook_stats", {})
+		_shared = StatTags.new(merged)
 		_shared_db_id = db.get_instance_id()
 	return _shared
 
@@ -132,6 +139,8 @@ func effect_stats(e: Dictionary) -> Array[StringName]:
 		stat = str(_modifier_keys.get(key, ""))
 	if stat.is_empty():
 		stat = str(_effect_types.get(str(e.get("type", "")), ""))
+	if stat.is_empty() and str(e.get("type", "")) == "build_hook":
+		stat = str(_hook_actions.get(str(e.get("action", "")), ""))
 	if stat.is_empty() and str(e.get("type", "")) == "buff":
 		stat = str(_buff_ids.get(str(e.get("id", "")), ""))
 	var out: Array[StringName] = []

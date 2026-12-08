@@ -1,0 +1,130 @@
+{
+  "schema_version": 1,
+  "stakes": {
+    "_comment": "House Stakes (design/gdd/scorecard/house-stakes.md): wagers chosen on Mara's chalk board before a night, each rank worth stake points. Read by Stakes (run side) and StakesBoard (profile side) in src/meta/stakes/. The board opens with the Veteran Nights gate (balance.veteran runs_required, stories_required). points[i] is the wager's TOTAL at rank i+1; lines[i] says what rank i+1 does; per-rank numbers sit in arrays of the same length. Fairness: no wager shortens a wind-up, a telegraph or a tell. British English, no em dashes.",
+    "ember_mult_per_point": 0.05,
+    "ember_mult_max": 2.0,
+    "double_hand_points": 8,
+    "veteran_wagers": ["champions", "boss_forms"],
+    "wagers": [
+      {
+        "id": "champions", "name": "Champions", "icon": "champion", "veteran": true,
+        "points": [2, 4],
+        "lines": [
+          "Some foes come as champions with one affix each, at most one a wave. Never in your first room.",
+          "Champions come half again as often, up to two a wave."
+        ],
+        "extra_chance_mult": [0.0, 0.5],
+        "extra_cap": [0, 1]
+      },
+      {
+        "id": "boss_forms", "name": "Boss Forms", "icon": "crown", "veteran": true,
+        "points": [3],
+        "lines": ["Each boss has an even chance to come in one of its stronger forms, named on the map."]
+      },
+      {
+        "id": "elite_escort", "name": "Champion Escort", "icon": "escort",
+        "points": [2],
+        "lines": ["Every elite brings a champion from its act's pack in its first wave."]
+      },
+      {
+        "id": "thick_hides", "name": "Thick Hides", "icon": "hide",
+        "points": [1, 2, 3],
+        "lines": ["Foes and bosses have 10% more health.", "Foes and bosses have 20% more health.", "Foes and bosses have 30% more health."],
+        "hp_mult": [1.1, 1.2, 1.3]
+      },
+      {
+        "id": "dear_merchants", "name": "Dear Merchants", "icon": "coin",
+        "points": [1, 2],
+        "lines": ["Merchants charge 15% more for everything.", "Merchants charge 30% more for everything."],
+        "price_mult": [1.15, 1.3]
+      },
+      {
+        "id": "fewer_hearths", "name": "Cold Hearths", "icon": "hearth",
+        "points": [2, 3],
+        "lines": ["No spare Hearths on the road: only the row before each boss keeps its fire.", "No spare Hearths, and the row before each boss keeps a single Hearth."],
+        "map_rank": [1, 2]
+      },
+      {
+        "id": "thin_broth", "name": "Thin Broth", "icon": "broth",
+        "points": [1, 2],
+        "lines": ["Resting at a Hearth heals a quarter less.", "Resting at a Hearth heals half as much."],
+        "rest_mult": [0.75, 0.5]
+      },
+      {
+        "id": "lean_purses", "name": "Lean Purses", "icon": "purse",
+        "points": [1, 2],
+        "lines": ["Foes drop 20% less gold.", "Foes drop 40% less gold."],
+        "enemy_gold_mult": [0.8, 0.6]
+      },
+      {
+        "id": "ill_omen", "name": "Ill Omen", "icon": "omen",
+        "points": [1],
+        "lines": ["You go down without your Luck token. The Fortune Roll still pays as usual."],
+        "luck_start": [0]
+      },
+      {
+        "id": "house_cut", "name": "The House's Cut", "icon": "cut",
+        "points": [1, 2],
+        "lines": ["As Acts 2 and 3 begin, the house takes 10% of your gold.", "As Acts 2 and 3 begin, the house takes 20% of your gold."],
+        "cut_pct": [0.1, 0.2]
+      }
+    ],
+    "rewards": [
+      {"points": 4, "id": "chalk_tally", "title": "Wagerer", "embers": 50, "text": "Mara chalks your mark on the board's corner."},
+      {"points": 8, "id": "brass_plaque", "title": "High Roller", "embers": 100, "text": "A brass plaque with your name goes on the board."},
+      {"points": 12, "id": "gilt_frame", "title": "House Breaker", "embers": 150, "text": "Hal gilds the board's frame in your honour."},
+      {"points": 16, "id": "lantern", "title": "Marked by Mara", "embers": 200, "text": "A lantern hangs over the board, lit for you alone."},
+      {"points": 20, "id": "crown", "title": "The House Pays You", "embers": 300, "text": "A little brass crown tops the board. The house salutes you."}
+    ],
+    "words": {
+      "_comment": "Player-facing words. {points}, {mult}, {need}, {title}, {embers}, {rank}, {ranks}, {class} are filled in by code.",
+      "verb": "Read the House Stakes",
+      "title": "House Stakes",
+      "promise": "Win a night at {need} points or more and it counts as two hands towards the story.",
+      "promise_met": "Tonight's win would count as two hands towards the story.",
+      "fair": "No wager ever shortens a wind-up or hides a tell.",
+      "stake": "Stake",
+      "points": "{points} pts",
+      "point_one": "1 pt",
+      "mult": "Embers ×{mult}",
+      "off": "Off",
+      "rank": "Rank {rank} of {ranks}",
+      "rank_off": "Not wagered. Press to wager at rank 1.",
+      "next_reward": "Next: {title} at {points} pts, +{embers} Embers",
+      "claim_reward": "Win tonight: {title}, +{embers} Embers",
+      "claim_rewards": "Win tonight: {count} prizes, +{embers} Embers",
+      "next_rank": "Next rank (+{pts}): {line}",
+      "top_rank": "Top rank. Press again to remove it.",
+      "all_rewards": "Every prize on the board is yours.",
+      "best": "Best night won: {points} pts",
+      "best_none": "No night won at stakes yet",
+      "clear": "Clear the board",
+      "done": "Done",
+      "veteran_tag": "Veteran",
+      "locked": "Mara has not chalked the board yet. Come back after a few more nights.",
+      "toast_cut": "The house takes its cut: {gold} gold.",
+      "results_label": "Stakes",
+      "results_value": "{points} pts, Embers ×{mult}",
+      "results_none": "No wagers",
+      "double_label": "Bold hand",
+      "double_value": "Counts as two hands",
+      "prize_label": "House prize",
+      "prize_value": "{title}, +{embers} Embers",
+      "title_label": "Title"
+    },
+    "reveal": {
+      "_comment": "The one-time card when the board first opens. text_new: the first visit with the gate open (it replaces the old Veteran Nights card). text_veteran: profiles that had automatic Veteran Nights before the board existed.",
+      "title": "Word travels below",
+      "text_new": "The cellars have learned your name. Mara has chalked a board by the hearth: House Stakes. Wager on champions, stronger bosses and harder terms, and the house pays more Embers for every point you stake. Win at high enough stakes and the night counts as two hands. Nothing is forced: the board starts clean.\n\nBrenna has new steel on the rack too: the Chain Flail, the Rapier and the Butcher's Cleaver.",
+      "text_veteran": "Mara has wiped the slate. Veteran Nights are a wager now, on the House Stakes board by the hearth: champions, boss forms and harder terms. Nothing is forced.\n\nThe more you stake, the more Embers the house pays, and a win at high enough stakes counts as two hands.",
+      "button": "Let them come"
+    },
+    "prop": {
+      "_comment": "The board in the tavern (StakesBoardProp): a chalk board on an easel in palette colours. Sizes in world px.",
+      "width": 40,
+      "height": 56,
+      "legs": 18
+    }
+  }
+}

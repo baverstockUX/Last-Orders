@@ -166,11 +166,11 @@ asset.
 
 | Meaning | Colour | Shape, motion or sound backup (colourblind safety) |
 |:-|:-|:-|
-| Enemy tell (attack coming) | Candle flash on the enemy for 2 frames, then Ember red F3 glint on the weapon | Wind-up pose held at least 300 ms; "!" glint shape; tell sound (audio-director) |
+| Enemy tell (attack coming) | Candle flash on the enemy for 2 frames, then Ember red F3 glint on the weapon and an F3 rim for the whole wind-up; "about to strike" is a thicker rim and a faster pulse to Flame F4, never another colour | Wind-up pose held at least 300 ms; a glyph per attack class over the head ("!" swing, reticle shot, chevrons charge, down chevrons drop); tell sound (audio-director) |
 | Enemy projectile or hazard | Ember red F3 rim around any core colour | Spiky or jagged edge; ground telegraphs are rings or bars with tick marks |
 | Player-owned effect | No red; Candle or Straw core | Round, smooth shapes |
 | Critical hit / natural 20 | Gold F5, Spark F6, Candle N8 together | 8-ray starburst, 2x numerals, "CRIT" word |
-| Fumble / natural 1 | Pewter N6, Ash N5 | Cracked die, dull puff, "FUMBLE" word |
+| Fumble / natural 1 (a glancing blow) | Pewter N6, Ash N5 | Cracked die, dull puff, the word "GLANCE" (a natural 1 lands as a glancing blow, `balance.d20.fumble_mode` "glance"; "FUMBLE" only under the old "stagger" mode). Amended 2026-12-07 |
 | Heal / success | Lichen L3 | "+" glyph for heals, tick glyph for successes |
 | Failure | Ember red F3 | Cross glyph and the word "FAIL" |
 | Elite enemy | Gold F5 rim light pulsing at 1 Hz | Horned crest pip above its health bar |
@@ -179,6 +179,15 @@ asset.
 
 Red and green never carry meaning alone: every semantic use above has a shape or word backup, so
 the game is readable under deuteranopia, protanopia and tritanopia simulation.
+
+**Hostile text on dark panels (amended 2026-12-08, screens round 6).** Ember red F3 on Soot is
+2.9:1, too dim for words. Any hostile, failure or price *text* on a dark panel (Soot or Ink) is
+set in Flame F4 (5.0:1 on Soot), the next step of the same ramp: for example the run recap's
+killing attack, the killing hit in "Last hits" and a keepsake's "Cost:" line. Code takes it through
+`UiPalette.semantic_text(&"hostile", bg)` (or `&"failure"`), never a bare Flame, so the meaning stays
+Ember red's. The walk stops at F4 and never goes on to Gold F5, which means a crit. On Umbra F4 is
+only 4.1:1, so hostile text there must be large (Jersey 15 or larger, AA large 3:1), or sit on a
+Soot plate instead. Rims, glints, bars and icons stay F3. (Widened 2026-12-08, screens round 7.)
 
 ### 4.4 Temperature per area
 
@@ -357,6 +366,23 @@ Spark pixel) at the corners, chamfered corners. Parchment panel (Straw fill, Hon
 torn 2 px edge) for the map, Ledger and events. Buttons have 3 states: normal, hover (Candle
 outline), pressed (shifted down 1 px).
 
+**Focus.** Keyboard and gamepad focus is always a Candle N8 outline drawn outside the element's own
+edge, on every background. Spark is never a focus colour (it means a crit or a natural 20, 4.3).
+
+**The close X (one rule, decided 2026-12-07, screens round 3).** Every modal panel or card the player
+may leave without answering it carries the corner X, inset `ui.close_button.corner_inset_px` from the
+frame, even when a labelled button ("Done", "Cancel", "Got it") or a key in the hint strip also leaves.
+The X is the one mouse and touch way out that looks the same everywhere, so it is never dropped for
+being redundant. Two cases have no X: a card that asks a question the player must answer (the Gentle
+Nights offer, a level-up or spoils choice: its buttons are the answer, and a close attempt nudges
+them), and full-screen pages that are not modals (the run results and recap page, whose buttons lead
+on). The X never collides with a tab, a title ribbon or the frame: when it would at a large Text size,
+it moves up onto the banner line.
+
+**World labels in the tavern.** Name tags and interaction prompts sit on a Soot N2 plate with a 1 px
+Ink edge, 2 px of padding, so they read over firelight, candles and bright windows. A prompt shows the
+key as the kit keycap (the same cap as the key hint strip), never typed brackets such as "[E]".
+
 **Typography.**
 
 | Use | Font | Licence | Size |
@@ -393,7 +419,9 @@ bearing the numeral and six surrounding facets in 3 tones, 1px Ink outline. Size
 roll near the player), 32 x 32 (crits, fumbles, HUD), 64 x 64 (Fortune Roll and event checks).
 Materials: swing and check dice are Bone (N6, N7, N8) with Soot numerals; Ysolde's Fortune die is
 Velvet (V2 to V4) with Gold numerals. Natural 20: die turns Gold and Spark with a Candle glint;
-natural 1: Pewter and Ash with a crack across the face. Every roll shows its modifiers as small oak
+natural 1: Pewter and Ash with a 1 px Ink crack across the face and through the numeral, and the
+word "GLANCE" beside it (amended 2026-12-07: a natural 1 is a glancing blow, not a lost exchange; the
+HUD dice tray sits on a small oak plate so the Pewter die never melts into the wall). Every roll shows its modifiers as small oak
 tags beside the die, each with its stat icon and a signed value (for example "+2" with the fist).
 
 **UI motion.** Snappy and physical: panels swing in like hanging signs in 120 to 160 ms with a 1 px
@@ -414,7 +442,7 @@ at most 4 colours plus Candle.
 | Hit spark | 32 x 32 | 5 at 40 ms | Angular triangle shards aligned to the hit direction, Candle core, Straw edge |
 | Critical hit | 48 x 48 | 1 full-silhouette Candle flash on the target, then 7 at 40 ms | 8-ray starburst in Gold, Spark and Candle; 2x numerals in Spark rise 12 px over 400 ms |
 | Normal damage number | 5 x 7 digits | Rises 8 px over 300 ms | Candle with Ink outline |
-| Fumble | 24 x 24 | 4 at 60 ms | Dull Pewter puff, small Pewter digits, the word "FUMBLE" |
+| Fumble (glancing blow) | 24 x 24 | 4 at 60 ms | Dull Pewter puff, small Pewter digits, the word "GLANCE" (the shipped glancing blow; "FUMBLE" under the old stagger mode) |
 | Damage to player | 5 x 7 digits | Rises 8 px | Ember red with Ink outline |
 | Firebolt | 16 x 10 projectile | 4-frame loop at 60 ms plus trail | Spark core, Flame body, round head (no red rim: it is the player's) |
 | Frost Nova | 96 px radius ring | 8 at 50 ms | Ice core, Frost and Damp crystals |

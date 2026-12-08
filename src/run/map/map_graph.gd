@@ -21,6 +21,9 @@ var used_fallback: bool = false
 var attempts: int = 0
 ## Map-space size in pixels (for the view).
 var size: Vector2 = Vector2.ZERO
+## House Stakes "fewer hearths" rank the map was built with (0 = off);
+## validation waives the all-Hearth last row from rank 2.
+var hearth_rank: int = 0
 
 
 ## Number of rows including the Boss (and Final Hand) rows.

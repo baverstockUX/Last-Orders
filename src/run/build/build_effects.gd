@@ -17,8 +17,14 @@ extends RefCounted
 ## nothing (they are passive). Map effects are read by [MapGenerator].
 
 ## Hook actions (see [RelicHooks]).
+## Build actions (design/gdd/scorecard/builds.md): mana, force_crit,
+## no_fumble, charge (store a charge in the hook group), damage_pct (this
+## swing; with per_charge, spends the group's charges), interest (gold from
+## gold held), hp_cost (a cost the player pays, never lethal), shrug (heal
+## a hit straight back).
 const HOOK_ACTIONS: PackedStringArray = [
 	"heal", "heal_pct", "luck", "luck_refill", "gold", "reroll", "survive", "burst", "burn", "natural_as",
+	"mana", "force_crit", "no_fumble", "charge", "damage_pct", "interest", "hp_cost", "shrug",
 ]
 ## Hook limits: how often a hook may fire before its scope resets.
 const HOOK_LIMITS: PackedStringArray = ["none", "room", "act", "run"]
@@ -50,6 +56,11 @@ static func register(registry: EffectRegistry) -> void:
 		"heal_pct": {"type": "number", "min": 0, "optional": true},
 		"inert_after": {"type": "bool", "optional": true},
 		"group": {"type": "string", "optional": true},
+		"moves": {"type": "array", "of": {"type": "string"}, "optional": true},
+		"if_crit": {"type": "bool", "optional": true},
+		"per_charge": {"type": "bool", "optional": true},
+		"needs_charge": {"type": "bool", "optional": true},
+		"gold_cost": {"type": "int", "min": 0, "optional": true},
 	})
 	registry.register(&"map_pin", _passive, {
 		"event_id": {"type": "ref", "to": "events"},

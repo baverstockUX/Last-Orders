@@ -27,6 +27,12 @@ const PITY_KEY: String = "attack_last_natural"
 var _streams: RngStreams
 var _cfg: Dictionary = {}
 var _pity: Dictionary = {}
+## The dice tray whose front die every attack roll uses (null: roll on the
+## swing, the pre-tray rule). See [method use_tray].
+var tray: DiceTray = null
+# The previous attack natural before the last roll_attack, so a relic
+# reroll ([method reroll_attack]) judges pity against the right roll.
+var _prev_before_last: int = 0
 ## Natural of the previous attack roll (R5 fumble pity); saved by the run
 ## through the pity store when one is bound.
 var last_attack_natural: int:
@@ -55,9 +61,19 @@ func use_pity_store(store: Dictionary) -> void:
 		_pity[PITY_KEY] = previous
 
 
+## Binds the dice tray (R14): while it is active, every attack roll's first
+## die is the tray's front die. Null unbinds.
+func use_tray(p_tray: DiceTray) -> void:
+	tray = p_tray
+
+
 ## Attack roll (R4). [param mods]: {"crit_min": 20, "advantage": 0} where
 ## advantage is +1, 0 or -1, or {"advantage_sources": [{"category": "attack",
 ## "value": 1, "label": ".."}]}. Never decides hit or miss, only crit or fumble.
+## [code]fumble_max[/code] (the Loaded Die: 2) widens the fumble faces;
+## [code]no_tray[/code] true rolls fresh dice even with a tray bound.
+## With an active [member tray], the first die is its front die (R14) and any
+## second die for advantage is drawn when the roll is used.
 func roll_attack(mods: Dictionary = {}) -> RollResult:
 	var r := RollResult.new()
 	r.kind = &"attack"
@@ -68,19 +84,41 @@ func roll_attack(mods: Dictionary = {}) -> RollResult:
 	elif mods.has("sources"):
 		r.advantage_sources = mods["sources"]
 	r.advantage = clampi(adv, -1, 1)
-	var fumble_face: int = _fumble_face()
-	_roll_dice(r, &"attack", r.advantage)
-	if r.natural == fumble_face and last_attack_natural == fumble_face:
-		while r.natural == fumble_face:
+	var natural_crit: int = int(_cfg.get("crit_natural", 20))
+	r.crit_min = clampi(int(mods.get("crit_min", natural_crit)), int(_cfg.get("crit_floor", 17)), natural_crit)
+	var fumble_max: int = clampi(int(mods.get("fumble_max", _fumble_face())), _fumble_face(), r.crit_min - 1)
+	if tray != null:
+		tray.fumble_max = fumble_max
+	var use_tray_die: bool = tray != null and not bool(mods.get("no_tray", false)) and tray.is_active()
+	if use_tray_die:
+		_roll_from_tray(r, r.advantage)
+	else:
+		_roll_dice(r, &"attack", r.advantage)
+	_prev_before_last = last_attack_natural
+	if r.natural <= fumble_max and last_attack_natural >= 1 and last_attack_natural <= fumble_max:
+		while r.natural <= fumble_max:
 			_roll_dice(r, &"attack", r.advantage)
 		r.pity_redrawn = true
 	last_attack_natural = r.natural
-	var natural_crit: int = int(_cfg.get("crit_natural", 20))
-	r.crit_min = clampi(int(mods.get("crit_min", natural_crit)), int(_cfg.get("crit_floor", 17)), natural_crit)
 	r.is_crit = r.natural >= r.crit_min
-	r.is_fumble = r.natural == fumble_face
+	r.is_fumble = r.natural <= fumble_max
 	r.success = not r.is_fumble
 	roll_resolved.emit(r)
+	return r
+
+
+## A relic reroll of the attack roll [param first] (Weighted Die: "the
+## reroll stands"): fresh dice from the attack stream (never the tray),
+## pity judged against the attack before [param first]. The result is
+## marked [member RollResult.rerolled].
+func reroll_attack(mods: Dictionary, first: RollResult = null) -> RollResult:
+	last_attack_natural = _prev_before_last
+	var m: Dictionary = mods.duplicate()
+	m["no_tray"] = true
+	var r: RollResult = roll_attack(m)
+	r.rerolled = true
+	if first != null and first.from_tray:
+		r.tray_natural = first.tray_natural
 	return r
 
 
@@ -159,6 +197,21 @@ func _roll_vs_dc(kind: StringName, stat: StringName, stat_value: int, dc: int, s
 	r.success = r.is_crit or (not r.is_fumble and r.total() >= dc)
 	roll_resolved.emit(r)
 	return r
+
+
+# R14: the tray's front die is the first die; a second die (advantage or
+# disadvantage) comes from the stream now.
+func _roll_from_tray(r: RollResult, advantage: int) -> void:
+	var a: int = tray.take()
+	r.from_tray = true
+	r.tray_natural = a
+	var dice: Array[int] = [a]
+	r.natural = a
+	if advantage != 0:
+		var b: int = _streams.range_int(&"attack", 1, 20)
+		dice.append(b)
+		r.natural = maxi(a, b) if advantage > 0 else mini(a, b)
+	r.dice = dice
 
 
 func _roll_dice(r: RollResult, stream: StringName, advantage: int) -> void:

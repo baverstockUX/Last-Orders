@@ -166,6 +166,7 @@ func run_options(fortune: FortuneSession) -> Dictionary:
 		"pip_item": pip_item() if pip_bought() else "",
 		"seed": run_seed(),
 		"class_id": PlayerClasses.new(_db, _profile).selected(),
+		"keepsake_id": BondBook.chosen_on(_profile),  # [lane:bonds-keepsakes]
 	}
 
 

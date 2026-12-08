@@ -55,6 +55,12 @@ func list(key: String) -> Array:
 	return v if v is Array else []
 
 
+## A nested block knob (empty when missing or not a dictionary).
+func section(key: String) -> Dictionary:
+	var v: Variant = _d.get(key, {})
+	return v if v is Dictionary else {}
+
+
 ## F4 expected player max HP for [param act] (Final Hand uses its own value).
 func hp_exp(act: int, final_hand: bool = false) -> int:
 	if final_hand:

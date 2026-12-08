@@ -10,9 +10,10 @@ extends RefCounted
 ## model.step(&"volume_music", 1)  # 70 -> 75
 ## [/codeblock]
 
-const TABS: Array[StringName] = [&"gameplay", &"display", &"audio", &"controls"]
+const TABS: Array[StringName] = [&"gameplay", &"display", &"audio", &"controls", &"assist"]
 const TAB_NAMES: Dictionary[StringName, String] = {
 	&"gameplay": "Gameplay", &"display": "Display", &"audio": "Audio", &"controls": "Controls",
+	&"assist": "Assist",
 }
 
 ## Kinds: slider (min, max, step, suffix), choice (options), toggle.
@@ -63,6 +64,10 @@ const SPECS: Array[Dictionary] = [
 	{"key": "touch_mirror", "tab": &"controls", "kind": &"toggle", "label": "Left-handed touch layout", "touch_only": true},
 ]
 
+## The Assist tab's specs (Gentle Nights), built from balance.assist so its
+## options are data-driven; [method use_assist_config] replaces them.
+static var _assist_specs: Array[Dictionary] = Assist.setting_specs({})
+
 ## Working values: key -> value.
 var values: Dictionary = {}
 ## Keys changed since the last [method mark_clean], with their value then.
@@ -72,16 +77,29 @@ var _snapshot: Dictionary = {}
 ## [param settings] is the effective profile settings; [param ui_defaults]
 ## (balance.ui.settings_defaults) fills UI-owned keys the profile lacks.
 func _init(settings: Dictionary = {}, ui_defaults: Dictionary = {}) -> void:
-	for spec: Dictionary in SPECS:
+	for spec: Dictionary in all_specs():
 		var key: String = spec["key"]
 		var v: Variant = settings.get(key, ui_defaults.get(key, _first_value(spec)))
 		values[key] = normalise(key, v)
 	mark_clean()
 
 
+## Builds the Assist tab from [param cfg] (balance.assist; {} for the
+## built-in fallback). The settings screen calls it before building a model.
+static func use_assist_config(cfg: Dictionary) -> void:
+	_assist_specs = Assist.setting_specs(cfg)
+
+
+## Every spec: [constant SPECS] then the Assist tab.
+static func all_specs() -> Array[Dictionary]:
+	var out: Array[Dictionary] = SPECS.duplicate()
+	out.append_array(_assist_specs)
+	return out
+
+
 ## The spec dictionary for [param key], or {}.
 static func spec(key: String) -> Dictionary:
-	for s: Dictionary in SPECS:
+	for s: Dictionary in all_specs():
 		if s["key"] == key:
 			return s
 	return {}
@@ -92,7 +110,7 @@ static func spec(key: String) -> Dictionary:
 ## [param pad] false hides gamepad-only entries.
 static func keys_in_tab(tab: StringName, desktop: bool = true, touch: bool = true, pad: bool = false) -> PackedStringArray:
 	var out := PackedStringArray()
-	for s: Dictionary in SPECS:
+	for s: Dictionary in all_specs():
 		if s["tab"] != tab:
 			continue
 		if s.get("desktop_only", false) and not desktop:

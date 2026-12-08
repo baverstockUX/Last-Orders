@@ -33,8 +33,11 @@ signal blip(speaker: String)
 
 const P = preload("res://src/meta/tavern/tavern_palette.gd")
 const THEME_PATH: String = "res://assets/ui/theme.tres"
-const BOX_RECT := Rect2(16, 246, 608, 106)
-const PORTRAIT_POS := Vector2(21, 251)
+# [lane:screens] lifted 12 px so the key hint strip sits below the frame, not on it
+const BOX_RECT := Rect2(16, 234, 608, 106)
+const PORTRAIT_POS := Vector2(21, 239)
+## The "more" chevron's inset from the box's bottom-right corner.  # [lane:screens]
+const CHEVRON_INSET := Vector2(22, 24)
 const TEXT_X: float = 124.0
 const BAR_PX: float = 16.0
 ## Longest frame the typewriter counts, in seconds: a loading hitch (a
@@ -57,6 +60,7 @@ var _catcher: Control
 var _box: PanelContainer
 var _portrait: TextureRect
 var _name: Label
+var _plate: ColorRect  # [lane:screens] fitted to the name
 var _text: RichTextLabel
 var _chevron: Label
 var _choices_panel: PanelContainer
@@ -119,6 +123,7 @@ func _ready() -> void:
 	plate.size = Vector2(150, 19)
 	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(plate)
+	_plate = plate
 	_name = Label.new()
 	_name.position = Vector2(TEXT_X, BOX_RECT.position.y + 5)
 	_name.size = Vector2(142, 19)
@@ -140,7 +145,7 @@ func _ready() -> void:
 	root.add_child(_text)
 	_chevron = Label.new()
 	_chevron.text = "v"
-	_chevron.position = Vector2(BOX_RECT.end.x - 18, BOX_RECT.end.y - 20)
+	_chevron.position = BOX_RECT.end - CHEVRON_INSET
 	_chevron.add_theme_color_override("font_color", P.F5)
 	_chevron.add_theme_font_size_override("font_size", UiThemeBuilder.live_role_size(&"body"))
 	root.add_child(_chevron)
@@ -167,6 +172,14 @@ func _ready() -> void:
 ## True while the box is on screen.
 func is_open() -> bool:
 	return _open
+
+
+## [lane:screens] The dialogue box in viewport pixels while it is open
+## (an empty rect otherwise), so world bubbles can keep off it.
+func box_rect() -> Rect2:
+	if not _open or _box == null or not _box.is_visible_in_tree():
+		return Rect2()
+	return _box.get_global_rect()
 
 
 ## True while a line is still typing.
@@ -209,6 +222,7 @@ func show_line(line: Dictionary) -> void:
 	_clear_choices()
 	_speaker = str(line.get("speaker", ""))
 	_name.text = str(line.get("name", ""))
+	_fit_plate()
 	var portrait_path: String = str(line.get("portrait", ""))
 	_portrait.texture = load(portrait_path) as Texture2D if not portrait_path.is_empty() and ResourceLoader.exists(portrait_path) else null
 	_text.text = str(line.get("text", ""))
@@ -286,7 +300,7 @@ func complete_line() -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	if _chevron.visible:
-		_chevron.position.y = BOX_RECT.end.y - 20 + roundf(sin(_t * 6.0) * 1.5)
+		_chevron.position.y = BOX_RECT.end.y - CHEVRON_INSET.y + roundf(sin(_t * 6.0) * 1.5)
 	if not _typing:
 		return
 	_reveal += minf(delta, MAX_REVEAL_STEP_S) * chars_per_second
@@ -368,3 +382,12 @@ static func _fallback_style() -> StyleBoxFlat:
 	s.content_margin_top = 4
 	s.content_margin_bottom = 4
 	return s
+
+
+# [lane:screens] The name plate hugs the name: 4 px before it, 6 px after.
+func _fit_plate() -> void:
+	if _plate == null:
+		return
+	var font: Font = _name.get_theme_font(&"font")
+	var w: float = font.get_string_size(_name.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _name.get_theme_font_size(&"font_size")).x if font != null else 142.0
+	_plate.size.x = clampf(ceilf(w) + 10.0, 40.0, 150.0)

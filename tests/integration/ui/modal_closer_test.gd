@@ -61,12 +61,18 @@ func test_close_button_closes_and_is_finger_sized() -> void:
 	assert_int(_closes).is_equal(1)
 
 
-func test_close_button_sits_on_the_frames_top_right_corner() -> void:
+func test_close_button_sits_inside_the_frames_top_right_corner() -> void:
+	# Screens round 2: the disc no longer straddles the corner stud; it sits
+	# wholly inside the frame, near its top-right corner.
 	var c: ModalCloser = _panel()
 	await get_tree().process_frame
 	var centre: Vector2 = c.button.get_global_rect().get_center()
-	assert_float(absf(centre.x - 420.0)).is_less_equal(12.0)
-	assert_float(absf(centre.y - 130.0)).is_less_equal(12.0)
+	var r: float = floorf(c.button.disc_px / 2.0)
+	var disc := Rect2(centre - Vector2(r, r), Vector2(r, r) * 2.0)
+	assert_bool(Rect2(220, 130, 200, 100).encloses(disc)).is_true()
+	assert_float(420.0 - disc.end.x).is_greater_equal(2.0)
+	assert_float(disc.position.y - 130.0).is_greater_equal(2.0)
+	assert_float(centre.distance_to(Vector2(420, 130))).is_less_equal(32.0)
 
 
 func test_cancel_closes() -> void:

@@ -429,6 +429,7 @@ func _build() -> void:
 	_right.add_child(_ember_icon)
 	_ember_label = Label.new()
 	_ember_label.theme_type_variation = &"LabelHud"
+	_ember_label.add_theme_color_override(&"font_color", UiPalette.EMBERS_TEXT)  # [lane:screens]
 	_right.add_child(_ember_label)
 	_luck_box = HBoxContainer.new()
 	_luck_box.add_theme_constant_override(&"separation", 2)
@@ -438,6 +439,8 @@ func _build() -> void:
 	_relic_box.add_theme_constant_override(&"separation", 2)
 	_relic_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_right.add_child(_relic_box)
+	KeepsakeBadge.attach_hud(_right, _relic_box)  # [lane:bonds-keepsakes]
+	_right.add_child(BuildBadge.new())  # [lane:builds]
 	_relic_more = Label.new()
 	_relic_more.theme_type_variation = &"LabelHud"
 
@@ -585,6 +588,16 @@ func _layout() -> void:
 	_wave_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if crowded else HORIZONTAL_ALIGNMENT_CENTER
 	_wave_label.size = Vector2(minf(w, 220.0) if crowded else w, line_h)
 	_wave_label.position = Vector2(6, lines[0]) if crowded else Vector2(0, lines[0])
+	var wave_cx: float = DiceTrayHud.wave_centre_x(w, centre_half, mana_right, _relic_box.position.x if _relic_box.size.x > 0.0 else w) if crowded else -1.0  # [lane:combat]
+	var top_cx: float = DiceTrayHud.wave_centre_x(w, centre_half + 6.0, _hp_label.position.x + _text_w(_hp_label), right_left) if crowded else -1.0  # [lane:combat] art round 4
+	if top_cx >= 0.0:  # [lane:combat] room on the top row between HP and Luck: the counter stays there, clear of the mana number
+		_wave_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER  # [lane:combat]
+		_wave_label.size = Vector2(centre_half * 2.0, line_h)  # [lane:combat]
+		_wave_label.position = Vector2(roundf(top_cx - centre_half), HudLayout.centred_y(rows[0], line_h))  # [lane:combat]
+	elif wave_cx >= 0.0:  # [lane:combat] the wave counter stays at the top centre, one row down
+		_wave_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER  # [lane:combat]
+		_wave_label.size = Vector2(centre_half * 2.0, line_h)  # [lane:combat]
+		_wave_label.position = Vector2(roundf(wave_cx - centre_half), HudLayout.centred_y(rows[1], line_h))  # [lane:combat]
 	# Boss box at the top centre; in a boss room it takes the wave line's place.
 	var boss_on: bool = _boss_box.visible
 	_wave_label.visible = _wave_total > 0 and not boss_on
@@ -615,11 +628,12 @@ func _layout() -> void:
 	# Banner band: centred on the middle third's upper half (y 150 at 1x),
 	# pushed under the boss box when the two would meet.
 	_banner.reset_size()
-	var band_mid: float = roundf(h / 3.0 + h / 12.0)
+	var band_mid: float = roundf(h / 3.0 + h / 12.0) - float(_hud_i("banner_raise_px", 0))  # [lane:combat] art round 4: over the platform tier
 	var clear_y: float = float(box["top"]) + float(box["height"]) if boss_on else -INF
 	_put(_banner, Vector2(roundf((w - _banner.size.x) / 2.0), HudLayout.banner_top(band_mid, _banner.size.y, clear_y)))
 	_banner.position.y += _banner_lift
 	_banner_min_top = (clear_y if boss_on else cluster_bottom) + 4.0
+	DiceTrayHud.place(self, _root, Vector2(6, left_bottom))  # [lane:dice-tray]
 
 
 # The level label's font or size changed: lay the HUD out again (once per frame).
@@ -1053,7 +1067,8 @@ func _on_roll_presented(result: RefCounted) -> void:
 	var life: float = _f("float_text_s", 0.8)
 	match r.kind:
 		&"attack":
-			var text: String = RollText.attack_popup(r, bool(_settings.get("show_all_rolls", false)))
+			var d20_cfg: Dictionary = _db.balance("d20") if _db != null and _db.balance_sections().has("d20") else {}
+			var text: String = RollText.attack_popup(r, bool(_settings.get("show_all_rolls", false)), d20_cfg)
 			if text.is_empty():
 				return
 			var kind: StringName = &"crit" if r.is_crit else (&"fumble" if r.is_fumble else &"plain")

@@ -121,6 +121,7 @@ static func evaluate(run: RunData, profile: ProfileData, db: GameDb, event: Stri
 		for id: String in fresh:
 			earned.append(id)
 		run.run_stats[STAT_DONE] = earned
+		GentleNights.mark_feats(run, profile, fresh)  # [lane:gentle-nights]
 	return fresh
 
 

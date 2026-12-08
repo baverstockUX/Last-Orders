@@ -1,43 +1,13 @@
 {
   "schema_version": 1,
-  "_comment": "progression.md R7. Rarity lives in balance/progression.json perk_rarity; effects use build_modifier and build_hook (src/run/build/build_effects.gd).",
+  "_comment": "progression.md R7, reworked by design/gdd/scorecard/builds.md: every perk is a trade-off, a condition or a rule change, and names its build family (data/balance/builds.json). Rarity lives in balance/progression.json perk_rarity; effects use build_modifier and build_hook (src/run/build/build_effects.gd).",
   "perks": [
     {
       "id": "iron_constitution",
       "name": "Iron Constitution",
-      "description": "+15 max HP and heal 15.",
-      "weight": 10,
-      "max_stacks": 3,
-      "min_level": 1,
-      "requires": [],
-      "effects": [
-        {
-          "type": "build_modifier",
-          "key": "max_hp",
-          "value": 15
-        }
-      ]
-    },
-    {
-      "id": "keen_edge",
-      "name": "Keen Edge",
-      "description": "+8% damage.",
-      "weight": 10,
-      "max_stacks": 3,
-      "min_level": 1,
-      "requires": [],
-      "effects": [
-        {
-          "type": "build_modifier",
-          "key": "damage_pct",
-          "value": 0.08
-        }
-      ]
-    },
-    {
-      "id": "light_feet",
-      "name": "Light Feet",
-      "description": "+12% roll and air dash speed.",
+      "family": "bruiser",
+      "description": "+25 max HP. Your roll and dash are 8% slower.",
+      "cost": "Your roll and dash are 8% slower.",
       "weight": 10,
       "max_stacks": 2,
       "min_level": 1,
@@ -45,15 +15,76 @@
       "effects": [
         {
           "type": "build_modifier",
+          "key": "max_hp",
+          "value": 25
+        },
+        {
+          "type": "build_modifier",
           "key": "dash_speed_pct",
-          "value": 0.12
+          "value": -0.08
+        }
+      ]
+    },
+    {
+      "id": "keen_edge",
+      "name": "Keen Edge",
+      "family": "bruiser",
+      "description": "Heavy attacks deal 20% more damage. Light attacks deal 5% less.",
+      "cost": "Light attacks deal 5% less.",
+      "weight": 10,
+      "max_stacks": 2,
+      "min_level": 1,
+      "requires": [],
+      "effects": [
+        {
+          "type": "build_hook",
+          "on": "on_attack_roll",
+          "action": "damage_pct",
+          "amount": 0.2,
+          "moves": [
+            "heavy"
+          ]
+        },
+        {
+          "type": "build_hook",
+          "on": "on_attack_roll",
+          "action": "damage_pct",
+          "amount": -0.05,
+          "moves": [
+            "light"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "light_feet",
+      "name": "Light Feet",
+      "family": "fumbler",
+      "description": "Roll and air dash 15% faster. A natural 1 or 2 is a glancing blow.",
+      "cost": "A natural 1 or 2 is a glancing blow.",
+      "weight": 10,
+      "max_stacks": 1,
+      "min_level": 1,
+      "requires": [],
+      "effects": [
+        {
+          "type": "build_modifier",
+          "key": "dash_speed_pct",
+          "value": 0.15
+        },
+        {
+          "type": "build_modifier",
+          "key": "fumble_range",
+          "value": 1
         }
       ]
     },
     {
       "id": "deep_reserves",
       "name": "Deep Reserves",
-      "description": "+20 max mana.",
+      "family": "spellwright",
+      "description": "+30 max mana. -10 max HP.",
+      "cost": "-10 max HP.",
       "weight": 10,
       "max_stacks": 2,
       "min_level": 1,
@@ -62,13 +93,19 @@
         {
           "type": "build_modifier",
           "key": "max_mana",
-          "value": 20
+          "value": 30
+        },
+        {
+          "type": "build_modifier",
+          "key": "max_hp",
+          "value": -10
         }
       ]
     },
     {
       "id": "hearty_meal",
       "name": "Hearty Meal",
+      "family": "bruiser",
       "description": "Heal 8% of max HP when a Fight or Elite room is cleared.",
       "weight": 10,
       "max_stacks": 2,
@@ -90,7 +127,9 @@
     {
       "id": "quick_study",
       "name": "Quick Study",
-      "description": "+15% XP from all sources. Offered up to level 5.",
+      "family": "spellwright",
+      "description": "+25% XP from all sources. Offered up to level 5. 10% less gold.",
+      "cost": "10% less gold.",
       "weight": 10,
       "max_stacks": 1,
       "min_level": 1,
@@ -99,14 +138,21 @@
         {
           "type": "build_modifier",
           "key": "xp_pct",
-          "value": 0.15
+          "value": 0.25
+        },
+        {
+          "type": "build_modifier",
+          "key": "gold_pct",
+          "value": -0.1
         }
       ]
     },
     {
       "id": "light_fingers",
       "name": "Light Fingers",
-      "description": "+15% gold from all sources.",
+      "family": "purse",
+      "description": "+30% gold from enemies and room purses. -10 max HP.",
+      "cost": "-10 max HP.",
       "weight": 10,
       "max_stacks": 2,
       "min_level": 1,
@@ -114,31 +160,44 @@
       "effects": [
         {
           "type": "build_modifier",
-          "key": "gold_pct",
-          "value": 0.15
+          "key": "gold_enemy_pct",
+          "value": 0.3
+        },
+        {
+          "type": "build_modifier",
+          "key": "max_hp",
+          "value": -10
         }
       ]
     },
     {
       "id": "old_hand",
       "name": "Old Hand",
-      "description": "+1 on all skill checks (not saves).",
+      "family": "fumbler",
+      "description": "A fumble heals 6 HP and refunds 10 mana.",
       "weight": 10,
       "max_stacks": 2,
       "min_level": 1,
       "requires": [],
       "effects": [
         {
-          "type": "build_modifier",
-          "key": "check_bonus",
-          "value": 1,
-          "stat": "all"
+          "type": "build_hook",
+          "on": "on_fumble",
+          "action": "heal",
+          "amount": 6
+        },
+        {
+          "type": "build_hook",
+          "on": "on_fumble",
+          "action": "mana",
+          "amount": 10
         }
       ]
     },
     {
       "id": "lucky_charm",
       "name": "Lucky Charm",
+      "family": "gambler",
       "description": "Gain 1 Luck now and 1 at the start of each later act (max 3 held).",
       "weight": 10,
       "max_stacks": 1,
@@ -162,6 +221,7 @@
     {
       "id": "graceful_recovery",
       "name": "Graceful Recovery",
+      "family": "fumbler",
       "description": "Fumbles deal full damage (still no knockback or stagger).",
       "weight": 10,
       "max_stacks": 1,
@@ -178,6 +238,7 @@
     {
       "id": "deflection",
       "name": "Deflection",
+      "family": "bulwark",
       "description": "Cut arrows fly back at 2x speed and deal 1.5x their damage.",
       "weight": 10,
       "max_stacks": 1,
@@ -199,7 +260,9 @@
     {
       "id": "shrug_it_off",
       "name": "Shrug It Off",
-      "description": "Take 10% less damage (cap 50%).",
+      "family": "bulwark",
+      "description": "Take 15% less damage (cap 50%). Deal 10% less damage.",
+      "cost": "Deal 10% less damage.",
       "weight": 10,
       "max_stacks": 2,
       "min_level": 1,
@@ -208,14 +271,21 @@
         {
           "type": "build_modifier",
           "key": "damage_reduction",
-          "value": 0.1
+          "value": 0.15
+        },
+        {
+          "type": "build_modifier",
+          "key": "damage_pct",
+          "value": -0.1
         }
       ]
     },
     {
       "id": "arcane_echo",
       "name": "Arcane Echo",
-      "description": "Spells cost 20% less mana (minimum 50%). Needs a spell.",
+      "family": "spellwright",
+      "description": "Spells cost 25% less mana (minimum 50%). Needs a spell. -15 max mana.",
+      "cost": "-15 max mana.",
       "weight": 10,
       "max_stacks": 2,
       "min_level": 1,
@@ -224,31 +294,48 @@
         {
           "type": "build_modifier",
           "key": "spell_cost_pct",
-          "value": 0.2
+          "value": 0.25
+        },
+        {
+          "type": "build_modifier",
+          "key": "max_mana",
+          "value": -15
         }
       ]
     },
     {
       "id": "silver_tongue",
       "name": "Silver Tongue",
-      "description": "Advantage on Charm checks.",
+      "family": "purse",
+      "description": "Merchants pay you 20 gold for your stories when you walk in. -10 max HP.",
+      "cost": "-10 max HP.",
       "weight": 10,
       "max_stacks": 1,
       "min_level": 1,
       "requires": [],
       "effects": [
         {
+          "type": "build_hook",
+          "on": "on_node_entered",
+          "action": "gold",
+          "amount": 20,
+          "node_types": [
+            "merchant"
+          ]
+        },
+        {
           "type": "build_modifier",
-          "key": "check_advantage",
-          "value": 1,
-          "stat": "charm"
+          "key": "max_hp",
+          "value": -10
         }
       ]
     },
     {
       "id": "eagle_eye",
       "name": "Eagle Eye",
-      "description": "Crit range +1 (cap 17 to 20).",
+      "family": "gambler",
+      "description": "Crits on 1 more face (up\u00a0to\u00a017\u00a0to\u00a020). A natural 1 or 2 is a glancing blow.",
+      "cost": "A natural 1 or 2 is a glancing blow.",
       "weight": 10,
       "max_stacks": 1,
       "min_level": 1,
@@ -258,29 +345,45 @@
           "type": "build_modifier",
           "key": "crit_range",
           "value": 1
+        },
+        {
+          "type": "build_modifier",
+          "key": "fumble_range",
+          "value": 1
         }
       ]
     },
     {
       "id": "fates_favour",
       "name": "Fate's Favour",
-      "description": "Advantage on all saving throws.",
+      "family": "gambler",
+      "description": "Clearing an Elite room grants 1 Luck. -10 max HP.",
+      "cost": "-10 max HP.",
       "weight": 10,
       "max_stacks": 1,
       "min_level": 1,
       "requires": [],
       "effects": [
         {
+          "type": "build_hook",
+          "on": "on_room_cleared",
+          "action": "luck",
+          "amount": 1,
+          "node_types": [
+            "elite"
+          ]
+        },
+        {
           "type": "build_modifier",
-          "key": "save_advantage",
-          "value": 1,
-          "stat": "all"
+          "key": "max_hp",
+          "value": -10
         }
       ]
     },
     {
       "id": "last_stand",
       "name": "Last Stand",
+      "family": "bulwark",
       "description": "Once per act, a killing hit leaves you at 1 HP with 1 s of invulnerability.",
       "weight": 10,
       "max_stacks": 1,
@@ -300,7 +403,9 @@
     {
       "id": "brutal_critical",
       "name": "Brutal Critical",
-      "description": "Crits deal x2.5 damage instead of x2.",
+      "family": "gambler",
+      "description": "Crits deal x3 damage instead of x2. All your damage is 10% lower.",
+      "cost": "All your damage is 10% lower.",
       "weight": 10,
       "max_stacks": 1,
       "min_level": 1,
@@ -309,7 +414,12 @@
         {
           "type": "build_modifier",
           "key": "crit_damage_bonus",
-          "value": 0.5
+          "value": 1.0
+        },
+        {
+          "type": "build_modifier",
+          "key": "damage_pct",
+          "value": -0.1
         }
       ]
     }

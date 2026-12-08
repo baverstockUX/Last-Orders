@@ -25,6 +25,10 @@ var is_open: bool = true
 var _rect: Rect2
 var _bars: Node2D
 var _block: StaticBody2D
+## Art round 6 ([lane:combat]): how far the closed gate's block reaches into
+## the room past the bars, px, so a figure's art (wider than its body box)
+## stops at the gate's inner face and never draws over the bars.
+const GATE_CLEAR_PX: float = 8.0
 var _block_shape: CollisionShape2D
 var _trigger: Area2D
 var _arrow: Polygon2D
@@ -55,10 +59,17 @@ func setup(cells: Array[Vector2i], exit: bool, side: int) -> void:
 	_bars = Node2D.new()
 	_bars.position = _rect.position
 	add_child(_bars)
+	# Art round 7 ([lane:combat]): the bars show their palette steps (Pewter
+	# N6, Ash N5, Umbra N3) exactly: unshaded, no candle or hero light lifts
+	# them to pinkish white.
+	var unlit := CanvasItemMaterial.new()
+	unlit.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	_bars.material = unlit
 	var h: float = _rect.size.y
 	var crossbar := Polygon2D.new()
 	crossbar.polygon = PackedVector2Array([Vector2(0, 6), Vector2(16, 6), Vector2(16, 9), Vector2(0, 9)])
 	crossbar.color = RoomPalette.ASH
+	crossbar.use_parent_material = true  # [lane:combat] art round 7
 	_bars.add_child(crossbar)
 	var lower := crossbar.duplicate() as Polygon2D
 	lower.position.y = h - 18
@@ -68,19 +79,21 @@ func setup(cells: Array[Vector2i], exit: bool, side: int) -> void:
 		var bar := Polygon2D.new()
 		bar.polygon = PackedVector2Array([Vector2(bx, 0), Vector2(bx + BAR_W, 0), Vector2(bx + BAR_W, h - 2), Vector2(bx + 1, h), Vector2(bx, h - 2)])
 		bar.color = RoomPalette.PEWTER
+		bar.use_parent_material = true  # [lane:combat] art round 7
 		_bars.add_child(bar)
 		var shade := Polygon2D.new()
 		shade.polygon = PackedVector2Array([Vector2(bx + BAR_W - 1, 0), Vector2(bx + BAR_W, 0), Vector2(bx + BAR_W, h - 2), Vector2(bx + BAR_W - 1, h - 2)])
 		shade.color = RoomPalette.UMBRA
+		shade.use_parent_material = true  # [lane:combat] art round 7
 		_bars.add_child(shade)
 	_block = StaticBody2D.new()
 	_block.collision_layer = PhysicsLayers.WORLD_SOLID
 	_block.collision_mask = 0
 	_block_shape = CollisionShape2D.new()
 	var box := RectangleShape2D.new()
-	box.size = _rect.size
+	box.size = _rect.size + Vector2(GATE_CLEAR_PX, 0)  # [lane:combat] art round 6
 	_block_shape.shape = box
-	_block_shape.position = _rect.get_center()
+	_block_shape.position = _rect.get_center() + Vector2(-float(side) * GATE_CLEAR_PX * 0.5, 0)  # [lane:combat] art round 6
 	_block.add_child(_block_shape)
 	add_child(_block)
 	if exit:

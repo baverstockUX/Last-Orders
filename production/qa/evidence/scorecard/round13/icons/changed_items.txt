@@ -1,0 +1,1 @@
+Round 13: round 12 critic fix applied exactly (empty row 0, old row 4 removed, new row 5 "..eddddc....").

@@ -97,8 +97,8 @@ static func stat_matches(e: Dictionary, stat: String) -> bool:
 	return str(e.get("stat", "all")) in [stat, "all", "any"]
 
 
-## Every owned relic modifier named [param key], each with a "_relic_name" key
-## added. Matches both the build form {"type": "build_modifier", "key": key,
+## Every owned relic modifier named [param key] (and the carried keepsake's),
+## each with a "_relic_name" key added. Matches both the build form {"type": "build_modifier", "key": key,
 ## "value": n} used by relics.json and a bare {"type": key} effect.
 static func relic_effects(db: GameDb, run: RunData, key: StringName) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
@@ -113,6 +113,15 @@ static func relic_effects(db: GameDb, run: RunData, key: StringName) -> Array[Di
 			if t == String(key) or (t == BUILD_MODIFIER and str(e.get("key", "")) == String(key)):
 				var copy: Dictionary = (e as Dictionary).duplicate()
 				copy["_relic_name"] = str(def.get("name", owned.get("id", "")))
+				out.append(copy)
+	# The carried keepsake's passive build modifiers, named like a relic.
+	var keepsake: Dictionary = Keepsakes.held(run)
+	if not keepsake.is_empty():
+		var keepsake_name: String = str(Keepsakes.def(db, str(keepsake["id"])).get("name", keepsake["id"]))
+		for e: Variant in Keepsakes.build_effects(run, db):
+			if e is Dictionary and str(e.get("type", "")) == BUILD_MODIFIER and str(e.get("key", "")) == String(key):
+				var copy: Dictionary = (e as Dictionary).duplicate()
+				copy["_relic_name"] = keepsake_name
 				out.append(copy)
 	# Fortune and forge run modifiers (mod.*) that read like relic effects.
 	out.append_array(RunModifiers.economy_effects(run, key))

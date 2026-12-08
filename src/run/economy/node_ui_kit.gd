@@ -81,11 +81,11 @@ static func fallback_theme() -> Theme:
 	t.set_stylebox(&"normal", &"Button", oak_box(DARK_OAK, HONEY))
 	t.set_stylebox(&"hover", &"Button", oak_box(OAK, CANDLE))
 	t.set_stylebox(&"pressed", &"Button", oak_box(CHAR, HONEY))
-	t.set_stylebox(&"focus", &"Button", outline_box(SPARK))
+	t.set_stylebox(&"focus", &"Button", outline_box(CANDLE))  # [lane:screens]
 	t.set_stylebox(&"disabled", &"Button", oak_box(UMBRA, DUSK))
 	t.set_color(&"font_color", &"Button", CANDLE)
-	t.set_color(&"font_hover_color", &"Button", SPARK)
-	t.set_color(&"font_focus_color", &"Button", SPARK)
+	t.set_color(&"font_hover_color", &"Button", CANDLE)  # [lane:screens]
+	t.set_color(&"font_focus_color", &"Button", CANDLE)  # [lane:screens]
 	t.set_color(&"font_disabled_color", &"Button", ASH)
 	t.set_color(&"font_color", &"Label", CANDLE)
 	return t

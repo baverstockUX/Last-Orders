@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "encounters": {
+    "_comment": "Lane map-routes (design/gdd/scorecard/map-routes.md), read by WavePlanner. casts: per act, one cast is drawn per night (seeded from the run seed and the act, so every fight of the act shares it): weights multiply the act pool's spawn weights (balance/rooms.json pools), guests add enemies from enemies.json that already have art, each from its min_row on (stats rescale to the act by enemies.md F1). row_budget: the Fight room budget TB per map row (index 0 = row 1) replacing F1 for that act; three_wave_budget: the smallest TB that splits into three waves for that act (F2). Acts without entries keep balance/rooms.json.",
+    "casts": {
+      "1": [
+        {
+          "id": "rat_season", "name": "Rat season", "weight": 20,
+          "line": "The rats are out in force tonight, and the moths follow the candles.",
+          "weights": {"rat_swarm": 2.2, "tallow_moth": 1.8, "cellar_grunt": 0.6, "keg_hound": 0.6, "cellar_archer": 0.6}
+        },
+        {
+          "id": "press_gang", "name": "The press gang", "weight": 20,
+          "line": "Cellarmen with clubs and bows hold the stairs tonight.",
+          "weights": {"cellar_grunt": 1.4, "cellar_archer": 2.0, "rat_swarm": 0.4, "tallow_moth": 0.4, "keg_hound": 0.6}
+        },
+        {
+          "id": "kennel_night", "name": "Kennel night", "weight": 20,
+          "line": "Someone has let the keg hounds off their chains.",
+          "weights": {"keg_hound": 3.0, "cellar_grunt": 1.0, "cellar_archer": 0.6, "tallow_moth": 0.6, "mould_caster": 0.5}
+        },
+        {
+          "id": "mould_bloom", "name": "Mould bloom", "weight": 20,
+          "line": "The mould is in bloom: casters in the damp, moths in the air.",
+          "weights": {"mould_caster": 2.6, "tallow_moth": 1.8, "rat_swarm": 1.2, "cellar_grunt": 0.6, "keg_hound": 0.5}
+        },
+        {
+          "id": "seepage", "name": "The seepage", "weight": 20,
+          "line": "Cistern water has seeped up, and things from below came with it.",
+          "weights": {"cellar_grunt": 0.8, "rat_swarm": 0.8, "tallow_moth": 0.6},
+          "guests": {
+            "choir_wisp": {"cost": 2, "weight": 18, "ranged": true, "max_per_wave": 2, "min_row": 2},
+            "drowned_thrall": {"cost": 4, "weight": 16, "min_row": 3},
+            "bilge_crab": {"cost": 4, "weight": 12, "max_per_wave": 1, "min_row": 4}
+          }
+        }
+      ]
+    },
+    "row_budget": {
+      "1": [8, 9, 10, 12, 14, 15, 16]
+    },
+    "three_wave_budget": {
+      "1": 12
+    }
+  }
+}

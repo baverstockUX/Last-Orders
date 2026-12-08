@@ -1,0 +1,27 @@
+{
+  "act": 1,
+  "enemies": [
+    {
+      "bright": 0.576,
+      "gap": 0.158,
+      "id": "rat_swarm",
+      "luma": 0.323,
+      "ratio": 1.336,
+      "ring": 0.418
+    }
+  ],
+  "enemies_on_screen": 1,
+  "enemy_luma": 0.323,
+  "enemy_ratio": 1.34,
+  "hero": {
+    "bright": 0.715,
+    "gap": 0.362,
+    "luma": 0.395,
+    "ratio": 1.896,
+    "ring": 0.353
+  },
+  "plane": 0.304,
+  "room": "a1_fight_cask_hall",
+  "wall": 0.056,
+  "zoom": 1.0
+}

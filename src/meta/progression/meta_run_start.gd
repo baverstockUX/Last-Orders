@@ -78,6 +78,7 @@ func flow_options(options: Dictionary) -> Dictionary:
 	out["luck"] = maxi(0, _db.balance_int("meta", "fortune.luck_start", 1) - spent)
 	out["stat"] = ""
 	out["route"] = false
+	out["stakes"] = StakesBoard.run_option(_db, _profile, options)  # [lane:house-stakes]
 	return out
 
 

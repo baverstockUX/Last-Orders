@@ -1,0 +1,43 @@
+{
+  "act": 1,
+  "enemies": [
+    {
+      "bright": 0.816,
+      "gap": 0.669,
+      "id": "barrel_brute",
+      "luma": 0.477,
+      "ratio": 4.382,
+      "ring": 0.148
+    },
+    {
+      "bright": 0.84,
+      "gap": 0.748,
+      "id": "rat_swarm",
+      "luma": 0.329,
+      "ratio": 6.269,
+      "ring": 0.092
+    },
+    {
+      "bright": 0.668,
+      "gap": 0.53,
+      "id": "keg_hound",
+      "luma": 0.405,
+      "ratio": 3.814,
+      "ring": 0.138
+    }
+  ],
+  "enemies_on_screen": 3,
+  "enemy_luma": 0.404,
+  "enemy_ratio": 4.82,
+  "hero": {
+    "bright": 0.93,
+    "gap": 0.788,
+    "luma": 0.336,
+    "ratio": 5.127,
+    "ring": 0.141
+  },
+  "plane": 0.446,
+  "room": "a1_elite_brute_den",
+  "wall": 0.169,
+  "zoom": 1.045
+}

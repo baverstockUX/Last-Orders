@@ -63,3 +63,14 @@ static func anchor_x(lair_x: float, view_w: float, half_w: float, left_clear: fl
 	var lo: float = left_clear + half_w
 	var hi: float = view_w - half_w - 2.0
 	return roundf(clampf(lair_x, minf(lo, hi), hi))
+
+
+## The teaser label's opacity one frame on (map-routes.md, toast fix): while
+## a toast is up ([param toast_left] seconds left, above 0) the label fades
+## out, so a toast never lands on "Something waits below" at any Text size;
+## afterwards it fades back. [param fade_s] is the full fade time.
+static func label_alpha(alpha: float, toast_left: float, delta: float, fade_s: float) -> float:
+	var target: float = 0.0 if toast_left > 0.0 else 1.0
+	if fade_s <= 0.0:
+		return target
+	return move_toward(alpha, target, delta / fade_s)

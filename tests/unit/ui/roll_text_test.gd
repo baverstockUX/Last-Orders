@@ -73,6 +73,23 @@ func test_attack_popups() -> void:
 	assert_str(RollText.attack_popup(r, true)).is_equal("12")
 
 
+func test_attack_popup_says_glance_when_fumbles_glance() -> void:
+	# Arrange: a natural 1 under each fumble mode.
+	var r := RollResult.new()
+	r.kind = &"attack"
+	r.natural = 1
+	r.is_fumble = true
+	# Act and assert
+	assert_str(RollText.attack_popup(r, false, {"fumble_mode": "glance"})).is_equal("GLANCE")
+	assert_str(RollText.attack_popup(r, false, {"fumble_mode": "stagger"})).is_equal("FUMBLE")
+	assert_str(RollText.attack_popup(r, false, {})).is_equal("FUMBLE")
+	# A crit never reads as a glance.
+	r.is_fumble = false
+	r.is_crit = true
+	r.natural = 20
+	assert_str(RollText.attack_popup(r, false, {"fumble_mode": "glance"})).is_equal("NAT 20! CRIT")
+
+
 func test_save_card() -> void:
 	var r: RollResult = _check(13, [{"label": "Wits", "value": 2}], 12)
 	r.kind = &"save"

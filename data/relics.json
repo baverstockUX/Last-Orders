@@ -1,17 +1,24 @@
 {
   "schema_version": 1,
-  "_comment": "weapons-and-relics.md: 21 relics, 3 boss relics (rarity boss), 8 Tale relics (tag tale_only). Effects use build_modifier and build_hook (src/run/build/build_effects.gd).",
+  "_comment": "weapons-and-relics.md plus design/gdd/scorecard/builds.md: 33 random-pool and Tale relics, 3 boss relics (rarity boss), 8 Tale relics (tag tale_only), 12 build relics. Every relic names its build family (data/balance/builds.json); every common has a condition or a cost. Effects use build_modifier and build_hook (src/run/build/build_effects.gd).",
   "relics": [
     {
       "id": "chipped_whetstone",
       "name": "Chipped Whetstone",
       "rarity": "common",
-      "description": "+10% melee damage.",
+      "family": "bruiser",
+      "description": "+15% melee damage. -15 max mana.",
+      "cost": "-15 max mana.",
       "effects": [
         {
           "type": "build_modifier",
           "key": "melee_damage_pct",
-          "value": 0.1
+          "value": 0.15
+        },
+        {
+          "type": "build_modifier",
+          "key": "max_mana",
+          "value": -15
         }
       ],
       "tags": [],
@@ -21,12 +28,14 @@
       "id": "tavern_tankard",
       "name": "Tavern Tankard",
       "rarity": "common",
-      "description": "+15 max HP. Entering a Hearth heals 10 HP.",
+      "family": "bulwark",
+      "description": "+20 max HP. Entering a Hearth heals 10 HP. Merchant prices 10% higher (a round for the house).",
+      "cost": "Merchant prices 10% higher (a round for the house).",
       "effects": [
         {
           "type": "build_modifier",
           "key": "max_hp",
-          "value": 15
+          "value": 20
         },
         {
           "type": "build_hook",
@@ -36,6 +45,11 @@
           "node_types": [
             "hearth"
           ]
+        },
+        {
+          "type": "build_modifier",
+          "key": "price_pct",
+          "value": 0.1
         }
       ],
       "tags": [],
@@ -45,6 +59,7 @@
       "id": "bent_copper_penny",
       "name": "Bent Copper Penny",
       "rarity": "common",
+      "family": "gambler",
       "description": "Gain 1 Luck now. At the start of each act, if you hold no Luck, gain 1.",
       "effects": [
         {
@@ -70,12 +85,19 @@
       "id": "steady_grip",
       "name": "Steady Grip",
       "rarity": "common",
-      "description": "Fumbles deal full damage (still no knockback).",
+      "family": "fumbler",
+      "description": "Fumbles deal full damage (still no knockback) and refund 10 mana.",
       "effects": [
         {
           "type": "build_modifier",
           "key": "fumble_full_damage",
           "value": 1
+        },
+        {
+          "type": "build_hook",
+          "on": "on_fumble",
+          "action": "mana",
+          "amount": 10
         }
       ],
       "tags": [
@@ -87,6 +109,7 @@
       "id": "cellar_lantern",
       "name": "Cellar Lantern",
       "rarity": "common",
+      "family": "bulwark",
       "description": "+2 on saves against traps. Trap tells start 0.5 s earlier.",
       "effects": [
         {
@@ -110,13 +133,21 @@
       "id": "silver_tongue_lozenge",
       "name": "Silver Tongue Lozenge",
       "rarity": "common",
-      "description": "+2 on Charm checks.",
+      "family": "purse",
+      "description": "+3 on Charm checks. -2 on Might checks.",
+      "cost": "-2 on Might checks.",
       "effects": [
         {
           "type": "build_modifier",
           "key": "check_bonus",
-          "value": 2,
+          "value": 3,
           "stat": "charm"
+        },
+        {
+          "type": "build_modifier",
+          "key": "check_bonus",
+          "value": -2,
+          "stat": "might"
         }
       ],
       "tags": [
@@ -128,7 +159,9 @@
       "id": "iron_knuckles",
       "name": "Iron Knuckles",
       "rarity": "common",
-      "description": "+2 on Might checks. Heavy attacks deal 10% more damage.",
+      "family": "bruiser",
+      "description": "+2 on Might checks. Heavy attacks deal 15% more damage. Light attacks deal 5% less.",
+      "cost": "Light attacks deal 5% less.",
       "effects": [
         {
           "type": "build_modifier",
@@ -137,9 +170,22 @@
           "stat": "might"
         },
         {
-          "type": "build_modifier",
-          "key": "heavy_damage_pct",
-          "value": 0.1
+          "type": "build_hook",
+          "on": "on_attack_roll",
+          "action": "damage_pct",
+          "amount": 0.15,
+          "moves": [
+            "heavy"
+          ]
+        },
+        {
+          "type": "build_hook",
+          "on": "on_attack_roll",
+          "action": "damage_pct",
+          "amount": -0.05,
+          "moves": [
+            "light"
+          ]
         }
       ],
       "tags": [
@@ -151,7 +197,9 @@
       "id": "scholars_spectacles",
       "name": "Scholar's Spectacles",
       "rarity": "common",
-      "description": "+2 on Wits checks. +15 max mana.",
+      "family": "spellwright",
+      "description": "+2 on Wits checks and +20 max mana. -2 on Might checks.",
+      "cost": "-2 on Might checks.",
       "effects": [
         {
           "type": "build_modifier",
@@ -162,7 +210,13 @@
         {
           "type": "build_modifier",
           "key": "max_mana",
-          "value": 15
+          "value": 20
+        },
+        {
+          "type": "build_modifier",
+          "key": "check_bonus",
+          "value": -2,
+          "stat": "might"
         }
       ],
       "tags": [
@@ -174,7 +228,9 @@
       "id": "soft_soled_boots",
       "name": "Soft-soled Boots",
       "rarity": "common",
-      "description": "+2 on Finesse checks. Roll and dash cooldown 0.05 s shorter.",
+      "family": "gambler",
+      "description": "+2 on Finesse checks. Roll and dash 10% faster. -10 max HP.",
+      "cost": "-10 max HP.",
       "effects": [
         {
           "type": "build_modifier",
@@ -184,8 +240,13 @@
         },
         {
           "type": "build_modifier",
-          "key": "dash_cooldown_s",
-          "value": -0.05
+          "key": "dash_speed_pct",
+          "value": 0.1
+        },
+        {
+          "type": "build_modifier",
+          "key": "max_hp",
+          "value": -10
         }
       ],
       "tags": [
@@ -197,12 +258,20 @@
       "id": "leaky_coin_purse",
       "name": "Leaky Coin Purse",
       "rarity": "common",
-      "description": "+20% gold from enemies and room purses.",
+      "family": "purse",
+      "description": "+30% gold from enemies and room purses. You drop 3 gold each time you are hit.",
+      "cost": "You drop 3 gold each time you are hit.",
       "effects": [
         {
           "type": "build_modifier",
           "key": "gold_enemy_pct",
-          "value": 0.2
+          "value": 0.3
+        },
+        {
+          "type": "build_hook",
+          "on": "on_damaged",
+          "action": "gold",
+          "amount": -3
         }
       ],
       "tags": [],
@@ -212,6 +281,7 @@
       "id": "gamblers_thumb_ring",
       "name": "Gambler's Thumb Ring",
       "rarity": "uncommon",
+      "family": "gambler",
       "description": "Crit range +1.",
       "effects": [
         {
@@ -229,6 +299,7 @@
       "id": "weighted_die",
       "name": "Weighted Die",
       "rarity": "uncommon",
+      "family": "fumbler",
       "description": "Once per room, your first natural 1 on an attack is rerolled. The reroll stands.",
       "effects": [
         {
@@ -248,6 +319,7 @@
       "id": "dicers_glove",
       "name": "Dicer's Glove",
       "rarity": "uncommon",
+      "family": "gambler",
       "description": "Advantage on Finesse checks and Finesse saves.",
       "effects": [
         {
@@ -272,6 +344,7 @@
       "id": "wine_stained_kerchief",
       "name": "Wine-Stained Kerchief",
       "rarity": "uncommon",
+      "family": "gambler",
       "description": "Each critical hit heals 3 HP (up to 15 HP per room).",
       "effects": [
         {
@@ -291,6 +364,7 @@
       "id": "snake_eyes_charm",
       "name": "Snake Eyes Charm",
       "rarity": "uncommon",
+      "family": "fumbler",
       "description": "A fumble bursts for 20 + 2 per level damage to enemies within 96 px.",
       "effects": [
         {
@@ -311,6 +385,7 @@
       "id": "merchants_ledger_page",
       "name": "Merchant's Ledger Page",
       "rarity": "uncommon",
+      "family": "purse",
       "description": "Merchant prices 10% lower. +2 on haggle checks.",
       "effects": [
         {
@@ -333,6 +408,7 @@
       "id": "bottomless_flask",
       "name": "Bottomless Flask",
       "rarity": "uncommon",
+      "family": "spellwright",
       "description": "Spells cost 25% less mana.",
       "effects": [
         {
@@ -348,6 +424,7 @@
       "id": "croupiers_marked_card",
       "name": "Croupier's Marked Card",
       "rarity": "rare",
+      "family": "gambler",
       "description": "A natural 19 counts as a natural 20 on attacks, checks and saves.",
       "effects": [
         {
@@ -370,7 +447,9 @@
       "id": "twin_faced_coin",
       "name": "Twin-Faced Coin",
       "rarity": "rare",
+      "family": "purse",
       "description": "Advantage on all event skill checks. Disadvantage on all saving throws.",
+      "cost": "Disadvantage on all saving throws.",
       "effects": [
         {
           "type": "build_modifier",
@@ -394,6 +473,7 @@
       "id": "heart_of_the_hearth",
       "name": "Heart of the Hearth",
       "rarity": "rare",
+      "family": "bulwark",
       "description": "Once per run, a killing blow leaves you at 1 HP, then heals 30% of max HP.",
       "effects": [
         {
@@ -413,6 +493,7 @@
       "id": "rattling_cup",
       "name": "Rattling Cup",
       "rarity": "rare",
+      "family": "gambler",
       "description": "Every 6 critical hits grant 1 Luck (max 3 held).",
       "effects": [
         {
@@ -432,7 +513,9 @@
       "id": "the_loaded_die",
       "name": "The Loaded Die",
       "rarity": "boss",
-      "description": "Crit range +2. Your attacks fumble on a natural 1 or 2.",
+      "family": "gambler",
+      "description": "Crit range +2. A natural 1 or 2 is a glancing blow.",
+      "cost": "A natural 1 or 2 is a glancing blow.",
       "effects": [
         {
           "type": "build_modifier",
@@ -455,7 +538,9 @@
       "id": "choir_tuning_fork",
       "name": "Choir Tuning Fork",
       "rarity": "boss",
+      "family": "bulwark",
       "description": "Advantage on every skill check and saving throw. Max HP 20% lower.",
+      "cost": "Max HP 20% lower.",
       "effects": [
         {
           "type": "build_modifier",
@@ -485,7 +570,9 @@
       "id": "debtors_golden_chain",
       "name": "Debtor's Golden Chain",
       "rarity": "boss",
+      "family": "purse",
       "description": "At the start of each act, Luck refills to 3. Merchant prices 25% higher.",
+      "cost": "Merchant prices 25% higher.",
       "effects": [
         {
           "type": "build_hook",
@@ -508,6 +595,7 @@
       "id": "gnawed_crown",
       "name": "The Gnawed Crown",
       "rarity": "uncommon",
+      "family": "bulwark",
       "description": "Gain 1 Luck now. Rats deal 25% less damage to you.",
       "effects": [
         {
@@ -533,7 +621,9 @@
       "id": "drowned_hymnal",
       "name": "Drowned Hymnal",
       "rarity": "common",
-      "description": "+1 on Wits checks. +10% spell power.",
+      "family": "spellwright",
+      "description": "+1 on Wits checks. +10% spell power. -1 on Charm checks.",
+      "cost": "-1 on Charm checks.",
       "effects": [
         {
           "type": "build_modifier",
@@ -545,6 +635,12 @@
           "type": "build_modifier",
           "key": "spell_power",
           "value": 0.1
+        },
+        {
+          "type": "build_modifier",
+          "key": "check_bonus",
+          "value": -1,
+          "stat": "charm"
         }
       ],
       "tags": [
@@ -557,11 +653,18 @@
       "id": "receipt_in_full",
       "name": "Receipt in Full",
       "rarity": "common",
-      "description": "Merchant prices 10% lower.",
+      "family": "purse",
+      "description": "Merchant prices 10% lower. 10% less gold from enemies.",
+      "cost": "10% less gold from enemies.",
       "effects": [
         {
           "type": "build_modifier",
           "key": "price_pct",
+          "value": -0.1
+        },
+        {
+          "type": "build_modifier",
+          "key": "gold_enemy_pct",
           "value": -0.1
         }
       ],
@@ -574,6 +677,7 @@
       "id": "collectors_ledger",
       "name": "Collector's Ledger",
       "rarity": "uncommon",
+      "family": "purse",
       "description": "+20% gold from every source.",
       "effects": [
         {
@@ -591,6 +695,7 @@
       "id": "ember_vow",
       "name": "Ember Vow",
       "rarity": "rare",
+      "family": "gambler",
       "description": "Crits set enemies burning (3 per second for 3 s). Crit range +1 against burning enemies.",
       "effects": [
         {
@@ -616,6 +721,7 @@
       "id": "hals_lantern",
       "name": "Hal's Lantern",
       "rarity": "rare",
+      "family": "bulwark",
       "description": "Hearth Rest heals 45% and gives 1 Luck. The act transition heals 40%.",
       "effects": [
         {
@@ -643,6 +749,7 @@
       "id": "ysoldes_shaved_die",
       "name": "Ysolde's Shaved Die",
       "rarity": "rare",
+      "family": "fumbler",
       "description": "Once per act, your first natural 1 on a check or save counts as a 10.",
       "effects": [
         {
@@ -674,6 +781,7 @@
       "id": "edrics_signet",
       "name": "Edric's Signet",
       "rarity": "uncommon",
+      "family": "purse",
       "description": "+2 on Charm checks and Charm saves.",
       "effects": [
         {
@@ -693,6 +801,304 @@
         "tale_only",
         "dice"
       ],
+      "pool_weight": 10
+    },
+    {
+      "id": "brawlers_tankard",
+      "name": "Brawler's Tankard",
+      "rarity": "common",
+      "family": "bruiser",
+      "description": "Kills heal 3 HP. -20 max mana.",
+      "cost": "-20 max mana.",
+      "effects": [
+        {
+          "type": "build_hook",
+          "on": "on_kill",
+          "action": "heal",
+          "amount": 3
+        },
+        {
+          "type": "build_modifier",
+          "key": "max_mana",
+          "value": -20
+        }
+      ],
+      "tags": [],
+      "pool_weight": 10
+    },
+    {
+      "id": "loose_cobble",
+      "name": "Loose Cobble",
+      "rarity": "common",
+      "family": "fumbler",
+      "description": "A fumble knocks loose a burst: 10 + 1 per level damage within 64 px. A natural 1 or 2 is a glancing blow.",
+      "cost": "A natural 1 or 2 is a glancing blow.",
+      "effects": [
+        {
+          "type": "build_hook",
+          "on": "on_fumble",
+          "action": "burst",
+          "amount": 10,
+          "per_level": 1,
+          "radius": 64
+        },
+        {
+          "type": "build_modifier",
+          "key": "fumble_range",
+          "value": 1
+        }
+      ],
+      "tags": [],
+      "pool_weight": 10
+    },
+    {
+      "id": "quake_gauntlet",
+      "name": "Quake Gauntlet",
+      "rarity": "uncommon",
+      "family": "bruiser",
+      "description": "Heavies send a shockwave (12, +2 per level). Light attacks -15% damage.",
+      "cost": "Light attacks -15% damage.",
+      "effects": [
+        {
+          "type": "build_hook",
+          "on": "on_attack_roll",
+          "action": "burst",
+          "amount": 12,
+          "per_level": 2,
+          "radius": 72,
+          "moves": [
+            "heavy"
+          ]
+        },
+        {
+          "type": "build_hook",
+          "on": "on_attack_roll",
+          "action": "damage_pct",
+          "amount": -0.15,
+          "moves": [
+            "light"
+          ]
+        }
+      ],
+      "tags": [],
+      "pool_weight": 10
+    },
+    {
+      "id": "blood_ink_quill",
+      "name": "Blood-Ink Quill",
+      "rarity": "uncommon",
+      "family": "spellwright",
+      "description": "Spells cost 30% less mana. Every cast costs 3 HP (never the last one).",
+      "cost": "Every cast costs 3 HP (never the last one).",
+      "effects": [
+        {
+          "type": "build_modifier",
+          "key": "spell_cost_pct",
+          "value": 0.3
+        },
+        {
+          "type": "build_hook",
+          "on": "on_cast",
+          "action": "hp_cost",
+          "amount": 3
+        }
+      ],
+      "tags": [],
+      "pool_weight": 10
+    },
+    {
+      "id": "gilded_tooth",
+      "name": "Gilded Tooth",
+      "rarity": "uncommon",
+      "family": "purse",
+      "description": "Kills heal 2 HP. Merchant prices 15% higher.",
+      "cost": "Merchant prices 15% higher.",
+      "effects": [
+        {
+          "type": "build_hook",
+          "on": "on_kill",
+          "action": "heal",
+          "amount": 2
+        },
+        {
+          "type": "build_modifier",
+          "key": "price_pct",
+          "value": 0.15
+        }
+      ],
+      "tags": [],
+      "pool_weight": 10
+    },
+    {
+      "id": "apprentices_slip",
+      "name": "Apprentice's Slip",
+      "rarity": "uncommon",
+      "family": "fumbler",
+      "description": "A fumble refunds 25 mana. -10 max HP.",
+      "cost": "-10 max HP.",
+      "effects": [
+        {
+          "type": "build_hook",
+          "on": "on_fumble",
+          "action": "mana",
+          "amount": 25
+        },
+        {
+          "type": "build_modifier",
+          "key": "max_hp",
+          "value": -10
+        }
+      ],
+      "tags": [],
+      "pool_weight": 10
+    },
+    {
+      "id": "iron_kettle_helm",
+      "name": "Iron Kettle Helm",
+      "rarity": "uncommon",
+      "family": "bulwark",
+      "description": "The first hit you take in each room is shrugged off. Roll and dash 10% slower.",
+      "cost": "Roll and dash 10% slower.",
+      "effects": [
+        {
+          "type": "build_hook",
+          "on": "on_damaged",
+          "action": "shrug",
+          "limit": "room"
+        },
+        {
+          "type": "build_modifier",
+          "key": "dash_speed_pct",
+          "value": -0.1
+        }
+      ],
+      "tags": [],
+      "pool_weight": 10
+    },
+    {
+      "id": "counting_board",
+      "name": "Counting Board",
+      "rarity": "uncommon",
+      "family": "gambler",
+      "description": "Every 4th attack is a guaranteed crit. Crits deal \u00d71.75, not \u00d72.",
+      "cost": "Crits deal \u00d71.75, not \u00d72.",
+      "effects": [
+        {
+          "type": "build_hook",
+          "on": "on_attack_roll",
+          "action": "force_crit",
+          "every": 4
+        },
+        {
+          "type": "build_modifier",
+          "key": "crit_damage_bonus",
+          "value": -0.25
+        }
+      ],
+      "tags": [],
+      "pool_weight": 10
+    },
+    {
+      "id": "hollow_hourglass",
+      "name": "Hollow Hourglass",
+      "rarity": "rare",
+      "family": "spellwright",
+      "description": "Every kill restores 6 mana. -15 max HP.",
+      "cost": "-15 max HP.",
+      "effects": [
+        {
+          "type": "build_modifier",
+          "key": "kill_mana",
+          "value": 6
+        },
+        {
+          "type": "build_modifier",
+          "key": "max_hp",
+          "value": -15
+        }
+      ],
+      "tags": [],
+      "pool_weight": 10
+    },
+    {
+      "id": "moneylenders_scale",
+      "name": "Lender's Scale",
+      "rarity": "rare",
+      "family": "purse",
+      "description": "Interest: clearing a room pays 10% of your gold (up to 20). -15 max HP.",
+      "cost": "-15 max HP.",
+      "effects": [
+        {
+          "type": "build_hook",
+          "on": "on_room_cleared",
+          "action": "interest",
+          "amount": 0.1,
+          "cap": 20
+        },
+        {
+          "type": "build_modifier",
+          "key": "max_hp",
+          "value": -15
+        }
+      ],
+      "tags": [],
+      "pool_weight": 10
+    },
+    {
+      "id": "wardens_buckler",
+      "name": "Warden's Buckler",
+      "rarity": "rare",
+      "family": "bulwark",
+      "description": "When you are hit, you retaliate for 10 + 1 per level damage within 64 px. Your attacks deal 10% less damage.",
+      "cost": "Your attacks deal 10% less damage.",
+      "effects": [
+        {
+          "type": "build_hook",
+          "on": "on_damaged",
+          "action": "burst",
+          "amount": 10,
+          "per_level": 1,
+          "radius": 64
+        },
+        {
+          "type": "build_modifier",
+          "key": "damage_pct",
+          "value": -0.1
+        }
+      ],
+      "tags": [],
+      "pool_weight": 10
+    },
+    {
+      "id": "berserkers_knot",
+      "name": "Berserker's Knot",
+      "rarity": "rare",
+      "family": "bruiser",
+      "description": "Each hit you take adds 10% damage to your next swing (up to 40%). -10 max HP.",
+      "cost": "-10 max HP.",
+      "effects": [
+        {
+          "type": "build_hook",
+          "on": "on_damaged",
+          "action": "charge",
+          "cap": 4,
+          "group": "fury"
+        },
+        {
+          "type": "build_hook",
+          "on": "on_attack_roll",
+          "action": "damage_pct",
+          "amount": 0.1,
+          "per_charge": true,
+          "group": "fury"
+        },
+        {
+          "type": "build_modifier",
+          "key": "max_hp",
+          "value": -10
+        }
+      ],
+      "tags": [],
       "pool_weight": 10
     }
   ]

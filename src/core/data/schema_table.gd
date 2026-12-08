@@ -51,10 +51,16 @@ const SCRIPTS: Dictionary[StringName, GDScript] = {
 	&"controls": preload("res://src/core/data/schemas/controls_schema.gd"),
 	&"audio": preload("res://src/core/data/schemas/audio_schema.gd"),
 	&"classes": preload("res://src/core/data/schemas/classes_schema.gd"),
+	&"keepsakes": preload("res://src/core/data/schemas/keepsakes_schema.gd"),  # [lane:bonds-keepsakes]
 }
 
 ## Folder (data-relative) holding one file per balance section.
 const BALANCE_DIR: String = "balance/"
+## Extra top-level keys a balance file may carry beside its section, by
+## section (read straight from the file by their owners, not through GameDb).
+const BALANCE_EXTRA_KEYS: Dictionary = {
+	"debug": ["bot_policies"],  # src/debug/batch/bot_policy.gd, the batch bot's play styles
+}
 
 var _schemas: Dictionary[StringName, Dictionary] = {}
 var _checks: Dictionary[StringName, Callable] = {}
@@ -127,6 +133,11 @@ func type_for_file(file: String) -> StringName:
 		elif f == file:
 			return type_name
 	return &""
+
+
+## The extra envelope keys balance section [param section] may carry.
+func balance_extra_keys(section: String) -> Array:
+	return BALANCE_EXTRA_KEYS.get(section, [])
 
 
 ## For "balance/<section>.json" returns the section name, otherwise "".

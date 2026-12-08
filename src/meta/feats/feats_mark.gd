@@ -13,7 +13,7 @@ extends Node2D
 const P = preload("res://src/meta/tavern/tavern_palette.gd")
 const NODE_NAME: StringName = &"FeatsMark"
 ## Where the slate stands beside the "something new to say" candle.
-const BESIDE_MARKER: Vector2 = Vector2(12, 0)
+const BESIDE_MARKER: Vector2 = Vector2(-14, 6)  # [lane:screens] left of the candle, which now stands beside the name plate (screens round 5)
 
 ## Lines waiting to be claimed (the slate hides at 0).
 var count: int = 0

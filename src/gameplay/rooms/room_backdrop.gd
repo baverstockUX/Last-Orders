@@ -23,7 +23,9 @@ var mid_texture: Texture2D
 ## Builds everything. [param area]: backdrop id ("act1"); [param ramp_id]:
 ## fallback ramp ("M", "T", "V"); [param parallax]: balance.rooms.parallax;
 ## [param ambience]: balance.rooms.ambience.<act>; [param bounds]: room pixels.
-func setup(area: String, ramp_id: String, parallax: Dictionary, ambience: Dictionary, bounds: Rect2, boss: bool, boss_scale: float) -> void:
+## [param lighting] (optional) lifts the layers and the tint for [param act]
+## (the scorecard readability lift, [RoomLightingConfig]).
+func setup(area: String, ramp_id: String, parallax: Dictionary, ambience: Dictionary, bounds: Rect2, boss: bool, boss_scale: float, lighting: RoomLightingConfig = null, act: int = 1) -> void:
 	z_index = -10
 	far_texture = _load(area, "far")
 	mid_texture = _load(area, "mid")
@@ -32,17 +34,53 @@ func setup(area: String, ramp_id: String, parallax: Dictionary, ambience: Dictio
 	if mid_texture == null:
 		mid_texture = _cached(ramp_id, "mid")
 	var repeat_px: float = float(parallax.get("repeat_px", VIEW_W))
-	_add_layer("Far", far_texture, float(parallax.get("far", 0.1)), repeat_px, float(parallax.get("far_shade", 1.0)))
-	_add_layer("Mid", mid_texture, float(parallax.get("mid", 0.35)), repeat_px, float(parallax.get("mid_shade", 1.0)))
+	var far_gain: float = lighting.far_gain_for(act) if lighting != null else 1.0
+	var mid_gain: float = lighting.mid_gain_for(act) if lighting != null else 1.0
+	_add_layer("Far", far_texture, float(parallax.get("far", 0.1)), repeat_px, float(parallax.get("far_shade", 1.0)) * far_gain)
+	_add_layer("Mid", mid_texture, float(parallax.get("mid", 0.35)), repeat_px, float(parallax.get("mid_shade", 1.0)) * mid_gain)
+	var cap: float = lighting.value_cap_for(act) if lighting != null else 1.0  # [lane:combat]
+	if cap < 1.0:
+		_cap_layers(cap)
+	if lighting != null and lighting.backdrop_unlit:  # [lane:combat] art round 3
+		_unlit_layers()
 	_add_dust(bounds, Color(str(ambience.get("dust", "#988C94"))), int(ambience.get("dust_amount", 24)))
 	var cm := CanvasModulate.new()
 	cm.name = "Gloom"
 	var tint := Color(str(ambience.get("modulate", "#6a5e8a")))
+	if lighting != null:
+		tint = lighting.lifted_tint(tint, act)
 	if boss:
 		tint = tint * boss_scale
 		tint.a = 1.0
 	cm.color = tint
 	add_child(cm)
+
+
+# Art round 2 ([lane:combat]): holds every backdrop pixel at or under luma
+# [param cap] (art bible 4.5), scaling brighter pixels down to it, and keeps
+# the soft candle lights off the capped layers.
+func _cap_layers(cap: float) -> void:
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://src/gameplay/rooms/lighting/backdrop_cap.gdshader")
+	mat.set_shader_parameter(&"cap", cap)
+	for layer: Node in get_children():
+		if layer is Parallax2D:
+			for s: Node in layer.get_children():
+				if s is Sprite2D:
+					(s as Sprite2D).material = mat
+					# Candle lights add after the cap; under a cap they skip the
+					# backdrop (the stepped pools still light the wall).
+					(s as Sprite2D).light_mask = 0
+
+
+# Art round 3 ([lane:combat]): the soft lights skip the backdrop layers
+# (the stepped pools light the wall instead).
+func _unlit_layers() -> void:
+	for layer: Node in get_children():
+		if layer is Parallax2D:
+			for s: Node in layer.get_children():
+				if s is CanvasItem:
+					(s as CanvasItem).light_mask = 0
 
 
 static func _cached(ramp_id: String, layer: String) -> Texture2D:

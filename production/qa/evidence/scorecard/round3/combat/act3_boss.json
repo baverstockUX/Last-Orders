@@ -1,0 +1,27 @@
+{
+  "act": 3,
+  "enemies": [
+    {
+      "bright": 0.614,
+      "gap": 0.339,
+      "id": "croupiers_champion",
+      "luma": 0.289,
+      "ratio": 2.042,
+      "ring": 0.275
+    }
+  ],
+  "enemies_on_screen": 1,
+  "enemy_luma": 0.289,
+  "enemy_ratio": 2.04,
+  "hero": {
+    "bright": 0.829,
+    "gap": 0.581,
+    "luma": 0.342,
+    "ratio": 2.949,
+    "ring": 0.248
+  },
+  "plane": 0.445,
+  "room": "a3_boss_champion_ring",
+  "wall": 0.145,
+  "zoom": 1.0
+}

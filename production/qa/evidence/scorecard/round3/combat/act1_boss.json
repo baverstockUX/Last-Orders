@@ -1,0 +1,27 @@
+{
+  "act": 1,
+  "enemies": [
+    {
+      "bright": 0.469,
+      "gap": 0.276,
+      "id": "cellar_warden",
+      "luma": 0.253,
+      "ratio": 2.137,
+      "ring": 0.193
+    }
+  ],
+  "enemies_on_screen": 1,
+  "enemy_luma": 0.253,
+  "enemy_ratio": 2.14,
+  "hero": {
+    "bright": 0.855,
+    "gap": 0.643,
+    "luma": 0.289,
+    "ratio": 3.454,
+    "ring": 0.212
+  },
+  "plane": 0.552,
+  "room": "a1_boss_warden_cellar",
+  "wall": 0.166,
+  "zoom": 1.0
+}

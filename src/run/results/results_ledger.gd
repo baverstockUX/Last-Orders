@@ -60,17 +60,66 @@ static func outcome_of(result: Dictionary) -> String:
 	return outcome if OUTCOMES.has(outcome) else "death"
 
 
-## The Embers breakdown line for [param result]: rooms, gold, Mara's tip and
-## any bonus (the rest of the total).
+## The Embers breakdown line for [param result]: rooms, gold, Mara's tip,
+## any bonus (the rest of the total) and the House Stakes bonus
+## ([code]result.stakes.bonus_embers[/code], design/gdd/scorecard/house-stakes.md).
+## Embers the night pays in all: the run's [code]embers[/code] plus any House
+## Stakes prize Embers (credited to the profile on their own, so the page's
+## total must add them or it disagrees with its own prize line; screens
+## round 2).
+static func embers_total(result: Dictionary) -> int:
+	return int(result.get("embers", 0)) + prize_embers(result)
+
+
+## The House Stakes prize Embers in [param result] (0 without a stakes block).
+static func prize_embers(result: Dictionary) -> int:
+	var block: Variant = result.get("stakes")
+	if not (block is Dictionary):
+		return 0
+	var total: int = 0
+	for p: Variant in (block as Dictionary).get("prizes", []):
+		if p is Dictionary:
+			total += maxi(0, int((p as Dictionary).get("embers", 0)))
+	return total
+
+
 static func embers_parts(result: Dictionary, words: Dictionary) -> String:
 	var rooms_e: int = int(result.get("embers_rooms", 0))
 	var gold_e: int = int(result.get("embers_gold", 0))
 	var tip_e: int = int(result.get("embers_tip", 0))
-	var bonus_e: int = maxi(0, int(result.get("embers", 0)) - rooms_e - gold_e - tip_e)
+	var stakes_block: Variant = result.get("stakes")
+	var stakes_e: int = maxi(0, int((stakes_block as Dictionary).get("bonus_embers", 0))) if stakes_block is Dictionary else 0
+	var bonus_e: int = maxi(0, int(result.get("embers", 0)) - rooms_e - gold_e - tip_e - stakes_e)
 	var parts: String = str(words.get("embers_parts", "")).format({"rooms": rooms_e, "gold": gold_e, "tip": tip_e})
 	if bonus_e > 0:
 		parts += str(words.get("embers_bonus", "")).format({"bonus": bonus_e})
+	if stakes_e > 0:
+		parts += str(words.get("embers_stakes", "   House Stakes {stakes}")).format({"stakes": stakes_e})
+	var prize_e: int = prize_embers(result)
+	if prize_e > 0:
+		parts += str(words.get("embers_prize", "  Prize +{prize}")).format({"prize": prize_e})
 	return parts
+
+
+## [param parts] (the Embers breakdown, its items joined by [param sep])
+## broken into lines no wider than [param width], as [param measure]
+## (func(String) -> float) measures them: lines break only between items,
+## so no separator is left dangling at a line's end or start (screens
+## round 3). One item wider than [param width] keeps a line of its own.
+static func wrap_parts(parts: String, sep: String, width: float, measure: Callable) -> String:
+	var items: PackedStringArray = parts.split(sep, false)
+	var lines: PackedStringArray = []
+	var cur: String = ""
+	for it: String in items:
+		var trial: String = it if cur == "" else cur + sep + it
+		if cur != "" and float(measure.call(trial)) > width:
+			lines.append(cur)
+			cur = it
+		else:
+			cur = trial
+	if cur != "":
+		lines.append(cur)
+	return "\n".join(lines)
 
 
 ## [param seconds] as minutes and seconds ("7:05"), or hours too past an

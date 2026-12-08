@@ -137,6 +137,7 @@ func _on_scene_changed(id: StringName) -> void:
 		if str(Profile.data.get_flag("last_run.result", "")) == "death":
 			fire("tavern:after_death")
 		fire("scene:tavern")
+		GentleOfferCard.maybe_offer(self)  # [lane:gentle-nights]
 		return
 	fire("scene:" + String(id))
 

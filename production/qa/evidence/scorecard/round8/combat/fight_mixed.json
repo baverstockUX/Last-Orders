@@ -1,0 +1,35 @@
+{
+  "act": 1,
+  "enemies": [
+    {
+      "bright": 0.684,
+      "gap": 0.562,
+      "id": "cellar_grunt",
+      "luma": 0.387,
+      "ratio": 4.271,
+      "ring": 0.122
+    },
+    {
+      "bright": 0.684,
+      "gap": 0.587,
+      "id": "tallow_moth",
+      "luma": 0.422,
+      "ratio": 4.987,
+      "ring": 0.097
+    }
+  ],
+  "enemies_on_screen": 2,
+  "enemy_luma": 0.405,
+  "enemy_ratio": 4.63,
+  "hero": {
+    "bright": 0.748,
+    "gap": 0.61,
+    "luma": 0.338,
+    "ratio": 4.239,
+    "ring": 0.138
+  },
+  "plane": 0.39,
+  "room": "a1_fight_great_cellar",
+  "wall": 0.168,
+  "zoom": 1.5
+}

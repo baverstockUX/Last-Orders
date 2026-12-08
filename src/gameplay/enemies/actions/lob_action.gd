@@ -15,6 +15,8 @@ var face: int = 1
 var _from: Vector2 = Vector2.ZERO
 var _impacted: bool = false
 var _hit: bool = false
+## The styled drop marker's ground point this tick (INF before the first probe).
+var _preview_ground: Vector2 = Vector2.INF
 
 
 func _on_tell() -> void:
@@ -61,6 +63,8 @@ func _lingers() -> bool:
 
 
 func _tick(_d: float) -> void:
+	if not released and attack.kind == &"lob" and _body_ok() and not body.is_boss and body.telegraph.styled():
+		_preview_ground = _floor_point(body.target_feet().x)
 	if released and attack.kind == &"lob" and not _impacted and live_t >= attack.pf("flight_s", 1.0):
 		_impact()
 		done()
@@ -68,6 +72,8 @@ func _tick(_d: float) -> void:
 
 func _impact() -> void:
 	_impacted = true
+	if _under != null:
+		_under.queue_redraw()  # [lane:combat] art round 5: the landing ring goes with the drop
 	if not _body_ok():
 		return
 	var feet: Vector2 = body.target_feet()
@@ -99,16 +105,29 @@ func _draw() -> void:
 				UiThemeBuilder.draw_world_text(self, p + Vector2(-30, -31), str(face), UiThemeBuilder.live_role_size(&"heading"), P.SPARK, 60.0, HORIZONTAL_ALIGNMENT_CENTER)
 		return
 	if not released:
+		_draw_drop_preview()
 		return
+	if _flat_ring():
+		_ring_layer().queue_redraw()  # [lane:combat] art round 5: the landing ring while it falls
+	elif _under != null:
+		_under.queue_redraw()  # [lane:combat] clears the preview ring once thrown
 	var fk: float = clampf(live_t / maxf(0.05, attack.pf("flight_s", 1.0)), 0.0, 1.0)
+	var flat: bool = _flat_ring()
 	for p: Vector2 in points:
-		draw_ground_ring(p, radius, P.TELL, 0.15 + 0.08 * fk, fk)
+		# Art round 5 ([lane:combat]): a styled foe's landing mark stays the
+		# one flat Ember red ring with ticks it showed in the tell (drawn on
+		# the under layer), never a filled dome, which read as a ward.
+		if not flat:
+			draw_ground_ring(p, radius, P.TELL, 0.15 + 0.08 * fk, fk)
 		var pos: Vector2 = _from.lerp(p + Vector2(0, -12), fk) + Vector2(0, -sin(fk * PI) * 140.0)
 		match String(attack.params.get("style", "keg")):
 			"wax":
-				draw_circle(pos, 6.0, P.INK)
-				draw_circle(pos, 5.0, P.STRAW)
-				draw_circle(pos + Vector2(-1, -2), 2.0, P.FLAME)
+				if flat:
+					TellMarks.draw_hostile_drop(self, pos.round(), fk)  # [lane:combat] art round 5
+				else:
+					draw_circle(pos, 6.0, P.INK)
+					draw_circle(pos, 5.0, P.STRAW)
+					draw_circle(pos + Vector2(-1, -2), 2.0, P.FLAME)
 			"net":
 				draw_set_transform(pos, fk * TAU, Vector2.ONE)
 				for k: int in 4:
@@ -124,6 +143,66 @@ func _draw() -> void:
 				draw_rect(Rect2(-10, 5, 20, 2), P.ASH)
 				draw_rect(Rect2(-10, -12, 20, 1), P.TAN)
 				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## Styled non-boss lobs (scorecard readability, art round 2): during the
+## tell, a dotted arc along the real throw (from where the release throws,
+## on the flight's arc) down to where the lob will land (under the target
+## now; the release fixes it there), and a ground ring whose ticks close in.
+func _draw_drop_preview() -> void:
+	if attack.kind != &"lob" or not _body_ok() or body.is_boss or not body.telegraph.styled():
+		return
+	var from: Vector2 = body.global_position + Vector2(float(body.facing) * 20.0, -body.def.body_size.y * 0.9)
+	var ground: Vector2 = _preview_ground
+	if ground == Vector2.INF:
+		return
+	# Art round 4 ([lane:combat]): the arc starts at the moth; the ring is
+	# drawn on a layer under the hero, so it never covers his boots.
+	if material == null:
+		material = TellMarks.unshaded_material()  # [lane:combat] art round 6: arc and drop in exact F3
+	TellMarks.draw_drop_arc(self, from - global_position, ground - global_position, body.telegraph.tell_colour(), body.telegraph.style, TellMarks.LOB_ARC_PX, t)
+	_ring_layer().queue_redraw()
+
+
+var _under: Node2D = null
+
+
+## Art round 4: the node the drop ring draws on, at the absolute z of the
+## enemy bodies (one under the hero, who draws over enemies).
+func _ring_layer() -> Node2D:
+	if _under == null:
+		_under = Node2D.new()
+		_under.name = "DropRing"
+		_under.z_as_relative = false
+		_under.z_index = TellMarks.absolute_z(body) if _body_ok() else 0
+		_under.light_mask = 0
+		_under.material = TellMarks.unshaded_material()  # [lane:combat] art round 6: exact F3, no light or tint
+		_under.draw.connect(_draw_ring_under)
+		add_child(_under)
+	return _under
+
+
+func _draw_ring_under() -> void:
+	if attack.kind != &"lob" or not _flat_ring():
+		return
+	# Art round 5 ([lane:combat]): one ring look from tell to landing: flat,
+	# steady Ember red F3 (never the Flame pulse), ticks closing over the
+	# tell and closed while the drop falls.
+	if released:
+		if _impacted:
+			return
+		for p: Vector2 in points:
+			TellMarks.draw_drop_ring(_under, p - _under.global_position, radius, 1.0, P.TELL, body.telegraph.style)
+		return
+	if _preview_ground == Vector2.INF:
+		return
+	TellMarks.draw_drop_ring(_under, _preview_ground - _under.global_position, radius, tell_k(), P.TELL, body.telegraph.style)
+
+
+## Art round 5: true when this lob marks its landing with the flat tell
+## ring (a styled, non-boss thrower).
+func _flat_ring() -> bool:
+	return _body_ok() and not body.is_boss and body.telegraph.styled()
 
 
 func _draw_die(pos: Vector2, tumbling: bool) -> void:

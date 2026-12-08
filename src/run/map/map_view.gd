@@ -31,6 +31,10 @@ signal node_chosen(node_id: String)
 signal selection_changed(node: MapNode, reachable: bool, known: bool)
 ## The pointer (or a tap) is on the boss teaser at the bottom of the view.
 signal boss_teased
+## The selected chamber scrolled out of view ([param in_view] false) or back
+## in (true), so the side card never describes a chamber the player cannot
+## see (screens round 2: the card and header lagged a free look).
+signal look_changed(in_view: bool)
 
 ## Movement under which a press still counts as a tap (game px).
 const TAP_SLOP: float = 8.0
@@ -75,6 +79,10 @@ var _max_dark: float = 0.86
 var _teaser: Dictionary = {}
 ## Band at the bottom of the view kept clear of chamber floors (key hints).
 var _hint_clear: float = 20.0
+## Seconds a toast stays up (balance.ui.toast_s) and the teaser label's fade.
+var _toast_s: float = 2.5
+var _toast_left: float = 0.0
+var _teaser_alpha: float = 1.0
 var _world: Control
 var _terrain: CutawayTerrain
 var _fx: Control
@@ -86,6 +94,7 @@ var _shade: ColorRect
 var _mat: ShaderMaterial
 var _marks: Control
 var _scroll: float = 0.0
+var _sel_in_view: bool = true
 var _scroll_target: float = 0.0
 var _time: float = 0.0
 var _hero_pos: Vector2 = Vector2.ZERO
@@ -128,6 +137,9 @@ func setup(p_graph: MapGraph, p_visited: Array[String], p_current: String, p_rea
 	_max_dark = clampf(float(info.get("max_dark", _max_dark)), 0.0, 1.0)
 	var teaser: Variant = info.get("boss_teaser", {})
 	_teaser = teaser if teaser is Dictionary else {}
+	_toast_s = float(info.get("toast_s", _toast_s))
+	if not Bus.toast_requested.is_connected(_on_toast):
+		Bus.toast_requested.connect(_on_toast)
 	clip_contents = true
 	focus_mode = Control.FOCUS_ALL
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -298,6 +310,8 @@ func _emit_selection() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	_toast_left = maxf(0.0, _toast_left - delta)
+	_teaser_alpha = BossTeaser.label_alpha(_teaser_alpha, _toast_left, delta, float(_teaser.get("toast_fade_s", 0.2)))
 	if not input_locked:
 		var stick: float = Input.get_axis(&"ui_up", &"ui_down")
 		if absf(stick) > 0.5:
@@ -308,11 +322,29 @@ func _process(delta: float) -> void:
 	if absf(_scroll - _scroll_target) < 0.25:
 		_scroll = _scroll_target
 	_apply_scroll()
+	_track_look()
 	_place_hero()
 	_update_lights()
 	_fx.queue_redraw()
 	_lamp.queue_redraw()
 	_marks.queue_redraw()
+
+
+## Raises [signal look_changed] when the selected chamber leaves or
+## re-enters the view (at rest, not while walking).
+func _track_look() -> void:
+	if plan == null or cursor == null or _walking:
+		return
+	var sel: MapNode = cursor.selected()
+	var inside: bool = true
+	if sel != null and _inspect == null:
+		var c: CutawayLayout.Chamber = plan.chamber(sel.id())
+		if c != null:
+			var top: float = c.rect.position.y - roundf(_scroll)
+			inside = top + c.rect.size.y > 0.0 and top < size.y
+	if inside != _sel_in_view:
+		_sel_in_view = inside
+		look_changed.emit(inside)
 
 
 func _apply_scroll() -> void:
@@ -730,7 +762,9 @@ func _draw_marks() -> void:
 		outline.append(outline[0])
 		var known: bool = CutawayCursor.type_known(c.node, t)
 		if not known:
-			_marks.draw_polyline(outline, Color(_th.rock_hi.lerp(RunPalette.N6, 0.4), 0.35), 1.0)
+			# Unlit chambers keep their shape in Dusk N4, so what is coming still
+			# reads on the dark rock (screens round 2).
+			_marks.draw_polyline(outline, Color(RunPalette.N4, 0.95), 1.0)
 		if cursor.is_reachable(c.node):
 			if c.node == sel:
 				_draw_selection(c, outline)
@@ -741,7 +775,7 @@ func _draw_marks() -> void:
 		if c.node.type == MapNode.BOSS or c.node.type == MapNode.FINAL:
 			var bname: String = str(_info.get("final_name", "")) if c.node.type == MapNode.FINAL else str(_info.get("boss_label", _info.get("boss_name", "")))
 			if bname != "":
-				_glyph(bname.to_upper(), Vector2(c.centre().x, c.rect.end.y + 14.0), &"LabelMicro", RunPalette.F3.lerp(RunPalette.N8, 0.25))
+				_glyph(bname, Vector2(c.centre().x, c.rect.end.y + 14.0), &"LabelMicro", RunPalette.W6)
 		elif known and c.node.content.get("tale_pin", false):
 			# Tobin's quill pinned on the wall at the top right of the
 			# chamber's picture (clear of the ladders at the chamber's sides).
@@ -749,11 +783,30 @@ func _draw_marks() -> void:
 			var ps: Vector2i = MapArt.prop_size(c.node.type)
 			var po: Vector2 = MapArt.prop_origin(CutawayTerrain.vignette_base(c), ps)
 			MapArt.draw_mark(_marks, &"quill", po + Vector2(ps.x - qs.x, -2.0))
+	# The greedy and safe lanes: pennants, purses and the lane tallies.
+	# Nothing pokes out from under the key hint strip, which grows with the
+	# Text size (screens round 4).  # [lane:screens]
+	var pct: float = maxf(1.0, float(AccessibilityApplier.text_scale_pct(UiThemeBuilder.live_settings())) / 100.0)
+	LaneMarks.draw(_marks, plan, graph, is_known, _tfont(&"LabelMicro"), _tsize(&"LabelMicro"), roundf(_scroll) + size.y - _hint_clear * pct)
 	_marks.draw_set_transform(Vector2.ZERO)
 	_draw_boss_teaser()
 
 
 # --- The boss teaser (pinned to the bottom of the view) -----------------------------
+
+# A toast is going up (bottom centre, over the teaser's label): the label
+# steps aside for its stay and fade (map-routes.md, toast fix).
+func _on_toast(text: String) -> void:
+	# Toasts now have their own lane under the strip (run_map.gd), so the
+	# label stays unless the config asks it to step aside.
+	if not text.is_empty() and bool(_teaser.get("hide_under_toast", false)):
+		_toast_left = _toast_s + float(_teaser.get("toast_fade_s", 0.2))
+
+
+## The teaser label's opacity now (1 shown, 0 hidden under a toast).
+func teaser_label_alpha() -> float:
+	return _teaser_alpha
+
 
 ## The lair's chamber, or null when the act has none.
 func _lair() -> CutawayLayout.Chamber:
@@ -808,13 +861,16 @@ func _draw_boss_teaser() -> void:
 		var on: bool = fmod(_time * 1.3 + float(b.x) * 0.07, 1.0) < 0.6
 		_marks.draw_rect(Rect2(r.position + Vector2(b) + Vector2(-1.0, -5.0), Vector2(2, 2)), RunPalette.F3 if on else RunPalette.F2)
 	var text: String = str(_info.get("boss_label", ""))
-	if text.is_empty():
+	if text.is_empty() or _teaser_alpha <= 0.01:
 		return
 	var font: Font = _tfont(&"LabelMicro")
 	var fs: int = _tsize(&"LabelMicro")
 	var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var cx: float = clampf(r.get_center().x, w * 0.5 + 4.0, size.x - w * 0.5 - 4.0)
-	_glyph(text, Vector2(cx, r.position.y - 4.0), &"LabelMicro", RunPalette.F3.lerp(RunPalette.N8, 0.35))
+	# 8 px clear of the left edge and 16 px of the side card's frame, so a
+	# long line at a large Text size never reads as touching it (screens round 3).
+	var cx: float = clampf(r.get_center().x, w * 0.5 + 8.0, size.x - w * 0.5 - 16.0)
+	# Straw W6: an atmospheric line, not a warning (art bible 4.3; no off-palette tint).
+	_glyph(text, Vector2(cx, r.position.y - 4.0), &"LabelMicro", Color(RunPalette.W6, _teaser_alpha), true, _teaser_alpha)
 
 
 ## Gold footprints along the way to the selected chamber: on the floor
@@ -847,21 +903,20 @@ func _draw_route(sel: MapNode) -> void:
 		acc += seg
 
 
-## The cursor on the selected chamber: a lit rim, gold corner brackets and a
+## The cursor on the selected chamber: an H4 rim, Candle corner brackets and a
 ## bobbing arrow, strong enough to read at a glance on a pad or a phone.
 func _draw_selection(c: CutawayLayout.Chamber, outline: PackedVector2Array) -> void:
-	_marks.draw_polyline(outline, Color(RunPalette.N1, 0.85), 3.0)
-	_marks.draw_polyline(outline, RunPalette.F5, 1.0)
+	MapFocusMarks.draw_ring(_marks, outline)  # [lane:screens] round 6: focus is Candle outside H4, never Gold
 	var r: Rect2 = c.rect.grow(3.0)
 	var bob: float = roundf(sin(_time * TAU * _pulse_hz) * _arrow_bob_px)
 	var inset: float = 1.0 if fmod(_time * _pulse_hz, 1.0) < 0.5 else 0.0
 	var tl := Vector2(r.position.x + inset, r.position.y + inset)
 	var br := Vector2(r.end.x - 5.0 - inset, r.end.y - 5.0 - inset)
-	MapArt.draw_mark(_marks, &"corner", tl)
-	MapArt.draw_mark(_marks, &"corner", Vector2(br.x, tl.y), Color.WHITE, true)
-	MapArt.draw_mark(_marks, &"corner", Vector2(tl.x, br.y), Color.WHITE, false, true)
-	MapArt.draw_mark(_marks, &"corner", br, Color.WHITE, true, true)
-	MapArt.draw_mark(_marks, &"arrow", Vector2(roundf(c.centre().x - 4.0), r.position.y - 8.0 + bob))
+	MapFocusMarks.draw_corner(_marks, tl, false, false)  # [lane:screens]
+	MapFocusMarks.draw_corner(_marks, Vector2(br.x, tl.y), true, false)  # [lane:screens]
+	MapFocusMarks.draw_corner(_marks, Vector2(tl.x, br.y), false, true)  # [lane:screens]
+	MapFocusMarks.draw_corner(_marks, br, true, true)  # [lane:screens]
+	MapFocusMarks.draw_arrow(_marks, Vector2(roundf(c.centre().x - 4.0), r.position.y - 8.0 + bob))  # [lane:screens]
 
 
 func _draw_gauge() -> void:
@@ -894,12 +949,16 @@ func _draw_gauge() -> void:
 		_marks.draw_rect(Rect2(x - 1, y, 6, 1), col)
 		if big:
 			MapIcons.draw_node_icon(_marks, &"boss" if first.type == MapNode.BOSS else &"final", Vector2(x + 13, y), 0.62, col)
-		else:
+		var num_w: float = 6.0
+		if not big:
 			_glyph(str(r), Vector2(x + 13, y + 4), &"LabelMicro", col, false)
+			num_w = _tfont(&"LabelMicro").get_string_size(str(r), HORIZONTAL_ALIGNMENT_LEFT, -1, _tsize(&"LabelMicro")).x
 		if here:
-			# The candle stub marks where the hero stands (art bible 7).
-			MapArt.draw_mark(_marks, &"candle_stub", Vector2(x + 20, y - 4))
-			MapArt.draw_flame(_marks, MapArt.CANDLE, Vector2(x + 22, y - 2), _time, _flame_fps)
+			# The candle stub marks where the hero stands (art bible 7), 3 px
+			# clear of the numeral at any Text size.
+			var sx: float = roundf(maxf(x + 20.0, x + 13.0 + num_w * 0.5 + 3.0))
+			MapArt.draw_mark(_marks, &"candle_stub", Vector2(sx, y - 4))
+			MapArt.draw_flame(_marks, MapArt.CANDLE, Vector2(sx + 2.0, y - 2), _time, _flame_fps)
 
 
 ## The act sign at the top of the cutaway: a carved oak board hung on chains
@@ -960,13 +1019,13 @@ func _plaque(text: String, centre: Vector2) -> void:
 	_marks.draw_string(font, Vector2(roundf(centre.x - tw * 0.5), r.position.y + 1.0 + asc), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, RunPalette.W6)
 
 
-func _glyph(t: String, centre: Vector2, variation: StringName, col: Color, outline: bool = true) -> void:
+func _glyph(t: String, centre: Vector2, variation: StringName, col: Color, outline: bool = true, alpha: float = 1.0) -> void:
 	var font: Font = _tfont(variation)
 	var fs: int = _tsize(variation)
 	var w: float = font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var p := Vector2(roundf(centre.x - w * 0.5), roundf(centre.y))
 	if outline:
-		_marks.draw_string_outline(font, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 3, Color(RunPalette.N1, 0.9))
+		_marks.draw_string_outline(font, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 3, Color(RunPalette.N1, 0.9 * alpha))
 	_marks.draw_string(font, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 
 

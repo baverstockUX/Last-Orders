@@ -30,6 +30,7 @@ var _live: bool = false
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	material = TellMarks.unshaded_material()  # [lane:combat] art round 9: Candle samples Candle, no light lifts it to white
 	# Over the fighter and whatever the swing passes through.
 	z_index = int(cfg.get("z_index", 1))
 

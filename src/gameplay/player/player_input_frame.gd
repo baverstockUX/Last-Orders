@@ -20,6 +20,8 @@ var heavy_pressed: bool = false
 var dash_pressed: bool = false
 var cast_pressed: bool = false
 var drop_pressed: bool = false
+## Push your luck: spend Luck to reroll the dice tray's front die (R14).
+var luck_pressed: bool = false
 
 var _prev_jump_held: bool = false
 
@@ -33,6 +35,7 @@ func consume() -> void:
 	dash_pressed = false
 	cast_pressed = false
 	drop_pressed = false
+	luck_pressed = false
 
 
 ## Reads the gameplay actions. One-shot presses are OR-ed in, so a press made
@@ -53,6 +56,8 @@ func read_actions() -> void:
 	cast_pressed = cast_pressed or Input.is_action_just_pressed(&"cast")
 	if InputMap.has_action(&"drop"):
 		drop_pressed = drop_pressed or Input.is_action_just_pressed(&"drop")
+	if InputMap.has_action(&"push_luck"):
+		luck_pressed = luck_pressed or Input.is_action_just_pressed(&"push_luck")
 
 
 ## Clears everything (menu opened: input-and-controls.md rule 7).

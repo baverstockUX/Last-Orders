@@ -97,9 +97,9 @@
       "elite_d_bonus": 4,
       "hit_stop_s": 0.05,
       "save_popup_s": 1.0,
-      "spikes": {"damage": 12, "save_stat": "wits", "save_d": 8, "on_save": "half", "dormant_s": 2.0, "warning_s": 0.5, "extended_s": 0.8, "knockback_up": 400, "phase_step_s": 0.7},
+      "spikes": {"damage": 12, "save_stat": "wits", "save_d": 8, "on_save": "half", "dormant_s": 2.0, "warning_s": 0.7, "extended_s": 0.8, "knockback_up": 400, "phase_step_s": 0.7},
       "barrel_rack": {"damage": 18, "enemy_damage": 30, "enemy_poise": 30, "save_stat": "finesse", "save_d": 8, "on_save": "half", "warning_s": 0.6, "trigger_width_tiles": 2, "fall_speed": 720},
-      "mould": {"tick_damage": 4, "tick_s": 1.0, "poison_s": 3.0, "save_stat": "wits", "save_d": 8, "on_save": "negate", "recheck_s": 1.0},
+      "mould": {"tick_damage": 4, "tick_s": 1.0, "poison_s": 2.0, "save_stat": "wits", "save_d": 8, "on_save": "negate", "recheck_s": 1.0},
       "ember": {"tick_damage": 4, "tick_s": 0.5, "poison_s": 0.0, "save_stat": "finesse", "save_d": 12, "on_save": "half", "recheck_s": 0.5}
     },
     "camera": {
@@ -109,7 +109,20 @@
       "follow_speed": 8.0,
       "vertical_bias_px": -24,
       "shake_frequency": 30.0,
-      "max_shake_px": 10.0
+      "max_shake_px": 10.0,
+      "_comment": "Framing (CameraFraming, scorecard readability): zoom is the fight and elite base zoom, zoom_min the furthest it pulls back to keep a threat within fit_range_px (tell_fit_range_px while it telegraphs) in frame with fit_margin_px to spare, boss_zoom the boss room zoom. crisp rests only on zooms where one art pixel is whole screen pixels. Zooming out eases at zoom_out_speed at once; zooming in waits zoom_in_hold_s then eases at zoom_in_speed. frame_bias leans the focus towards the framed threats. Under Reduce motion the zoom holds at reduced_motion_zoom and never moves. entry_inset_cells (art round 2): the hero starts up to that many cells in from a wall-side spawn along the same floor (never next to a hazard or an enemy spawn), so the opening frame is not pinned to the wall. Art round 3: entry_clear_px keeps that cell clear of enemy spawn markers; nearest_bias leans the focus that share of the way to the nearest framed threat (0.5, their midpoint); boss_margin_px keeps a framed boss clear of the screen edge. Art round 4: hero_margin_px is the least room, in view px, kept between the hero's body and every screen edge (only the room's own end may come closer).",
+      "zoom": 1.5,
+      "zoom_min": 1.0,
+      "boss_zoom": 1.0,
+      "crisp": true,
+      "zoom_in_speed": 2.5,
+      "zoom_out_speed": 6.0,
+      "zoom_in_hold_s": 0.6,
+      "fit_range_px": 300,
+      "tell_fit_range_px": 520,
+      "fit_margin_px": 40,
+      "frame_bias": 0.35,
+      "reduced_motion_zoom": 1.0, "entry_inset_cells": 6, "entry_clear_px": 48, "nearest_bias": 0.5, "boss_margin_px": 32, "hero_margin_px": 24, "boss_overscan_px": 96, "_comment_round5": "Art round 5 (lane combat): boss_overscan_px lets the camera look up to that far past the room end while a framed boss's drawn art hangs over it, so the boss is framed whole."
     },
     "clear": {
       "coin_fly_s": 0.55,
@@ -166,16 +179,26 @@
       "candle": {"color": "#FFB54D", "energy": 1.05, "radius_px": 112, "flicker": 0.12, "flicker_hz": 7.0}
     },
     "lighting": {
-      "_comment": "Room readability pass (RoomLightingConfig, art bible 4.5 and 4.6). plane: brightness of the solid and plank layers and the lit top edge (edge_px rows, colours per act brightest first, edge_gain holds them under the room tint; oneway_edge_px_by_act overrides the plank edge height for one act, 0 leaves the plank art's own lip showing). pool: the stepped warm pool on the wall behind each candle (bands are outer radii as fractions of radius_px, band_alpha each band's share of alpha, dither_px the checker ring before each rim, act_scale an alpha multiplier and act_colours a colour override per act). hero: the pool that follows the first node in group, and the energy of the light it carries (0 for none). flicker: slow stepped breath of the pools, off under Reduce flashing. atmosphere: motes per pool, drips and corner cobwebs per 640 px per act; Reduce motion drops motes and drips.",
-      "plane": {"gain": 1.2, "oneway_gain": 1.15, "edge_px": 2, "oneway_edge_px": 1, "oneway_edge_px_by_act": {"3": 0}, "edge_gain": 1.3,
-        "edges": {"1": ["#F2CF8C", "#B8B254"], "2": ["#A6E0CC", "#4FA9A0"], "3": ["#F08CB4", "#C04F8A"]}},
-      "pool": {"colour": "#E07B23", "radius_px": 64, "alpha": 0.34, "offset_px": [8, 5], "bands": [0.4, 0.7, 1.0], "band_alpha": [1.0, 0.55, 0.25], "dither_px": 6,
-        "act_scale": {"1": 1.0, "2": 1.0, "3": 0.9}, "act_colours": {"2": "#23787A"}},
-      "hero": {"colour": "#FFB54D", "radius_px": 72, "alpha": 0.2, "offset_px": [0, -24], "light_energy": 0.9, "group": "player"},
+      "_comment": "Room readability pass (RoomLightingConfig, art bible 4.5 and 4.6). plane: brightness of the solid and plank layers and the lit top edge (edge_px rows, colours per act brightest first, edge_gain holds them under the room tint; oneway_edge_px_by_act overrides the plank edge height for one act, 0 leaves the plank art's own lip showing; art round 4: gain_by_act overrides gain for one act, and edge_shown lists, top row first, the colours an act's floor edge and lip rows show on screen: drawn unshaded (no light, no room tint), so Act 2 tops out at T5 and Act 3 at V5 with a 1 px edge; pool floor_scale and floor_lift shrink and raise the pool of a candle standing on the floor so it shows as a whole disc). pool: the stepped warm pool on the wall behind each candle (bands are outer radii as fractions of radius_px, band_alpha each band's share of alpha, dither_px the checker ring before each rim, act_scale an alpha multiplier and act_colours a colour override per act). hero: the pool that follows the first node in group, and the energy of the light it carries (0 for none). flicker: slow stepped breath of the pools, off under Reduce flashing. atmosphere: motes per pool, drips and corner cobwebs per 640 px per act; Reduce motion drops motes and drips.",
+      "plane": {"decor_keep_luma": 0.7, "_comment_round8": "Art round 8 (lane combat): decor pixels at or over decor_keep_luma show as painted and take no light (no #FFFFFF highlight on a lit bottle).", "gain": 1.2, "oneway_gain": 1.15, "edge_px": 2, "oneway_edge_px": 1, "oneway_edge_px_by_act": {"3": 0}, "edge_gain": 1.3,
+        "edges": {"1": ["#B8B254", "#8A8638"], "2": ["#4FA9A0", "#23787A"], "3": ["#C04F8A", "#8E2C6E"]},
+        "gain_by_act": {"2": 1.0, "3": 1.0},
+        "edge_shown": {"1": ["#B8B254", "#8A8638"], "2": ["#4FA9A0", "#23787A", "#4C7F94"], "3": ["#C04F8A", "#8E2C6E", "#85502F"]},
+        "_comment_round5": "Art round 5 (lane combat): oneway_shown_rows is how many edge_shown rows a plank lip shows per act (unshaded, exact act colours); oneway_lit false keeps candles and the hero light off the plank layer so planks never blow out to near white.",
+        "oneway_shown_rows": {"1": 1, "2": 2, "3": 2}, "oneway_lit": false,
+        "floor_warm": {"_comment": "Art round 6 (lane combat): lights warm the solid floor towards colour (Hearthlight H4) in steps bands, at most mix of the way, and skip pixels brighter than max_luma (the moss lip and drips), so a floor candle never lifts the stones to pink.", "enabled": true, "colour": "#FFB54D", "mix": 0.7, "steps": 3, "max_luma": 0.5, "lit_max_luma": 0.5, "mix_by_act": {"2": 0.0}, "hero_lights_floor": true, "_comment_round7": "Art round 7 (lane combat): lit_max_luma caps a warmed pixel's luma before the room tint so lit highlights and drips stay at or under M6; mix_by_act 2 0 keeps the Act 2 floor on its cold key (no olive patch under the hero's warm light)."}},
+      "pool": {"colour": "#E07B23", "radius_px": 64, "alpha": 0.34, "offset_px": [8, 5], "bands": [0.4, 0.7, 1.0], "band_alpha": [1.0, 0.55, 0.25], "dither_px": 0,
+        "act_scale": {"1": 1.0, "2": 1.0, "3": 0.75}, "act_colours": {"2": "#23787A"}, "floor_scale": 0.45, "floor_lift": 0.8},
+      "hero": {"colour": "#FFB54D", "radius_px": 72, "alpha": 0.14, "offset_px": [0, -24], "light_energy": 0.9, "group": "player"},
       "flicker": {"amount": 0.12, "hz": 0.8, "steps": 3},
       "atmosphere": {"motes_per_pool": 4, "mote_colour": "#F2CF8C",
         "drips_per_screen": {"1": 2, "2": 3, "3": 0}, "drip_colours": {"1": "#988C94", "2": "#7FB3B8", "3": "#988C94"}, "drip_period_s": 3.6, "drip_gravity": 420.0,
-        "cobwebs_per_screen": {"1": 3, "2": 1, "3": 0}, "cobweb_alpha": 0.55}
+        "cobwebs_per_screen": {"1": 3, "2": 1, "3": 0}, "cobweb_alpha": 0.55},
+      "backdrop": {"_comment": "Scorecard readability lift per act: far_gain and mid_gain multiply parallax far_shade and mid_shade; gloom_lift moves the ambience modulate towards white by that share. value_cap (art round 2): the brightest luma a backdrop pixel keeps after its shade (before the tint), so the lift goes to the dark stripes and the highlights stay under the 4.5 cap; an act without one is uncapped. unlit (art round 3): the soft candle and hero lights skip the backdrop in every act, so the wall is lit only by the stepped three-band pools.",
+        "far_gain": {"1": 2.0, "2": 2.0, "3": 1.9}, "mid_gain": {"1": 1.25, "2": 1.2, "3": 1.45}, "gloom_lift": {"1": 0.3, "2": 0.25, "3": 0.2}, "value_cap": {"3": 0.17}, "unlit": true},
+      "characters": {"_comment": "The character light: a DirectionalLight2D that lights only the hero and enemies (light mask bit light_layer) so figures keep a value step over the lifted wall. boss_scale multiplies it in boss rooms. halo: a stepped dark pool on the wall behind each figure (bosses too since art round 4) for a value gap; alpha 0 turns it off.",
+        "light_energy": {"1": 0.7, "2": 0.7, "3": 0.65}, "light_colour": "#F4EDE1", "boss_scale": 0.8, "light_layer": 10, "room_lights": false, "hero_cap": true, "hero_cap_colour": "#F4EDE1", "hero_rim_colour": "#F2CF8C", "hero_gain": 1.12, "hero_gain_by_tint": false, "hero_keep_luma": 0.75, "enemy_light_cap": true, "enemy_light_cap_gain": 1.2, "_comment_round7": "Art round 7 (lane combat): hero_gain_by_tint false draws the capped hero at his own art times hero_gain in every channel alike, so the Steel tunic, dark hair and Honey scarf keep their palette hues; enemy_light_cap holds a lit enemy at its own art colour and under the act rim's luma.", "_comment_round6": "Art round 6 (lane combat): hero_cap draws the hero unshaded at a steady light, his art times the room tint times hero_gain, no channel over hero_cap_colour (Candle N8), with his top rim in hero_rim_colour (Straw W6), so a floor candle never clips him to white.", "_comment_round5": "Art round 5: room_lights false keeps candles and the hero lantern off the enemies (they clipped a foe beside the hero to near white); the character light alone lights them. The hero keeps its lantern.",
+        "halo": {"colour": "#0E0A12", "colour_by_act": {"2": "#08181C"}, "alpha": 0.9, "radius_px": 36, "bands": [0.55, 0.8, 1.0], "band_alpha": [1.0, 0.6, 0.3], "hero_over_pools": true}}
     },
     "parallax": {"far": 0.1, "mid": 0.35, "repeat_px": 640, "far_shade": 0.55, "mid_shade": 0.8},
     "stand_in": {

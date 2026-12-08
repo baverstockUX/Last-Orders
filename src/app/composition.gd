@@ -28,3 +28,4 @@ static func register_effects(registry: EffectRegistry) -> void:
 	EventEffects.register(registry)   # P4b events and economy vocabulary
 	NarrativeEffects.register(registry)   # P5 story flags, run-start meta effects, Tale progress
 	CombatEffects.register(registry)   # P1 spell effects: spell_projectile, spell_nova, spell_ward, spell_blink
+	BondEffects.register(registry)  # [lane:bonds-keepsakes] give_keepsake

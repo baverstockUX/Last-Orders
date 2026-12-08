@@ -79,14 +79,18 @@ const STATIONS: Array[Dictionary] = [
 	{"id": "front_door", "x": 53.0, "verb": "Try the front door", "height": 132.0, "w": 40.0},
 	{"id": "ledger", "x": 178.0, "verb": "Read the Ledger", "height": 108.0, "w": 36.0},
 	{"id": "mara", "x": 250.0, "name": "Mara", "height": 84.0},
-	{"id": "tobin", "x": 336.0, "name": "Old Tobin", "height": 84.0},
+	{"id": "tobin", "x": 336.0, "name": "Tobin", "height": 84.0},  # [lane:screens] one display name (screens round 5)
 	{"id": "hal", "x": 462.0, "name": "Hal", "height": 84.0},
 	{"id": "brenna", "x": 512.0, "name": "Brenna", "height": 84.0},
 	{"id": "tale_board", "x": 593.0, "verb": "Read the Tale board", "height": 104.0, "w": 48.0},
 	{"id": "pip", "x": 820.0, "name": "Pip", "height": 84.0},
+	{"id": "stakes_board", "x": 886.0, "verb": "Read the House Stakes", "height": 65.0, "w": 36.0},  # [lane:house-stakes] [lane:screens] tail tip 4 px over the crest
 	{"id": "ysolde", "x": 1026.0, "name": "Ysolde", "height": 88.0},
 	{"id": "cellar", "x": 1233.0, "verb": "Go down to the cellar", "height": 124.0, "w": 44.0},
 ]
+## The Newcomer's height over the floor, head included (the front door's
+## prompt hangs over it).  # [lane:screens]
+const HERO_HEAD_PX: float = 46.0
 ## A named station's prompt verb: "Talk to Mara".
 const TALK_VERB: String = "Talk to %s"
 ## Patron services offered after a conversation: [label, action].
@@ -189,6 +193,7 @@ var _focus: String = ""
 var _touch_ui: bool = false
 ## CSS px per viewport px for the finger minimum; 0 reads the live window.
 var tap_css_scale: float = 0.0
+var _skippable: Variant = null  # [lane:recap-restart] the descend tween or the open Fortune panel: a press finishes it
 
 
 func _ready() -> void:
@@ -224,6 +229,7 @@ func _ready() -> void:
 	runner = DialogueRunner.new(db, flags, selector, effects)
 	_build_room()
 	_build_people()
+	StakesBoardProp.place(self, db, profile, _station_x("stakes_board"), _floor_y)  # [lane:house-stakes]
 	_build_ui()
 	_refresh()
 	_arrive()
@@ -272,7 +278,7 @@ func _arrive() -> void:
 			get_tree().create_timer(gap * float(i)).timeout.connect(func() -> void: AudioDirector.play_sfx(&"tavern_bell"))
 		var caption: String = TaleCaption.compose(db, flags)
 		if not caption.is_empty():
-			_hud.show_caption("\"%s\"  Old Tobin" % caption, _num("tale_caption_s", 5.0))
+			_hud.show_caption("\"%s\"  Tobin" % caption, _num("tale_caption_s", 5.0))
 	if flags.get_int("runs_started") == 0 and profile.dialogue_history.is_empty():
 		var g: Dictionary = _glyph()
 		var text: String = "Walk with A and D or the arrows. Press %s to talk." % g["text"]
@@ -371,6 +377,19 @@ func _build_room() -> void:
 	_solid(floor_body, Rect2(-40, _floor_y, _room_w + 80, 60))
 	_solid(floor_body, Rect2(-40, -200, 48, _floor_y + 260))
 	_solid(floor_body, Rect2(_room_w - 8, -200, 48, _floor_y + 260))
+
+
+## The room's flame boxes, one per [constant FIRES] entry: its preset's
+## flame size standing on its base point, 2 px of bed under it.  # [lane:screens]
+static func flame_boxes() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for spec: Dictionary in FIRES:
+		var flame: Array = (HearthFire.PRESETS.get(str(spec["preset"]), {}) as Dictionary).get("flame", [16, 16])
+		var base: Vector2 = spec["pos"]
+		var w: float = float(flame[0])
+		var h: float = float(flame[1])
+		out.append(Rect2(base.x - w * 0.5, base.y - h, w, h + 2.0))
+	return out
 
 
 ## The hearth and forge fires ([constant FIRES]), each tied to its light.
@@ -635,12 +654,14 @@ func _build_names() -> void:
 	_names = NameTags.new()
 	_names.name = "NameTags"
 	_names.cfg = NameTagLayout.config(tavern.get("names", {}))
+	_names.set_lights(flame_boxes())  # [lane:screens] plates keep off the fires
 	add_child(_names)
 	for st: Dictionary in STATIONS:
 		var id: String = st["id"]
 		if _patrons.get(id) is PatronView:
 			_names.add_tag(id, _patrons[id] as PatronView, station_name(id))
 	_names.layout()
+	BondTavern.attach_markers(_names, db, profile, flags)  # [lane:bonds-keepsakes]
 
 
 func _make_player() -> Node2D:
@@ -707,11 +728,12 @@ func _process(delta: float) -> void:
 	_flash = maxf(0.0, _flash - delta * 3.0)
 	_flicker()
 	_follow_camera()
+	_camera.offset.y = TalkCamera.step(_camera.offset.y, _view != null and _view.is_open(), delta)  # [lane:screens] the hearth clears the dialogue box
 	_names.layout()
 	_update_prompts()
 	_upgrades.frame(Rect2(_camera.get_screen_center_position() - Vector2(320, 180), Vector2(640, 360)))
 	_bubbles.frame(delta, Rect2(_camera.get_screen_center_position() - Vector2(320, 180), Vector2(640, 360)),
-		_player.position.x, _mode == Mode.WALK, _view.is_typing(), _prompts.values(), _hud.blocking_rects())
+		_player.position.x, _mode == Mode.WALK, _view.is_typing(), _prompts.values(), _hud.blocking_rects(), [_view.box_rect()])  # [lane:screens] off the dialogue box
 
 
 ## A speaker's voice blip (dialogue box and speech bubbles): their own cue,
@@ -802,11 +824,17 @@ func _update_prompts() -> void:
 			pr.set_text(_verb(id, station_verb(st)), "Click")
 		else:
 			pr.set_prompt(_verb(id, station_verb(st)), g)
-		# Keep the whole label inside the room (the front door hugs the wall).
-		var half: float = pr.rect().size.x * 0.5 + 4.0
-		pr.position.x = clampf(x, half, maxf(half, _room_w - half))
+		# The pointer stays on the station; the plate slides to keep 8 px
+		# from the room's walls (the front door hugs the wall).  # [lane:screens]
+		pr.position.x = x
+		pr.keep_within(8.0, _room_w - 8.0)
 		# Above the patron's name and candle, lifted only if they would reach it.
 		pr.position.y = NameTagLayout.prompt_y(_floor_y - float(st["height"]), _names.stack_top(id), float(_names.cfg["prompt_gap_px"]))
+		if id == "front_door" and id == _near:  # [lane:screens]
+			# No door is painted on that wall, so the prompt hangs 8 px over
+			# the Newcomer's head instead of over bare boards (screens round 5).
+			pr.position = Vector2(_player.position.x, _player.position.y - _num("door_prompt_over_hero_px", HERO_HEAD_PX + 8.0))
+			pr.keep_within(8.0, _room_w - 8.0)
 		pr.show_prompt(id == _focus, id == _near)
 		prompted[id] = id == _focus
 		var hl: TapHighlight = _highlights[id]
@@ -819,6 +847,7 @@ func _update_prompts() -> void:
 				level = 1
 		hl.level = level
 	# A patron's own prompt names them, so their tag gives way to it.
+	_names.set_blocker((_prompts[_focus] as InteractionPrompt).rect() if _prompts.has(_focus) and (_prompts[_focus] as InteractionPrompt).is_shown() else Rect2())  # [lane:screens]
 	_names.fade(get_process_delta_time(), _player.position.x, _mode == Mode.WALK, prompted)
 
 
@@ -853,6 +882,7 @@ func _nearest_station(range_px: float) -> String:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _mode != Mode.WALK and StraightBackDown.skip_wait(_skippable, event): get_viewport().set_input_as_handled()  # [lane:recap-restart]
 	if _mode != Mode.WALK:
 		return
 	if event.is_action_pressed(&"interact") and not _near.is_empty():
@@ -1018,6 +1048,7 @@ func _interact(id: String) -> void:
 			_open_panel("tales")
 		"ledger":
 			_open_panel("ledger")
+		"stakes_board": _open_panel("stakes")  # [lane:house-stakes]
 		"cellar":
 			_cellar()
 		_:
@@ -1032,6 +1063,8 @@ func _talk(id: String) -> void:
 		p.hold(true)
 		p.face_x(_player.position.x)
 	_hud.set_quiet(true)
+	BondTavern.on_talk(db, profile, flags, id)  # [lane:bonds-keepsakes]
+	TalkCounts.record(flags, id)
 	_bubbles.view.set_talking(id)
 	_present(runner.start(id))
 
@@ -1092,6 +1125,7 @@ func _after_talk() -> void:
 		var legacy := Legacy.new(db, profile, flags)
 		if legacy.new_story_offered():
 			services.append([legacy.text("new_story.offer", legacy.offered_class(), "Begin a new story"), "new_story"])
+	BondTavern.add_services(services, _talking, db, profile, flags)  # [lane:bonds-keepsakes]
 	if services.is_empty():
 		_end_talk()
 		return
@@ -1163,6 +1197,7 @@ func _open_panel(kind: String) -> TavernPanel:
 			fo.face_flicker_hz = db.balance_float("meta", "fortune.face_flicker_hz", 14.0)
 			fo.spin_turns = db.balance_float("meta", "fortune.spin_turns", 3.0)
 			fo.knocked.connect(func() -> void: AudioDirector.play_sfx(&"dice_knock"))
+			_skippable = fo  # [lane:recap-restart]
 			fo.settled.connect(func(_r: Dictionary) -> void:
 				_refresh()
 				_save(&"fortune"))
@@ -1170,6 +1205,7 @@ func _open_panel(kind: String) -> TavernPanel:
 		"ledger":
 			# The book on the bar (design/gdd/ledger.md); demos stage it with --ledger-* arguments.
 			panel = LedgerPanel.demo_panel(db, profile) if _is_demo() else LedgerPanel.for_profile(db, profile)
+		"stakes": panel = StakesPanel.new(db, profile)  # [lane:house-stakes]
 		"pip":
 			var pp := PipPanel.new(director, db, profile, unlocks)
 			pp.bought.connect(func(_item: String) -> void: _refresh())
@@ -1177,10 +1213,12 @@ func _open_panel(kind: String) -> TavernPanel:
 		"upgrades":
 			panel = _upgrades_panel()
 		"feats":
-			var mt := FeatsPanel.new(FeatBook.from_db(db, profile), profile)
+			var mt := FeatsPanel.new(FeatBook.from_db(db, profile), profile, db)
 			mt.reduced_motion = _reduced_motion()
 			mt.claimed.connect(func(_feat: String, _embers: int) -> void: _refresh())
 			panel = mt
+	if panel == null:  # [lane:bonds-keepsakes]
+		panel = BondTavern.make_panel(kind, db, profile, flags, _talking)  # [lane:bonds-keepsakes]
 	if panel == null:
 		return null
 	_set_mode(Mode.PANEL)
@@ -1208,6 +1246,9 @@ func _show_legacy_cards() -> void:
 	if card != null:
 		_save(&"legacy_card")
 		await _show_card(card)
+	card = StakesBoard.reveal_card(db, profile)  # [lane:house-stakes]
+	if card != null: _save(&"legacy_card")  # [lane:house-stakes]
+	if card != null: await _show_card(card)  # [lane:house-stakes]
 	card = LegacyCards.veteran_reveal(db, profile)
 	if card != null:
 		_save(&"legacy_card")
@@ -1268,6 +1309,8 @@ func _cellar() -> void:
 		var barks: Dictionary = _cfg.get("door_barks", {})
 		_hud.bark(str(barks.get(missing[0], "Not yet.")))
 		return
+	if BondTavern.open_shelf(db, profile, _open_panel, _descend):  # [lane:bonds-keepsakes]
+		return  # [lane:bonds-keepsakes]
 	_descend()
 
 
@@ -1278,6 +1321,7 @@ func _descend() -> void:
 	if _patrons.get("tobin") is LutePlayer:
 		(_patrons["tobin"] as LutePlayer).fade_music(dur)
 	var tw := create_tween()
+	_skippable = tw  # [lane:recap-restart]
 	tw.tween_property(_player, "position:x", _station_x("cellar"), dur * 0.4)
 	tw.parallel().tween_property(_fader, "color:a", 1.0, dur)
 	tw.tween_callback(_start_run)
@@ -1437,6 +1481,7 @@ func _is_patron(id: String) -> bool:
 
 
 func _station_active(id: String) -> bool:
+	if id == "stakes_board": return StakesBoard.new(db, profile).is_open() or _demo.has("stakes")  # [lane:house-stakes]
 	if id == "hal":
 		return flags.get_bool("brenna_brother_found")
 	return true
@@ -1634,6 +1679,8 @@ func _demo_profile() -> ProfileData:
 		p.set_forge_level(WeaponRack.RACK_ID, 1)
 		WeaponRack.new(GameData.db, p).choose(str(_demo["rack"]))
 	FeatsDebug.seed(p, GameData.db)
+	StakesDebug.seed(p, GameData.db, _demo)  # [lane:house-stakes]
+	BondDebug.seed_demo(p, GameData.db, _demo)  # [lane:bonds-keepsakes]
 	UpgradesDebug.seed(p, GameData.db, str(_demo.get("demo", "")) != "trophies")
 	return p
 
@@ -1641,6 +1688,8 @@ func _demo_profile() -> ProfileData:
 func _run_demo() -> void:
 	var what: String = str(_demo.get("demo", ""))
 	match what:
+		"stakes", "stakes_reveal": StakesDebug.stage(self, what)  # [lane:house-stakes]
+		"keepsakes", "bonds", "bond_scene", "bond_icons": BondDebug.stage(self, what)  # [lane:bonds-keepsakes]
 		"dialogue":
 			_player.position.x = _station_x("mara") - 34.0
 			_talk("mara")

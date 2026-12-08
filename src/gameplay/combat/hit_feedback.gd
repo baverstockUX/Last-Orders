@@ -43,11 +43,18 @@ func _c(key: String, fallback: float) -> float:
 	return _db.balance_float("combat", key, fallback)
 
 
+func _d20() -> Dictionary:
+	return _db.balance("d20") if _db != null else {}
+
+
 ## R5 and R12: hit-stop a player hit asks for, before accessibility scaling.
 func stop_for(info: HitInfo) -> float:
 	if info.is_fumble:
 		return 0.0
 	var s: float = info.hit_stop_s
+	if info.is_glance:
+		# A glancing blow (FumbleRules): a shorter catch, never a crit's.
+		return minf(s * FumbleRules.stop_mult(_d20()), _c("stop_cap", 0.30))
 	if info.is_crit:
 		s *= _c("crit_stop_mult", 2.5)
 	return minf(s, _c("stop_cap", 0.30))
@@ -58,6 +65,8 @@ func shake_for(info: HitInfo) -> float:
 	if info.is_fumble:
 		return 0.0
 	var a: float = info.shake
+	if info.is_glance:
+		return minf(a * FumbleRules.shake_mult(_d20()), _c("shake_cap", 8.0))
 	if info.is_crit:
 		a += _c("crit_shake_add", 4.0)
 	return minf(a, _c("shake_cap", 8.0))
@@ -93,7 +102,7 @@ func moment_shake(info: HitInfo) -> float:
 ## (balance.combat.fx.zoom_punch): a crit or a heavy that connects, never a
 ## fumble, and never with Reduce motion on.
 func wants_zoom_punch(info: HitInfo) -> bool:
-	if info == null or info.is_fumble:
+	if info == null or info.is_fumble or info.is_glance:
 		return false
 	if not (info.is_crit or info.has_tag(&"heavy")):
 		return false
@@ -144,7 +153,7 @@ static func moment_kind(info: HitInfo) -> StringName:
 	var kind: StringName = NaturalMoment.for_roll(info.roll)
 	if kind == NaturalMoment.NAT20 and info.is_crit:
 		return kind
-	if kind == NaturalMoment.NAT1 and info.is_fumble:
+	if kind == NaturalMoment.NAT1 and (info.is_fumble or info.is_glance):
 		return kind
 	return NaturalMoment.NONE
 
@@ -155,18 +164,19 @@ static func moment_kind(info: HitInfo) -> StringName:
 static func spark_style(info: HitInfo, damage_buffed: bool = false) -> StringName:
 	if info.is_crit:
 		return STYLE_NAT20 if moment_kind(info) == NaturalMoment.NAT20 else STYLE_CRIT
-	if info.is_fumble:
+	if info.is_fumble or info.is_glance:
 		return STYLE_NAT1 if moment_kind(info) == NaturalMoment.NAT1 else STYLE_FUMBLE
 	return STYLE_BUFFED if damage_buffed else STYLE_NORMAL
 
 
 ## d20-resolution.md R10 attack roll text: "NAT 20! CRIT", "CRIT (18)",
-## "Fumble...", or "" for a normal hit.
-static func roll_text(roll: RollResult) -> String:
+## "Fumble...", or "" for a normal hit. [param glance_text] replaces
+## "Fumble..." when the fumble landed as a glancing blow ([FumbleRules]).
+static func roll_text(roll: RollResult, glance_text: String = "") -> String:
 	if roll == null:
 		return ""
 	if roll.is_crit:
 		return "NAT 20! CRIT" if roll.natural >= 20 else "CRIT (%d)" % roll.natural
 	if roll.is_fumble:
-		return "Fumble..."
+		return glance_text if not glance_text.is_empty() else "Fumble..."
 	return ""

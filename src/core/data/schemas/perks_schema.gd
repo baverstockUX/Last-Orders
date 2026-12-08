@@ -9,6 +9,8 @@ static func schema() -> Dictionary:
 		"fields": {
 			"id": {"type": "id"},
 			"name": {"type": "string"},
+			"family": {"type": "enum", "values": ["gambler", "bruiser", "spellwright", "fumbler", "purse", "bulwark"], "optional": true},  # [lane:builds]
+			"cost": {"type": "string", "optional": true},  # [lane:builds]
 			"description": {"type": "string"},
 			"weight": {"type": "number", "min": 0, "max": 1000},
 			"max_stacks": {"type": "int", "min": 1},

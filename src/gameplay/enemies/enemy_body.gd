@@ -252,7 +252,11 @@ func _build_nodes() -> void:
 	telegraph = Telegraph.new()
 	telegraph.name = "TelegraphMarker"
 	telegraph.glint = _vec_param("glint", Vector2(0, -size.y - 6.0))
+	telegraph.glyph_floor_y = -size.y - 13.0  # [lane:combat] art round 4: glyphs sit over the health bar
+	telegraph.glyph_floor_y = minf(telegraph.glyph_floor_y, visual.art_top_y() - Telegraph.GLYPH_ART_GAP_PX)  # [lane:combat] art round 5: and clear of the art's own top
 	telegraph.edge_margin = tune.f("edge_arrow_margin_px")
+	telegraph.visual = visual
+	telegraph.style = null if is_boss else TellStyle.from_tuning(tune.section("tells"), Profile.data.effective_settings() if Profile.data != null else {})  # [lane:room-readability]
 	add_child(telegraph)
 
 	overlay = EnemyOverlay.new()
@@ -260,7 +264,7 @@ func _build_nodes() -> void:
 	overlay.top = size.y
 	overlay.bar_width = tune.f("hp_bar_width")
 	overlay.bar_height = tune.f("hp_bar_height")
-	overlay.show_bar = def.tier == EnemyDef.TIER_NORMAL
+	overlay.show_bar = def.tier != EnemyDef.TIER_BOSS  # [lane:combat] an elite's crest sits on its own bar (art bible 4.3, art round 3)
 	overlay.crest = is_elite
 	overlay.hp = def.max_hp
 	overlay.max_hp = def.max_hp
@@ -644,7 +648,7 @@ func _on_attack_started(a: EnemyAttack, tell_s: float) -> void:
 	# The brain turned to the target this tick; show it before the tell draws.
 	set_facing(brain.facing)
 	visual.flash_frames(P.CANDLE, tune.i("tell_flash_frames"))
-	telegraph.begin(tell_s, a.save_stat)
+	telegraph.begin(tell_s, a.save_stat, a.kind)  # [lane:room-readability]
 	ctx.play_cue(StringName(String(a.params.get("tell_cue", "tell_" + enemy_id + "_" + a.id))))
 	if bool(ctx.flags.get("pip_ally", false)) and bool(def.param("final_hand", false)) and a.is_save():
 		var lead: float = tell_s - def.pf("assist_chime_s", 0.3)

@@ -27,11 +27,13 @@ func setup(p_body: EnemyBody, a: EnemyAttack) -> void:
 	body = p_body
 	attack = a
 	ctx = p_body.ctx
+	light_mask = 0  # [lane:combat] tell marks keep their palette colours under candle and figure lights
 
 
 ## The tell starts and lasts [param seconds].
 func begin_tell(seconds: float) -> void:
 	tell_s = seconds
+	light_mask = 0  # [lane:combat]
 	_on_tell()
 	queue_redraw()
 

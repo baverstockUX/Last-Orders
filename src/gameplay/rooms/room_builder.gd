@@ -18,6 +18,11 @@ const HAZARDS: Dictionary = {
 	"mould": preload("res://src/gameplay/rooms/hazards/mould_patch.gd"),
 }
 const LIGHT_SCRIPT: GDScript = preload("res://src/gameplay/rooms/room_light.gd")
+## Art round 3 ([lane:combat]): the decor layer (bottle racks, candles,
+## cobwebs, casks) draws under the stepped candle pools (z -2), so a pool
+## lights the racks as a whole round disc instead of being cut into a cone
+## by them. Still over the backdrop (z -10).
+const DECOR_Z: int = -3
 const WATER_SCRIPT: GDScript = preload("res://src/gameplay/rooms/room_water.gd")
 
 var _tiles: RoomTileset
@@ -58,17 +63,27 @@ func build(layout: RoomLayout, root: Node2D) -> Dictionary:
 	_ctx.tiles = _tiles
 	var solid: TileMapLayer = _layer(root, "Solid", 0)
 	var oneway: TileMapLayer = _layer(root, "OneWay", 0)
-	var decor: TileMapLayer = _layer(root, "Decor", 1)
+	var decor: TileMapLayer = _layer(root, "Decor", DECOR_Z)  # [lane:combat] under the candle pools (art round 3)
 	decor.collision_enabled = false
 	_paint_tiles(layout, solid, oneway)
 	_paint_decor(layout, decor)
 	var lighting_cfg := RoomLightingConfig.new(_lighting_block(), _settings())
-	solid.self_modulate = Color(lighting_cfg.plane_gain, lighting_cfg.plane_gain, lighting_cfg.plane_gain)
+	var plane_gain: float = lighting_cfg.plane_gain_for(_act)  # [lane:combat] art round 4: per act
+	solid.self_modulate = Color(plane_gain, plane_gain, plane_gain)  # [lane:combat]
 	oneway.self_modulate = Color(lighting_cfg.oneway_gain, lighting_cfg.oneway_gain, lighting_cfg.oneway_gain)
+	if not lighting_cfg.oneway_lit:  # [lane:combat] art round 5: candles never blow out a plank
+		oneway.material = RoomLighting.no_light_material()  # [lane:combat]
+	if lighting_cfg.floor_warm_on:  # [lane:combat] art round 6: candles warm the floor, never pink
+		solid.material = RoomLighting.floor_warm_material(lighting_cfg, _act)  # [lane:combat] art round 7: per act
 	var lighting := RoomLighting.new()
 	lighting.name = "Lighting"
 	root.add_child(lighting)
 	lighting.setup(layout, _act, lighting_cfg, _tiles.region(RoomTileset.DECOR["cobweb"]))
+	lighting.floor_material = solid.material as ShaderMaterial  # [lane:combat] art round 7: takes the room tint
+	decor.material = RoomLighting.decor_cap_material(lighting_cfg)  # [lane:combat] art round 8: no decor highlight clips to white
+	lighting.decor_material = decor.material as ShaderMaterial  # [lane:combat] art round 8
+	if not lighting_cfg.hero_lights_floor:  # [lane:combat] art round 7: only candles light the floor
+		solid.light_mask = RoomLightingConfig.FLOOR_LIGHT_BIT  # [lane:combat]
 	var water: Node2D = WATER_SCRIPT.new()
 	water.name = "Water"
 	root.add_child(water)
@@ -182,6 +197,30 @@ func _paint_tiles(layout: RoomLayout, solid: TileMapLayer, oneway: TileMapLayer)
 	for x: int in range(-1, layout.width + 1):
 		for y: int in [-1, layout.height, layout.height + 1]:
 			solid.set_cell(Vector2i(x, y), RoomTileset.SOURCE_ID, band_coords(layout, Vector2i(x, y), _tiles.blob))
+	# [lane:combat] art round 5: outer stone past both ends, so a camera that
+	# looks past the room's end to frame a whole boss shows wall, not void.
+	for c: Vector2i in exterior_cells(layout, EXTERIOR_CELLS):  # [lane:combat]
+		solid.set_cell(c, RoomTileset.SOURCE_ID, band_coords(layout, c, _tiles.blob))  # [lane:combat]
+
+
+## Art round 5 ([lane:combat]): columns of outer stone painted past each
+## end of the grid; covers balance.rooms.camera.boss_overscan_px (96 px).
+const EXTERIOR_CELLS: int = 6
+
+
+## Art round 5 ([lane:combat]): the cells of [param cols] columns of outer
+## stone beyond the left and right ends of [param layout], from the camera
+## band row above the grid to the bedrock below it.
+static func exterior_cells(layout: RoomLayout, cols: int) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for i: int in range(1, cols + 1):
+		for y: int in range(-1, layout.height + 2):
+			out.append(Vector2i(-1 - i, y))
+			out.append(Vector2i(layout.width + i, y))
+	for y: int in range(0, layout.height):
+		out.append(Vector2i(-1, y))
+		out.append(Vector2i(layout.width, y))
+	return out
 
 
 ## Atlas coordinates for a stone cell outside the grid (the camera band above

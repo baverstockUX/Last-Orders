@@ -1,0 +1,568 @@
+{
+  "schema_version": 1,
+  "keepsakes": [
+    {
+      "id": "maras_bar_towel",
+      "patron": "mara",
+      "name": "Mara's Bar Towel",
+      "family": "bulwark",
+      "icon": "towel",
+      "blurb": "Thirty years of spilled ale and one clean corner she saves for wounds.",
+      "ranks": [
+        {
+          "gain": "+10 max HP. Your first Rest heals 60% of max HP; every Rest heals at least 40%.",
+          "cost": "Start with 20 less gold.",
+          "effects": [
+            {
+              "type": "start_max_hp",
+              "amount": 10
+            },
+            {
+              "type": "run_modifier",
+              "key": "hearth_heal_pct",
+              "value": 60,
+              "uses": 1
+            },
+            {
+              "type": "start_gold",
+              "amount": -20
+            }
+          ],
+          "build": [
+            {
+              "type": "build_modifier",
+              "key": "hearth_rest_pct",
+              "value": 0.4
+            }
+          ]
+        },
+        {
+          "gain": "+15 max HP. Your first Rest heals 70% of max HP; every Rest heals at least 45%.",
+          "cost": "Start with 20 less gold.",
+          "effects": [
+            {
+              "type": "start_max_hp",
+              "amount": 15
+            },
+            {
+              "type": "run_modifier",
+              "key": "hearth_heal_pct",
+              "value": 70,
+              "uses": 1
+            },
+            {
+              "type": "start_gold",
+              "amount": -20
+            }
+          ],
+          "build": [
+            {
+              "type": "build_modifier",
+              "key": "hearth_rest_pct",
+              "value": 0.45
+            }
+          ]
+        },
+        {
+          "gain": "+20 max HP. Your first Rest heals 80% of max HP; every Rest heals at least 50%.",
+          "cost": "Start with 15 less gold.",
+          "effects": [
+            {
+              "type": "start_max_hp",
+              "amount": 20
+            },
+            {
+              "type": "run_modifier",
+              "key": "hearth_heal_pct",
+              "value": 80,
+              "uses": 1
+            },
+            {
+              "type": "start_gold",
+              "amount": -15
+            }
+          ],
+          "build": [
+            {
+              "type": "build_modifier",
+              "key": "hearth_rest_pct",
+              "value": 0.5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "brennas_whetstone",
+      "patron": "brenna",
+      "name": "Brenna's Whetstone",
+      "family": "bruiser",
+      "icon": "whetstone",
+      "blurb": "Her brother's. Worn to a curve by a hand bigger than hers.",
+      "ranks": [
+        {
+          "gain": "+1 Might. Heavy attacks deal 20% more damage.",
+          "cost": "An extra Cellar Grunt joins your first fight.",
+          "effects": [
+            {
+              "type": "stat_bonus",
+              "stat": "might",
+              "amount": 1
+            },
+            {
+              "type": "run_modifier",
+              "key": "extra_grunt",
+              "value": 1,
+              "uses": 1
+            }
+          ],
+          "build": [
+            {
+              "type": "build_modifier",
+              "key": "heavy_damage_pct",
+              "value": 0.2
+            }
+          ]
+        },
+        {
+          "gain": "+1 Might. Heavy attacks deal 30% more damage.",
+          "cost": "An extra Cellar Grunt joins your first fight.",
+          "effects": [
+            {
+              "type": "stat_bonus",
+              "stat": "might",
+              "amount": 1
+            },
+            {
+              "type": "run_modifier",
+              "key": "extra_grunt",
+              "value": 1,
+              "uses": 1
+            }
+          ],
+          "build": [
+            {
+              "type": "build_modifier",
+              "key": "heavy_damage_pct",
+              "value": 0.3
+            }
+          ]
+        },
+        {
+          "gain": "+2 Might. Heavy attacks deal 35% more damage.",
+          "cost": "An extra Cellar Grunt joins your first fight.",
+          "effects": [
+            {
+              "type": "stat_bonus",
+              "stat": "might",
+              "amount": 2
+            },
+            {
+              "type": "run_modifier",
+              "key": "extra_grunt",
+              "value": 1,
+              "uses": 1
+            }
+          ],
+          "build": [
+            {
+              "type": "build_modifier",
+              "key": "heavy_damage_pct",
+              "value": 0.35
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ysoldes_bone_die",
+      "patron": "ysolde",
+      "name": "Ysolde's Bone Die",
+      "family": "gambler",
+      "icon": "bone_die",
+      "blurb": "Bone, not ivory. It has never once lied to her.",
+      "ranks": [
+        {
+          "gain": "+1 Luck at the start. Crit range +1 in Act 1. Crits deal 25% more.",
+          "cost": "Your first 3 skill checks take -1.",
+          "effects": [
+            {
+              "type": "start_luck",
+              "amount": 1
+            },
+            {
+              "type": "run_modifier",
+              "key": "crit_range",
+              "value": 1,
+              "act": 1
+            },
+            {
+              "type": "run_modifier",
+              "key": "check_bonus",
+              "value": -1,
+              "uses": 3
+            }
+          ],
+          "build": [
+            {
+              "type": "build_modifier",
+              "key": "crit_damage_bonus",
+              "value": 0.25
+            }
+          ]
+        },
+        {
+          "gain": "+1 Luck at the start. Crit range +1 all night. Crits deal 25% more.",
+          "cost": "Your first 3 skill checks take -1.",
+          "effects": [
+            {
+              "type": "start_luck",
+              "amount": 1
+            },
+            {
+              "type": "run_modifier",
+              "key": "crit_range",
+              "value": 1,
+              "act": 0
+            },
+            {
+              "type": "run_modifier",
+              "key": "check_bonus",
+              "value": -1,
+              "uses": 3
+            }
+          ],
+          "build": [
+            {
+              "type": "build_modifier",
+              "key": "crit_damage_bonus",
+              "value": 0.25
+            }
+          ]
+        },
+        {
+          "gain": "+2 Luck at the start. Crit range +1 all night. Crits deal 35% more.",
+          "cost": "Your first 2 skill checks take -1.",
+          "effects": [
+            {
+              "type": "start_luck",
+              "amount": 2
+            },
+            {
+              "type": "run_modifier",
+              "key": "crit_range",
+              "value": 1,
+              "act": 0
+            },
+            {
+              "type": "run_modifier",
+              "key": "check_bonus",
+              "value": -1,
+              "uses": 2
+            }
+          ],
+          "build": [
+            {
+              "type": "build_modifier",
+              "key": "crit_damage_bonus",
+              "value": 0.35
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pips_lockpick",
+      "patron": "pip",
+      "name": "Pip's Bent Lockpick",
+      "family": "purse",
+      "icon": "lockpick",
+      "blurb": "Bent on purpose. Pip says a straight pick is an honest pick, and honest picks starve.",
+      "ranks": [
+        {
+          "gain": "Merchants charge 15% less all night. +1 Charm.",
+          "cost": "Your first Event's checks are 2 harder. Foes drop 20% less gold.",
+          "effects": [
+            {
+              "type": "run_modifier",
+              "key": "merchant_price_pct",
+              "value": -15,
+              "act": 0
+            },
+            {
+              "type": "stat_bonus",
+              "stat": "charm",
+              "amount": 1
+            },
+            {
+              "type": "run_modifier",
+              "key": "event_dc_bonus",
+              "value": 2,
+              "uses": 1
+            }
+          ],
+          "build": [
+            {
+              "type": "build_modifier",
+              "key": "gold_enemy_pct",
+              "value": -0.2
+            }
+          ]
+        },
+        {
+          "gain": "Merchants charge 20% less all night. +1 Charm.",
+          "cost": "Your first Event's checks are 2 harder. Foes drop 20% less gold.",
+          "effects": [
+            {
+              "type": "run_modifier",
+              "key": "merchant_price_pct",
+              "value": -20,
+              "act": 0
+            },
+            {
+              "type": "stat_bonus",
+              "stat": "charm",
+              "amount": 1
+            },
+            {
+              "type": "run_modifier",
+              "key": "event_dc_bonus",
+              "value": 2,
+              "uses": 1
+            }
+          ],
+          "build": [
+            {
+              "type": "build_modifier",
+              "key": "gold_enemy_pct",
+              "value": -0.2
+            }
+          ]
+        },
+        {
+          "gain": "Merchants charge 20% less all night. +1 Charm. Pick one of two Common relics at the start.",
+          "cost": "Your first Event's checks are 2 harder. Foes drop 20% less gold.",
+          "effects": [
+            {
+              "type": "run_modifier",
+              "key": "merchant_price_pct",
+              "value": -20,
+              "act": 0
+            },
+            {
+              "type": "stat_bonus",
+              "stat": "charm",
+              "amount": 1
+            },
+            {
+              "type": "run_modifier",
+              "key": "event_dc_bonus",
+              "value": 2,
+              "uses": 1
+            },
+            {
+              "type": "run_modifier",
+              "key": "patrons_gift",
+              "value": 1,
+              "uses": 1
+            }
+          ],
+          "build": [
+            {
+              "type": "build_modifier",
+              "key": "gold_enemy_pct",
+              "value": -0.2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tobins_tuning_fork",
+      "patron": "tobin",
+      "name": "Tobin's Tuning Fork",
+      "family": "spellwright",
+      "icon": "tuning_fork",
+      "blurb": "It rings a quarter tone flat. Spells seem to like it that way.",
+      "ranks": [
+        {
+          "gain": "Start with a spell scroll. Spells cost 20% less mana.",
+          "cost": "-10 max HP.",
+          "effects": [
+            {
+              "type": "start_spell_scroll"
+            },
+            {
+              "type": "run_modifier",
+              "key": "spell_cost_pct",
+              "value": -20,
+              "act": 0
+            },
+            {
+              "type": "start_max_hp",
+              "amount": -10
+            }
+          ]
+        },
+        {
+          "gain": "Start with a spell scroll. Spells cost 25% less mana. Each kill restores 3 mana.",
+          "cost": "-10 max HP.",
+          "effects": [
+            {
+              "type": "start_spell_scroll"
+            },
+            {
+              "type": "run_modifier",
+              "key": "spell_cost_pct",
+              "value": -25,
+              "act": 0
+            },
+            {
+              "type": "run_modifier",
+              "key": "kill_mana",
+              "value": 3,
+              "act": 0
+            },
+            {
+              "type": "start_max_hp",
+              "amount": -10
+            }
+          ]
+        },
+        {
+          "gain": "Start with a spell scroll. Spells cost 30% less mana. Each kill restores 5 mana.",
+          "cost": "-10 max HP.",
+          "effects": [
+            {
+              "type": "start_spell_scroll"
+            },
+            {
+              "type": "run_modifier",
+              "key": "spell_cost_pct",
+              "value": -30,
+              "act": 0
+            },
+            {
+              "type": "run_modifier",
+              "key": "kill_mana",
+              "value": 5,
+              "act": 0
+            },
+            {
+              "type": "start_max_hp",
+              "amount": -10
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hals_cinder_mitt",
+      "patron": "hal",
+      "name": "Hal's Cinder Mitt",
+      "family": "fumbler",
+      "icon": "cinder_mitt",
+      "blurb": "Sixty years of holding the lantern by the hot end.",
+      "ranks": [
+        {
+          "gain": "+1 Luck at the start. Your first natural 1 in each room gives 1 Luck back. Fumbles still deal full damage.",
+          "cost": "Start the night at 85% HP. You fumble on a 1 or a 2.",
+          "effects": [
+            {
+              "type": "start_luck",
+              "amount": 1
+            },
+            {
+              "type": "start_hp_pct",
+              "pct": 85
+            }
+          ],
+          "build": [
+            {
+              "type": "build_hook",
+              "on": "on_fumble",
+              "action": "luck",
+              "amount": 1,
+              "limit": "room"
+            },
+            {
+              "type": "build_modifier",
+              "key": "fumble_full_damage",
+              "value": 1
+            },
+            {
+              "type": "build_modifier",
+              "key": "fumble_range",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "gain": "+1 Luck at the start. Your first natural 1 in each room gives 2 Luck back. Fumbles still deal full damage.",
+          "cost": "Start the night at 85% HP. You fumble on a 1 or a 2.",
+          "effects": [
+            {
+              "type": "start_luck",
+              "amount": 1
+            },
+            {
+              "type": "start_hp_pct",
+              "pct": 85
+            }
+          ],
+          "build": [
+            {
+              "type": "build_hook",
+              "on": "on_fumble",
+              "action": "luck",
+              "amount": 2,
+              "limit": "room"
+            },
+            {
+              "type": "build_modifier",
+              "key": "fumble_full_damage",
+              "value": 1
+            },
+            {
+              "type": "build_modifier",
+              "key": "fumble_range",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "gain": "+2 Luck at the start. Every natural 1 gives 1 Luck back. Fumbles still deal full damage.",
+          "cost": "Start the night at 85% HP. You fumble on a 1 or a 2.",
+          "effects": [
+            {
+              "type": "start_luck",
+              "amount": 2
+            },
+            {
+              "type": "start_hp_pct",
+              "pct": 85
+            }
+          ],
+          "build": [
+            {
+              "type": "build_hook",
+              "on": "on_fumble",
+              "action": "luck",
+              "amount": 1
+            },
+            {
+              "type": "build_modifier",
+              "key": "fumble_full_damage",
+              "value": 1
+            },
+            {
+              "type": "build_modifier",
+              "key": "fumble_range",
+              "value": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

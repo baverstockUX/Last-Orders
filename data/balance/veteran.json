@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "veteran": {
-    "_comment": "Veteran Nights (design/gdd/veterans-and-classes.md rules 2 to 5). The gate opens at runs_required nights or stories_required finished stories; it is read once at run start into run_flags.veteran. Champion chances are per act (index 0 is Act 1). Cooldown multipliers never go below cooldown_floor and nothing here shortens a telegraph.",
+    "_comment": "Veteran Nights (design/gdd/veterans-and-classes.md rules 2 to 5). The gate opens at runs_required nights or stories_required finished stories and unlocks the House Stakes board (data/balance/stakes.json); champions and boss forms are then wagers on it, chosen per night and stored in run_flags.stakes (run_flags.veteran is true when either is on). Champion chances are per act (index 0 is Act 1). Cooldown multipliers never go below cooldown_floor and nothing here shortens a telegraph.",
     "runs_required": 5,
     "stories_required": 1,
     "champion_chance": [0.08, 0.12, 0.16],

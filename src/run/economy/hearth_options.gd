@@ -56,7 +56,7 @@ func rest_pct() -> float:
 	# Fortune Cold Hearth or Second Wind: the first Rest heals this instead.
 	if RunModifiers.is_active(_run, "hearth_heal_pct"):
 		pct = float(RunModifiers.value(_run, "hearth_heal_pct")) / 100.0
-	return pct
+	return Stakes.rest_pct(_run, _db, pct)  # [lane:house-stakes]
 
 
 ## HP that Rest heals: floor(rest_pct x max HP) (140 max HP heals 42).

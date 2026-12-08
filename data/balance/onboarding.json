@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "onboarding": {
-    "_comment": "First-night tips (hud-and-menus.md rule 16; owner request 2026-12-06: hand-hold new players for the first couple of nights). Since polish B item 7.1 moving, jumping, attacking, dashing and casting are taught in play by the teaching room (teaching block below), and a paused card is kept only for what cannot be shown in the world: the d20 and checks, Luck, Embers, and where to go in the tavern. Every tip is at most two short lines (one line break). A tip shows once, the first time its trigger fires, while the Tips setting is on and runs_started <= max_runs (or the player switched tips back on). Triggers: scene:<scene id> when a scene appears; node:<map node type> when a fight, elite or boss room appears; panel:<tavern panel> when a tavern service opens; choice:<perk|training|boss_relic> when the level-up panel opens; tavern:after_death on the first return to the bar after falling; spell:learned when a spell first fills the empty spell slot ({spell}, {spell_what} and {spell_cost} name it). delay_s waits (unpaused) before the card, so intros finish. {token} names an input on the player's device, as in how_to_play.json. British English, no em dashes.",
+    "_comment": "First-night tips (hud-and-menus.md rule 16; owner request 2026-12-06: hand-hold new players for the first couple of nights). Since polish B item 7.1 moving, jumping, attacking, dashing and casting are taught in play by the teaching room (teaching block below), and a paused card is kept only for what cannot be shown in the world: the d20 and checks, Luck, Embers, and where to go in the tavern. Every tip is at most two short lines (one line break). A tip shows once, the first time its trigger fires, while the Tips setting is on and runs_started <= max_runs (or the player switched tips back on). Triggers: scene:<scene id> when a scene appears; node:<map node type> when a fight, elite or boss room appears; panel:<tavern panel> when a tavern service opens; choice:<perk|training|boss_relic> when the level-up panel opens; tavern:after_death on the first return to the bar after falling; spell:learned when a spell first fills the empty spell slot ({spell}, {spell_what} and {spell_cost} name it); tray:extreme the first time a 1 or a 20 waits in the dice tray (DiceTrayHud). delay_s waits (unpaused) before the card, so intros finish. {token} names an input on the player's device, as in how_to_play.json. British English, no em dashes.",
     "max_runs": 3,
     "spell_reminder": {
       "_comment": "Until the player first casts a newly learnt spell, a small reminder plate sits under the HUD's level row in fights (position_px, viewport px). Shows whatever the Tips setting says (a missed spell is the commonest question).",
@@ -86,7 +86,7 @@
         "id": "tavern_welcome",
         "trigger": "scene:tavern",
         "title": "Welcome to the Hollow Flagon",
-        "text": "Home between nights.\nSee Mara, Old Tobin and Ysolde, then try the cellar door."
+        "text": "Home between nights.\nSee Mara, Tobin and Ysolde, then try the cellar door."
       },
       {
         "id": "panel_fortune",
@@ -104,7 +104,14 @@
         "id": "fight_first",
         "trigger": "node:fight",
         "title": "The d20",
-        "text": "Every swing rolls a d20.\nA 20 is a critical hit, a 1 is a weak fumble."
+        "text": "Every swing rolls a d20.\nA 20 is a critical hit, a 1 only glances."
+      },
+      {
+        "id": "tray_extreme",
+        "trigger": "tray:extreme",
+        "delay_s": 0.2,
+        "title": "The dice tray",
+        "text": "The die under your level is your next roll.\nPress {push_luck} to spend 1 Luck and reroll it."
       },
       {
         "id": "event_first",

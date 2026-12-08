@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "bonds": {
+    "_comment": "design/gdd/scorecard/bonds-keepsakes.md. Points per patron; step = thresholds reached (0 to 4). A patron you talk to after every night gains night + death + talk = 4 a night: steps at nights 2, 5, 10, 19. One you ignore gains 2 a night: nights 3, 9, 20, 38.",
+    "patrons": ["mara", "brenna", "ysolde", "pip", "tobin", "hal"],
+    "present_when": {
+      "_comment": "Conditions (flag form) for a patron to count as present; patrons not listed are always present. Talking to a patron also marks them present.",
+      "hal": [{"flag": "brenna_brother_found", "op": "==", "value": true}]
+    },
+    "thresholds": [5, 18, 40, 75],
+    "points": {
+      "_comment": "night: every present patron at every night's end; death or win added on top; talk: first conversation with that patron in a visit; tale: the Tale's teller when a Tale is finished; round: buying that patron a round.",
+      "night": 1,
+      "death": 1,
+      "win": 2,
+      "talk": 2,
+      "tale": 3,
+      "round": 2
+    },
+    "tale_teller": "tobin",
+    "round_cost": 15,
+    "keepsake_step": 2,
+    "rank_steps": [2, 3, 4],
+    "round_thanks": "Much obliged. I'll remember it.",
+    "patron_names": {
+      "mara": "Mara",
+      "brenna": "Brenna",
+      "ysolde": "Ysolde",
+      "pip": "Pip",
+      "tobin": "Tobin",
+      "hal": "Hal"
+    },
+    "step_names": ["Strangers", "Nodding terms", "Friends", "Trusted", "Kin"],
+    "ui": {
+      "shelf_title": "The Keepsake Shelf",
+      "shelf_hint": "Carry one keepsake into the night.",
+      "none_name": "Travel light",
+      "none_detail": "Carry nothing. The night as it comes.",
+      "carry": "Carry",
+      "carried": "Carried",
+      "locked": "Unlocks when you and {name} are {step}.",
+      "cost": "Cost: {cost}",
+      "given_at": "Unlocks at {step}",
+      "rank": "Rank {rank}",
+      "bond_page_title": "Bonds",
+      "bond_page_hint": "Trust grows with every night, and faster with talk and kindness.",
+      "round_label": "Buy {name} a round ({cost} Embers)",
+      "round_done": "Round bought tonight",
+      "round_button": "Buy a round  {cost}",
+      "round_kin": "{name} is already {step}.",
+      "round_poor": "A round costs {cost} Embers.",
+      "family_names": {
+        "gambler": "Gambler",
+        "bruiser": "Bruiser",
+        "spellwright": "Spellwright",
+        "fumbler": "Fumbler",
+        "purse": "Purse",
+        "bulwark": "Bulwark"
+      }
+    }
+  }
+}
