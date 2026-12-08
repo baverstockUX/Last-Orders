@@ -437,7 +437,7 @@ func _update_look(d: float) -> void:
 		anim = &"hurt"
 	if visual.boss_sheet != null:
 		visual.boss_sheet.sync(brain, self)
-	visual.play(anim, length, EnemyAnimVariants.for_brain(brain))
+	visual.play(_resolve_anim(anim, st), length, EnemyAnimVariants.for_brain(brain))
 	if OS.is_debug_build() and _spawn_left <= 0.0:
 		_debug_squash()
 	visual.tick(d)
@@ -460,6 +460,27 @@ func _update_look(d: float) -> void:
 	if ctx.debug_draw:
 		overlay.debug_text = EnemyBrain.state_name(st)
 	overlay.tick(d)
+
+
+## The most specific authored animation for [param anim] (boss-arenas.md,
+## Choirmaster v2): "<anim>_<attack_id>" during a tell or attack, a state's
+## own strip ("intro", "phase_shift") when drawn, then "<anim>_p<phase>",
+## then [param anim] itself. Sheets without the extra strips are unchanged.
+func _resolve_anim(anim: StringName, st: EnemyBrain.State) -> StringName:
+	if not visual.has_anim(&"idle"):
+		return anim
+	var tries: Array[String] = []
+	if (anim == &"windup" or anim == &"attack") and brain.current != null:
+		tries.append("%s_%s" % [anim, brain.current.id])
+	if st == EnemyBrain.State.INTRO:
+		tries.append("intro")
+	elif st == EnemyBrain.State.PHASE_SHIFT:
+		tries.append("phase_shift")
+	tries.append("%s_p%d" % [anim, brain.phase])
+	for t: String in tries:
+		if visual.has_anim(StringName(t)):
+			return StringName(t)
+	return anim
 
 
 func _feed_art() -> void:

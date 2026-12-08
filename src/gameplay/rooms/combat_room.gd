@@ -91,6 +91,12 @@ var _intro_hold: bool = false
 var _death_staged: bool = false
 ## The room's lighting pass (character light mask for spawned figures).
 var _lighting: RoomLighting
+## The boss room's arena mechanics (boss-arenas.md), or null.
+var arena: BossArena = null
+## Counter-tint for the boss figure (balance.rooms.ambience.<act>.boss_lift):
+## the boss room's gloom stays on the walls while the boss keeps more of its
+## own value. White when the act lifts nothing.
+var _boss_lift: Color = Color.WHITE
 
 
 func _ready() -> void:
@@ -123,6 +129,7 @@ func _ready() -> void:
 	_add_pause_menu()
 	_start_debug_moment()
 	_start_debug_capture()
+	_start_debug_arena()
 
 
 func _exit_tree() -> void:
@@ -200,6 +207,8 @@ func _build_scene() -> void:
 	add_child(backdrop)
 	backdrop.setup(str(_room.get("backdrop", "act%d" % act)), ramp_id, tuning.get("parallax", {}), ambience,
 		layout.bounds_px(), kind == "boss", float(tuning.get("ambience", {}).get("boss_modulate_scale", 1.0)), lighting_cfg, act)
+	_boss_lift = boss_lift_colour(Color(str(ambience.get("modulate", "#ffffff"))) * float(tuning.get("ambience", {}).get("boss_modulate_scale", 1.0)),
+		float(ambience.get("boss_lift", 0.0)))
 	_world = Node2D.new()
 	_world.name = "World"
 	add_child(_world)
@@ -220,6 +229,8 @@ func _build_scene() -> void:
 	var hook: Dictionary = tuning.get("tale_hooks", {}).get(_tale_id(), {})
 	if str(hook.get("theme", "")) == "ember" and (hook.get("theme_acts", []) as Array).has(act) and kind == "fight":
 		builder.hazard_swaps = {"mould": "ember"}
+	var arena_rules: ArenaRules = _arena_rules()
+	var shelf_run: Array[Vector2i] = BossArena.prepare_layout(arena_rules, layout) if arena_rules != null else ([] as Array[Vector2i])
 	_built = builder.build(layout, _world)
 	_lighting = _built.get("lighting") as RoomLighting
 	if _lighting != null:
@@ -231,7 +242,32 @@ func _build_scene() -> void:
 	_actors.name = "Actors"
 	_actors.z_index = 3
 	_world.add_child(_actors)
+	_build_arena(arena_rules, ctx, shelf_run)
 	AudioDirector.play_music(StringName("music_boss_act%d" % act if kind == "boss" else "music_act%d" % act))
+
+
+## The room's arena rules (boss-arenas.md), or null for rooms without one.
+func _arena_rules() -> ArenaRules:
+	var arena_id: String = str(_room.get("arena", ""))
+	if arena_id == "":
+		return null
+	var r := ArenaRules.new(_db.balance("arenas"), arena_id, act)
+	if not r.is_known():
+		push_warning("CombatRoom: unknown arena '%s'" % arena_id)
+		return null
+	return r
+
+
+## Boss rooms with an [code]arena[/code] field get their props and phase
+## changes (design/gdd/boss-arenas.md).
+func _build_arena(r: ArenaRules, ctx: HazardContext, shelf_run: Array[Vector2i]) -> void:
+	if r == null:
+		return
+	arena = BossArena.new()
+	arena.name = "Arena"
+	arena.shelf_run = shelf_run
+	_world.add_child(arena)
+	arena.setup(r, ctx, layout, _built.get("oneway") as TileMapLayer)
 
 
 func _spawn_player() -> void:
@@ -634,7 +670,27 @@ func _on_spawn_requested(enemy_id: String, spawn_point: String, bodies: int) -> 
 			if h != null and h.hp > 0:
 				h.apply(h.hp))
 	if bool(body.get(&"is_boss")):
+		if arena != null and body is EnemyBody:
+			arena.set_player(_player)
+			arena.set_boss(body as EnemyBody)
+		var look: EnemyVisual = body.get(&"visual") as EnemyVisual
+		if look != null and look.sprite != null:
+			look.sprite.self_modulate = _boss_lift
 		_boss_intro(body)
+
+
+## The self_modulate that moves a figure under room tint [param tint] a
+## share [param lift] (0 to 1) of the way back to its own colours: the
+## figure renders at lerp(tint, white, lift) instead of at tint.
+static func boss_lift_colour(tint: Color, lift: float) -> Color:
+	if lift <= 0.0:
+		return Color.WHITE
+	var k: float = clampf(lift, 0.0, 1.0)
+	return Color(_lift_channel(tint.r, k), _lift_channel(tint.g, k), _lift_channel(tint.b, k), 1.0)
+
+
+static func _lift_channel(t: float, k: float) -> float:
+	return lerpf(t, 1.0, k) / maxf(t, 0.05)
 
 
 ## Boss entrance (enemies.md boss intro), staged by [RoomMoments]: the bars
@@ -884,7 +940,7 @@ func _debug_args() -> Dictionary:
 			continue
 		var kv: PackedStringArray = arg.trim_prefix("--").split("=", true, 1)
 		match kv[0]:
-			"room", "kind", "tale", "champion", "moment":
+			"room", "kind", "tale", "champion", "moment", "arena-poke":
 				out[kv[0]] = kv[1]
 			"boss-form":
 				out["boss_form"] = kv[1]
@@ -892,7 +948,7 @@ func _debug_args() -> Dictionary:
 				out["shot"] = kv[1]
 			"readability", "shot-on-tell", "wave":
 				out[kv[0].replace("-", "_")] = kv[1]
-			"act", "row", "seed":
+			"act", "row", "seed", "arena-phase":
 				out[kv[0]] = kv[1].to_int()
 			"zoom-lock":
 				out["zoom_lock"] = kv[1].to_float()
@@ -926,6 +982,30 @@ func _halo_figure(node: Node2D) -> void:
 	if def is Object and (def as Object).get(&"body_size") is Vector2:
 		size = (def as Object).get(&"body_size")
 	_lighting.add_halo(node, size)
+
+
+## Debug (evidence captures, boss-arenas.md): --arena-phase=N moves the boss
+## into phase N, then --arena-poke=cask|bell|die strikes the first tool as a
+## player hit would, and moves the boss under a hanging tool (--arena-miss
+## leaves him where he is, so the drop lands in the open).
+func _start_debug_arena() -> void:
+	if arena == null or not (_args.has("arena-phase") or _args.has("arena-poke")):
+		return
+	await get_tree().create_timer(3.5).timeout
+	var p: int = int(_args.get("arena-phase", 0))
+	if p > 1 and arena.has_boss():
+		for k: int in range(2, p + 1):
+			arena.boss.brain.begin_phase_shift(k, 0.2)
+			await get_tree().create_timer(0.3).timeout
+	var poke: String = str(_args.get("arena-poke", ""))
+	if poke != "" and arena.props.has(poke):
+		var prop: Node2D = arena.props[poke][0]
+		var info := HitInfo.new()
+		info.team = &"player"
+		for i: int in (3 if poke == "die" else 1):
+			prop.call(&"_on_hit", info)
+		if prop.get(&"hang") != null and arena.has_boss() and not OS.get_cmdline_user_args().has("--arena-miss"):
+			arena.boss.global_position.x = (prop.get(&"hang") as Vector2).x
 
 
 ## Debug: plays the --moment staged moment --moment-at seconds in.

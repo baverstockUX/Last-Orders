@@ -1,0 +1,39 @@
+{
+  "cell": [
+    64,
+    56
+  ],
+  "anchor": [
+    32,
+    55
+  ],
+  "anims": {
+    "fall": {
+      "file": "prop_arena-chips_fall_strip02.png",
+      "frames": 2,
+      "fps": 12.5,
+      "loop": true,
+      "frame_ms": [
+        80,
+        80
+      ]
+    },
+    "burst": {
+      "file": "prop_arena-chips_burst_strip08.png",
+      "frames": 8,
+      "fps": 13.56,
+      "loop": false,
+      "frame_ms": [
+        60,
+        60,
+        60,
+        70,
+        70,
+        70,
+        80,
+        120
+      ]
+    }
+  },
+  "note": "anchor: bottom centre of the cell; place it on the floor surface. One stack of nine chips from the gallery to the pile. fall loops two in-flight frames of the nine chips, the second stretched 4 px along the drop (move it from the gallery to the marked spot). burst frame 0 (60 ms) is the contact frame and the damaging one, all nine chips; it and fall carry the F3 hazard rim, which on frame 0 also closes under the impact puff on the floor row. Frame 1 is the squash (the nine chips upright, 3 px shorter and 2 px wider each side; the puff in an Ink line). Round 9: the tower tips, then sheds, as one rigid body: frame 2 (new, 60 ms) is the tip onset, the upper six turned 8 degrees about the top right corner of the third chip with the top two lifting a further 6; frame 3 four chips turned 30 degrees as one block about that corner (bands parallel to the tilt, the block's underside a tone down) with two shed; frame 4 the last two at 56 degrees going over; frame 5 one chip hanging off the edge; frame 6 the landing; frame 7 holds the three-chip pile (Bone base, Gold middle, a Velvet top a tone up: V5 band and face, V6 lip) with the six shed chips round it, four lying face up, one flat, one on its rim. Every loose chip is an Ink-lined cluster at least 2 px each way. Burst is 8 frames, 590 ms (round 8: 7 frames, 530 ms)."
+}

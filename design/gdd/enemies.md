@@ -268,6 +268,7 @@ XP and gold scale by `act_mult` (`progression.md`) and `M_act` (`run-economy.md`
 | `events.md` | Uses | `smiths_mark` bonus to Lantern-Keeper saves. |
 | `dialogue-and-story.md` | Both | Ids for death and boss flags; Final Hand assists. |
 | `game-data.md` | Uses | `data/enemies.json` schema and validation. |
+| `boss-arenas.md` | Used by | Boss phase changes (phase_changed) and states drive arena tools; tools Daze bosses outside PHASE_SHIFT, INTRO and DEAD. |
 
 ## Tuning Knobs
 
