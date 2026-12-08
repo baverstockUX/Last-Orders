@@ -25,6 +25,10 @@ var is_open: bool = true
 var _rect: Rect2
 var _bars: Node2D
 var _block: StaticBody2D
+## Art round 6 ([lane:combat]): how far the closed gate's block reaches into
+## the room past the bars, px, so a figure's art (wider than its body box)
+## stops at the gate's inner face and never draws over the bars.
+const GATE_CLEAR_PX: float = 8.0
 var _block_shape: CollisionShape2D
 var _trigger: Area2D
 var _arrow: Polygon2D
@@ -78,9 +82,9 @@ func setup(cells: Array[Vector2i], exit: bool, side: int) -> void:
 	_block.collision_mask = 0
 	_block_shape = CollisionShape2D.new()
 	var box := RectangleShape2D.new()
-	box.size = _rect.size
+	box.size = _rect.size + Vector2(GATE_CLEAR_PX, 0)  # [lane:combat] art round 6
 	_block_shape.shape = box
-	_block_shape.position = _rect.get_center()
+	_block_shape.position = _rect.get_center() + Vector2(-float(side) * GATE_CLEAR_PX * 0.5, 0)  # [lane:combat] art round 6
 	_block.add_child(_block_shape)
 	add_child(_block)
 	if exit:

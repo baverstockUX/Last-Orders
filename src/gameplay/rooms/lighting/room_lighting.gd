@@ -114,6 +114,53 @@ static func no_light_material() -> ShaderMaterial:
 	return m
 
 
+const FLOOR_WARM_SHADER: Shader = preload("res://src/gameplay/rooms/lighting/floor_warm.gdshader")
+const HERO_CAP_SHADER: Shader = preload("res://src/gameplay/rooms/lighting/figure_light_cap.gdshader")
+
+
+## Art round 6 ([lane:combat]): the solid floor layer's material when
+## [member RoomLightingConfig.floor_warm_on]: lights warm the stones towards
+## Hearthlight in stepped bands and skip the bright moss lip and drips.
+static func floor_warm_material(cfg: RoomLightingConfig) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = FLOOR_WARM_SHADER
+	m.set_shader_parameter(&"warm", Vector3(cfg.floor_warm.r, cfg.floor_warm.g, cfg.floor_warm.b))
+	m.set_shader_parameter(&"warm_mix", cfg.floor_warm_mix)
+	m.set_shader_parameter(&"steps", cfg.floor_warm_steps)
+	m.set_shader_parameter(&"max_luma", cfg.floor_warm_luma)
+	return m
+
+
+## Art round 6 ([lane:combat]): draws the hero [param hero] (its
+## sprites) at a capped, steady light: unshaded, its art times the room
+## tint [param tint] times [member RoomLightingConfig.hero_gain], no channel
+## over [member RoomLightingConfig.hero_cap] (Candle N8), and its top rim in
+## [member RoomLightingConfig.hero_rim] (Straw W6). A sprite that already
+## has its own material keeps it. Returns the material, or null when off or
+## when no sprite took it.
+static func cap_hero(hero: Node, tint: Color, cfg: RoomLightingConfig) -> ShaderMaterial:
+	if cfg == null or not cfg.hero_cap_on or hero == null:
+		return null
+	var m := ShaderMaterial.new()
+	m.shader = HERO_CAP_SHADER
+	m.set_shader_parameter(&"cap", Vector3(cfg.hero_cap.r, cfg.hero_cap.g, cfg.hero_cap.b))
+	m.set_shader_parameter(&"rim", Vector3(cfg.hero_rim.r, cfg.hero_rim.g, cfg.hero_rim.b))
+	m.set_shader_parameter(&"gain", hero_gain_vector(tint, cfg.hero_gain))
+	var used: bool = false
+	for n: Node in hero.find_children("*", "AnimatedSprite2D", true, false):
+		var spr: AnimatedSprite2D = n
+		if spr.material == null:
+			spr.material = m
+			used = true
+	return m if used else null
+
+
+## Art round 6 ([lane:combat]): the per-channel gain of the capped hero:
+## the room tint [param tint] times [param gain].
+static func hero_gain_vector(tint: Color, gain: float) -> Vector3:
+	return Vector3(tint.r, tint.g, tint.b) * gain
+
+
 ## Art round 5: the shown runs as drawn (for tests): [{"rect", "oneway"}],
 ## each run showing the first rect height rows of [method shown_colours].
 func shown_runs() -> Array[Dictionary]:
@@ -242,6 +289,10 @@ func _pool_sprite(tex: Texture2D, colour: Color, alpha: float, mat: CanvasItemMa
 	s.material = mat
 	s.modulate = Color(colour, alpha)
 	s.visible = alpha > 0.0
+	# Art round 6 ([lane:combat]): a pool is light, not a lit surface: the
+	# candle and lantern lights skip it, or they lifted its stepped orange
+	# to a muddy olive.
+	s.light_mask = 0
 	return s
 
 

@@ -158,6 +158,8 @@ func _draw_drop_preview() -> void:
 		return
 	# Art round 4 ([lane:combat]): the arc starts at the moth; the ring is
 	# drawn on a layer under the hero, so it never covers his boots.
+	if material == null:
+		material = TellMarks.unshaded_material()  # [lane:combat] art round 6: arc and drop in exact F3
 	TellMarks.draw_drop_arc(self, from - global_position, ground - global_position, body.telegraph.tell_colour(), body.telegraph.style, TellMarks.LOB_ARC_PX, t)
 	_ring_layer().queue_redraw()
 
@@ -174,6 +176,7 @@ func _ring_layer() -> Node2D:
 		_under.z_as_relative = false
 		_under.z_index = TellMarks.absolute_z(body) if _body_ok() else 0
 		_under.light_mask = 0
+		_under.material = TellMarks.unshaded_material()  # [lane:combat] art round 6: exact F3, no light or tint
 		_under.draw.connect(_draw_ring_under)
 		add_child(_under)
 	return _under

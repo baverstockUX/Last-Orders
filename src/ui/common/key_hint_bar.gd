@@ -316,7 +316,7 @@ func _build(ctx: String, sid: StringName) -> void:
 		label.text = tr(str(h["text"]))
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		label.add_theme_font_size_override(&"font_size", word_px)
-		label.add_theme_color_override(&"font_color", UiPalette.BONE)
+		label.add_theme_color_override(&"font_color", Color.from_string(str(place.get("label_colour", model.cfg.get("label_colour", ""))), UiPalette.BONE))  # [lane:combat] art round 6: Candle words on the dark plate (art bible 7)
 		# The smooth font keeps its thin Ink outline; a pixel font sits on the
 		# band without one (an engine outline on a pixel font is drawn off-grid).
 		label.add_theme_color_override(&"font_outline_color", UiPalette.INK)
@@ -358,7 +358,7 @@ func _build(ctx: String, sid: StringName) -> void:
 		items[i].free()
 	_row.visible = at > 0
 	_band.visible = _row.visible
-	_row.modulate = Color(1, 1, 1, model.alpha())
+	_row.modulate = Color(1, 1, 1, clampf(float(place.get("alpha", model.alpha())), 0.0, 1.0))  # [lane:combat] art round 6: a scene may show the strip at full strength
 	_place(place)
 
 

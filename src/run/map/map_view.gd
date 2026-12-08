@@ -903,21 +903,20 @@ func _draw_route(sel: MapNode) -> void:
 		acc += seg
 
 
-## The cursor on the selected chamber: a lit rim, gold corner brackets and a
+## The cursor on the selected chamber: an H4 rim, Candle corner brackets and a
 ## bobbing arrow, strong enough to read at a glance on a pad or a phone.
 func _draw_selection(c: CutawayLayout.Chamber, outline: PackedVector2Array) -> void:
-	_marks.draw_polyline(outline, Color(RunPalette.N1, 0.85), 3.0)
-	_marks.draw_polyline(outline, RunPalette.F5, 1.0)
+	MapFocusMarks.draw_ring(_marks, outline)  # [lane:screens] round 6: focus is Candle outside H4, never Gold
 	var r: Rect2 = c.rect.grow(3.0)
 	var bob: float = roundf(sin(_time * TAU * _pulse_hz) * _arrow_bob_px)
 	var inset: float = 1.0 if fmod(_time * _pulse_hz, 1.0) < 0.5 else 0.0
 	var tl := Vector2(r.position.x + inset, r.position.y + inset)
 	var br := Vector2(r.end.x - 5.0 - inset, r.end.y - 5.0 - inset)
-	MapArt.draw_mark(_marks, &"corner", tl)
-	MapArt.draw_mark(_marks, &"corner", Vector2(br.x, tl.y), Color.WHITE, true)
-	MapArt.draw_mark(_marks, &"corner", Vector2(tl.x, br.y), Color.WHITE, false, true)
-	MapArt.draw_mark(_marks, &"corner", br, Color.WHITE, true, true)
-	MapArt.draw_mark(_marks, &"arrow", Vector2(roundf(c.centre().x - 4.0), r.position.y - 8.0 + bob))
+	MapFocusMarks.draw_corner(_marks, tl, false, false)  # [lane:screens]
+	MapFocusMarks.draw_corner(_marks, Vector2(br.x, tl.y), true, false)  # [lane:screens]
+	MapFocusMarks.draw_corner(_marks, Vector2(tl.x, br.y), false, true)  # [lane:screens]
+	MapFocusMarks.draw_corner(_marks, br, true, true)  # [lane:screens]
+	MapFocusMarks.draw_arrow(_marks, Vector2(roundf(c.centre().x - 4.0), r.position.y - 8.0 + bob))  # [lane:screens]
 
 
 func _draw_gauge() -> void:

@@ -9,6 +9,11 @@ extends Control
 const ARROW_MARGIN: float = 14.0
 
 var _banner: Label
+## Art round 6 ([lane:combat]): the banner's running tween, and how fast
+## (alpha per second) it clears once a hostile tell starts, so a tell's
+## marks never cross a fading banner.
+var _banner_tween: Tween = null
+const BANNER_HUSH_PER_S: float = 10.0
 var _status: Label
 var _boss_panel: Control
 var _boss_name: Label
@@ -44,7 +49,10 @@ func bind_camera(camera: Camera2D) -> void:
 ## Shows [param text] at top centre for [param seconds] with a slide-in.
 func banner(text: String, seconds: float) -> void:
 	_banner.text = text
+	if _banner_tween != null and _banner_tween.is_valid():  # [lane:combat] art round 6
+		_banner_tween.kill()
 	var t: Tween = create_tween()
+	_banner_tween = t  # [lane:combat] art round 6
 	_banner.modulate.a = 0.0
 	_banner.position.y = 18
 	t.tween_property(_banner, "modulate:a", 1.0, 0.15)
@@ -99,6 +107,18 @@ static func edge_point(world: Vector2, centre: Vector2, zoom: Vector2, view: Vec
 	return {"on_screen": false, "pos": view * 0.5 + rel * k, "dir": rel.normalized()}
 
 
+## Art round 6 ([lane:combat]): true when any body in [param bodies] has
+## an active [Telegraph] (a hostile tell is showing).
+static func any_tell_active(bodies: Array) -> bool:
+	for b: Variant in bodies:
+		if not is_instance_valid(b):
+			continue
+		var tel: Variant = (b as Object).get(&"telegraph")
+		if tel is Telegraph and (tel as Telegraph).is_active():
+			return true
+	return false
+
+
 ## Fallback boss bar (only when no HUD is present).
 func show_boss(display_name: String, health: Health) -> void:
 	if _boss_panel == null:
@@ -136,6 +156,10 @@ func _process(delta: float) -> void:
 	for i: int in range(_threats.size() - 1, -1, -1):
 		if not is_instance_valid(_threats[i]):
 			_threats.remove_at(i)
+	if _banner.modulate.a > 0.0 and any_tell_active(_threats):  # [lane:combat] art round 6
+		if _banner_tween != null and _banner_tween.is_valid():
+			_banner_tween.kill()
+		_banner.modulate.a = maxf(_banner.modulate.a - BANNER_HUSH_PER_S * delta, 0.0)
 	for t: Variant in _tracked.keys():
 		if not is_instance_valid(t):
 			_tracked.erase(t)

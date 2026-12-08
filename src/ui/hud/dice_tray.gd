@@ -210,9 +210,13 @@ static func ring_radius(k: float, ring_px: float, reduce_motion: bool) -> float:
 ## is the painted die flipped about its axes (point down reads as a half
 ## turn), and the upright frames flash a passing numeral.
 ## Each entry: [flip_h, flip_v, shows a numeral].
+## Art round 6 ([lane:combat]): no frame flips the die upside down any
+## more (a point-down d20 under the ring read as an egg); every frame keeps
+## the upright hexagonal silhouette and only mirrors the facets and turns
+## their tones, so the die tumbles inside one shape.
 const TUMBLE_FRAMES: Array = [
-	[false, true, false], [true, false, false], [true, true, false], [false, false, false],
-	[false, true, false], [true, false, false], [true, true, false], [false, false, true],
+	[true, false, false], [false, false, false], [true, false, false], [false, false, false],
+	[true, false, false], [false, false, false], [true, false, false], [false, false, true],
 ]
 ## Art round 3: the facet tones turn as the die rolls (the light moves round
 ## it), one step a frame, so a tumble still never reads as a settled die;
@@ -779,12 +783,40 @@ static func top_light_pixels(s: int, look: StringName) -> Array[Vector2i]:
 	return out
 
 
-# The natural 20's Candle glint on the top-left facet (two frames).
+# The natural 20's Candle glint on the top-left facet (two frames). Art
+# round 6: a four-point star, 7 px across with a 3 x 3 core, on an Ink-free
+# Gold underlay so the Candle reads against the Spark facet.
 func _draw_glint(ci: CanvasItem, s: int) -> void:
+	for q: Vector3i in glint_pixels(s):
+		ci.draw_rect(Rect2(Vector2(q.x, q.y), Vector2.ONE), UiPalette.CANDLE if q.z == 1 else UiPalette.semantic(&"crit", _safe))
+
+
+## Art round 6: the crit glint's pixels on a die of [param s] px, as
+## (x, y, 1 for Candle or 0 for its Gold halo): a 3 x 3 Candle core with
+## arms 2 px long, haloed in Gold one pixel round the arms.
+static func glint_pixels(s: int) -> Array[Vector3i]:
 	var f: float = float(s) / 32.0
-	var c := Vector2i(roundi(9.0 * f), roundi(5.0 * f))
-	for d: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-		ci.draw_rect(Rect2(Vector2(c + d), Vector2.ONE), UiPalette.CANDLE)
+	var c := Vector2i(roundi(10.0 * f), roundi(8.0 * f))
+	var lit: Dictionary = {}
+	for dy: int in range(-1, 2):
+		for dx: int in range(-1, 2):
+			if absi(dx) + absi(dy) <= 1 or (dx == 0 and dy == 0):
+				lit[c + Vector2i(dx, dy)] = true
+	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		for i: int in range(2, 4):
+			lit[c + d * i] = true
+	var out: Array[Vector3i] = []
+	var halo: Dictionary = {}
+	for p: Variant in lit:
+		for d: Vector2i in [Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]:
+			var q: Vector2i = (p as Vector2i) + d
+			if not lit.has(q):
+				halo[q] = true
+	for q: Variant in halo:
+		out.append(Vector3i((q as Vector2i).x, (q as Vector2i).y, 0))
+	for p: Variant in lit:
+		out.append(Vector3i((p as Vector2i).x, (p as Vector2i).y, 1))
+	return out
 
 
 # Art round 3: the Luck reroll ring, the player's own effect: a
@@ -820,23 +852,32 @@ func _draw_luck(ci: CanvasItem, s: int) -> void:
 				var ch: String = row[px]
 				if ch == ".":
 					continue
-				ci.draw_rect(Rect2(Vector2(at.x - 2 + px, at.y - 2 + py), Vector2.ONE), straw if ch == "s" else ink)
+				ci.draw_rect(Rect2(Vector2(at.x - LUCK_PIP_HALF + px, at.y - LUCK_PIP_HALF + py), Vector2.ONE), straw if ch == "s" else ink)
 
 
 ## The Luck pips on the reroll ring (art round 5: a 5 px horseshoe, open
 ## end down, in a 1 px Ink edge), at these angles from straight up,
 ## clockwise, standing 1 px off the ring's outer edge, never on the die.
 const LUCK_PIP_ANGLES: Array[float] = [-0.6, 0.0, 0.6]
-const LUCK_PIP: PackedStringArray = [".kkk.", "ksssk", "ksksk", "ksksk", "kk.kk"]
+## Art round 6: a true 5 px Straw horseshoe (crown, shoulders, two heels
+## open at the bottom) inside its 1 px Ink edge, 7 x 7 in all.
+const LUCK_PIP: PackedStringArray = [".kkkkk.", "kkssskk", "ksskssk", "kskkksk", "ksk.ksk", "ksk.ksk", "kkk.kkk"]
 ## Art round 5: the pip's half size, and the gap between ring and pip, px.
-const LUCK_PIP_HALF: int = 2
-const LUCK_PIP_GAP: int = 1
+const LUCK_PIP_HALF: int = 3
+const LUCK_PIP_GAP: int = 0
 
 
 ## Art round 5: the smallest Luck ring radius round a die of [param s] px:
-## one past its half width, so the ring always clears the die's outline.
+## past its half width by [constant RING_CLEAR_PX] (art round 6), so the
+## ring always clears the die's outline.
 static func ring_floor_px(s: int) -> int:
-	return (s >> 1) + 1
+	return (s >> 1) + RING_CLEAR_PX
+
+
+## Art round 6: the Luck ring's clearance past the die's half width, px:
+## enough dark plate between the die's own Ink outline and the ring's that
+## the die's hexagon never merges into the round ring.
+const RING_CLEAR_PX: int = 3
 
 
 ## Art round 5: the centre of a Luck pip at [param angle] (from straight up,
@@ -921,7 +962,10 @@ func _update_hint() -> void:
 			_hint.add_child(KeyCap.make(key, micro, UiPalette.BONE))
 	# Art round 3: the HUD's own Luck horseshoe (top right), so the mark
 	# reads as Luck and never as a letter.
-	_hint.add_child(_icon(LuckToken.texture(true)))
+	# Art round 6 ([lane:combat]): the full 16 x 16 horseshoe (two arms with
+	# nail holes, a round toe), not the 13 x 12 HUD slot, so it never reads
+	# as a letter "U" beside the key.
+	_hint.add_child(_icon(reroll_shoe_texture()))
 	var word := Label.new()
 	word.theme_type_variation = &"LabelMicro"
 	word.text = str(_view.get("luck_hint", "Reroll"))
@@ -929,6 +973,26 @@ func _update_hint() -> void:
 	word.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hint.add_child(word)
 	_lay_out()
+
+
+## Art round 6: the Reroll hint's horseshoe, 16 x 16 ([constant HudArt.ROW_COLOURS]):
+## iron Bone and Pewter arms lit from the top left, Dusk nail holes, an Ash
+## underside to the toe, open end up.
+const REROLL_SHOE: PackedStringArray = [
+	"kkkkk......kkkkk", "kwbpk......kpbak", "kbdbk......kbdak", "kbbpk......kpbak",
+	"kbbpk......kpbak", "kbdbk......kbdak", "kbbpk......kpbak", "kbbbpk....kpbbak",
+	".kbdbpk..kpbdak.", ".kbbbbpkkpbbbak.", "..kbbbbbbbbbak..", "..kpbdbbbbdbak..",
+	"...kppbbbbppk...", "....kkaaaakk....", "......kkkk......", "................",
+]
+
+static var _reroll_shoe: Texture2D = null
+
+
+## Art round 6: [constant REROLL_SHOE] as a cached texture.
+static func reroll_shoe_texture() -> Texture2D:
+	if _reroll_shoe == null:
+		_reroll_shoe = ImageTexture.create_from_image(HudArt.from_rows(REROLL_SHOE))
+	return _reroll_shoe
 
 
 ## Art round 3: whole-pixel scale of an icon beside text at

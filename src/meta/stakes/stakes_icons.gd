@@ -4,27 +4,36 @@ extends RefCounted
 ## pixel icons, filled silhouettes in 2 to 3 tones of one material each, in
 ## the [PaletteGrid] legend (art bible 4.1; the 1 px Ink outline is added;
 ## "," keeps a pixel clear with no outline, for steam and smoke). Redrawn for
-## art critiques rounds 3 to 5: every glyph says its wager and matches no
-## real-world mark. The champion shield bears a Gold elite star; Boss Forms is
-## a crown with a Spark left point and a 2 x 2 gem (Spark glint, Blood and
-## Wine) set in its Gold; Champion Escort is the champion shield with the
-## Champions star copied exactly, and two small iron escort shields below it
-## to the left and right, apart from it and from each other by a 1 px gap;
-## Thick Hides is a flayed pelt (a pinched waist, diagonal leg stubs pegged
-## with Ink pegs at the 4 corners, a Honey top edge, an Oak spine, a neck 2 px
-## longer than any leg and a tail); Dear Merchants is a round Gold coin
-## (Spark glint, Honey rim) level with the top of a tall Bone up arrow's
-## shaft (never an arrow on a circle); Cold Hearths is a fireplace wider than
-## tall, Ash stone blocks with 2 joints and a Pewter mantel, two dead Ash logs
-## on the hearth floor crossing at one end, Frost on cold ash, and a curved
-## smoke wisp rising from the chimney side; Thin Broth steams one thin wisp;
-## Lean Purses is an empty pear-shaped sack with 2 creases and its last coin
-## falling clear below; Ill Omen is a thick iron horseshoe heels down (Bone
-## top edge on Pewter, as the HUD luck tokens), short arms flaring at the
-## heels, Ink nail holes and an Arcane drip; The House's Cut is a coin split
-## in two (a Honey rim outside, an Ink cut edge) by a standing blade with a
-## Candle glint. Ids the board does not draw here (the promise star) come
-## from [PixelIcon].
+## art critiques rounds 3 to 6: every glyph says its wager, matches no
+## real-world mark and keeps its contrast on the oak list row as well as on
+## Soot. The champion shield bears a Gold elite star; Boss Forms is a crown
+## with a Spark left point and a 2 x 2 gem (Spark glint, Blood and Wine) set
+## in its Gold; Champion Escort is the champion banner with the Champions
+## star copied exactly, flanked by two small iron heater shields (4 x 5,
+## flat top, point down, Pewter with a Bone top edge, the Champions shield in
+## miniature) whose tops sit level with the banner's bottom third, set behind
+## it with an Ink edge; Thick Hides is a hide stretched on a frame: a
+## leathery Tan hide with a Honey top edge, an Oak spine and one notch on
+## each side, its four corners pulled out on Dark oak cords to Ink pegs 2 px
+## away (no head or tail); Dear Merchants is a round Gold coin (Spark glint,
+## Honey rim) raised level with the base of a tall up arrow's head, the arrow
+## Candle with a Honey shade on its right, a price going up (never an arrow
+## on a circle); Cold Hearths is a fireplace wider than tall, Ink outlined
+## all round, a Bone mantel, Ash stone side columns with one Dusk joint each
+## round a Soot firebox, a burnt log over 3 Frost cold-ash pixels on Dusk,
+## and a smoke wisp rising in 2 curved steps (Pewter, then Ash) from the
+## mantel's right end; Thin Broth steams one thin wisp; Lean Purses is a
+## money sack (a gathered ruffle above the neck, a Honey rim on its left and
+## top, Ink outline all round) tied with a 4 px Honey cord whose two ends
+## splay out and up, and its last coin (2 x 2, Spark top left, Gold, Ink
+## outline) falling clear of it below and to the right; Ill Omen is a thick iron horseshoe heels down (Bone top edge
+## on Pewter, as the HUD luck tokens), short arms flaring at the heels, Ink
+## nail holes and an Arcane drip; The House's Cut is a coin cut in two: two
+## D-shaped halves (Gold face, Honey rim, Spark glint, straight Ink cut
+## edge) 2 px apart, the left dropped 1 px and the right raised 1 px, with a
+## knife (Bone blade, Candle glint, a 2 px Dark oak handle above) driven
+## diagonally down through the gap, tip down. Ids the board does not draw
+## here (the promise star) come from [PixelIcon].
 ##
 ## Usage:
 ## [codeblock]
@@ -61,60 +70,60 @@ const ICONS: Dictionary = {
 		"............",
 	],
 	&"escort": [
+		"............",
 		"..CBBBBBA...",
 		"..BBBEBBA...",
 		"..BBEFEBA...",
 		"..BEEFEEA...",
 		"..BBEEEBA...",
-		"..BBEBEAA...",
-		"...ABBBA....",
-		"....ABA.....",
-		".776.A.776..",
-		".766...766..",
-		".665...665..",
-		"..5.....5...",
+		".1BBEBEAA17.",
+		".61ABBBA165.",
+		".661ABA1665.",
+		".6651A.6655.",
+		"..55....55..",
+		"............",
 	],
 	&"hide": [
-		",....dc....,",
-		"1,...dc...,1",
-		".d...dc...c.",
-		"..deeeeeec..",
-		"..dddddddc..",
-		"...ddbcbc...",
-		"...dddcdc...",
-		"..ddbdcbdc..",
-		"..ddddcddc..",
-		".d..dcccd.c.",
-		"1,...,c,..,1",
-		",....,c,...,",
+		"1..........1",
+		".b........b.",
+		"..ee....ed..",
+		"..deeeeeedc.",
+		"...ddcdddc..",
+		"....dcddc...",
+		"...dddcddc..",
+		"..ddddcdddc.",
+		"..dddcddddc.",
+		"..dc.cc.cb..",
+		".b........b.",
+		"1..........1",
 	],
 	&"coin": [
 		"............",
 		"........8...",
-		".......878..",
-		"......87778.",
-		"..FEE..77...",
-		".FEEEe.77...",
-		".EEEEe.77...",
-		".EEEee.77...",
-		"..eee..77...",
-		".......77...",
-		".......66...",
+		"..FE...888..",
+		".FEEe.88888.",
+		".EEEe..8e...",
+		".EEee..8e...",
+		"..ee...8e...",
+		".......8e...",
+		".......8e...",
+		".......8e...",
+		".......ed...",
 		"............",
 	],
 	&"hearth": [
 		",,,,,,,,,5,,",
-		",,,,,,,,5,,,",
-		",,,,,,,,5,,,",
+		",,,,,,,,,,5,",
 		",,,,,,,,,6,,",
-		",,,,,,,,,,,,",
-		".6666666666.",
-		"..55545555..",
+		".........,6,",
+		".7777777777.",
+		".6555455556.",
 		"..55222255..",
-		"..52222224..",
-		"..52556225..",
-		"..5kk55625..",
+		"..54222245..",
+		"..55abba55..",
+		"..55k4kk55..",
 		".4444444444.",
+		"............",
 	],
 	&"broth": [
 		",,,,,,,,,,,,",
@@ -131,17 +140,17 @@ const ICONS: Dictionary = {
 		"............",
 	],
 	&"purse": [
-		"....b.b.....",
-		".....b......",
-		"....ecdc....",
-		"...edbdbc...",
-		"...edbddc...",
-		"....cccc....",
+		"...ed.dc....",
+		"..e.eeee.e..",
+		"....edcc....",
+		"...eddbdc...",
+		"..eddddbdc..",
+		".edddbdddc..",
+		".eddddddbc..",
+		"..cdcccdc...",
 		"............",
-		",,,,,,,,,,,,",
-		"............",
-		"......FE....",
-		"......Ee....",
+		".........FE.",
+		".........EE.",
 		"............",
 	],
 	&"omen": [
@@ -159,17 +168,17 @@ const ICONS: Dictionary = {
 		"..........p.",
 	],
 	&"cut": [
-		"......7.....",
-		".....786....",
-		".....76.....",
-		"..eE176Ee...",
-		".eFE176EEe..",
-		".eEE1.1EEe..",
-		".eEE1.1EEe..",
-		".eEE1.1EEe..",
-		"..ee1.1ee...",
-		"............",
-		"............",
+		"......b.....",
+		"......b.....",
+		"......81Fe..",
+		".....871EEe.",
+		"..ee17.1EEe.",
+		".eFE17.1EEe.",
+		".eEE7..1EEe.",
+		".eEE7..1EEe.",
+		".eEE1..1ee..",
+		".eEE1.......",
+		"..ee1.......",
 		"............",
 	],
 }

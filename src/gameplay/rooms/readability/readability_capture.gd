@@ -71,9 +71,10 @@ static func measure(img: Image, layout: RoomLayout, world_to_image: Transform2D,
 	var ratio: float = 0.0
 	var n: int = 0
 	for i: int in enemies.size():
-		if not safe.encloses(enemy_rects[i]):
+		var er: Rect2 = measured_rect(enemy_rects[i], safe)  # [lane:combat] art round 6: a boss wider than the safe box still counts
+		if er.size.x <= 0.0:
 			continue
-		var f: Dictionary = ReadabilityProbe.figure(img, enemy_rects[i], int(RING_PX * scale), STEP, ring_exclude, true)
+		var f: Dictionary = ReadabilityProbe.figure(img, er, int(RING_PX * scale), STEP, ring_exclude, true)
 		if enemies[i].get("points") is PackedVector2Array:
 			_figure_from_points(f, img, enemies[i]["points"], world_to_image)
 		f["id"] = enemies[i]["id"]
@@ -120,6 +121,19 @@ static func _figure_from_points(f: Dictionary, img: Image, points: PackedVector2
 	f["bright"] = bright
 	f["ratio"] = ReadabilityProbe.contrast_ratio(bright, ring)
 	f["gap"] = bright - ring
+
+
+## Art round 6 ([lane:combat]): the part of figure box [param r] to
+## measure inside the [param safe] box: all of it when it fits, the overlap
+## when at least half of it is inside (a big boss framed whole but wider
+## than the safe box), else an empty rect (off screen: not counted).
+static func measured_rect(r: Rect2, safe: Rect2) -> Rect2:
+	if safe.encloses(r):
+		return r
+	var o: Rect2 = r.intersection(safe)
+	if o.get_area() >= r.get_area() * 0.5 and o.get_area() > 0.0:
+		return o
+	return Rect2()
 
 
 ## Art round 4: world points at the centres of the opaque texels (every

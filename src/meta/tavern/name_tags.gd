@@ -143,11 +143,14 @@ func layout() -> void:
 			continue
 		var clear: float = NameTagLayout.clearance(cfg, p.bob_reach())
 		ids.append(id)
-		var at: Vector2 = NameTagLayout.label_position(p.body_rect(), t["size"], clear)
+		# The whole plate, the bond tankards' trail included, is centred on the
+		# figure, not just the name (screens round 6: Brenna's plate read as
+		# hanging off to her right).  # [lane:screens]
+		var at: Vector2 = NameTagLayout.label_position(p.body_rect(), t["size"] + Vector2(float(t["trail"]), 0.0), clear)
 		if not _lights.is_empty():  # [lane:screens] off the fires
 			# The plate and the candle's slot on its left both keep clear.
 			var lp: Rect2 = _plate_local(id).grow_individual(NameTagLayout.candle_slot(float(cfg["candle_gap_px"]), PatronView.CANDLE_GLOW_R), 0.0, 0.0, 0.0)
-			at.x += NameTagLayout.light_shift(Rect2(at + lp.position, lp.size), _lights, float(cfg.get("light_clear_px", 6.0)), float(cfg.get("light_shift_max_px", 24.0)))
+			at += NameTagLayout.light_offset(Rect2(at + lp.position, lp.size), _lights, cfg)  # [lane:screens] round 6: rise first, stay centred
 		rects.append(Rect2(at, t["size"]))
 	# Neighbours that would touch (a large Text size) step apart; hidden
 	# patrons (Hal before he is found) take no room.

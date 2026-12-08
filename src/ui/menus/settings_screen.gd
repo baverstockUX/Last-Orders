@@ -61,6 +61,8 @@ var _note_row: HBoxContainer
 var _reset_steadying: Button
 ## The Assist tab's help line: what the focused row does.
 var _help: Label
+## The row whose help shows ("" for none).  # [lane:screens]
+var _help_key: String = ""
 ## The "more below" cue under the rows when the list scrolls.
 var _more: Label
 var _well: PanelContainer
@@ -391,7 +393,7 @@ func _show_tab(i: int) -> void:
 		# move the way the screen reads; it still takes the first focus.
 		focusables.append(_rebind)
 	_reset_steadying = null
-	_note_row.visible = SettingsModel.TABS[i] == &"assist" and not _note.text.is_empty()
+	_note_row.visible = SettingsModel.TABS[i] == &"assist" and not str((_assist_cfg.get("text", {}) as Dictionary).get("tab_note", "")).is_empty()  # [lane:screens]
 	if SettingsModel.TABS[i] == &"assist":
 		# The reset sits in the value column under Steadying, so the
 		# label and value columns run unbroken down the tab.
@@ -560,7 +562,7 @@ func _fit_well() -> void:
 		_well.size_flags_vertical = Control.SIZE_FILL
 		_well.custom_minimum_size.y = ceilf(need)
 		_spare.visible = true
-		_note.visible = _help.text != _note.text
+	_show_help(_help_key)  # [lane:screens] the lines follow the room found
 
 
 # Shows the "more" cue while rows lie below the window.
@@ -596,21 +598,23 @@ func _style_scroll_bar(bar: VScrollBar) -> void:
 func _show_help(key: String) -> void:
 	if _help == null:
 		return
+	_help_key = key  # [lane:screens]
 	var text: Dictionary = _assist_cfg.get("text", {})
-	var helps: Variant = text.get("help", {})
-	var line: String = str((helps as Dictionary).get(key, "")) if helps is Dictionary else ""
 	var steady: Dictionary = _assist_cfg.get("steadying", {})
-	line = tr(line).replace("{per}", str(int(steady.get("per_fall_pct", 2)))).replace("{cap}", str(int(steady.get("cap_pct", 20))))
-	if line.is_empty():
-		line = _note.text
-	_help.text = line
-	_help.visible = not line.is_empty()
-	# With room to spare the promise keeps its own line under the help.
-	_note.visible = _spare != null and _spare.visible and line != _note.text
-	# Two lines held, whichever row has focus.
+	# Screens round 6: with no spare room (150% Text) the short help and the
+	# short promise share the two lines, so the promise is never dropped.  # [lane:screens]
+	var roomy: bool = _spare != null and _spare.visible
+	var tr_text: Dictionary = AssistHelpLines.translated(text, func(s: String) -> String: return tr(s))  # [lane:screens]
+	var l: Dictionary = AssistHelpLines.lines(tr_text, key, roomy, int(steady.get("per_fall_pct", 2)), int(steady.get("cap_pct", 20)))  # [lane:screens]
+	_help.text = str(l["help"])
+	_help.visible = not _help.text.is_empty()
+	_note.text = str(l["note"])  # [lane:screens]
+	_note.visible = not _note.text.is_empty()  # [lane:screens]
+	# Two lines held, whichever row has focus (one each when the promise
+	# takes the second).
 	var font: Font = _help.get_theme_font(&"font")
 	var line_h: float = font.get_height(_help.get_theme_font_size(&"font_size")) if font != null else 8.0
-	_help.custom_minimum_size = Vector2(0, ceilf(line_h * 2.0))
+	_help.custom_minimum_size = Vector2(0, ceilf(line_h * float(l["help_rows"])))  # [lane:screens]
 
 
 # The Steadying reset button names the resistance banked so far.

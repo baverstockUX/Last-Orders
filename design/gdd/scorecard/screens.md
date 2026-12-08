@@ -112,3 +112,25 @@ stacking, mark clipping, prize tick colours, plate separation).
 Tests: `tests/unit/screens_round5/` (badge clearance, hint band, compact plan, trim top, boss fit scale, candle
 beside plate, plate light shift, flame boxes, speaker covered, display names); `tests/unit/tavern/name_tags_test.gd`
 candle rule updated on purpose.
+
+## Round 6 (verdicts: `critics/screens-round5.md`; evidence: `round6/screens/`)
+
+1. **Plates stay on their patrons** (`NameTagLayout.light_offset`). The whole plate, bond tankards included, is
+   centred on the figure. Near a flame box a plate stands where it is if `light_clear_px` (6) clear; else rises by the
+   fewest rows up to `light_lift_max_px` (8); else slides at most `light_near_shift_px` (12); else stays if the flame is
+   only above or below it, `light_min_px` (2) clear (Brenna under the forge, Tobin under the hearth: about 4 px from the
+   flame); else the round 5 slide up to `light_shift_max_px` (56) for a flame level with the plate (Ysolde beside the
+   hearth; the lifted alternative read as a label for the fireplace, see `ysolde_plate_kept_vs_lifted_crop2x.png`);
+   else rises over it by at most `light_lift_far_px` (40).
+2. **One plate look.** Plates were never lit by the room: the distance fade (`names.far_alpha` 0.8) blended them into
+   the wall. `far_alpha` is now 1.0, so every plate is exact Soot with Straw names; Straw (not the prompts' Candle) on
+   purpose, so a name reads quieter than an action.
+3. **Map focus is Candle outside H4** (`MapFocusMarks`): the focused chamber's rim is Hearthlight H4 over Ink, its
+   corner brackets and arrow Candle with an Ink edge and a Bone shade, same shapes and places as before. Reachable lane
+   chambers keep their Gold outline.
+4. **Assist promise at 150%** (`AssistHelpLines`). When the rows fill the well, the focused row's
+   `assist.text.help_short` line and `tab_note_short` ("Every win still counts in full.") share the two help rows; a
+   help that already makes the promise (Gentle Nights) keeps both rows. At 100% both lines read in full as before.
+
+Tests: `tests/unit/screens_round6/` (lift before slide, 12 px cap, fire above stays, long slide for a flame level with
+the plate, far lift, one-strength names, focus colours and cell sizes, assist line plans, short lines fit).

@@ -1,0 +1,27 @@
+{
+  "act": 1,
+  "enemies": [
+    {
+      "bright": 0.874,
+      "gap": 0.75,
+      "id": "cellar_grunt",
+      "luma": 0.394,
+      "ratio": 5.31,
+      "ring": 0.124
+    }
+  ],
+  "enemies_on_screen": 1,
+  "enemy_luma": 0.394,
+  "enemy_ratio": 5.31,
+  "hero": {
+    "bright": 0.842,
+    "gap": 0.586,
+    "luma": 0.356,
+    "ratio": 2.914,
+    "ring": 0.256
+  },
+  "plane": 0.412,
+  "room": "a1_fight_cask_hall",
+  "wall": 0.146,
+  "zoom": 1.438
+}

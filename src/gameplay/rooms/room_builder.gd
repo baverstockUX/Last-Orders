@@ -73,6 +73,8 @@ func build(layout: RoomLayout, root: Node2D) -> Dictionary:
 	oneway.self_modulate = Color(lighting_cfg.oneway_gain, lighting_cfg.oneway_gain, lighting_cfg.oneway_gain)
 	if not lighting_cfg.oneway_lit:  # [lane:combat] art round 5: candles never blow out a plank
 		oneway.material = RoomLighting.no_light_material()  # [lane:combat]
+	if lighting_cfg.floor_warm_on:  # [lane:combat] art round 6: candles warm the floor, never pink
+		solid.material = RoomLighting.floor_warm_material(lighting_cfg)  # [lane:combat]
 	var lighting := RoomLighting.new()
 	lighting.name = "Lighting"
 	root.add_child(lighting)

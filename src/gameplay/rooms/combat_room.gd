@@ -652,6 +652,8 @@ func _on_spawn_requested(enemy_id: String, spawn_point: String, bodies: int) -> 
 		_mark_figure(b)
 		_halo_figure(b)
 		_overlay.watch_threat(b)
+		if b.has_signal(&"telegraphed"):  # [lane:combat] art round 6: a tell clears the wave banner
+			Signal(b, &"telegraphed").connect(func(_b: Node, _a: Variant, _s: float) -> void: _hush_banner())  # [lane:combat]
 		if b.has_method(&"set_target"):
 			b.call(&"set_target", _player)
 		_alive.append(b)
@@ -970,6 +972,22 @@ func _debug_args() -> Dictionary:
 func _mark_figure(node: Node) -> void:
 	if _lighting != null and is_instance_valid(node):
 		RoomLighting.mark_character(node, _lighting.config().character_mask(), _lighting.config().figures_room_lit or node.is_in_group(&"player"))  # [lane:combat] art round 5: foes only
+		if node.is_in_group(&"player"):  # [lane:combat] art round 6: hero capped at Candle, Straw rim
+			RoomLighting.cap_hero(node, _gloom_tint(), _lighting.config())  # [lane:combat]
+
+
+# Art round 6 ([lane:combat]): a hostile tell fades the wave banner at
+# once, so the tell's marks never cross a fading banner.
+func _hush_banner() -> void:
+	if _hud != null and is_instance_valid(_hud) and _hud.has_method(&"_yield_banner"):
+		_hud.call(&"_yield_banner")
+
+
+# Art round 6 ([lane:combat]): the room tint (the Gloom CanvasModulate), white without one.
+func _gloom_tint() -> Color:
+	for n: Node in find_children("Gloom", "CanvasModulate", true, false):
+		return (n as CanvasModulate).color
+	return Color.WHITE
 
 
 ## The figure halo behind the hero or an enemy (once per figure; art round

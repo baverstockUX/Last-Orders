@@ -14,10 +14,11 @@ extends RefCounted
 ## Keepsake icons by the [code]icon[/code] field of keepsakes.json, each at
 ## "16" and "12" px (art critique rounds 2 and 3 fixes): Mara's towel hangs off
 ## centre over an Oak rod that runs past it, its back flap shorter; Brenna's
-## whetstone is a block with both ends cut square, a Bone bevel on its top
-## face, a Candle streak along the worn saddle dip, and a 3 px leather strap
-## (lit edge, hanging tie) set 2 px in toward the middle, never at an end
-## where it would read as a scroll cap (round 5);
+## whetstone is a solid block with both ends cut square, a flat top edge
+## with a Bone bevel end to end, a Candle streak in the middle of the top
+## face, a Dusk underside along its whole length, and a 3 px leather strap
+## (lit edge, hanging tie) set in toward the middle, never at an end where it
+## would read as a scroll cap (rounds 5 and 6);
 ## Ysolde's bone die is a square-cornered cube with Velvet pips (1 top, 2
 ## right, 3 front); Pip's lockpick is a Honey ring with a round Ink hole (never
 ## a "+") and a straight 2 px shaft whose one bend is at the tip, which turns
@@ -71,14 +72,14 @@ const ICONS: Dictionary = {
 			"................",
 			"................",
 			"................",
-			".77777edc....77.",
-			".66666edc788766.",
-			".66666dcb666665.",
-			".66666dcb666655.",
-			".55555cba555555.",
-			".44444cba444444.",
-			".......b........",
+			".7777edc7777777.",
+			".6666edc6888666.",
+			".6666dcb6666665.",
+			".5555dcb5555555.",
+			".4444cba4444444.",
 			"......b.........",
+			".....b..........",
+			"................",
 			"................",
 			"................",
 			"................",
@@ -87,13 +88,13 @@ const ICONS: Dictionary = {
 			"............",
 			"............",
 			"............",
-			".777edc..77.",
-			".666edc8866.",
-			".666dcb6665.",
-			".555cba5555.",
-			".444cba4444.",
-			"......b.....",
-			".....b......",
+			".77edc77777.",
+			".66edc68866.",
+			".66dcb66665.",
+			".55cba55555.",
+			".44cba44444.",
+			"....b.......",
+			"...b........",
 			"............",
 			"............",
 		],

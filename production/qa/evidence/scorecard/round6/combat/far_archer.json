@@ -1,0 +1,35 @@
+{
+  "act": 1,
+  "enemies": [
+    {
+      "bright": 0.668,
+      "gap": 0.573,
+      "id": "cellar_archer",
+      "luma": 0.342,
+      "ratio": 4.949,
+      "ring": 0.095
+    },
+    {
+      "bright": 0.668,
+      "gap": 0.535,
+      "id": "cellar_archer",
+      "luma": 0.342,
+      "ratio": 3.919,
+      "ring": 0.133
+    }
+  ],
+  "enemies_on_screen": 2,
+  "enemy_luma": 0.342,
+  "enemy_ratio": 4.43,
+  "hero": {
+    "bright": 0.875,
+    "gap": 0.683,
+    "luma": 0.349,
+    "ratio": 3.826,
+    "ring": 0.192
+  },
+  "plane": 0.454,
+  "room": "a1_fight_great_cellar",
+  "wall": 0.169,
+  "zoom": 1.091
+}

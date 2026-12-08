@@ -1,7 +1,7 @@
 """Hand-drawn pixel icons for the build relics (design/gdd/scorecard/builds.md).
 
-Round 5 (art critique production/qa/evidence/scorecard/critics/icons-round4.md),
-after rounds 2 to 4 (icons-round1.md to icons-round3.md):
+Round 6 (art critique production/qa/evidence/scorecard/critics/icons-round5.md),
+after rounds 2 to 5 (icons-round1.md to icons-round4.md):
 every icon is drawn by hand on a character grid at both sizes (24 card, 16
 HUD); the 16 px versions are redrawn, never downscaled. Each icon has one
 material shaded with 3 tones plus a highlight under the top key light
@@ -92,10 +92,13 @@ ART["brawlers_tankard", 16] = [
 # Loose Cobble: a setts stone in 3/4 view with explicit planes (Bone top,
 # Pewter front, Ash underside and shadow end), a moss tuft (Moss with one
 # Lichen pixel on top) on the top-front edge, resting on a Dusk ground line.
-# Round 5: the stone is tilted, its left end on the ground and its right end
-# lifted 2 px, with a 1 px Ink shadow wedge under it; a gold coin (Gold, a
-# Spark glint, one Honey rim pixel, Ink both sides) is tucked into the gap,
-# its top half hidden under the stone.
+# Round 6: the stone is 3 px shorter, its top an irregular low dome of
+# facets (an Ash left face, a lit Bone top facet, a Pewter and Ash right
+# facet whose corner drops 2 px), so it reads as cut stone and not a
+# machined block. Its right end is lifted 1 px over a 1 px Ink shadow
+# wedge, with a gold coin (Gold with a Honey rim, Ink both sides; no Spark,
+# to stay within 8 colours) tucked into the gap; at 16 px the coin keeps
+# its Honey rim pixel.
 ART["loose_cobble", 24] = [
 "........................",
 "........................",
@@ -104,18 +107,18 @@ ART["loose_cobble", 24] = [
 "........................",
 "........................",
 "........................",
-"...............77777....",
-"..........77777777777...",
-".....7777777777777777...",
-"....77n77777777666655...",
-"....7no77766666666655...",
-"....6nnn6666666666655...",
-"....66666666666666655...",
-"....66666666666555555...",
-"....6666665555511EEE1...",
-"....5555551111111EEe1...",
-"...5555555555555555555..",
 "........................",
+"........................",
+"..........777777........",
+"........67777777........",
+"......o6677777777655....",
+".....nnn66677777766555..",
+".....6nn66666666665555..",
+".....66666666666665555..",
+".....6666666666655555...",
+".....5555555511111EEE1..",
+"....5555555555551EEEe1..",
+"...55555555555555555555.",
 "........................",
 "........................",
 "........................",
@@ -127,71 +130,71 @@ ART["loose_cobble", 16] = [
 "................",
 "................",
 "................",
-"..........777...",
-".......7777777..",
-"...7o777776655..",
-"..77n776666655..",
-"..6nnn66666655..",
-"..666666665555..",
-"..666665551EEe..",
-"..555551111EEe..",
-".55555555555555.",
+"................",
+"......7777......",
+"....o677777.....",
+"...nn66777765...",
+"...66666666555..",
+"...66666665555..",
+"...555555511Ee1.",
+"..555555555EEe1.",
+"..555555555555..",
 "................",
 "................",
 "................",
 ]
 
-# Quake Gauntlet: an iron vambrace driving down from the upper left into a
-# plate fist that slams toward the ground. Round 5: the fingers are 4
-# horizontal lames stacked (each a Bone top row over an Ash bottom row, the
-# knuckle ends in Pewter and Dusk), the thumb folded on the near side, the
-# wrist narrower than the fist, and the fist held 1 px off a flat 2 px Ash
-# ground line whose Ink crack and Flame ember sit directly under the
-# knuckles, with Bone impact ticks to each side. The diagonal arm means it
-# never stands on the ground line like a statue on a plinth.
+# Quake Gauntlet: a plate fist slamming down toward the ground. Round 6:
+# the forearm is only a 3 px cuff, leaning under 30 degrees from vertical,
+# so the fist is the dominant shape; the fingers are 4 horizontal lames
+# (each a Bone top row over an Ash bottom row, the knuckle ends in Pewter
+# and Dusk) with the thumb a clear 2 x 3 block on the near side, set off by
+# a Dusk line. The fist is held off a 1 px Ash ground line (Ink under it)
+# that breaks at the Ink crack and Flame ember under the knuckles, with Bone
+# impact ticks to each side.
 ART["quake_gauntlet", 24] = [
 "........................",
-"...6677.................",
-"...66677................",
-"...566677...............",
-"...5566677..............",
-"....5566677.............",
-".....5566677............",
-"......5566777777766.....",
-".......5567777777766....",
-"........877755555544....",
-"........677657777766....",
-".........55555555544....",
-".........6777777766.....",
-".........5555555544.....",
-"..........67777766......",
-".......7..55555544..7...",
-"......7...4444444....7..",
 "........................",
-"..555555555551D15555555.",
-"..555555555555115555555.",
-"..............1.........",
 "........................",
+"........................",
+"...........6777.........",
+"..........56777.........",
+"..........566776........",
+".........4566665........",
+"........677777777766....",
+"........6666666666665...",
+"......8747777777777765..",
+"......7745555555555544..",
+"......6647777777777765..",
+"......5545555555555544..",
+"........67777777777765..",
+".........555555555554...",
+"..........66666666654...",
+"........................",
+"......7.............7...",
+".....7...............7..",
+"..55555555555D155555555.",
+".............1..........",
 "........................",
 "........................",
 ]
 ART["quake_gauntlet", 16] = [
 "................",
-"..67............",
-"..6677..........",
-"..56677.........",
-"...56674........",
-"....554777776...",
-".....577777776..",
-".....877555554..",
-".....676577776..",
-"......55555554..",
-"....7..777776.7.",
-"...7...555554...",
+".......677......",
+"......5677......",
+"......45665.....",
+".....67777776...",
+".....66666665...",
+"...874777777765.",
+"...774555555544.",
+"...664777777765.",
+"...554555555544.",
+".....6777777765.",
+"......66666654..",
 "................",
+"..7..........7..",
 ".55555551D15555.",
-".55555555155555.",
-"................",
+"........1.......",
 ]
 
 # Blood-Ink Quill: a goose quill (Bone vane with a ragged, notched edge round
@@ -293,7 +296,10 @@ ART["gilded_tooth", 16] = [
 ]
 
 # Apprentice's Slip: a narrow strip of parchment (Straw, Honey and Tan
-# edges) leaning about 15 degrees, lines of Oak scrawl of uneven length.
+# edges), lines of Oak scrawl of uneven length. Round 6: the slip stands
+# straight, its left edge one unbroken line (no notch, so it never reads as
+# two stacked notes), all the tearing on the top edge, and a 1 px Honey gap
+# between the seal's two ribbon tails down to the bottom edge.
 # Round 5: the top is torn low and unevenly (one 1 px step down, one 2 px
 # step down, nothing above the paper line, so no corner tabs), and the seal
 # is a 4 x 4 Arcane disc (A2 body, A3 top-left pixel, A1 bottom-right pixel,
@@ -303,37 +309,37 @@ ART["apprentices_slip", 24] = [
 "........................",
 "........................",
 "........................",
-".........ffe............",
-".........fffff..........",
-".........ffffe..........",
-".........fffffffe.......",
-".........fffffffe.......",
-".........fccfccce.......",
-".........fffffffe.......",
-".........fcccfcfe.......",
+"........ffe.............",
+"........fffff...........",
+"........ffffe...........",
+"........fffffffe........",
+"........fffffffe........",
+"........fccfccce........",
+"........fffffffe........",
+"........fcccfcfe........",
 "........fffffffe........",
 "........fccfccfe........",
 "........fffffffe........",
 "........fcccfffe........",
 "........fffffffe........",
-".......fferqefe.........",
-".......ffqqqqfe.........",
-".......ffqqqqfe.........",
-".......ffeqpefe.........",
-".......ffqfqffe.........",
-".......dqddqddd.........",
-"........q.q.............",
+"........fferqefe........",
+"........ffqqqqfe........",
+"........ffqqqqfe........",
+"........ffeqpefe........",
+"........ffqeqffe........",
+"........ddqeqddd........",
+".........q...q..........",
 "........................",
 ]
 ART["apprentices_slip", 16] = [
 "................",
-"......ffe.......",
-"......ffff......",
-"......fffe......",
-"......fffffe....",
-"......fcccfe....",
-"......fffffe....",
-"......fcccfe....",
+".....ffe........",
+".....ffff.......",
+".....fffe.......",
+".....fffffe.....",
+".....fcccfe.....",
+".....fffffe.....",
+".....fcccfe.....",
 ".....fffffe.....",
 ".....frqqfe.....",
 ".....fqqqfe.....",
@@ -597,7 +603,10 @@ ART["wardens_buckler", 16] = [
 # Flame stripes on Blood, the two strands striped in opposite directions,
 # with Wine on the underside only (no Ember red). The left tail ends in a
 # plain cut with a Wine cap; only the right tail is frayed, so nothing reads
-# as a fuse, a chilli or a strip of bacon.
+# as a fuse, a chilli or a strip of bacon. Round 6: the 24 px loop is closed
+# all round, with an Ink crossing where the rope passes under it, and the
+# stripes are regular 2 px Flame diagonals with 1 px of Blood between (the
+# two strands run opposite ways); no orphan pixel past the frayed end.
 ART["berserkers_knot", 24] = [
 "........................",
 "........................",
@@ -606,17 +615,17 @@ ART["berserkers_knot", 24] = [
 "........................",
 "........................",
 "........................",
-"..........1BBDD.........",
-".........DB1ADBB........",
-".........DD1.BBA........",
-".........BDD.BD.........",
-".........BBD1DA.........",
-".........ABBD1..........",
-"......BDD1ABB.....DB....",
-".....ADDBB1ABBDDBBDD.B..",
-"......AAAAA.DBBDAAAA....",
-"............AAAA........",
-"........................",
+"..........BDDB..........",
+".........BDDBDD.........",
+"........BDB..BBD........",
+"........DB....DD........",
+"........DDB..BDB........",
+".........DD1.DB.........",
+".....ADBD1DD1BDDBDDBB.B.",
+"....AABDDB1DD1DBDDBA....",
+".......AAABBDD1AAA......",
+"..........AABDA.........",
+"............AA..........",
 "........................",
 "........................",
 "........................",

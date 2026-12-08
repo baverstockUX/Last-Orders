@@ -127,6 +127,26 @@ var character_boss_scale: float = 1.0
 ## Art round 5: false keeps the room's own lights (candles, the hero's
 ## lantern) off the figures, which the character light alone then lights.
 var figures_room_lit: bool = true
+## Art round 6 ([lane:combat]): the brightest the hero may show on screen
+## (Candle N8), the hero's top rim colour (Straw W6), and his steady light
+## ([member hero_gain]). hero_cap off (characters.hero_cap false) leaves the
+## hero lit by the room lights as before.
+var hero_cap_on: bool = false
+var hero_cap: Color = Color("#F4EDE1")
+var hero_rim: Color = Color("#F2CF8C")
+## How bright the capped hero is drawn: the room tint times this (the
+## steady light he carries; the capped hero is drawn unshaded).
+var hero_gain: float = 2.6
+## Art round 6 ([lane:combat]): the solid floor layer's warm light. On, a
+## light warms a floor pixel towards floor_warm (Hearthlight H4) in
+## floor_warm_steps bands instead of adding its own colour (which lifted the
+## lavender stones to pink), by at most floor_warm_mix, and leaves pixels
+## brighter than floor_warm_luma (the moss lip and drips) unlit.
+var floor_warm_on: bool = false
+var floor_warm: Color = Color("#FFB54D")
+var floor_warm_mix: float = 0.45
+var floor_warm_steps: int = 3
+var floor_warm_luma: float = 0.5
 ## The figure halo: a stepped dark pool on the wall right behind each
 ## figure (drawn under the tiles, over the candle pools), so the lit figure
 ## sits on its own patch of shadow (a value gap, art bible 4.5 "3:1 against
@@ -160,6 +180,12 @@ func _init(block: Dictionary = {}, settings: Dictionary = {}) -> void:
 	edge_shown = _dict(plane, "edge_shown")
 	oneway_shown_rows = _dict(plane, "oneway_shown_rows")
 	oneway_lit = bool(plane.get("oneway_lit", true))
+	var fw: Dictionary = _dict(plane, "floor_warm")  # [lane:combat] art round 6
+	floor_warm_on = bool(fw.get("enabled", false)) and not bool(settings.get("readability_legacy", false))
+	floor_warm = _colour(fw, "colour", floor_warm)
+	floor_warm_mix = clampf(_num(fw, "mix", 0.45), 0.0, 1.0)
+	floor_warm_steps = clampi(int(_num(fw, "steps", 3.0)), 1, 8)
+	floor_warm_luma = clampf(_num(fw, "max_luma", 0.5), 0.0, 1.0)
 	var pool: Dictionary = _dict(block, "pool")
 	pool_colour = _colour(pool, "colour", pool_colour)
 	pool_radius_px = clampi(int(_num(pool, "radius_px", 64.0)), 8, 160)
@@ -205,6 +231,10 @@ func _init(block: Dictionary = {}, settings: Dictionary = {}) -> void:
 	character_colour = _colour(ch, "light_colour", character_colour)
 	character_boss_scale = clampf(_num(ch, "boss_scale", 1.0), 0.0, 2.0)
 	figures_room_lit = bool(ch.get("room_lights", true))
+	hero_cap_on = bool(ch.get("hero_cap", false)) and not legacy  # [lane:combat] art round 6
+	hero_cap = _colour(ch, "hero_cap_colour", hero_cap)
+	hero_rim = _colour(ch, "hero_rim_colour", hero_rim)
+	hero_gain = clampf(_num(ch, "hero_gain", 2.6), 0.5, 4.0)
 	character_layer = clampi(int(_num(ch, "light_layer", 10.0)), 2, 20)
 	var halo: Dictionary = _dict(ch, "halo")
 	halo_colour = _colour(halo, "colour", halo_colour)

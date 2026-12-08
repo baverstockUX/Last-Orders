@@ -1,7 +1,7 @@
-# Icons lane: build, bond and wager art (round 5)
+# Icons lane: build, bond and wager art (round 6)
 
-Owner: lane icons. Critique: `production/qa/evidence/scorecard/critics/icons-round4.md`.
-Evidence: `production/qa/evidence/scorecard/round5/icons/` (`contact_sheet_1x.png`, every
+Owner: lane icons. Critique: `production/qa/evidence/scorecard/critics/icons-round5.md`.
+Evidence: `production/qa/evidence/scorecard/round6/icons/` (`contact_sheet_1x.png`, every
 item at 1x on Soot, its 4x copy, and per-item 4x crops in `items/`).
 
 ## Overview
@@ -26,9 +26,18 @@ art bible 4.1 palette in the shared grid legend, Ink outline added.
    misread at 1x kept (Dear Merchants: round coin level with the shaft top
    of an up arrow; Cold Hearths: a fireplace wider than tall with two flat
    logs crossing at one end and a curved wisp from the chimney side;
-   Blood-Ink Quill: quill in a blood inkwell; Quake Gauntlet: a diagonal arm
-   driving a lamed fist down at a cracked ground line; Berserker's Knot: an
-   overhand loop, not a long rope; Lean Purses: a pear-shaped empty sack).
+   Blood-Ink Quill: quill in a blood inkwell; Quake Gauntlet: a lamed fist under a
+   short 3 px cuff (never a long arm, which read as a robot arm) over a
+   1 px cracked ground line; Loose Cobble: a short stone with a faceted
+   domed top (never a flat block, which read as a stapler); Berserker's Knot: an
+   overhand loop, not a long rope; Lean Purses: a tied money sack with a
+   Honey rim and its last coin falling clear; The House's Cut: two D-shaped
+   coin halves tilted apart by a diagonal knife (never two plump halves
+   round a stem, which read as a pumpkin); Thick Hides: a hide pulled to
+   4 Ink pegs on cords, no head or tail (never a turtle)).
+   Every wager glyph is checked on the oak list row as well as on Soot:
+   an Ink outline on every outer edge and a light rim where its body is
+   brown or grey.
 3. No two icons share a drawing: the travel-light feather (down feather,
    Honey shaft, tip up-left, motion ticks) is not the Blood-Ink Quill.
 4. Set-rule card: two lines (rule title in the family colour, one short
@@ -45,9 +54,12 @@ art bible 4.1 palette in the shared grid legend, Ink outline added.
 8. Every coin (Purse emblem, Dear Merchants, the Cobble, Lean Purses) is
    Gold F5 with a Honey rim, a Spark glint where there is room and an Ink
    outline; no coin or elite star is shaded with Flame F4.
-9. The Fumbler emblem is the natural-1 d20 of art bible 7: point-up
-   hexagon with vertical sides, a Pewter triangle face, a 5 px Soot "1"
-   with a flag and an Ink crack; the 12 px emblem drops the numeral.
+9. The Fumbler emblem is the natural-1 d20 of art bible 7, drawn like the
+   dice tray d20: point-up hexagon with 2 vertical sides and 2 px slope
+   steps, a Pewter triangle face (Umbra edge on its shaded side), facets in
+   Bone, Ash and Dusk, a 1 x 5 px Soot "1" with a 1 px flag and an Ink
+   crack corner to corner through it; the 12 px emblem keeps the hexagon,
+   the face line and the crack and drops the numeral.
 
 ## Edge Cases
 
@@ -67,4 +79,5 @@ art bible 4.1 palette in the shared grid legend, Ink outline added.
 - `tests/unit/builds/build_cards_test.gd`: card text is two short lines for
   every family and tier, and carries no tier number.
 - Debug capture: `builds_bench.tscn -- --mode=hud --badge-flash-hold=1.0`
-  shows the flash and burst in `hud_flourish.png`.
+  shows the flash and burst in `hud_flourish.png`; add
+  `--hud-relics=loose_cobble,apprentices_slip` for a Fumbler badge.

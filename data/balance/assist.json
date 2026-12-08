@@ -36,6 +36,15 @@
     },
     "text": {
       "tab_note": "Every win still counts in full, for Embers and the Ledger too.",
+      "tab_note_short": "Every win still counts in full.",
+      "help_short": {
+        "_comment": "Screens round 6: at a Text size where the rows fill the well, the focused row's help takes one line and tab_note_short the other (AssistHelpLines). A row with no entry here uses its full help.",
+        "assist_damage_pct": "How hard enemy hits land on you.",
+        "assist_tell_pct": "How long enemies wind up before they strike.",
+        "assist_luck": "Extra Luck at the start of each night.",
+        "assist_steadying": "Each fall softens later nights by {per}%.",
+        "steadying_reset": "Clears the resistance Steadying has built."
+      },
       "steadying_reset": "Reset (now {pct}%)",
    "help": {
     "_comment": "The Assist tab's help line for the focused row. {per} and {cap} are steadying.per_fall_pct and cap_pct. tab_note shows when no row has focus.",

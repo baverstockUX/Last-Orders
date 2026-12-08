@@ -215,6 +215,33 @@ func art_half_width() -> float:
 	return _half_w
 
 
+func _ready() -> void:
+	match_room_tint(room_tint(self))
+
+
+## Art round 6: sets the swing smear's gain from the room tint [param tint]
+## (the Gloom CanvasModulate), so the smear samples Ember red and Straw.
+func match_room_tint(tint: Color) -> void:
+	if material_fx != null:
+		material_fx.set_shader_parameter(&"smear_gain", smear_gain_for(tint))
+
+
+## Art round 6: the per-channel inverse of [param tint], floored so a black
+## tint cannot blow up.
+static func smear_gain_for(tint: Color) -> Vector3:
+	return Vector3(1.0 / maxf(tint.r, 0.05), 1.0 / maxf(tint.g, 0.05), 1.0 / maxf(tint.b, 0.05))
+
+
+## Art round 6: the tint of the room [param n] is in (its Gloom
+## CanvasModulate), white when there is none.
+static func room_tint(n: Node) -> Color:
+	if n == null or not n.is_inside_tree():
+		return Color.WHITE
+	for g: Node in n.get_tree().root.find_children("Gloom", "CanvasModulate", true, false):
+		return (g as CanvasModulate).color
+	return Color.WHITE
+
+
 ## Builds the look for [param def]; [param use_art] false forces the fallback.
 func build(def: EnemyDef, use_art: bool = true) -> void:
 	material_fx = ShaderMaterial.new()
@@ -227,6 +254,9 @@ func build(def: EnemyDef, use_art: bool = true) -> void:
 	if use_art and not (OS.is_debug_build() and OS.get_cmdline_user_args().has("--fx-enemy-procedural")):
 		sprite = SpriteLibrary.make_sprite(def.art_id)
 	if sprite != null:
+		# Art round 6 ([lane:combat]): a non-boss swing smear in the hostile look.
+		if not def.is_boss():
+			sprite.sprite_frames = EnemySmear.frames_for(def.art_id, sprite.sprite_frames)
 		sprite.material = material_fx
 		sprite.centered = true
 		add_child(sprite)

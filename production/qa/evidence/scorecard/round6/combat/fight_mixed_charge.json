@@ -1,0 +1,51 @@
+{
+  "act": 1,
+  "enemies": [
+    {
+      "bright": 0.874,
+      "gap": 0.742,
+      "id": "cellar_grunt",
+      "luma": 0.394,
+      "ratio": 5.087,
+      "ring": 0.132
+    },
+    {
+      "bright": 0.624,
+      "gap": 0.535,
+      "id": "cellar_archer",
+      "luma": 0.301,
+      "ratio": 4.829,
+      "ring": 0.09
+    },
+    {
+      "bright": 0.983,
+      "gap": 0.893,
+      "id": "tallow_moth",
+      "luma": 0.561,
+      "ratio": 7.367,
+      "ring": 0.09
+    },
+    {
+      "bright": 0.668,
+      "gap": 0.543,
+      "id": "keg_hound",
+      "luma": 0.363,
+      "ratio": 4.101,
+      "ring": 0.125
+    }
+  ],
+  "enemies_on_screen": 4,
+  "enemy_luma": 0.405,
+  "enemy_ratio": 5.35,
+  "hero": {
+    "bright": 0.842,
+    "gap": 0.599,
+    "luma": 0.39,
+    "ratio": 3.046,
+    "ring": 0.243
+  },
+  "plane": 0.434,
+  "room": "a1_fight_great_cellar",
+  "wall": 0.17,
+  "zoom": 1.091
+}

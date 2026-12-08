@@ -15,7 +15,7 @@ extends Control
 ## _root.add_child(BuildBadge.new())
 ## [/codeblock]
 
-## Family emblem symbols (art critiques rounds 2 to 5): hand-drawn 3/4 objects
+## Family emblem symbols (art critiques rounds 2 to 6): hand-drawn 3/4 objects
 ## in their own materials, in the [PaletteGrid] legend, outlined in Ink. The
 ## 16 px emblem sets the 12 x 12 symbol in a chamfered Soot frame whose ring
 ## is the family colour from builds.json (one frame for the whole set); the
@@ -23,13 +23,18 @@ extends Control
 ## downscale. Keys are the [code]emblem[/code] ids of builds.json: a Bone d6
 ## (Gambler), a clenched fist with stepped knuckles and the thumb folded across
 ## (Bruiser), an open book whose page tops dip 1 px toward the spine, with 3
-## single-pixel Arcane lines per page, staggered in start and length so no
-## page reads as a letter (2 per page and an Arcane deep spine gap at the
-## small size) (Spellwright), "boot" the natural-1 d20 of art bible 7: a
-## point-up hexagon with 2 vertical sides, Bone and Ash facets round a
-## Pewter triangle face holding a 5 px Soot "1" with a flag, an Ink crack
-## running diagonally through its foot (hexagon and crack only, no numeral,
-## at the small size) (Fumbler), a drawstring purse with a round Gold coin
+## single-pixel Arcane light lines per page (1 px tall, 1 px gaps), staggered
+## in start and length so no page reads as a letter or a bar code (2 Arcane
+## lines per page and an Arcane deep spine gap at the small size), and a
+## Honey ribbon marker hanging from the spine as its one warm accent
+## (Spellwright), "boot" the natural-1 d20 of art bible 7 in the dice tray
+## d20's drawing: a point-up hexagon with 2 vertical sides and 2 px slope
+## steps, a Pewter N6 triangle face with an Umbra edge on its shaded right
+## side and base, facets in 3 tones (Bone N7 lit left, Ash N5 right, Ash
+## and Dusk below), a 1 px wide, 5 px tall Soot "1" with a 1 px flag, and an
+## Ink crack running corner to corner through the numeral (at the small
+## size the hexagon, the face line and the crack, no numeral) (Fumbler), a
+## drawstring purse with a round Gold coin
 ## (Gold body, Honey rim on the bottom and right, Spark glint top left, Ink
 ## outline; no Flame) against its belly (Purse) and a heater shield with a
 ## Frost band and a domed iron boss in an Ink ring (Bulwark; at the small
@@ -97,15 +102,15 @@ const EMBLEMS: Dictionary = {
 			"............",
 			".888....888.",
 			".8888768888.",
-			".8qqq768qq8.",
+			".8rrr768rr8.",
 			".8888768888.",
-			".88qq76qqq8.",
+			".88rr76rrr8.",
 			".8888768888.",
-			".8qq876qq88.",
+			".8rr876rr88.",
 			".7777767777.",
-			".qqqqqqqqqq.",
-			"..pppp.pppp.",
-			"............",
+			".qqqqqeqqqq.",
+			"..ppppepppp.",
+			".......e....",
 		],
 		"small": [
 			"...........",
@@ -115,38 +120,38 @@ const EMBLEMS: Dictionary = {
 			".8888p8888.",
 			".88qqp8qq8.",
 			".7777p7777.",
-			".qqqqqqqqq.",
-			"..ppp.ppp..",
-			"...........",
+			".qqqqeqqqq.",
+			"..pppeppp..",
+			"......e....",
 		],
 	},
 
 	"boot": {
 		"big": [
-			"............",
-			".....76.....",
-			"...776655...",
-			".7777665555.",
-			".7776626555.",
-			".7776226555.",
-			".7766626655.",
-			".7766626155.",
-			".7666621665.",
-			"...551444...",
-			".....44.....",
-			"............",
+			",,,,,11,,,,,",
+			",,,117511,,,",
+			",1177665511,",
+			"177766235551",
+			"177162235551",
+			"177611263551",
+			"177666163551",
+			"176666211351",
+			"163333333141",
+			",1155544411,",
+			",,,115411,,,",
+			",,,,,11,,,,,",
 		],
 		"small": [
-			"..........",
-			"....76....",
-			"..776655..",
-			".77766555.",
-			".77666155.",
-			".77661655.",
-			".76616665.",
-			"..515444..",
-			"....44....",
-			"..........",
+			",,,,11,,,,",
+			",,117511,,",
+			"1177665511",
+			"1771663551",
+			"1776113551",
+			"1766661351",
+			"1633333141",
+			"1155544411",
+			",,115411,,",
+			",,,,11,,,,",
 		],
 	},
 

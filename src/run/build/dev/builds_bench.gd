@@ -160,6 +160,8 @@ func _icons() -> void:
 
 func _hud() -> void:
 	var run: RunData = _run(["gamblers_thumb_ring", "tavern_tankard"], ["lucky_charm"])
+	if _args.has("hud-relics"):  # [lane:icons] e.g. a Fumbler badge for the emblem shot
+		run = _run(Array(str(_args["hud-relics"]).split(",")), [])
 	run.node_state = {"kind": "fight", "act": 1, "row": run.row}
 	var onboarding: Variant = Profile.data.onboarding.get("cast")
 	if not (onboarding is Dictionary):

@@ -67,6 +67,11 @@ var drop_ring_px: float = 3.0
 ## tightest, and the box (feet centred, world px) they frame.
 var bracket_px: float = 3.0
 var hero_box_px: Vector2 = Vector2(24, 48)
+## Art round 6 ([lane:combat]): how long after a tell's nominal end its
+## release is first drawn (the body's flash frames and the physics step
+## put it a couple of frames late), so the imminent beats are counted to
+## the frame the release really shows on. 0 counts to the nominal end.
+var release_lag_s: float = 0.0
 ## Reduce motion stops the marching dashes.
 var reduce_motion: bool = false
 
@@ -97,6 +102,7 @@ func _init(block: Dictionary = {}, settings: Dictionary = {}) -> void:
 	var box: Variant = block.get("hero_box_px", [24, 48])
 	if box is Array and (box as Array).size() >= 2 and ((box as Array)[0] is float or (box as Array)[0] is int) and ((box as Array)[1] is float or (box as Array)[1] is int):
 		hero_box_px = Vector2(clampf(float(box[0]), 8.0, 96.0), clampf(float(box[1]), 8.0, 128.0))
+	release_lag_s = clampf(_num(block, "release_lag_s", 0.0), 0.0, 0.25)  # [lane:combat] art round 6
 	reduce_flashing = bool(settings.get("reduce_flashing", false)) or bool(settings.get("photosensitivity", false))
 	reduce_motion = bool(settings.get("reduce_motion", false))
 
@@ -140,6 +146,32 @@ func colour(threat: StringName) -> Color:
 ## Seconds at the end of a [param tell_s] tell that count as imminent.
 func imminent_s(tell_s: float) -> float:
 	return clampf(maxf(tell_s * imminent_share, imminent_min_s), 0.0, maxf(tell_s, 0.0))
+
+
+## Art round 6 ([lane:combat]): length of one imminent beat, the light or
+## the dark half of a pulse period (1 / (2 x [member pulse_hz])); 0 for a
+## steady rim. At 7.5 Hz a beat is exactly 4 frames at 60 fps.
+func beat_s() -> float:
+	return 0.5 / pulse_hz if pulse_hz > 0.0 else 0.0
+
+
+## Art round 6 ([lane:combat]): the imminent part of a [param tell_s] tell
+## as the rim draws it: [method imminent_s] rounded to the nearest odd whole
+## number of beats ([method beat_s]), so the imminent pulse is an even
+## alternation that starts and ends on a full light beat. Never longer than
+## the tell (fewer beats then); unchanged for a steady rim.
+func imminent_span_s(tell_s: float) -> float:
+	var raw: float = imminent_s(tell_s)
+	var beat: float = beat_s()
+	if beat <= 0.0 or tell_s <= 0.0:
+		return raw
+	var n: int = maxi(1, int(roundf(raw / beat)))
+	if n % 2 == 0:
+		n += 1 if raw / beat >= float(n) else -1
+	n = maxi(n, 1)
+	while n > 1 and float(n) * beat > tell_s + 0.0001:
+		n -= 2
+	return minf(float(n) * beat, maxf(tell_s, 0.0))
 
 
 static func _num(d: Dictionary, key: String, fallback: float) -> float:

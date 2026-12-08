@@ -115,7 +115,9 @@ func test_the_numeral_one_has_no_foot_serif() -> void:
 
 
 func test_the_luck_ring_never_closes_inside_the_die() -> void:
-	assert_int(DiceTrayHud.ring_floor_px(32)).is_equal(17)
+	# Art round 6 (deliberate rule change): the ring clears the die by RING_CLEAR_PX (3), not 1.
+	assert_int(DiceTrayHud.ring_floor_px(32)).is_equal(16 + DiceTrayHud.RING_CLEAR_PX)
+	assert_int(DiceTrayHud.ring_floor_px(32)).is_greater(17)
 
 
 func test_luck_pips_stand_off_the_ring_and_open_downwards() -> void:

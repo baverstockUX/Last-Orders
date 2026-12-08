@@ -65,7 +65,7 @@
       "_comment": "Non-boss tell presentation (TellStyle, scorecard readability, art round 2). One hostile colour: every threat type is Ember red F3 (art bible 4.3); the glyph over the head says the attack class. rim_px wide while winding up (pulsing to pulse_colour, Flame F4, at wind_pulse_hz), imminent_rim_px in the last imminent_share of the tell (at least imminent_min_s), pulsing faster at pulse_hz; steady under Reduce flashing. Aim line, reticle and drop ring sizes in px; aim_dash_speed px/s (0 under Reduce motion); bracket_px the gap between the hero and the aim brackets at their tightest; hero_box_px the box the brackets frame.",
       "enabled": true,
       "colours": {"melee": "#B3322F", "ranged": "#B3322F", "area": "#B3322F"}, "pulse_colour": "#E0602F",
-      "rim_px": 1, "imminent_rim_px": 2, "imminent_share": 0.35, "imminent_min_s": 0.15, "pulse_hz": 8.0, "wind_pulse_hz": 2.0,
+      "rim_px": 1, "imminent_rim_px": 2, "imminent_share": 0.35, "imminent_min_s": 0.15, "pulse_hz": 7.5, "wind_pulse_hz": 2.0, "release_lag_s": 0.0333,
       "aim_line_px": 2, "aim_dash_px": 6, "aim_dash_speed": 60, "reticle_px": 9, "drop_ring_px": 2, "bracket_px": 3, "hero_box_px": [24, 48]
     }
   }

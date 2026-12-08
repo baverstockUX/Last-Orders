@@ -250,14 +250,12 @@ static func draw_drop(ci: CanvasItem, from: Vector2, ground: Vector2, radius: fl
 ## ring is the full Ember red line, with a light dot running down it (none
 ## under Reduce motion).
 static func draw_drop_arc(ci: CanvasItem, from: Vector2, ground: Vector2, col: Color, style: TellStyle, arc_h: float = LOB_ARC_PX, time_s: float = 0.0) -> void:
-	# Art round 5: the rise is Ember red F3 at half the old spacing (Blood
-	# on Ink read as stray embers); its dots are 1 px, the fall's 2 px, so
-	# the rise still reads as the quieter half.
-	var rise: int = clampi(int(from.distance_to(ground) * DROP_FROM_SHARE / RISE_SPACING_PX) + 2, 3, 40)
-	for i: int in range(1, rise):
-		var p: Vector2 = lob_point(from, ground, DROP_FROM_SHARE * float(i) / float(rise), arc_h).round()
-		ci.draw_rect(Rect2(p - Vector2(1, 1), Vector2(3, 3)), P.INK)
-		ci.draw_rect(Rect2(p, Vector2(1, 1)), P.TELL)
+	# Art round 6: the rise reads as a path, not embers: 2 px Ember red F3
+	# dots on a 1 px Ink edge, RISE_SPACING_PX apart along the real arc
+	# (the fall keeps its running light dot, so it is still the louder half).
+	for p: Vector2 in rise_points(from, ground, arc_h):
+		ci.draw_rect(Rect2(p - Vector2(2, 2), Vector2(4, 4)), P.INK)
+		ci.draw_rect(Rect2(p - Vector2(1, 1), Vector2(2, 2)), P.TELL)
 	var dots: int = clampi(int(from.distance_to(ground) / 14.0) + 5, 6, 40)
 	var lit: int = -1 if style.reduce_motion else posmod(int(time_s / 0.07), 4)
 	for i: int in range(0, dots):
@@ -267,8 +265,27 @@ static func draw_drop_arc(ci: CanvasItem, from: Vector2, ground: Vector2, col: C
 		ci.draw_rect(Rect2(p - Vector2(1, 1), Vector2(2, 2)), style.pulse_colour if i % 4 == lit else col)
 
 
-## Art round 5: spacing of the rising dots of a drop arc, px.
-const RISE_SPACING_PX: float = 9.0
+## Art round 5: spacing of the rising dots of a drop arc, px (art round
+## 6: measured along the arc, so they never bunch or thin out).
+const RISE_SPACING_PX: float = 8.0
+
+
+## Art round 6: the rising dots of a drop arc from [param from] to its apex
+## (towards [param ground]), whole pixels, about [constant RISE_SPACING_PX]
+## apart along the curve, the first one clear of the thrower.
+static func rise_points(from: Vector2, ground: Vector2, arc_h: float = LOB_ARC_PX) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	var steps: int = 96
+	var last: Vector2 = from
+	var run: float = 0.0
+	for i: int in range(1, steps + 1):
+		var p: Vector2 = lob_point(from, ground, DROP_FROM_SHARE * float(i) / float(steps), arc_h)
+		run += p.distance_to(last)
+		last = p
+		if run >= RISE_SPACING_PX:
+			run = 0.0
+			out.append(p.round())
+	return out
 ## Art round 5: the falling hostile drop's outer radius and its points.
 const DROP_R_PX: float = 5.0
 const DROP_POINTS: int = 6
@@ -302,18 +319,85 @@ static func draw_hostile_drop(ci: CanvasItem, at: Vector2, k: float = 0.0) -> vo
 	ci.draw_rect(Rect2(at - Vector2(1, -1), Vector2(2, 2)), P.FLAME)
 
 
-## Art round 4: the flat ground ring with its inward ticks at
-## [param ground] (drawn by the caller under the hero's figure).
-static func draw_drop_ring(ci: CanvasItem, ground: Vector2, radius: float, k: float, col: Color, style: TellStyle) -> void:
-	var flat := Vector2(1.0, 0.35)
-	var ring_w: float = style.drop_ring_px
+static var _unshaded: CanvasItemMaterial = null
+
+
+## Art round 6: one shared unshaded material: marks drawn with it show
+## their exact palette colours (no room light adds to them and the room
+## tint does not darken them), so an F3 ring samples F3.
+static func unshaded_material() -> CanvasItemMaterial:
+	if _unshaded == null:
+		_unshaded = CanvasItemMaterial.new()
+		_unshaded.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	return _unshaded
+
+
+## Art round 6: the landing ring's half height, px: a flat ellipse lying
+## on the floor line (4 to 6 px tall), not a dome standing over the boots.
+const RING_HALF_H_PX: int = 2
+## Art round 6: the landing ring's ticks: one pair each side, upright
+## strokes that close in from the rim towards the middle over the tell.
+const RING_TICK_H_PX: int = 4
+## Where the ticks sit at tell start and end, as shares of the radius.
+const RING_TICK_FROM: float = 0.85
+const RING_TICK_TO: float = 0.35
+
+
+## Art round 6: the whole-pixel outline of a flat landing ellipse of
+## [param radius] and half height [param half_h], centred on (0, 0): one
+## pixel per column on the top and bottom arcs, plus the end columns
+## filled, so the ring is closed and never more than 2 x [param half_h] + 1
+## px tall.
+static func ring_pixels(radius: int, half_h: int) -> Array[Vector2i]:
+	var seen: Dictionary = {}
+	var out: Array[Vector2i] = []
+	var r: int = maxi(radius, 2)
+	var h: int = maxi(half_h, 1)
+	for x: int in range(-r, r + 1):
+		var t: float = float(x) / float(r)
+		var y: int = int(roundf(float(h) * sqrt(maxf(1.0 - t * t, 0.0))))
+		var cells: Array[Vector2i] = [Vector2i(x, -y), Vector2i(x, y)]
+		if absi(x) == r:
+			for yy: int in range(-h + 1, h):
+				cells.append(Vector2i(x, yy))
+		for c: Vector2i in cells:
+			if not seen.has(c):
+				seen[c] = true
+				out.append(c)
+	return out
+
+
+## Art round 6: the x offsets (from the centre, both sides) of the landing
+## ring's ticks at tell progress [param k]: from [constant RING_TICK_FROM]
+## of [param radius] in to [constant RING_TICK_TO], whole pixels.
+static func ring_tick_x(radius: int, k: float) -> int:
+	return int(roundf(float(radius) * lerpf(RING_TICK_FROM, RING_TICK_TO, clampf(k, 0.0, 1.0))))
+
+
+## Art round 4, redrawn in art round 6: the landing ring at [param ground]
+## (drawn by the caller under the hero's figure, unshaded): a flat ellipse
+## on the floor line, [constant RING_HALF_H_PX] px each way, in flat
+## [param col] (Ember red F3) on a 1 px Ink edge, with a pair of upright
+## ticks each side closing in over tell progress [param k] (art bible 4.3:
+## hazard telegraphs carry ticks).
+static func draw_drop_ring(ci: CanvasItem, ground: Vector2, radius: float, k: float, col: Color, _style: TellStyle = null) -> void:
 	var g: Vector2 = ground.round()
-	_half_ellipse(ci, g, radius, flat, P.INK, ring_w + 2.0)
-	_half_ellipse(ci, g, radius, flat, col, ring_w)
-	var tick: float = tick_length(k, radius)
-	for pair: Array in drop_ticks(g, radius, ring_w, tick, flat):
-		ci.draw_line(pair[0], pair[1], P.INK, 4.0)
-		ci.draw_line(pair[0], pair[1], col, 2.0)
+	var r: int = maxi(int(roundf(radius)), 4)
+	var pix: Array[Vector2i] = ring_pixels(r, RING_HALF_H_PX)
+	var tx: int = ring_tick_x(r, k)
+	var ticks: Array[Rect2] = []
+	for side: int in [-1, 1]:
+		for dx: int in [0, 3]:
+			var x: float = float(side * (tx + dx))
+			ticks.append(Rect2(g + Vector2(x, -float(RING_TICK_H_PX)), Vector2(1, RING_TICK_H_PX + 1)))
+	for p: Vector2i in pix:
+		ci.draw_rect(Rect2(g + Vector2(p) - Vector2(1, 1), Vector2(3, 3)), P.INK)
+	for t: Rect2 in ticks:
+		ci.draw_rect(t.grow(1.0), P.INK)
+	for p: Vector2i in pix:
+		ci.draw_rect(Rect2(g + Vector2(p), Vector2(1, 1)), col)
+	for t: Rect2 in ticks:
+		ci.draw_rect(t, col)
 
 
 ## Art round 4: the z a canvas item [param node] is drawn at, its own

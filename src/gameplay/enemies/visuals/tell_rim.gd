@@ -60,7 +60,20 @@ func tick(delta: float) -> void:
 func _update_phase() -> void:
 	if phase == Phase.IDLE:
 		return
-	phase = Phase.IMMINENT if length_s - t <= _style.imminent_s(length_s) else Phase.WIND
+	phase = Phase.IMMINENT if seen_length() - t <= imminent_span() + 0.000001 else Phase.WIND
+
+
+## Art round 6 ([lane:combat]): the tell's length as it shows on screen:
+## its nominal length plus [member TellStyle.release_lag_s].
+func seen_length() -> float:
+	return length_s + _style.release_lag_s
+
+
+## Art round 6 ([lane:combat]): seconds of this tell that are imminent,
+## a whole odd number of beats ([method TellStyle.imminent_span_s]) of the
+## length it shows for.
+func imminent_span() -> float:
+	return _style.imminent_span_s(seen_length())
 
 
 ## True while a tell is showing.
@@ -105,8 +118,13 @@ func pulse_on() -> bool:
 	var hz: float = pulse_hz()
 	if phase == Phase.IDLE or _style.reduce_flashing or hz <= 0.0:
 		return false
-	var duty: float = IMMINENT_DUTY if phase == Phase.IMMINENT else WIND_DUTY
-	return fmod(t * hz, 1.0) >= 1.0 - duty
+	if phase == Phase.IMMINENT:
+		# Art round 6: beats counted from the imminent start, light first,
+		# so each beat is the same whole number of frames.
+		var beat: float = _style.beat_s()
+		var into: float = t - (seen_length() - imminent_span())
+		return posmod(int(floorf(into / beat + 0.0001)), 2) == 0
+	return fmod(t * hz, 1.0) >= 1.0 - WIND_DUTY
 
 
 ## The rim colour now: Ember red, Flame on the light beat (transparent

@@ -48,13 +48,57 @@ uniform float rim_top_y = 100000.0;
 // is the only rim and no white line runs beside it.
 uniform float rim_drop : hint_range(0.0, 1.0) = 0.0;
 uniform int remap_n = 0;
+// Art round 6: the tell rim traces the outer silhouette only. A clear
+// pixel walled in by art on all four sides within tell_hole_px texels (the
+// opening inside a bow, between bow and string) is a hole, not outside,
+// and takes no rim. 0 turns the test off.
+uniform int tell_hole_px = 40;
 uniform vec3 remap_from[6];
 uniform vec3 remap_to[6];
 
 varying vec2 local_pos;
+// Art round 6: a restyled swing smear (EnemySmear) carries this alpha. Its
+// pixels take no act rim and no point light, so the Ember red rim and the
+// Straw core keep their palette colours beside a lit figure.
+const float SMEAR_ALPHA = 254.0 / 255.0;
+// The inverse of the room tint (EnemyVisual sets it), so an unlit smear
+// pixel lands on its own palette colour after the room's CanvasModulate.
+uniform vec3 smear_gain = vec3(1.0);
+
+bool is_smear(float a) {
+	return abs(a - SMEAR_ALPHA) < 0.002;
+}
 
 void vertex() {
 	local_pos = VERTEX;
+}
+
+// True when art lies within tell_hole_px texels in all four directions.
+bool walled_in(sampler2D tex, vec2 uv, vec2 px) {
+	if (tell_hole_px <= 0) {
+		return false;
+	}
+	vec2 dirs[4] = vec2[](vec2(px.x, 0.0), vec2(-px.x, 0.0), vec2(0.0, px.y), vec2(0.0, -px.y));
+	for (int d = 0; d < 4; d++) {
+		bool hit = false;
+		for (int i = 1; i <= 48; i++) {
+			if (i > tell_hole_px) {
+				break;
+			}
+			vec2 q = uv + dirs[d] * float(i);
+			if (q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0) {
+				break;
+			}
+			if (texture(tex, q).a > 0.5) {
+				hit = true;
+				break;
+			}
+		}
+		if (!hit) {
+			return false;
+		}
+	}
+	return true;
 }
 
 float hash(vec2 p) {
@@ -79,7 +123,8 @@ void fragment() {
 	if (remap_n > 0 && c.a > 0.0) {
 		c.rgb = remapped(texture(TEXTURE, UV).rgb);
 	}
-	if (rim_drop > 0.0 && c.a > 0.5 && dot(c.rgb, vec3(0.299, 0.587, 0.114)) > 0.55) {
+	bool smear = is_smear(texture(TEXTURE, UV).a);
+	if (rim_drop > 0.0 && !smear && c.a > 0.5 && dot(c.rgb, vec3(0.299, 0.587, 0.114)) > 0.55) {
 		vec2 px = TEXTURE_PIXEL_SIZE;
 		vec2 dirs[4] = vec2[](vec2(0.0, -px.y), vec2(0.0, px.y), vec2(-px.x, 0.0), vec2(px.x, 0.0));
 		for (int i = 0; i < 4; i++) {
@@ -117,13 +162,13 @@ void fragment() {
 		}
 		n += texture(TEXTURE, UV + px).a + texture(TEXTURE, UV - px).a
 			+ texture(TEXTURE, UV + vec2(px.x, -px.y)).a + texture(TEXTURE, UV + vec2(-px.x, px.y)).a;
-		if (n > 0.5) {
+		if (n > 0.5 && !walled_in(TEXTURE, UV, px)) {
 			c = vec4(tell_color.rgb, tell_amount);
 		}
 	}
 	// Only the art's own pixels take the rim, never an outline or tell
 	// rim pixel added above (art round 4).
-	if (rim_amount > 0.0 && COLOR.a > 0.5) {
+	if (rim_amount > 0.0 && COLOR.a > 0.5 && !smear) {
 		vec2 px = TEXTURE_PIXEL_SIZE;
 		// Top edge (art round 4): count this pixel's depth below open air
 		// (1 = the silhouette's own edge). When that edge pixel is dark it
@@ -165,6 +210,9 @@ void fragment() {
 			c.rgb = mix(c.rgb, rim_color.rgb, rim_amount);
 		}
 	}
+	if (smear && c.a > 0.5) {
+		c.rgb *= smear_gain;
+	}
 	if (c.a > 0.0 && tell_fill > 0.0) {
 		c.rgb = mix(c.rgb, tell_color.rgb, tell_fill);
 	}
@@ -183,4 +231,15 @@ void fragment() {
 		}
 	}
 	COLOR = c;
+}
+
+
+// Art round 6: the default canvas light, except that a swing smear pixel
+// takes none (smear_gain already lifts it to its palette colour).
+void light() {
+	if (is_smear(COLOR.a)) {
+		LIGHT = vec4(0.0);
+	} else {
+		LIGHT = vec4(COLOR.rgb * LIGHT_COLOR.rgb, LIGHT_COLOR.a);
+	}
 }
