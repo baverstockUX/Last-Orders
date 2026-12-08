@@ -15,6 +15,10 @@ uniform vec3 rim = vec3(0.949, 0.812, 0.549);
 uniform vec3 gain = vec3(1.0);
 uniform int rim_rows = 1;
 uniform float rim_luma = 0.55;
+// Art round 7: art pixels at or over keep_luma (Straw, Bone, Candle) show
+// exactly as painted; the gain lifts only the darker ones, so the light
+// steps never clip to a pale slab.
+uniform float keep_luma = 2.0;
 
 float luma(vec3 c) {
 	return dot(c, vec3(0.299, 0.587, 0.114));
@@ -38,6 +42,6 @@ void fragment() {
 		int inset = (depth > 1 && luma(edge_rgb) < 0.12) ? 1 : 0;
 		is_rim = depth > inset && depth <= inset + rim_rows;
 	}
-	c.rgb = is_rim ? rim : min(c.rgb * gain, cap);
+	c.rgb = is_rim ? rim : min(luma(c.rgb) >= keep_luma ? c.rgb : c.rgb * gain, cap);
 	COLOR = c;
 }

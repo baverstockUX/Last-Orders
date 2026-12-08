@@ -22,6 +22,7 @@ func setup(sprite_tex: Texture2D, cell_px: Vector2, params: Dictionary, rng: Ran
 	var sprite := Sprite2D.new()
 	sprite.texture = sprite_tex
 	sprite.centered = false
+	sprite.material = unlit_material()  # [lane:combat] art round 7: wax shows Candle N8, never white
 	add_child(sprite)
 	_light = PointLight2D.new()
 	_light.position = Vector2(8, 5)
@@ -34,8 +35,22 @@ func setup(sprite_tex: Texture2D, cell_px: Vector2, params: Dictionary, rng: Ran
 	_light.texture = radial_texture(int(radius))
 	_light.blend_mode = Light2D.BLEND_MODE_ADD
 	_light.shadow_enabled = false
+	_light.range_item_cull_mask = 1 | RoomLightingConfig.FLOOR_LIGHT_BIT  # [lane:combat] art round 7: candles also warm the floor
 	add_child(_light)
 	_phase = rng.randf_range(0.0, TAU) if rng != null else 0.0
+
+
+static var _unlit: CanvasItemMaterial = null
+
+
+## Art round 7 ([lane:combat]): the candle sprite's material: unshaded, so
+## its own light never clips the wax to white and it shows its atlas
+## colours (Candle N8 wax, Spark flame) exactly.
+static func unlit_material() -> CanvasItemMaterial:
+	if _unlit == null:
+		_unlit = CanvasItemMaterial.new()
+		_unlit.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	return _unlit
 
 
 ## A soft radial falloff texture of [param radius] pixels.

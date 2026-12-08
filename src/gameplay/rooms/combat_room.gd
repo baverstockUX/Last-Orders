@@ -1095,7 +1095,7 @@ func _debug_measure(img: Image) -> void:
 				foe["rect"] = drawn  # [lane:combat]
 				foe["points"] = ReadabilityCapture.drawn_points(b)  # [lane:combat] its own opaque pixels
 			foes.append(foe)
-	var m: Dictionary = ReadabilityCapture.measure(img, layout, xf, view, _player.global_position, Vector2(24, 48), foes)
+	var m: Dictionary = ReadabilityCapture.measure(img, layout, xf, view, _player.global_position, Vector2(24, 48), foes, ReadabilityCapture.drawn_points(_player))  # [lane:combat] art round 7: the hero by his own pixels
 	m["room"] = room_id
 	m["act"] = act
 	m["zoom"] = snappedf(_camera.zoom.x, 0.001) if _camera != null else 1.0

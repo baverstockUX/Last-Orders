@@ -28,7 +28,10 @@ const STEP: int = 2
 ## world to image pixels; [param view_px]: the view in game pixels (640 x
 ## 360); [param hero]: the player node (feet origin, [param hero_size]);
 ## [param enemies]: [{"id": String, "pos": Vector2 feet, "size": Vector2}].
-static func measure(img: Image, layout: RoomLayout, world_to_image: Transform2D, view_px: Vector2, hero: Vector2, hero_size: Vector2, enemies: Array[Dictionary]) -> Dictionary:
+## Art round 7 ([lane:combat]): [param hero_points] (world px, from
+## [method drawn_points]) measures the hero by his own opaque pixels, as
+## every enemy already is, rather than by the dark air in his body box.
+static func measure(img: Image, layout: RoomLayout, world_to_image: Transform2D, view_px: Vector2, hero: Vector2, hero_size: Vector2, enemies: Array[Dictionary], hero_points: PackedVector2Array = PackedVector2Array()) -> Dictionary:
 	var scale: float = float(img.get_width()) / maxf(view_px.x, 1.0)
 	var safe := Rect2i(0, int(HUD_TOP_PX * scale), img.get_width(), img.get_height() - int((HUD_TOP_PX + HUD_BOTTOM_PX) * scale))
 	var figures: Array = []
@@ -65,6 +68,8 @@ static func measure(img: Image, layout: RoomLayout, world_to_image: Transform2D,
 	}
 	var ring_exclude: Array = figures + solids
 	var h: Dictionary = ReadabilityProbe.figure(img, hero_rect, int(RING_PX * scale), STEP, ring_exclude, true)
+	if not hero_points.is_empty():
+		_figure_from_points(h, img, hero_points, world_to_image)  # [lane:combat] art round 7
 	out["hero"] = _rounded(h)
 	var list: Array = []
 	var lum: float = 0.0

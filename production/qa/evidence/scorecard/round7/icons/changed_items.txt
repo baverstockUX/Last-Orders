@@ -1,0 +1,13 @@
+Contact-sheet pixel diff, round 6 vs round 7 (every other item is pixel-identical):
+changed loose_cobble_24
+changed loose_cobble_16
+changed quake_gauntlet_24
+changed quake_gauntlet_16
+changed berserkers_knot_16
+changed boot_16
+changed boot_12
+changed wager_escort
+changed wager_hide
+changed wager_hearth
+changed wager_purse
+changed wager_cut

@@ -64,6 +64,34 @@ const float SMEAR_ALPHA = 254.0 / 255.0;
 // The inverse of the room tint (EnemyVisual sets it), so an unlit smear
 // pixel lands on its own palette colour after the room's CanvasModulate.
 uniform vec3 smear_gain = vec3(1.0);
+// Art round 7: the light cap (non-boss foes). On, a lit pixel shows no
+// brighter than its own art colour in any channel and no brighter than
+// lit_luma_cap (the act rim's luma: Bone N7 in Act 1), so the character
+// light never pushes a foe's top towards Spark or white. room_tint is the
+// Gloom CanvasModulate. A hostile palette pixel of the art (Ember red,
+// Flame, Gold, Spark: eyes, hearts, wicks), the tell rim and the Candle
+// flash are drawn at their palette colour on screen (times smear_gain,
+// no light), marked with MARK_ALPHA.
+uniform bool lit_cap_on = false;
+uniform vec3 room_tint = vec3(1.0);
+uniform float lit_luma_cap = 1.0;
+// How far over its own art colour a lit pixel may go (1: never).
+uniform float lit_art_gain = 1.0;
+const float MARK_ALPHA = 253.0 / 255.0;
+const vec3 HOSTILE[4] = vec3[](vec3(0.702, 0.196, 0.184), vec3(0.878, 0.376, 0.184), vec3(0.969, 0.631, 0.231), vec3(1.0, 0.886, 0.478));
+
+bool is_mark(float a) {
+	return abs(a - MARK_ALPHA) < 0.002;
+}
+
+bool is_hostile_art(vec3 c) {
+	for (int i = 0; i < 4; i++) {
+		if (distance(c, HOSTILE[i]) < 0.02) {
+			return true;
+		}
+	}
+	return false;
+}
 
 bool is_smear(float a) {
 	return abs(a - SMEAR_ALPHA) < 0.002;
@@ -164,6 +192,9 @@ void fragment() {
 			+ texture(TEXTURE, UV + vec2(px.x, -px.y)).a + texture(TEXTURE, UV + vec2(-px.x, px.y)).a;
 		if (n > 0.5 && !walled_in(TEXTURE, UV, px)) {
 			c = vec4(tell_color.rgb, tell_amount);
+			if (lit_cap_on && tell_amount > 0.99) {
+				c = vec4(tell_color.rgb * smear_gain, MARK_ALPHA);
+			}
 		}
 	}
 	// Only the art's own pixels take the rim, never an outline or tell
@@ -212,6 +243,9 @@ void fragment() {
 	}
 	if (smear && c.a > 0.5) {
 		c.rgb *= smear_gain;
+	} else if (lit_cap_on && COLOR.a > 0.5 && is_hostile_art(c.rgb)) {
+		c.rgb *= smear_gain;
+		c.a = MARK_ALPHA;
 	}
 	if (c.a > 0.0 && tell_fill > 0.0) {
 		c.rgb = mix(c.rgb, tell_color.rgb, tell_fill);
@@ -219,7 +253,7 @@ void fragment() {
 	if (c.a > 0.0) {
 		float lum = dot(c.rgb, vec3(0.299, 0.587, 0.114));
 		c.rgb = mix(c.rgb, tint_color.rgb * (0.35 + lum * 1.1), tint_amount);
-		c.rgb = mix(c.rgb, flash_color.rgb, flash_amount);
+		c.rgb = mix(c.rgb, flash_color.rgb * (lit_cap_on ? smear_gain : vec3(1.0)), flash_amount);
 	}
 	if (dissolve > 0.0) {
 		float h = hash(floor(local_pos / block_px));
@@ -237,8 +271,16 @@ void fragment() {
 // Art round 6: the default canvas light, except that a swing smear pixel
 // takes none (smear_gain already lifts it to its palette colour).
 void light() {
-	if (is_smear(COLOR.a)) {
+	if (is_smear(COLOR.a) || (lit_cap_on && is_mark(COLOR.a))) {
 		LIGHT = vec4(0.0);
+	} else if (lit_cap_on) {
+		vec3 base = COLOR.rgb * room_tint;
+		vec3 want = min(base + COLOR.rgb * LIGHT_COLOR.rgb, COLOR.rgb * lit_art_gain);
+		float l = dot(want, vec3(0.299, 0.587, 0.114));
+		if (l > lit_luma_cap && l > 0.0) {
+			want *= lit_luma_cap / l;
+		}
+		LIGHT = vec4(max(want - base, vec3(0.0)) * (1.0 - flash_amount), LIGHT_COLOR.a);
 	} else {
 		LIGHT = vec4(COLOR.rgb * LIGHT_COLOR.rgb, LIGHT_COLOR.a);
 	}

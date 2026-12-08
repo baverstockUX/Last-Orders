@@ -55,6 +55,8 @@ func begin(seconds: float, save_stat: StringName = &"", kind: StringName = &"mel
 	_t = 0.0
 	_len = maxf(0.05, seconds)
 	light_mask = 0  # [lane:combat] the glyph keeps Ember red under candle and figure lights
+	if material == null:
+		material = TellMarks.unshaded_material()  # [lane:combat] art round 7: glyphs sample exact F3 and F4, as the ring does
 	_save_color = P.stat_color(save_stat) if save_stat != &"" else Color.TRANSPARENT
 	threat = TellStyle.threat_type(kind)
 	glyph = TellStyle.glyph_for(kind)  # [lane:combat]
@@ -97,6 +99,48 @@ func end() -> void:
 ## never lower than [member glyph_floor_y] (over the health bar).
 func glyph_y() -> float:
 	return minf(glint.y - 16.0, glyph_floor_y)
+
+
+## Art round 7 ([lane:combat]): the styled glyph's bottom y. A shot's
+## reticle sits right over the head (on [member glyph_floor_y]), not 16 px
+## over a glint at the raised bow, where it floated on the aim line ahead
+## of the archer; the other glyphs keep [method glyph_y].
+func styled_glyph_y() -> float:
+	if glyph == TellStyle.GLYPH_RETICLE:
+		var top: float = drawn_top_y()
+		if top < 1.0e8:
+			return roundf(top - RETICLE_HEAD_GAP_PX)
+		if glyph_floor_y < 1.0e8:
+			return glyph_floor_y
+	return glyph_y()
+
+
+## Art round 7: the clear px between the reticle's box and the head.
+const RETICLE_HEAD_GAP_PX: float = 4.0
+static var _tops: Dictionary = {}
+
+
+## Art round 7 ([lane:combat]): the local y of the top of the enemy art as
+## drawn right now (its current frame's opaque pixels, cached per frame
+## texture), or 1e9 with no sprite.
+func drawn_top_y() -> float:
+	if visual == null or not is_instance_valid(visual) or visual.sprite == null:
+		return 1.0e9
+	var spr: AnimatedSprite2D = visual.sprite
+	if spr.sprite_frames == null or not spr.sprite_frames.has_animation(spr.animation):
+		return 1.0e9
+	var tex: Texture2D = spr.sprite_frames.get_frame_texture(spr.animation, spr.frame)
+	if tex == null:
+		return 1.0e9
+	var key: int = tex.get_instance_id()
+	if not _tops.has(key):
+		var img: Image = tex.get_image()
+		_tops[key] = img.get_used_rect().position.y if img != null and not img.is_empty() else -1
+	var row: int = int(_tops[key])
+	if row < 0:
+		return 1.0e9
+	var origin: Vector2 = (-Vector2(tex.get_size()) * 0.5 if spr.centered else Vector2.ZERO) + spr.offset
+	return to_local(spr.to_global(origin + Vector2(0.0, float(row)))).y
 
 
 ## True during a tell.
@@ -195,7 +239,7 @@ func _draw_styled() -> void:
 	# Art round 4: a charge's glyph is its ground chevron trail
 	# ([ChargeAction]); a second "<<" over the head made two sets.
 	if glyph != TellStyle.GLYPH_CHARGE:
-		draw_class_glyph(self, glyph, Vector2(0, glyph_y()), tc, 1.0, facing, heavy)
+		draw_class_glyph(self, glyph, Vector2(0, styled_glyph_y()), tc, 1.0, facing, heavy)
 	if show_edge_arrow:
 		_edge_arrow()
 

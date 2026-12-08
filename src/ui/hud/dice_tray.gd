@@ -231,6 +231,11 @@ static func turned_tones(cols: Array, turn: int) -> Array:
 	var out: Array = cols.duplicate()
 	for i: int in TUMBLE_TONE_TURNS:
 		out[i] = cols[(i + t) % TUMBLE_TONE_TURNS]
+	# Art round 7 ([lane:combat]): the light tone never lands on the
+	# shadowed underside (the dark slot): there it takes the mid tone
+	# (Bone N7 on the bone die), so no flat white wedge shows at the base.
+	if t != 0 and out[2] == cols[0]:
+		out[2] = cols[1]
 	return out
 
 
@@ -547,11 +552,15 @@ func _lay_out() -> void:
 	_plate.scale = Vector2(_ds, _ds)
 	var span: float = die_px * _ds
 	var inset: float = float(int(_view.get("inset_px", DIE_INSET_PX))) * _ds
-	_die_origin = Vector2(inset, inset)
+	# Art round 7 ([lane:combat]): room for the Luck ring and its pips
+	# inside the plate: the die sits LUCK_ROOM_TOP_PX lower and
+	# LUCK_ROOM_SIDE_PX further in, so the pips clear the oak top rail and
+	# the ring's arcs clear the frame and the words.
+	_die_origin = Vector2(inset + float(LUCK_ROOM_SIDE_PX) * _ds, inset + float(LUCK_ROOM_TOP_PX) * _ds)
 	var gap: float = float(_view.get("gap_px", 3))
 	var fumble_sink: float = _ds if _die.look == LOOK_FUMBLE else 0.0
 	_die_box.position = _die_origin + Vector2(0, fumble_sink)
-	var x: float = inset + span + 3.0 * _ds
+	var x: float = _die_origin.x + span + float(words_gap_px(int(_die.die_size))) * _ds  # [lane:combat] art round 7: clear of the ring
 	if _next.visible:
 		var next_span: float = float(_next.die_size) * _ds
 		_next.position = Vector2(x, inset + span - next_span)
@@ -562,7 +571,7 @@ func _lay_out() -> void:
 	var hint_h: float = _hint.get_combined_minimum_size().y if _hint.get_child_count() > 0 else 0.0
 	# The words stack beside the die, centred on it as a block.
 	var block_h: float = line_h + hint_h
-	var full: float = span + inset * 2.0
+	var full: float = span + inset * 2.0 + float(LUCK_ROOM_TOP_PX) * _ds  # [lane:combat] art round 7
 	var top: float = roundf(maxf((full - block_h) / 2.0, 8.0 * _ds))
 	_tag.position = Vector2(x, top)
 	_loaded_tag.visible = _loaded_glance()
@@ -633,7 +642,17 @@ func _tick(delta: float) -> void:
 func _paint_plate(ci: CanvasItem) -> void:
 	if _plate == null:
 		return
+	# Art round 7 ([lane:combat]): a hard 2 px Ink drop shadow right and
+	# below, so a plank or ledge behind the tray reads as passing under it,
+	# not as running into its frame.
+	var sz: Vector2 = _plate.size
+	ci.draw_rect(Rect2(Vector2(sz.x, PLATE_SHADOW_PX), Vector2(PLATE_SHADOW_PX, sz.y)), UiPalette.INK)
+	ci.draw_rect(Rect2(Vector2(PLATE_SHADOW_PX, sz.y), Vector2(sz.x, PLATE_SHADOW_PX)), UiPalette.INK)
 	ci.draw_style_box(_plate_style(), Rect2(Vector2.ZERO, _plate.size))
+
+
+## Art round 7: the plate's drop shadow, die art px.
+const PLATE_SHADOW_PX: float = 2.0
 
 
 static var _oak: StyleBox
@@ -865,6 +884,21 @@ const LUCK_PIP: PackedStringArray = [".kkkkk.", "kkssskk", "ksskssk", "kskkksk",
 ## Art round 5: the pip's half size, and the gap between ring and pip, px.
 const LUCK_PIP_HALF: int = 3
 const LUCK_PIP_GAP: int = 0
+
+
+## Art round 7: the extra plate above and beside the die for the Luck
+## ring's pips and arcs, px.
+const LUCK_ROOM_TOP_PX: int = 4
+const LUCK_ROOM_SIDE_PX: int = 2
+## Art round 7: the least clear plate between the ring's outer Ink and the
+## words, px.
+const RING_WORDS_GAP_PX: int = 3
+
+
+## Art round 7: the gap from the die's right edge to the words for a die
+## of [param s] px: past the ring's outer Ink by [constant RING_WORDS_GAP_PX].
+static func words_gap_px(s: int) -> int:
+	return maxi(ring_floor_px(s) + 2 - (s >> 1) + RING_WORDS_GAP_PX, 3)
 
 
 ## Art round 5: the smallest Luck ring radius round a die of [param s] px:

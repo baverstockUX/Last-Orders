@@ -1,7 +1,7 @@
-# Icons lane: build, bond and wager art (round 6)
+# Icons lane: build, bond and wager art (round 7)
 
-Owner: lane icons. Critique: `production/qa/evidence/scorecard/critics/icons-round5.md`.
-Evidence: `production/qa/evidence/scorecard/round6/icons/` (`contact_sheet_1x.png`, every
+Owner: lane icons. Critique: `production/qa/evidence/scorecard/critics/icons-round6.md`.
+Evidence: `production/qa/evidence/scorecard/round7/icons/` (`contact_sheet_1x.png`, every
 item at 1x on Soot, its 4x copy, and per-item 4x crops in `items/`).
 
 ## Overview
@@ -26,10 +26,13 @@ art bible 4.1 palette in the shared grid legend, Ink outline added.
    misread at 1x kept (Dear Merchants: round coin level with the shaft top
    of an up arrow; Cold Hearths: a fireplace wider than tall with two flat
    logs crossing at one end and a curved wisp from the chimney side;
-   Blood-Ink Quill: quill in a blood inkwell; Quake Gauntlet: a lamed fist under a
-   short 3 px cuff (never a long arm, which read as a robot arm) over a
-   1 px cracked ground line; Loose Cobble: a short stone with a faceted
-   domed top (never a flat block, which read as a stapler); Berserker's Knot: an
+   Blood-Ink Quill: quill in a blood inkwell; Quake Gauntlet: a fist
+   knuckles down, 4 vertical finger lobes with Ink between, the thumb
+   across their front, under a short 3 px cuff (never a long arm, which read
+   as a robot arm, and never horizontal stripes on a dome, which read as a
+   beehive) over a 1 px cracked ground line; Loose Cobble: a short stone with a faceted
+   domed top (never a flat block, which read as a stapler, and never a straight wide
+   base, which read as a hat brim beside the Kettle Helm); Berserker's Knot: an
    overhand loop, not a long rope; Lean Purses: a tied money sack with a
    Honey rim and its last coin falling clear; The House's Cut: two D-shaped
    coin halves tilted apart by a diagonal knife (never two plump halves

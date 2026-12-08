@@ -180,6 +180,12 @@ asset.
 Red and green never carry meaning alone: every semantic use above has a shape or word backup, so
 the game is readable under deuteranopia, protanopia and tritanopia simulation.
 
+**Hostile text on dark panels (amended 2026-12-08, screens round 6).** Ember red F3 on Soot is
+2.9:1, too dim for words. Hostile or failure *text* on a dark panel (Soot, Umbra, Ink) is set in
+Flame F4 (5.0:1 on Soot), the next step of the same ramp: the run recap's killing attack and the
+killing hit in "Last hits". Code takes it through `UiPalette.semantic_text(&"hostile", bg)`, never a
+bare Flame, so the meaning stays Ember red's. Rims, glints, bars and icons stay F3.
+
 ### 4.4 Temperature per area
 
 Tavern: warm key, warm shadows (shadows use W1, W2, H1, H2). Act 1: warm torch pools, cool mauve

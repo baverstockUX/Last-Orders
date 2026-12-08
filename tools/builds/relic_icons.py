@@ -98,7 +98,10 @@ ART["brawlers_tankard", 16] = [
 # machined block. Its right end is lifted 1 px over a 1 px Ink shadow
 # wedge, with a gold coin (Gold with a Honey rim, Ink both sides; no Spark,
 # to stay within 8 colours) tucked into the gap; at 16 px the coin keeps
-# its Honey rim pixel.
+# its Honey rim pixel. Round 7: no straight brim (it read as a hat beside
+# the Kettle Helm): the left end of the base is lifted 1 px and the bottom
+# edge steps down 1 px under the coin, and an Ink crack with an Ash facet
+# runs down the dome's right side so it reads as stone, not felt.
 ART["loose_cobble", 24] = [
 "........................",
 "........................",
@@ -111,14 +114,14 @@ ART["loose_cobble", 24] = [
 "........................",
 "..........777777........",
 "........67777777........",
-"......o6677777777655....",
-".....nnn66677777766555..",
-".....6nn66666666665555..",
+"......o6677777775655....",
+".....nnn66677777716555..",
+".....6nn66666666651555..",
 ".....66666666666665555..",
 ".....6666666666655555...",
-".....5555555511111EEE1..",
-"....5555555555551EEEe1..",
-"...55555555555555555555.",
+"......555555511111EEE1..",
+"......555555555551EEEe1.",
+"..............55555555..",
 "........................",
 "........................",
 "........................",
@@ -133,68 +136,69 @@ ART["loose_cobble", 16] = [
 "................",
 "......7777......",
 "....o677777.....",
-"...nn66777765...",
-"...66666666555..",
+"...nn66777565...",
+"...66666666155..",
 "...66666665555..",
-"...555555511Ee1.",
-"..555555555EEe1.",
-"..555555555555..",
+"....55555511Ee1.",
+"....5555555EEe1.",
+".........55555..",
 "................",
 "................",
 "................",
 ]
 
-# Quake Gauntlet: a plate fist slamming down toward the ground. Round 6:
-# the forearm is only a 3 px cuff, leaning under 30 degrees from vertical,
-# so the fist is the dominant shape; the fingers are 4 horizontal lames
-# (each a Bone top row over an Ash bottom row, the knuckle ends in Pewter
-# and Dusk) with the thumb a clear 2 x 3 block on the near side, set off by
-# a Dusk line. The fist is held off a 1 px Ash ground line (Ink under it)
-# that breaks at the Ink crack and Flame ember under the knuckles, with Bone
+# Quake Gauntlet: a plate fist punching straight down. Round 7 (redrawn
+# knuckles down, icons-round6.md): a short 3 px cuff with one lame line,
+# narrower than the fist, over a lit back-of-hand plate and a Dusk knuckle
+# crease; the 4 fingers are vertical lobes along the bottom edge (Bone lit
+# side, Pewter, Ash shade, a Dusk joint line, Ink between them, the middle
+# two longest), and the thumb lies across the front of them as a Candle and
+# Bone block with an Ink edge below and at its tip. Under the knuckles a
+# thin Ash ground line breaks at an Ink crack with a Flame ember, with Bone
 # impact ticks to each side.
 ART["quake_gauntlet", 24] = [
 "........................",
-"........................",
-"........................",
-"........................",
-"...........6777.........",
-"..........56777.........",
-"..........566776........",
-".........4566665........",
-"........677777777766....",
-"........6666666666665...",
-"......8747777777777765..",
-"......7745555555555544..",
-"......6647777777777765..",
-"......5545555555555544..",
-"........67777777777765..",
-".........555555555554...",
-"..........66666666654...",
-"........................",
-"......7.............7...",
-".....7...............7..",
-"..55555555555D155555555.",
-".............1..........",
+".........7787776........",
+".........5555554........",
+".........7777665........",
+".........6666554........",
+".......7788777766.......",
+"......677887777665......",
+"......677777777655......",
+".....56666666666554.....",
+".....44444444444444.....",
+"...8887776161765165.....",
+"...7777765161765165.....",
+"...5555554161765165.....",
+"...1111111161765154.....",
+".....54415441544144.....",
+".....776177617651.5.....",
+"......6..6651654........",
+"..........5...5.........",
+"..7..................7..",
+"...7................7...",
+".5555555555D15555555555.",
+"...........1............",
 "........................",
 "........................",
 ]
 ART["quake_gauntlet", 16] = [
 "................",
-".......677......",
-"......5677......",
-"......45665.....",
-".....67777776...",
-".....66666665...",
-"...874777777765.",
-"...774555555544.",
-"...664777777765.",
-"...554555555544.",
-".....6777777765.",
-"......66666654..",
+"......77876.....",
+"......55554.....",
+"....778877766...",
+"....677777665...",
+"...44444444444..",
+"..887761165154..",
+"..555541165154..",
+"..111111165154..",
+"...4414414414...",
+"...761761651....",
+"....6.76165.....",
+".......6..5.....",
+".7............7.",
+".55555D1555555..",
 "................",
-"..7..........7..",
-".55555551D15555.",
-"........1.......",
 ]
 
 # Blood-Ink Quill: a goose quill (Bone vane with a ragged, notched edge round
@@ -607,6 +611,8 @@ ART["wardens_buckler", 16] = [
 # all round, with an Ink crossing where the rope passes under it, and the
 # stripes are regular 2 px Flame diagonals with 1 px of Blood between (the
 # two strands run opposite ways); no orphan pixel past the frayed end.
+# Round 7: the 16 px is redrawn from the 24 px: one closed loop on top with
+# an Ink crossing, two short rope ends, 3 Flame diagonals, nothing stray.
 ART["berserkers_knot", 24] = [
 "........................",
 "........................",
@@ -638,14 +644,14 @@ ART["berserkers_knot", 16] = [
 "................",
 "................",
 "................",
-"......BBBB......",
-".....DDB11B.....",
-".....BD11AB.....",
-".ADBBB11DAABBDB.",
-".AAABD1BDBAABA..",
-".....DDBBBB.....",
-"......BBAA......",
-"................",
+"......BDDB......",
+".....DBBBBB.....",
+".....DB..BB.....",
+".....BB..BA.....",
+"......BD1B......",
+"..ABBDBB1BBDBA..",
+"..AABDBA1ADBAA..",
+".......AAA......",
 "................",
 "................",
 "................",

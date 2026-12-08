@@ -169,7 +169,9 @@ func test_turned_tones_move_the_light_round_the_die() -> void:
 	var cols: Array = [Color.WHITE, Color.GRAY, Color.BLACK, Color.WHITE, Color.RED]
 	var t1: Array = DiceTrayHud.turned_tones(cols, 1)
 	assert_that(t1[0]).is_equal(Color.GRAY)
-	assert_that(t1[2]).is_equal(Color.WHITE)
+	# Art round 7: the light never lands on the underside slot; it takes the mid tone.
+	assert_that(t1[2]).is_equal(Color.GRAY)
+	assert_that(DiceTrayHud.turned_tones(cols, 2)[1]).is_equal(Color.WHITE)
 	assert_that(t1[4]).is_equal(Color.RED)
 	assert_that(DiceTrayHud.turned_tones(cols, 3)[0]).is_equal(Color.WHITE)
 

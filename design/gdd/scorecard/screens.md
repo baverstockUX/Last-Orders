@@ -134,3 +134,26 @@ candle rule updated on purpose.
 
 Tests: `tests/unit/screens_round6/` (lift before slide, 12 px cap, fire above stays, long slide for a flame level with
 the plate, far lift, one-strength names, focus colours and cell sizes, assist line plans, short lines fit).
+
+## Round 7 (critic round 6 "should fix" list)
+
+1. **Focused labels are Candle, never Spark** (art bible 7). `UiThemeBuilder.BUTTON_TEXT` hover and focus letters for
+   plank and danger buttons, the PopupMenu hover, the title boards and `NodeUiKit.fallback_theme` are Candle; theme.tres
+   carries the same 17 colour lines. Straw was tried on paper and rejected: on the Oak hover face that focus borrows it
+   is 4.4:1, under AA. The Candle ring, the brighter face and the 1 px lift carry focus.
+2. **Hostile text on dark panels is Flame F4 by amendment** (art bible 4.3, 2026-12-08): Ember red F3 is 2.9:1 on Soot.
+   The recap's killing attack and killing hit take `UiPalette.semantic_text(&"hostile", bg)`, so the meaning stays
+   Ember red's.
+3. **"Last hits" fits**: the strip's spacing is set before it is measured, and the oldest hits drop (never below
+   `ResultsRecapCard.TIMELINE_MIN_HITS`, 4; the killing hit always stays) before it would leave the facts column.
+4. **Stakes "Next:" line is Straw**, not Gold (coin, crit) or Flame (now hostile text on this pane).
+5. **Talk camera** (`TalkCamera`): while a dialogue box is open the tavern camera eases `DROP_PX` (16, the letterbox
+   bar's height) lower, so the hearth's grate and whole fire sit above the box. A speaker whose bubble anchor is less
+   than `TavernBubbles.SPEAKER_HEAD_PX` (12) above the box counts as covered, so a hood tip gets no "..." bubble.
+6. **Not changed: the plate candles.** The candle left of each plate is the patron's fresh-line marker, placed by
+   `NameTagLayout.candle_beside` 4 px clear (asked for in rounds 3 to 5); it moves with its plate, so nudging plates
+   would not break the pattern, and the same offset on every plate is the point of a marker.
+
+Tests: `tests/unit/screens_round7/` (no Spark focus in the builder, baked theme and fallback; Candle focus passes AA on
+the hover face; hostile text ramp; timeline trim; talk camera easing and bar limit; hood tip counts as covered).
+`tests/unit/ui/ui_kit_test.gd` now samples the hover face for the focus slot, since focus borrows it.

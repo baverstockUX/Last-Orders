@@ -74,11 +74,14 @@ func build(layout: RoomLayout, root: Node2D) -> Dictionary:
 	if not lighting_cfg.oneway_lit:  # [lane:combat] art round 5: candles never blow out a plank
 		oneway.material = RoomLighting.no_light_material()  # [lane:combat]
 	if lighting_cfg.floor_warm_on:  # [lane:combat] art round 6: candles warm the floor, never pink
-		solid.material = RoomLighting.floor_warm_material(lighting_cfg)  # [lane:combat]
+		solid.material = RoomLighting.floor_warm_material(lighting_cfg, _act)  # [lane:combat] art round 7: per act
 	var lighting := RoomLighting.new()
 	lighting.name = "Lighting"
 	root.add_child(lighting)
 	lighting.setup(layout, _act, lighting_cfg, _tiles.region(RoomTileset.DECOR["cobweb"]))
+	lighting.floor_material = solid.material as ShaderMaterial  # [lane:combat] art round 7: takes the room tint
+	if not lighting_cfg.hero_lights_floor:  # [lane:combat] art round 7: only candles light the floor
+		solid.light_mask = RoomLightingConfig.FLOOR_LIGHT_BIT  # [lane:combat]
 	var water: Node2D = WATER_SCRIPT.new()
 	water.name = "Water"
 	root.add_child(water)

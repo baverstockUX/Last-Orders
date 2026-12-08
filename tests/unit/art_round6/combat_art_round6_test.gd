@@ -274,7 +274,15 @@ func test_the_hero_cap_dresses_his_sprite_and_keeps_an_existing_material() -> vo
 	assert_object(m).is_not_null()
 	assert_object(spr.material).is_same(m)
 	assert_bool(own.material is CanvasItemMaterial).is_true()
-	assert_vector(m.get_shader_parameter(&"gain") as Vector3).is_equal_approx(Vector3(0.5, 0.5, 0.5) * cfg.hero_gain, Vector3(0.001, 0.001, 0.001))
+	# Art round 7: the shipped gain is flat (hero_gain_by_tint false), so the
+	# tint no longer enters it; a tint-based config keeps the round 6 rule.
+	assert_vector(m.get_shader_parameter(&"gain") as Vector3).is_equal_approx(Vector3.ONE * cfg.hero_gain, Vector3(0.001, 0.001, 0.001))
+	var by_tint := RoomLightingConfig.new({"characters": {"hero_cap": true, "hero_gain": 2.0}}, {})
+	var spr2: AnimatedSprite2D = AnimatedSprite2D.new()
+	var hero2: Node2D = auto_free(Node2D.new())
+	hero2.add_child(spr2)
+	var m2: ShaderMaterial = RoomLighting.cap_hero(hero2, Color(0.5, 0.5, 0.5), by_tint)
+	assert_vector(m2.get_shader_parameter(&"gain") as Vector3).is_equal_approx(Vector3(1.0, 1.0, 1.0), Vector3(0.001, 0.001, 0.001))
 	assert_object(RoomLighting.cap_hero(hero, Color.WHITE, RoomLightingConfig.new({}, {}))).is_null()
 
 

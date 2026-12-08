@@ -36,6 +36,10 @@ var _front: Node2D
 ## Art round 4: the shown edge runs (unlit, tint divided out) and their node.
 var _shown: Array[Dictionary] = []
 var _shown_node: Node2D
+## Art round 7 ([lane:combat]): the floor's warm light material (set by
+## [RoomBuilder]); it takes the room tint once the room is up.
+var floor_material: ShaderMaterial = null
+var _floor_tinted: bool = false
 
 
 ## Builds the pass for [param layout] in [param act] from [param cfg].
@@ -121,11 +125,12 @@ const HERO_CAP_SHADER: Shader = preload("res://src/gameplay/rooms/lighting/figur
 ## Art round 6 ([lane:combat]): the solid floor layer's material when
 ## [member RoomLightingConfig.floor_warm_on]: lights warm the stones towards
 ## Hearthlight in stepped bands and skip the bright moss lip and drips.
-static func floor_warm_material(cfg: RoomLightingConfig) -> ShaderMaterial:
+static func floor_warm_material(cfg: RoomLightingConfig, act: int = 1) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = FLOOR_WARM_SHADER
 	m.set_shader_parameter(&"warm", Vector3(cfg.floor_warm.r, cfg.floor_warm.g, cfg.floor_warm.b))
-	m.set_shader_parameter(&"warm_mix", cfg.floor_warm_mix)
+	m.set_shader_parameter(&"warm_mix", cfg.floor_warm_mix_for(act))  # [lane:combat] art round 7: per act
+	m.set_shader_parameter(&"lit_max_luma", cfg.floor_warm_lit_max)  # [lane:combat] art round 7
 	m.set_shader_parameter(&"steps", cfg.floor_warm_steps)
 	m.set_shader_parameter(&"max_luma", cfg.floor_warm_luma)
 	return m
@@ -145,7 +150,8 @@ static func cap_hero(hero: Node, tint: Color, cfg: RoomLightingConfig) -> Shader
 	m.shader = HERO_CAP_SHADER
 	m.set_shader_parameter(&"cap", Vector3(cfg.hero_cap.r, cfg.hero_cap.g, cfg.hero_cap.b))
 	m.set_shader_parameter(&"rim", Vector3(cfg.hero_rim.r, cfg.hero_rim.g, cfg.hero_rim.b))
-	m.set_shader_parameter(&"gain", hero_gain_vector(tint, cfg.hero_gain))
+	m.set_shader_parameter(&"gain", hero_gain_vector(tint if cfg.hero_gain_by_tint else Color.WHITE, cfg.hero_gain))
+	m.set_shader_parameter(&"keep_luma", cfg.hero_keep_luma)  # [lane:combat] art round 7
 	var used: bool = false
 	for n: Node in hero.find_children("*", "AnimatedSprite2D", true, false):
 		var spr: AnimatedSprite2D = n
@@ -250,6 +256,9 @@ func add_halo(figure: Node2D, size: Vector2) -> Sprite2D:
 	# Art round 3 ([lane:combat]): under the candle pools, so a pool stays
 	# a whole round disc and a halo never cuts it into a cone.
 	s.z_index = Z_BEHIND - 1
+	# Art round 7 ([lane:combat]): the hero's halo sits over the pools.
+	if _cfg.halo_hero_over_pools and figure.is_in_group(_cfg.hero_group):
+		s.z_index = Z_BEHIND
 	var k: Vector2 = halo_scale(size, _cfg.halo_radius_px)
 	s.scale = k
 	s.position = Vector2(0, -size.y * 0.5).round()
@@ -376,6 +385,10 @@ func _pool_centres() -> PackedVector2Array:
 ## on whole pixels behind them. A hero that already carries a light of its
 ## own (the stand-in, or a later player scene) keeps it and gets no second.
 func _follow_hero() -> void:
+	if floor_material != null and not _floor_tinted and is_inside_tree():  # [lane:combat] art round 7
+		var tint: Color = EnemyVisual.room_tint(self)
+		floor_material.set_shader_parameter(&"room_tint", Vector3(tint.r, tint.g, tint.b))
+		_floor_tinted = true
 	if not is_instance_valid(_hero):
 		_hero = get_tree().get_first_node_in_group(_cfg.hero_group) as Node2D if is_inside_tree() else null
 		if _hero != null and _hero_light == null and _cfg.hero_light_energy > 0.0 and _hero.find_children("*", "PointLight2D", true, false).is_empty():

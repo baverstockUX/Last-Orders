@@ -233,7 +233,9 @@ func _detail_pane() -> Control:
 	v.add_child(spacer)
 	_detail_fair = para(Stakes.word(db, "fair"), DETAIL_W, 11, P.N6)
 	v.add_child(_detail_fair)
-	_prize_line = para("", DETAIL_W, 11, P.F5)
+	# Straw, not Gold: Gold is coin and crit (art bible 4.3), and Flame on
+	# this dark pane now reads as hostile text (4.3 amendment).  # [lane:screens]
+	_prize_line = para("", DETAIL_W, 11, P.W6)  # [lane:screens]
 	v.add_child(_prize_line)
 	_best_line = label("", 11, P.N6)
 	v.add_child(_best_line)

@@ -363,9 +363,12 @@ const SMALL_CONTENT_PRESSED := Vector4(6, 3, 6, 2)
 ## Font colours per button style: normal, hover, pressed, focus, disabled.
 ## Each passes WCAG AA (4.5:1) on its own face (ui_kit_test.gd checks).
 const BUTTON_TEXT: Dictionary[StringName, Array] = {
-	&"btn": [UiPalette.CANDLE, UiPalette.SPARK, UiPalette.STRAW, UiPalette.SPARK, UiPalette.PEWTER],
+	# Hover and focus letters stay Candle: Spark means a crit or a natural
+	# 20 (art bible 7), and Straw on the lent Oak hover face is 4.4:1, under
+	# AA. The Candle ring, the brighter face and the lift carry focus.  # [lane:screens]
+	&"btn": [UiPalette.CANDLE, UiPalette.CANDLE, UiPalette.STRAW, UiPalette.CANDLE, UiPalette.PEWTER],  # [lane:screens]
 	&"btn-primary": [UiPalette.CHAR, UiPalette.INK, UiPalette.CANDLE, UiPalette.INK, UiPalette.PEWTER],
-	&"btn-danger": [UiPalette.CANDLE, UiPalette.CANDLE, UiPalette.STRAW, UiPalette.SPARK, UiPalette.PEWTER],
+	&"btn-danger": [UiPalette.CANDLE, UiPalette.CANDLE, UiPalette.STRAW, UiPalette.CANDLE, UiPalette.PEWTER],  # [lane:screens]
 	&"card": [UiPalette.SOOT, UiPalette.INK, UiPalette.INK, UiPalette.INK, UiPalette.DUSK],
 }
 
@@ -436,7 +439,7 @@ static func _buttons(t: Theme) -> void:
 	t.set_stylebox(&"labeled_separator_left", &"PopupMenu", sep)
 	t.set_stylebox(&"labeled_separator_right", &"PopupMenu", sep)
 	t.set_color(&"font_color", &"PopupMenu", UiPalette.CANDLE)
-	t.set_color(&"font_hover_color", &"PopupMenu", UiPalette.SPARK)
+	t.set_color(&"font_hover_color", &"PopupMenu", UiPalette.CANDLE)  # [lane:screens]
 	t.set_color(&"font_disabled_color", &"PopupMenu", UiPalette.PEWTER)
 	t.set_color(&"font_separator_color", &"PopupMenu", UiPalette.STRAW)
 	t.set_constant(&"v_separation", &"PopupMenu", 4)

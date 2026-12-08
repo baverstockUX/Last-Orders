@@ -18,10 +18,11 @@ const VELVET_HEX: Array[String] = ["1A0B1E", "3A1238", "631C55", "8E2C6E", "C04F
 
 ## Button styles and the face pixel sampled for each text colour slot of
 ## UiThemeBuilder.BUTTON_TEXT (normal, hover, pressed, focus, disabled).
+## Focus samples the hover face: ButtonFeel lends it to the focused button.  # [lane:screens]
 const BUTTON_FACES: Dictionary = {
-	&"btn": [&"btn_normal", &"btn_hover", &"btn_pressed", &"btn_normal", &"btn_disabled"],
-	&"btn-primary": [&"btn-primary_normal", &"btn-primary_hover", &"btn-primary_pressed", &"btn-primary_normal", &"btn_disabled"],
-	&"btn-danger": [&"btn-danger_normal", &"btn-danger_hover", &"btn-danger_pressed", &"btn-danger_normal", &"btn_disabled"],
+	&"btn": [&"btn_normal", &"btn_hover", &"btn_pressed", &"btn_hover", &"btn_disabled"],  # [lane:screens]
+	&"btn-primary": [&"btn-primary_normal", &"btn-primary_hover", &"btn-primary_pressed", &"btn-primary_hover", &"btn_disabled"],  # [lane:screens]
+	&"btn-danger": [&"btn-danger_normal", &"btn-danger_hover", &"btn-danger_pressed", &"btn-danger_hover", &"btn_disabled"],  # [lane:screens]
 }
 
 

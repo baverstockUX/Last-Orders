@@ -192,6 +192,14 @@ func _wrap_to(card_w: float) -> void:
 		if row_in != null and row_in.get_child_count() > 0 and row_in.get_child(0) != _stage:
 			(row_in.get_child(0) as Control).visible = false
 		facts_w = floorf(inner)
+	# Separation first, then the fit: round 6 measured the strip at 3 px
+	# gaps and widened them after, so "Last hits" ran 2 px from the frame.
+	# The oldest hits drop (down to TIMELINE_MIN_HITS) before the strip
+	# leaves the facts column.  # [lane:screens]
+	var micro_font: Font = _strip_caption.get_theme_font(&"font")  # [lane:screens]
+	_strip.add_theme_constant_override(&"separation", maxi(3, ceili(micro_font.get_string_size(" ", HORIZONTAL_ALIGNMENT_LEFT, -1, _strip_caption.get_theme_font_size(&"font_size")).x)))  # [lane:screens]
+	if _strip.get_parent() == _facts:  # [lane:screens]
+		trim_timeline(_strip, facts_w, TIMELINE_MIN_HITS)  # [lane:screens]
 	if _strip.get_combined_minimum_size().x > facts_w and _strip.get_parent() == _facts:
 		var row: Control = _stage.get_parent() as Control
 		var col: Control = row.get_parent() as Control
@@ -235,6 +243,36 @@ static func _wrap(l: Label, width: float) -> void:
 	var h: float = font.get_multiline_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, width, fs).y
 	var lines: int = maxi(1, roundi(h / maxf(1.0, font.get_height(fs))))
 	l.custom_minimum_size = Vector2(width, ceilf(h + float(l.get_theme_constant(&"line_spacing")) * float(lines - 1)))
+
+
+## Fewest hits "Last hits" keeps when it is trimmed to fit.  # [lane:screens]
+const TIMELINE_MIN_HITS: int = 4
+
+
+## Hides the oldest hits of [param strip] (caption, then numbers with a
+## dot between each) until it is at most [param width] px wide or only
+## [param min_hits] numbers are left; the killing hit, last, always stays.
+## Returns how many hits it hid.  # [lane:screens]
+static func trim_timeline(strip: HBoxContainer, width: float, min_hits: int) -> int:
+	var hidden: int = 0
+	while strip.get_combined_minimum_size().x > width:
+		var shown: Array[Control] = []
+		for c: Node in strip.get_children():
+			if c is Control and (c as Control).visible:
+				shown.append(c as Control)
+		# Caption first, then numbers with an optional dot after each but the last.
+		var numbers: Array[Control] = []
+		for c: Control in shown.slice(1):
+			if not c.has_meta(&"dot"):
+				numbers.append(c)
+		if numbers.size() <= min_hits:
+			break
+		var at: int = shown.find(numbers[0])
+		numbers[0].visible = false  # the oldest number
+		if at + 1 < shown.size() and shown[at + 1].has_meta(&"dot"):
+			shown[at + 1].visible = false  # its dot
+		hidden += 1
+	return hidden
 
 
 ## True when the timeline strip is still shown (tests, the page's fitting).
@@ -284,7 +322,9 @@ func _killing_row(k: Dictionary) -> HBoxContainer:
 	_facts.add_child(name)
 	var hit: Label = _label(str(_words.get("killing", "")).format({"attack": str(k.get("attack", "")), "damage": int(k.get("damage", 0))}), &"Label")
 	hit.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hit.add_theme_color_override(&"font_color", UiPalette.readable_on(UiPalette.FLAME, UiKit.surface(&"oak")))
+	# Hostile meaning (Ember red F3) lifted along its ramp to pass AA on
+	# Soot: Flame F4, per the art bible 4.3 amendment of 2026-12-08.  # [lane:screens]
+	hit.add_theme_color_override(&"font_color", UiPalette.semantic_text(&"hostile", UiKit.surface(&"oak")))  # [lane:screens]
 	_facts.add_child(hit)
 	var hp_line: Label = _label(str(_words.get("hp_before", "")).format({"hp": int(k.get("hp", 0)), "damage": int(k.get("damage", 0))}), &"LabelMicro")
 	hp_line.set_meta(&"short", str(_words.get("hp_before_short", "")).format({"hp": int(k.get("hp", 0)), "damage": int(k.get("damage", 0))}))
@@ -348,9 +388,10 @@ func _timeline() -> HBoxContainer:
 			# (screens round 2: "10 19 19 5 19" read as one cryptic run).
 			var dot: Label = _label(sep, &"LabelMicro")
 			dot.add_theme_color_override(&"font_color", UiPalette.readable_on(UiPalette.ASH, surface))
+			dot.set_meta(&"dot", true)  # [lane:screens] trim_timeline drops it with its hit
 			strip.add_child(dot)
 		var n: Label = _label(str(int(h.get("damage", 0))), &"LabelMicro")
-		n.add_theme_color_override(&"font_color", UiPalette.readable_on(UiPalette.FLAME if last else UiPalette.BONE, surface))
+		n.add_theme_color_override(&"font_color", UiPalette.semantic_text(&"hostile", surface) if last else UiPalette.readable_on(UiPalette.BONE, surface))  # [lane:screens]
 		n.tooltip_text = str(_words.get("timeline_hit", "")).format({"name": str(h.get("name", "")), "attack": str(h.get("attack", "")), "damage": int(h.get("damage", 0))})
 		n.mouse_filter = Control.MOUSE_FILTER_PASS
 		strip.add_child(n)

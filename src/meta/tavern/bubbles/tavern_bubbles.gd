@@ -28,6 +28,11 @@ var _patrons: Dictionary = {}
 
 ## Air kept between a bubble and a covering screen box (px).  # [lane:screens]
 const COVER_GAP_PX: float = 4.0
+## A speaker whose bubble anchor is less than this many rows above the
+## dialogue box shows only a hood tip or a hairline over it, so counts as
+## behind it (screens round 7: with the talk camera's drop, Ysolde's hood
+## tip peeked over the box and her "..." sat on the hearth).  # [lane:screens]
+const SPEAKER_HEAD_PX: float = 12.0
 
 ## Makes the bubbles for every regular who has a name tag in [param names]
 ## ([param patrons]: station id -> [PatronView]), reading
@@ -120,7 +125,7 @@ static func speaker_covered(anchor: Vector2, covers: Array[Rect2], view_origin: 
 		if not r.has_area():
 			continue
 		var room := Rect2(r.position + view_origin, r.size)
-		if anchor.x >= room.position.x and anchor.x <= room.end.x and anchor.y >= room.position.y - COVER_GAP_PX:
+		if anchor.x >= room.position.x and anchor.x <= room.end.x and anchor.y >= room.position.y - COVER_GAP_PX - SPEAKER_HEAD_PX:  # [lane:screens] round 7
 			return true
 	return false
 

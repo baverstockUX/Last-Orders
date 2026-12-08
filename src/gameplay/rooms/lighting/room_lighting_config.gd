@@ -137,6 +137,14 @@ var hero_rim: Color = Color("#F2CF8C")
 ## How bright the capped hero is drawn: the room tint times this (the
 ## steady light he carries; the capped hero is drawn unshaded).
 var hero_gain: float = 2.6
+## Art round 7 ([lane:combat]): false draws the capped hero at his own art
+## times [member hero_gain] in every channel alike, so his colours keep
+## their hue (the tint-based gain turned the Steel tunic sky blue and the
+## dark hair lavender); true keeps the round 6 room tint times gain.
+var hero_gain_by_tint: bool = true
+## Art round 7 ([lane:combat]): hero art pixels at or over this luma show as
+## painted (the gain lifts only the darker steps); 2 (the default) lifts all.
+var hero_keep_luma: float = 2.0
 ## Art round 6 ([lane:combat]): the solid floor layer's warm light. On, a
 ## light warms a floor pixel towards floor_warm (Hearthlight H4) in
 ## floor_warm_steps bands instead of adding its own colour (which lifted the
@@ -147,6 +155,19 @@ var floor_warm: Color = Color("#FFB54D")
 var floor_warm_mix: float = 0.45
 var floor_warm_steps: int = 3
 var floor_warm_luma: float = 0.5
+## Art round 7 ([lane:combat]): the most luma a warmed floor pixel may reach
+## before the room tint (2: no cap), so a lit stone highlight or moss drip
+## never climbs towards Spark; and the mix per act (an act missing uses
+## floor_warm_mix; Act 2 keeps its cold key: 0).
+var floor_warm_lit_max: float = 2.0
+var floor_warm_mix_by_act: Dictionary = {}
+## Art round 7 ([lane:combat]): false keeps the hero's lantern off the solid
+## floor layer (the candles alone warm it), so his light never stacks on a
+## candle's into near-Spark highlights or leaves a warm olive slab on the
+## cold Act 2 floor. The floor then answers only lights carrying
+## [constant FLOOR_LIGHT_BIT] (every candle).
+var hero_lights_floor: bool = true
+const FLOOR_LIGHT_BIT: int = 1 << 12
 ## The figure halo: a stepped dark pool on the wall right behind each
 ## figure (drawn under the tiles, over the candle pools), so the lit figure
 ## sits on its own patch of shadow (a value gap, art bible 4.5 "3:1 against
@@ -156,6 +177,10 @@ var halo_alpha: float = 0.0
 var halo_radius_px: int = 40
 var halo_bands: Array[float] = [0.55, 0.8, 1.0]
 var halo_band_alpha: Array[float] = [1.0, 0.6, 0.3]
+## Art round 7 ([lane:combat]): true draws the hero's halo over the candle
+## pools (at their z, after them), so a candle behind him no longer lifts
+## the wall he is seen against above a third of his rim's value.
+var halo_hero_over_pools: bool = false
 ## The light mask bit (1 to 20) the character light and the figures share.
 var character_layer: int = 10
 ## Debug (--readability-legacy): the pass before the scorecard lift, for
@@ -186,6 +211,9 @@ func _init(block: Dictionary = {}, settings: Dictionary = {}) -> void:
 	floor_warm_mix = clampf(_num(fw, "mix", 0.45), 0.0, 1.0)
 	floor_warm_steps = clampi(int(_num(fw, "steps", 3.0)), 1, 8)
 	floor_warm_luma = clampf(_num(fw, "max_luma", 0.5), 0.0, 1.0)
+	floor_warm_lit_max = clampf(_num(fw, "lit_max_luma", 2.0), 0.0, 2.0)  # [lane:combat] art round 7
+	floor_warm_mix_by_act = _dict(fw, "mix_by_act")  # [lane:combat] art round 7
+	hero_lights_floor = bool(fw.get("hero_lights_floor", true)) or bool(settings.get("readability_legacy", false))  # [lane:combat] art round 7
 	var pool: Dictionary = _dict(block, "pool")
 	pool_colour = _colour(pool, "colour", pool_colour)
 	pool_radius_px = clampi(int(_num(pool, "radius_px", 64.0)), 8, 160)
@@ -235,10 +263,13 @@ func _init(block: Dictionary = {}, settings: Dictionary = {}) -> void:
 	hero_cap = _colour(ch, "hero_cap_colour", hero_cap)
 	hero_rim = _colour(ch, "hero_rim_colour", hero_rim)
 	hero_gain = clampf(_num(ch, "hero_gain", 2.6), 0.5, 4.0)
+	hero_gain_by_tint = bool(ch.get("hero_gain_by_tint", true))  # [lane:combat] art round 7
+	hero_keep_luma = clampf(_num(ch, "hero_keep_luma", 2.0), 0.0, 2.0)  # [lane:combat] art round 7
 	character_layer = clampi(int(_num(ch, "light_layer", 10.0)), 2, 20)
 	var halo: Dictionary = _dict(ch, "halo")
 	halo_colour = _colour(halo, "colour", halo_colour)
 	halo_alpha = clampf(_num(halo, "alpha", 0.0), 0.0, 1.0)
+	halo_hero_over_pools = bool(halo.get("hero_over_pools", false))  # [lane:combat] art round 7
 	halo_radius_px = clampi(int(_num(halo, "radius_px", 40.0)), 8, 128)
 	var hb: Variant = halo.get("bands", null)
 	var ha: Variant = halo.get("band_alpha", null)
@@ -495,3 +526,8 @@ static func _vec(d: Dictionary, key: String, fallback: Vector2) -> Vector2:
 	if v is Array and (v as Array).size() >= 2:
 		return Vector2(float(v[0]), float(v[1]))
 	return fallback
+
+
+## Art round 7 ([lane:combat]): the floor warm mix in [param act].
+func floor_warm_mix_for(act: int) -> float:
+	return clampf(float(floor_warm_mix_by_act.get(str(act), floor_warm_mix)), 0.0, 1.0)

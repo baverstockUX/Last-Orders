@@ -728,6 +728,7 @@ func _process(delta: float) -> void:
 	_flash = maxf(0.0, _flash - delta * 3.0)
 	_flicker()
 	_follow_camera()
+	_camera.offset.y = TalkCamera.step(_camera.offset.y, _view != null and _view.is_open(), delta)  # [lane:screens] the hearth clears the dialogue box
 	_names.layout()
 	_update_prompts()
 	_upgrades.frame(Rect2(_camera.get_screen_center_position() - Vector2(320, 180), Vector2(640, 360)))

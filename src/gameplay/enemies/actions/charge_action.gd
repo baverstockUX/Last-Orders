@@ -105,15 +105,49 @@ func _draw() -> void:
 		for x: float in line_ticks(x0, x1):
 			draw_rect(Rect2(x, y - tick_h, 1.0, tick_h), P.TELL)
 		return
-	# Art round 2 ([lane:combat]): full Ember red chevrons on an Ink outline,
-	# marching the way the charge runs (still under Reduce motion), bolder
-	# in the last part of the tell.
-	var still: bool = body != null and is_instance_valid(body) and body.telegraph != null and body.telegraph.style != null and body.telegraph.style.reduce_motion
-	var march: float = 0.0 if still else fmod(t * 120.0, 22.0)
-	var w: float = 2.0 if k < 0.65 else 3.0
-	for i: int in 5:
-		var x: float = roundf(_dir * (24.0 + float(i) * 22.0 + march))
-		var c := Color(P.TELL if k < 0.65 or fmod(t, 0.16) < 0.1 else P.FLAME, 1.0 - float(i) * 0.12)
-		var pts := PackedVector2Array([Vector2(x, -CHEVRON_TOP_PX), Vector2(x + _dir * 8.0, -CHEVRON_TOP_PX * 0.5), Vector2(x, 0)])
-		draw_polyline(pts, P.INK, w + 2.0)
-		draw_polyline(pts, c, w)
+	# Art round 7 ([lane:combat]): the chevrons are a ground mark like the
+	# moth ring and the sweep bar: whole pixels, full strength, unshaded
+	# Ember red F3 on a 1 px Ink edge, pulsing to Flame F4 on the rim's
+	# imminent light beat. They march the way the charge runs (still under
+	# Reduce motion).
+	var tel: Telegraph = body.telegraph if body != null and is_instance_valid(body) else null
+	var still: bool = tel != null and tel.style != null and tel.style.reduce_motion
+	var march: float = 0.0 if still else floorf(fmod(t * 120.0, float(CHEVRON_STEP_PX)))
+	var c: Color = chevron_colour(tel.tell_colour() if tel != null and tel.is_active() else P.TELL)
+	var thick: int = 2 if k < 0.65 else 3
+	var pix: Array[Vector2i] = chevron_pixels(thick)
+	for i: int in CHEVRON_COUNT:
+		var x0: float = roundf(_dir * (24.0 + float(i) * float(CHEVRON_STEP_PX) + march))
+		for q: Vector2i in pix:
+			draw_rect(Rect2(x0 + float(q.x) * _dir - 1.0, float(q.y) - 1.0, 3.0, 3.0), P.INK)
+		for q: Vector2i in pix:
+			draw_rect(Rect2(x0 + float(q.x) * _dir, float(q.y), 1.0, 1.0), c)
+
+
+## Art round 7: chevrons in a charge trail, and the px between them.
+const CHEVRON_COUNT: int = 5
+const CHEVRON_STEP_PX: int = 22
+
+
+## Art round 7: the colour a chevron is drawn in from the tell colour
+## [param tell]: Flame F4 on the imminent light beat, else Ember red F3
+## (never faded, never another colour).
+static func chevron_colour(tell: Color) -> Color:
+	return P.FLAME if tell.is_equal_approx(P.FLAME) else P.TELL
+
+
+## Art round 7: the lit pixels of one chevron pointing right (x grows the
+## way the charge runs), [param thick] px thick, tips at y 0 (the floor)
+## and -CHEVRON_TOP_PX, nose at half height, 8 px ahead.
+static func chevron_pixels(thick: int) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var h: int = int(CHEVRON_TOP_PX)
+	var half: int = h / 2
+	for y: int in range(-h, 1):
+		var d: int = absi(y + half)
+		var x: int = int(roundf(8.0 * float(half - d) / float(half)))
+		for w: int in maxi(thick, 1):
+			var p := Vector2i(x - w, y - 1)
+			if not out.has(p):
+				out.append(p)
+	return out

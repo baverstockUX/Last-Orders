@@ -224,6 +224,46 @@ func _ready() -> void:
 func match_room_tint(tint: Color) -> void:
 	if material_fx != null:
 		material_fx.set_shader_parameter(&"smear_gain", smear_gain_for(tint))
+		material_fx.set_shader_parameter(&"room_tint", Vector3(tint.r, tint.g, tint.b))  # [lane:combat] art round 7
+
+
+var _light_cap: bool = false
+
+
+## Art round 7 ([lane:combat]): true when balance rooms.lighting.characters
+## enemy_light_cap is on (and the debug --legacy look is not).
+static func light_cap_enabled() -> bool:
+	if OS.get_cmdline_user_args().has("--readability-legacy"):
+		return false
+	var db: GameDb = GameData.db if GameData != null else null
+	return db != null and bool(db.balance_value("rooms", "lighting.characters.enemy_light_cap", false))
+
+
+## Art round 7 ([lane:combat]): how far over its own art colour a lit foe
+## pixel may go (balance enemy_light_cap_gain, 1 to 1.5).
+static func light_cap_gain() -> float:
+	var db: GameDb = GameData.db if GameData != null else null
+	return clampf(float(db.balance_value("rooms", "lighting.characters.enemy_light_cap_gain", 1.0)) if db != null else 1.0, 1.0, 1.5)
+
+
+## Art round 7: the Rec. 601 luma of [param c], as the shaders measure it.
+static func luma(c: Color) -> float:
+	return c.r * 0.299 + c.g * 0.587 + c.b * 0.114
+
+
+## Art round 7: the colour a lit enemy pixel of art colour [param art]
+## shows on screen, under room tint [param tint] and light [param light]
+## (colour times energy), with the cap on: never brighter than the art
+## times [param art_gain] in any channel and never over luma
+## [param luma_cap]. Mirrors the light()
+## function of enemy_fx.gdshader, for tests.
+static func capped_lit(art: Color, tint: Color, light: Color, luma_cap: float, art_gain: float = 1.0) -> Color:
+	var base := Color(art.r * tint.r, art.g * tint.g, art.b * tint.b)
+	var want := Color(minf(base.r + art.r * light.r, art.r * art_gain), minf(base.g + art.g * light.g, art.g * art_gain), minf(base.b + art.b * light.b, art.b * art_gain))
+	var l: float = luma(want)
+	if l > luma_cap and l > 0.0:
+		want = Color(want.r * luma_cap / l, want.g * luma_cap / l, want.b * luma_cap / l)
+	return Color(maxf(want.r, base.r), maxf(want.g, base.g), maxf(want.b, base.b))
 
 
 ## Art round 6: the per-channel inverse of [param tint], floored so a black
@@ -267,6 +307,13 @@ func build(def: EnemyDef, use_art: bool = true) -> void:
 		_rim_base = 1.0 if def.is_boss() else RIM_AMOUNT  # [lane:combat] art round 5
 		material_fx.set_shader_parameter(&"rim_amount", _rim_base)
 		material_fx.set_shader_parameter(&"rim_px", rim_px_for(def.is_boss()))
+		# Art round 7 ([lane:combat]): a lit foe never shows brighter than
+		# its own art nor than the act rim's luma; its Ember, Flame, Gold and
+		# Spark pixels, its tell rim and its Candle flash show exactly.
+		_light_cap = not def.is_boss() and light_cap_enabled()
+		material_fx.set_shader_parameter(&"lit_cap_on", _light_cap)
+		material_fx.set_shader_parameter(&"lit_luma_cap", luma(rim_colour_for(def.home_act, false)))
+		material_fx.set_shader_parameter(&"lit_art_gain", light_cap_gain())
 		material_fx.set_shader_parameter(&"rim_side_y", side_rim_limit(sprite, BOSS_SIDE_SHARE if def.is_boss() else SIDE_SHARE))
 		if def.is_boss():
 			material_fx.set_shader_parameter(&"rim_top_y", side_rim_limit(sprite, BOSS_SIDE_SHARE))
