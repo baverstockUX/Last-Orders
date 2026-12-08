@@ -112,7 +112,7 @@
           },
           {
             "heading": "Advantage and Luck",
-            "text": "With advantage you roll two dice and keep the higher; with disadvantage, the lower. A Luck token rerolls a failed check or save in a roll panel. You start each night with one and can hold three. In a fight, the die under your level is your next roll: press {push_luck} to spend a Luck token and roll it again."
+            "text": "With advantage you roll two dice and keep the higher; with disadvantage, the lower. A Luck token rerolls a failed check or save in a roll panel. You start each night with one and can hold three."
           },
           {
             "heading": "Your four stats",
@@ -396,14 +396,6 @@
         ],
         "pad": "LB / L1",
         "touch": "Item button"
-      },
-      {
-        "label": "Reroll next die",
-        "actions": [
-          "push_luck"
-        ],
-        "pad": "LT / L2",
-        "touch": "LUCK"
       },
       {
         "label": "Talk / use",

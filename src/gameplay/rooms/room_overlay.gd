@@ -216,9 +216,11 @@ func _draw() -> void:
 ## of the HUD corners.
 const PLATE_PX: float = 20.0
 const HUD_CLEAR_PX: float = 24.0
-## Top HUD corner boxes in view px (left cluster with the dice tray, right
-## Luck and gold), which the plate keeps clear of.
-const HUD_LEFT := Vector2(150.0, 112.0)
+## Top HUD corner boxes in view px (left cluster: bars and level badge;
+## right: Luck and gold), which the plate keeps clear of. The dice tray
+## under the level badge is off (balance.d20.tray.enabled), so the left box
+## ends under the badge.
+const HUD_LEFT := Vector2(150.0, 68.0)
 const HUD_RIGHT := Vector2(96.0, 24.0)
 
 
