@@ -1,0 +1,28 @@
+# Drowned Choirmaster v2, round 6: critic A (art director lens)
+
+Scored against Appendix A, read with 4, 5.1, 5.3 to 5.5 and 8.2. Inputs looked at: contact_sheet_2x.png, the three in-game captures (ingame_r6_lift_basin_p1.png, ingame_r6_lift_basin_p3.png, ingame_r6_basin_bell_2x.png), metrics.md, and my own crops from the strips (idle_p1 f0 head and hands at 6x, hem at 5x, windup f1 and f3, attack f0, attack_crescendo_slam f0, hurt f0, death f9). Calibration: the shipped Cellar Warden and Croupier's Champion idle f0 side by side with idle_p1 f0 and idle_p3 f0 at 2x. Earlier critic files not used for scoring.
+
+## Criteria
+
+| # | Criterion | Score | Note |
+|:-|:-|-:|:-|
+| 1 | Palette discipline | 8.5 | 0 off-palette, binary alpha, one accent ramp (T). F3 only on eyes and tell glints, as 5.3 and 4.3 ask. Tells use exactly the 4.3 recipe: 2 Candle frames, then an F3 glint. Act 2 T6 rim in the right group. |
+| 2 | Silhouette and readability | 8.5 | The organ-pipe halo over a bell-shaped robe is the dominant trait and reads at 1x and at 50%. Held tells differ by 35% or more from each other. Idle is a near-symmetric cone, so state from silhouette alone is only clear on tells and attacks, not 10. |
+| 3 | Scale, grid and technical fit | 8.0 | Figure 171 to 176 px against a 176 spec, 320 x 224 cell, anchor (160, 223), names to 8.4, nothing clipped at the cell border. |
+| 4 | Outline and line quality | 7.5 | Clean Ink outline, selective interior lines, 2 px T6 boss rim on hood, shoulders and pipes. The outer robe edges step irregularly (mixed 1, 2, 1, 3 runs on the left skirt), and the Ink hem line runs across the floor ripples instead of breaking under them. |
+| 5 | Pixel cleanliness | 7.5 | Close to the Warden's standard: streak pixels 40 against the Warden's 38, isolated share 0.5 to 1.1%. Still: idle_p3 (1.06%) and attack_crescendo_slam (1.10%) are over the 1.0% target; single-pixel spurs hang off the left robe fold line; a 1 px N6 hairline runs down the centre of the cassock; the open left claw hand is a scatter of 1 px fingers. |
+| 6 | Light, form and material | 7.0 | Top key consistent, no pillow shading, the rim is complete. But only two materials really separate: teal cloth and bone. The pipes are drawn in the same T ramp as the robe with a pale rim, so at 1x in game they read as ice shards or glass, not organ metal. The cassock is a flat field of long vertical bands with little top-to-bottom light falloff. |
+| 7 | Value hierarchy in context | 7.5 | A clear gain this round. In all three captures the eye goes to the skull and F3 eyes first, then the pipe crown; p3 reads strongly over the water. Edge pixels at 3:1 are 69 to 74%. Against that: body median against the wall is only 1.5:1 (4.5 asks 3:1), and in ingame_r6_basin_bell_2x.png, with no pulpit in front, the lower skirt sinks into the floor gloom below knee height. |
+| 8 | Style and set consistency | 8.0 | Cluster size, outline weight and detail density sit with the Warden and the Champion. He is upright rather than hunched (5.3's enemy cue), but the forward-reaching arms and head tilt carry the menace, and a choirmaster is right to stand tall. |
+| 9 | Animation | 8.0 | Idle 8 x 120 ms on every phase variant, as the boss row asks. Every special has its own tell of 620 to 1220 ms. Attacks have one smear frame with an F3 rim. The death ends in a puddle with the pipes sinking, which is good storytelling. Idle outline change 7 to 9% per step with no boil. Hurt f0 has no baked Candle flash (acceptable only if runtime does it). |
+| 10 | Originality and world fit | 8.5 | A drowned choir leader with organ pipes for a crown, drool and a bone baton belongs to the flooded Basin and hints at a Tale. Resembles no IP I know. Not 10 only because the pipes are not yet read as pipes (see 6). |
+
+**Overall: 7.9** (mean of ten). No criterion is below 6, so it misses the ship line only on the overall, and narrowly. Lowest criterion: **6 Light, form and material (7.0)**.
+
+## Fixes, ranked
+
+1. **Make the pipes metal, not ice** (all idle, move, tell, phase_shift and intro frames; check on idle_p1 f0, rows about 49 to 100). Shade the pipe bodies in Pewter N6 / Ash N5 with N4 on the shadow side. Keep T6 only as the 2 px act rim on the top lip and outer edge. Give each pipe a dark N2 mouth notch, 2 px tall, about a third of the way down. This one change gives a third material and turns the crown from crystals into an organ.
+2. **Hold the lower half against the floor** (idle_p1, idle, move f0 to f5, attacks). Lift the outer side planes of the skirt below knee height (rows about 170 to 215) one step, T2/T3 to T3/T4. Give the cassock a top-lit falloff: one step lighter on the upper third, darkest only at the hem. This matters most in the bell capture, where nothing stands in front of him.
+3. **Clean the fold lines and the cassock** (idle_p1 f0 first, then carry through the strips). Remove the 1 px spurs on the left robe fold (about x 138 to 155, y 168 to 202) or widen them to 2 px clusters. Delete or widen to 2 px the N6 hairline down the cassock centre (about x 174 to 177, y 161 to 190). Bring idle_p3 and attack_crescendo_slam under 1.0% isolated.
+4. **Regularise the skirt edge and hem** (all standing frames). Step the left and right skirt outlines in consistent runs (3, 2, 1 down the flare). Break the Ink hem line where a ripple sits in front of it, so the ripple overlaps the hem instead of the hem cutting through the water.
+5. **Consolidate the open claw hand** (idle_p1 f0 about x 106 to 117, y 118 to 132, and its matches in idle_p3 and the windups). Use three fingers of 2 px clusters, Bone N7 with N6 shadow on the underside. No 1 px tips.

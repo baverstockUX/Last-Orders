@@ -1,0 +1,44 @@
+{
+  "cell": [
+    144,
+    96
+  ],
+  "anchor": [
+    72,
+    95
+  ],
+  "anims": {
+    "idle": {
+      "file": "prop_arena-pulpit_idle_strip04.png",
+      "frames": 4,
+      "fps": 6.25,
+      "loop": true,
+      "frame_ms": [
+        160,
+        160,
+        160,
+        160
+      ]
+    },
+    "topple": {
+      "file": "prop_arena-pulpit_topple_strip11.png",
+      "frames": 11,
+      "fps": 12.94,
+      "loop": false,
+      "frame_ms": [
+        80,
+        80,
+        80,
+        70,
+        70,
+        60,
+        80,
+        60,
+        80,
+        70,
+        120
+      ]
+    }
+  },
+  "note": "anchor: bottom centre of the cell; place it on the floor surface. Cosmetic, blocks nothing. Round 6: the dry stone carries the cistern temperature (C3 and C2 shadows, N5 and N6 lights, C1 recesses); the tilted topple frames are re-lit from the top of the cell. A tall carved drum on a two-step plinth with a short stone stair and iron hand rail up its left side, the lectern and hymnal on top (72 x 84 with the stair; cell and anchor unchanged, the drum centred on the anchor, the stair to its left). idle loops 4 x 160 ms: a drip forms under each end of the cornice, falls and splashes (the two ends half a loop apart) while the moss sways 1 px. topple plays when P1 ends and holds its last frame: frames 0 and 1 crack the wet drum, 2 to 4 tip it to the right, frame 5 is the contact (60 ms, the top at 45 degrees, its foot in the water, vertical spray 8 to 14 px tall either side), frame 6 is the break-up (round 7: one body, one seam: the lectern, desk and hymnal snap off along the top of the cornice and hinge further, spray up to 14 px), frame 7 (round 7, new) the mid-fall (the body half way down, the hymnal thrown clear), frame 8 the body down on its side and half sunk with the hymnal lying open on it and the spray broken into rounded drops, frame 9 sinking half way, frame 10 the wreck sunk (no fallen stone over 16 px above the floor, the open hymnal on it; the stair, its rail and the plinth stay standing; no water slab: the runtime water surface covers the sunk wreck). Topple is 11 frames, 850 ms (round 6: 10 frames, 790 ms). Round 8: the lectern and the hymnal's gutter are cold drowned oak (N2 and N3 with a C1 line, no warm W pixels in the Act 2 basin); from frame 7 the lectern is an upturned wedge 24 x 15 (the desk 3 px thick at one end and 7 px at the other, an N6 lit edge, the post standing up out of it) whose Ink line stands 13 px over the floor in frames 8 to 10, so it breaks the phase 2 water line; past 45 degrees each flute keeps a C2 shadow line; the tilted mouldings sit flush with the drum; frame 5's 45 degree edges and spray step in 2 px runs. Round 9: the splash in frames 5 to 7 is a crown of tapering water spikes (T5 body, T6 crests and lit edges, T4 surface rows, Ink line) thrown up round the strike and leaning out, tallest in frame 6, broken into 2 x 2 drops in frame 7 that fall back in 8 to 10; the tipped drum's foot is a straight cut (one rigid piece, no ragged flute skirt) and frames 0 to 2 carry no loose flecks; the upturned lectern has a full-width N6 lit edge over a C4 wet face row; in the held wreck the hymnal lies at the left of the sunk body and the lectern beside it, so the cornice end stands 5 px proud of the slab at the right, clear of both; every Ink line steps in 2 px runs (no 1 px diagonal steps)."
+}

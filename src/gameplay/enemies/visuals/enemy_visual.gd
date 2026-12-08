@@ -121,6 +121,11 @@ func play(anim: StringName, length_s: float = -1.0, variant: StringName = &"") -
 		art.play(anim)
 
 
+## True when the sprite sheet has [param anim] (false for procedural art).
+func has_anim(anim: StringName) -> bool:
+	return sprite != null and sprite.sprite_frames != null and sprite.sprite_frames.has_animation(anim)
+
+
 ## Current animation.
 func current() -> StringName:
 	return _anim

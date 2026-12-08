@@ -1,0 +1,90 @@
+{
+  "cell": [
+    56,
+    48
+  ],
+  "anchor": [
+    28,
+    47
+  ],
+  "anims": {
+    "idle": {
+      "file": "prop_arena-die_idle_strip01.png",
+      "frames": 1,
+      "fps": 5.0,
+      "loop": true,
+      "frame_ms": [
+        200
+      ]
+    },
+    "hit": {
+      "file": "prop_arena-die_hit_strip03.png",
+      "frames": 3,
+      "fps": 16.67,
+      "loop": false,
+      "frame_ms": [
+        60,
+        60,
+        60
+      ]
+    },
+    "cracked1": {
+      "file": "prop_arena-die_cracked1_strip01.png",
+      "frames": 1,
+      "fps": 5.0,
+      "loop": true,
+      "frame_ms": [
+        200
+      ]
+    },
+    "hit2": {
+      "file": "prop_arena-die_hit2_strip03.png",
+      "frames": 3,
+      "fps": 16.67,
+      "loop": false,
+      "frame_ms": [
+        60,
+        60,
+        60
+      ]
+    },
+    "cracked2": {
+      "file": "prop_arena-die_cracked2_strip01.png",
+      "frames": 1,
+      "fps": 5.0,
+      "loop": true,
+      "frame_ms": [
+        200
+      ]
+    },
+    "break": {
+      "file": "prop_arena-die_break_strip06.png",
+      "frames": 6,
+      "fps": 14.29,
+      "loop": false,
+      "frame_ms": [
+        70,
+        70,
+        70,
+        70,
+        70,
+        70
+      ]
+    },
+    "form": {
+      "file": "prop_arena-die_form_strip06.png",
+      "frames": 6,
+      "fps": 12.5,
+      "loop": false,
+      "frame_ms": [
+        80,
+        80,
+        80,
+        80,
+        80,
+        80
+      ]
+    }
+  },
+  "note": "anchor: bottom centre of the cell; place it on the floor surface. Hip-high, 32 px tall (rows 16 to 47, two tiles, per the GDD): a wide casino block set in a brass cradle, collision 32 x 32 (2 x 2 tiles) centred on the anchor. The loaded detail is the lead plug in a gold seal on the front face. The cradle stays when the die breaks; the shards rest on it and the floor. Hit 1: hit then cracked1. Hit 2: hit2 then cracked2. Hit 3 or a charge: break (holds rubble). Phase change: form, then idle."
+}

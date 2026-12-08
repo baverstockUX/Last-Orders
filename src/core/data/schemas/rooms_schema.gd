@@ -17,6 +17,7 @@ static func schema() -> Dictionary:
 			"tale_id": {"type": "ref", "to": "tales", "optional": true},
 			"tileset": {"type": "string", "optional": true},
 			"backdrop": {"type": "string", "optional": true},
+			"arena": {"type": "enum", "values": ["cellar", "basin", "ring"], "optional": true},
 			"legend": {"type": "map", "optional": true, "value": {"type": "any"}},
 			"waves": {"type": "array", "optional": true, "min_len": 1, "max_len": 3, "of": {"type": "dict", "fields": {
 				"delay_s": {"type": "number", "min": 0},

@@ -1,0 +1,55 @@
+{
+  "cell": [
+    84,
+    70
+  ],
+  "anchor": [
+    42,
+    0
+  ],
+  "anims": {
+    "idle": {
+      "file": "prop_arena-bell_idle_strip08.png",
+      "frames": 8,
+      "fps": 6.25,
+      "loop": true,
+      "frame_ms": [
+        160,
+        160,
+        160,
+        160,
+        160,
+        160,
+        160,
+        160
+      ]
+    },
+    "toll": {
+      "file": "prop_arena-bell_toll_strip06.png",
+      "frames": 6,
+      "fps": 16.67,
+      "loop": false,
+      "frame_ms": [
+        60,
+        60,
+        60,
+        60,
+        60,
+        60
+      ]
+    },
+    "recharge": {
+      "file": "prop_arena-bell_recharge_strip04.png",
+      "frames": 4,
+      "fps": 0.25,
+      "loop": false,
+      "frame_ms": [
+        4000,
+        4000,
+        4000,
+        4000
+      ]
+    }
+  },
+  "note": "anchor: the hook point, top centre of the cell; place it on the ceiling mount. idle swings up to 1.6 degrees about the hook, 1 px steps at the lip, 8 frames. toll is 6 x 60 ms = 0.36 s, matching the 0.35 s ring; frame 2 is the strike flash. After toll, recharge is stepped by the game, not by time: show frame floor(4 * elapsed / rearm_s) (frame 0 is the dull spent bell; frames 1 and 2 relight it in bands from the lip up, a third and two thirds, with a T6 charge line at the top of the lit band and a ring drawing in; frame 3 is fully lit with the ring closed tight); frame_ms is rearm_s / 4 at the default 16 s. On re-arm return to idle. Cell 84 x 70, anchor [42, 0] (round 3 was 72 x 60, [36, 0]): the toll and recharge rings keep 2 px clear of every cell edge."
+}

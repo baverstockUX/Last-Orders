@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dtrlud1nkp0as"
-path="res://.godot/imported/boss_drowned-choirmaster_death_strip08.png-d86a875a3aed4d06518d1799a7820b71.ctex"
+uid="uid://by7mrlwyorvci"
+path="res://.godot/imported/prop_arena-cask_idle_strip04.png-eb0e2dc4cb710f14d97f28f46b24a55f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/sprites/drowned_choirmaster/boss_drowned-choirmaster_death_strip08.png"
-dest_files=["res://.godot/imported/boss_drowned-choirmaster_death_strip08.png-d86a875a3aed4d06518d1799a7820b71.ctex"]
+source_file="res://assets/art/sprites/arena_cask/prop_arena-cask_idle_strip04.png"
+dest_files=["res://.godot/imported/prop_arena-cask_idle_strip04.png-eb0e2dc4cb710f14d97f28f46b24a55f.ctex"]
 
 [params]
 

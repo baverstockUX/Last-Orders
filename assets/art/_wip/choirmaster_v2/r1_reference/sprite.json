@@ -1,0 +1,244 @@
+{
+  "cell": [
+    352,
+    256
+  ],
+  "anchor": [
+    176,
+    255
+  ],
+  "anims": {
+    "idle_p1": {
+      "file": "boss_drowned-choirmaster_idle-p1_strip08.png",
+      "frames": 8,
+      "fps": 8.33,
+      "loop": true,
+      "frame_ms": [
+        120,
+        120,
+        120,
+        120,
+        120,
+        120,
+        120,
+        120
+      ]
+    },
+    "idle": {
+      "file": "boss_drowned-choirmaster_idle_strip08.png",
+      "frames": 8,
+      "fps": 8.33,
+      "loop": true,
+      "frame_ms": [
+        120,
+        120,
+        120,
+        120,
+        120,
+        120,
+        120,
+        120
+      ]
+    },
+    "idle_p3": {
+      "file": "boss_drowned-choirmaster_idle-p3_strip08.png",
+      "frames": 8,
+      "fps": 10.0,
+      "loop": true,
+      "frame_ms": [
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100
+      ]
+    },
+    "move": {
+      "file": "boss_drowned-choirmaster_move_strip06.png",
+      "frames": 6,
+      "fps": 10.0,
+      "loop": true,
+      "frame_ms": [
+        100,
+        100,
+        100,
+        100,
+        100,
+        100
+      ]
+    },
+    "windup": {
+      "file": "boss_drowned-choirmaster_windup_strip04.png",
+      "frames": 4,
+      "fps": 6.45,
+      "loop": false,
+      "frame_ms": [
+        60,
+        120,
+        140,
+        300
+      ]
+    },
+    "attack": {
+      "file": "boss_drowned-choirmaster_attack_strip04.png",
+      "frames": 4,
+      "fps": 11.76,
+      "loop": false,
+      "frame_ms": [
+        70,
+        70,
+        80,
+        120
+      ]
+    },
+    "windup_baton_wave": {
+      "file": "boss_drowned-choirmaster_windup-baton-wave_strip04.png",
+      "frames": 4,
+      "fps": 5.71,
+      "loop": false,
+      "frame_ms": [
+        80,
+        120,
+        180,
+        320
+      ]
+    },
+    "attack_baton_wave": {
+      "file": "boss_drowned-choirmaster_attack-baton-wave_strip04.png",
+      "frames": 4,
+      "fps": 10.53,
+      "loop": false,
+      "frame_ms": [
+        60,
+        80,
+        100,
+        140
+      ]
+    },
+    "windup_summon_wisps": {
+      "file": "boss_drowned-choirmaster_windup-summon-wisps_strip04.png",
+      "frames": 4,
+      "fps": 6.06,
+      "loop": false,
+      "frame_ms": [
+        80,
+        120,
+        160,
+        300
+      ]
+    },
+    "windup_undertow": {
+      "file": "boss_drowned-choirmaster_windup-undertow_strip04.png",
+      "frames": 4,
+      "fps": 4.0,
+      "loop": false,
+      "frame_ms": [
+        80,
+        140,
+        260,
+        520
+      ]
+    },
+    "windup_crescendo_slam": {
+      "file": "boss_drowned-choirmaster_windup-crescendo-slam_strip04.png",
+      "frames": 4,
+      "fps": 4.88,
+      "loop": false,
+      "frame_ms": [
+        80,
+        120,
+        200,
+        420
+      ]
+    },
+    "attack_crescendo_slam": {
+      "file": "boss_drowned-choirmaster_attack-crescendo-slam_strip04.png",
+      "frames": 4,
+      "fps": 8.89,
+      "loop": false,
+      "frame_ms": [
+        60,
+        90,
+        120,
+        180
+      ]
+    },
+    "windup_final_verse": {
+      "file": "boss_drowned-choirmaster_windup-final-verse_strip06.png",
+      "frames": 6,
+      "fps": 4.92,
+      "loop": false,
+      "frame_ms": [
+        80,
+        120,
+        200,
+        240,
+        260,
+        320
+      ]
+    },
+    "phase_shift": {
+      "file": "boss_drowned-choirmaster_phase-shift_strip08.png",
+      "frames": 8,
+      "fps": 5.33,
+      "loop": false,
+      "frame_ms": [
+        120,
+        160,
+        200,
+        220,
+        220,
+        220,
+        200,
+        160
+      ]
+    },
+    "intro": {
+      "file": "boss_drowned-choirmaster_intro_strip08.png",
+      "frames": 8,
+      "fps": 5.56,
+      "loop": false,
+      "frame_ms": [
+        200,
+        160,
+        140,
+        140,
+        140,
+        160,
+        200,
+        300
+      ]
+    },
+    "hurt": {
+      "file": "boss_drowned-choirmaster_hurt_strip02.png",
+      "frames": 2,
+      "fps": 12.5,
+      "loop": false,
+      "frame_ms": [
+        80,
+        80
+      ]
+    },
+    "death": {
+      "file": "boss_drowned-choirmaster_death_strip10.png",
+      "frames": 10,
+      "fps": 7.69,
+      "loop": false,
+      "frame_ms": [
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        400
+      ]
+    }
+  }
+}
