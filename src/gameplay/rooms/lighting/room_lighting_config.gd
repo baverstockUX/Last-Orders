@@ -59,6 +59,10 @@ var oneway_shown_rows: Dictionary = {}
 ## off the plank layer, so a candle standing on a plank cannot blow the
 ## plank's wood and lip out to near white. The room tint still applies.
 var oneway_lit: bool = true
+## Art round 8 ([lane:combat]): decor pixels (bottle racks, casks, props)
+## at or over this luma show exactly as painted and take no light, so a
+## candle cannot clip a pale highlight to #FFFFFF. Over 1: off.
+var decor_keep_luma: float = 2.0
 ## Candle pool colour, radius, peak opacity and centre offset in the cell.
 var pool_colour: Color = Color("#E07B23")
 var pool_radius_px: int = 64
@@ -205,6 +209,7 @@ func _init(block: Dictionary = {}, settings: Dictionary = {}) -> void:
 	edge_shown = _dict(plane, "edge_shown")
 	oneway_shown_rows = _dict(plane, "oneway_shown_rows")
 	oneway_lit = bool(plane.get("oneway_lit", true))
+	decor_keep_luma = clampf(_num(plane, "decor_keep_luma", 2.0), 0.0, 2.0) if not bool(settings.get("readability_legacy", false)) else 2.0  # [lane:combat] art round 8
 	var fw: Dictionary = _dict(plane, "floor_warm")  # [lane:combat] art round 6
 	floor_warm_on = bool(fw.get("enabled", false)) and not bool(settings.get("readability_legacy", false))
 	floor_warm = _colour(fw, "colour", floor_warm)

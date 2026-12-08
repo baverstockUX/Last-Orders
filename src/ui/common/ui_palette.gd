@@ -194,7 +194,17 @@ static func readable_on(fg: Color, bg: Color, min_ratio: float = AA_BODY) -> Col
 	return CANDLE if contrast_ratio(CANDLE, bg) >= contrast_ratio(INK, bg) else INK
 
 
+## Red meanings whose text walk stops at Flame F4 on a dark panel: the next
+## rungs, Gold and Spark, mean a crit (art bible 4.3 amendment).  # [lane:screens]
+const RED_TEXT_KEYS: Array[StringName] = [&"hostile", &"failure", &"damage_taken"]  # [lane:screens]
+
+
 ## [method semantic] for text drawn on [param bg]: the same meaning, nudged
-## along its ramp until it passes WCAG AA for body text.
+## along its ramp until it passes WCAG AA for body text. Hostile, failure and
+## damage text never walks past Flame F4 into the crit colours: on Umbra, where
+## F4 is 4.1:1, that text must be large (AA large, 3:1).
 static func semantic_text(key: StringName, bg: Color, safe: bool = false) -> Color:
-	return readable_on(semantic(key, safe), bg)
+	var c: Color = readable_on(semantic(key, safe), bg)
+	if key in RED_TEXT_KEYS and luminance(bg) < 0.18 and c in [GOLD, SPARK, CANDLE]:  # [lane:screens]
+		return FLAME  # [lane:screens]
+	return c

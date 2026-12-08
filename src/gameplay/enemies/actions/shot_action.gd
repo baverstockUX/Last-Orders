@@ -123,6 +123,8 @@ func _exit_tree() -> void:
 func _draw() -> void:
 	if released or attack.kind != &"projectile" or not _body_ok():
 		return
+	if material == null:
+		material = TellMarks.unshaded_material()  # [lane:combat] art round 8: aim lines sample exact F3 and F4, no light
 	var line_len: float = attack.pf("aim_line", 0.0)
 	if line_len <= 0.0:
 		return

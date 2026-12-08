@@ -102,6 +102,11 @@ ART["brawlers_tankard", 16] = [
 # the Kettle Helm): the left end of the base is lifted 1 px and the bottom
 # edge steps down 1 px under the coin, and an Ink crack with an Ash facet
 # runs down the dome's right side so it reads as stone, not felt.
+# Round 8 (icons-round7.md): no lone Ink pixel (it read as an eye over a
+# beak); the crack is a 2 px Dusk diagonal from the Bone highlight down to
+# the top right outline, and the coin lies under the stone's bottom edge,
+# half hidden (a 4 x 2 Gold disc at 24, 3 x 2 at 16, one Spark glint).
+# The moss is one green (L2) to stay within 8 colours.
 ART["loose_cobble", 24] = [
 "........................",
 "........................",
@@ -114,15 +119,15 @@ ART["loose_cobble", 24] = [
 "........................",
 "..........777777........",
 "........67777777........",
-"......o6677777775655....",
-".....nnn66677777716555..",
-".....6nn66666666651555..",
+"......n6677777774655....",
+".....nnn66677777746555..",
+".....6nn66666666655555..",
 ".....66666666666665555..",
 ".....6666666666655555...",
-"......555555511111EEE1..",
-"......555555555551EEEe1.",
-"..............55555555..",
-"........................",
+"......555555555555555...",
+".......5555555555555....",
+"..............FEEE......",
+"..............EEEE......",
 "........................",
 "........................",
 "........................",
@@ -135,13 +140,13 @@ ART["loose_cobble", 16] = [
 "................",
 "................",
 "......7777......",
-"....o677777.....",
-"...nn66777565...",
-"...66666666155..",
+"....n677777.....",
+"...nn66777545...",
+"...66666666545..",
 "...66666665555..",
-"....55555511Ee1.",
-"....5555555EEe1.",
-".........55555..",
+"....5555555555..",
+"..........FEE...",
+"..........EEE...",
 "................",
 "................",
 "................",
@@ -155,7 +160,10 @@ ART["loose_cobble", 16] = [
 # two longest), and the thumb lies across the front of them as a Candle and
 # Bone block with an Ink edge below and at its tip. Under the knuckles a
 # thin Ash ground line breaks at an Ink crack with a Flame ember, with Bone
-# impact ticks to each side.
+# impact ticks to each side. Round 8: every fingertip ends in a 2 px
+# rounded tip; at 16 px the cuff is one band (Bone over Ash) and the fist
+# has three 2 px finger lobes, Bone top pixel each, with Ink between them
+# only on the last 2 rows, so it never reads as a barred visor.
 ART["quake_gauntlet", 24] = [
 "........................",
 ".........7787776........",
@@ -172,9 +180,9 @@ ART["quake_gauntlet", 24] = [
 "...5555554161765165.....",
 "...1111111161765154.....",
 ".....54415441544144.....",
-".....776177617651.5.....",
-"......6..6651654........",
-"..........5...5.........",
+".....77617761765165.....",
+"......65.6651654........",
+"..........65.54.........",
 "..7..................7..",
 "...7................7...",
 ".5555555555D15555555555.",
@@ -184,18 +192,18 @@ ART["quake_gauntlet", 24] = [
 ]
 ART["quake_gauntlet", 16] = [
 "................",
-"......77876.....",
-"......55554.....",
+"......77777.....",
+"......55555.....",
 "....778877766...",
 "....677777665...",
-"...44444444444..",
-"..887761165154..",
-"..555541165154..",
-"..111111165154..",
-"...4414414414...",
-"...761761651....",
-"....6.76165.....",
-".......6..5.....",
+"...4444444444...",
+"..88777716665...",
+"..55555516655...",
+"...1111115654...",
+"....576576576...",
+"....565165165...",
+".....54154154...",
+".......,..,.....",
 ".7............7.",
 ".55555D1555555..",
 "................",

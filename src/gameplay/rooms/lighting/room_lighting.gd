@@ -39,7 +39,11 @@ var _shown_node: Node2D
 ## Art round 7 ([lane:combat]): the floor's warm light material (set by
 ## [RoomBuilder]); it takes the room tint once the room is up.
 var floor_material: ShaderMaterial = null
+## Art round 8 ([lane:combat]): the decor layer's light cap (set by
+## [RoomBuilder]); it takes the room tint once the room is up.
+var decor_material: ShaderMaterial = null
 var _floor_tinted: bool = false
+var _decor_tinted: bool = false
 
 
 ## Builds the pass for [param layout] in [param act] from [param cfg].
@@ -116,6 +120,27 @@ static func no_light_material() -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = NO_LIGHT_SHADER
 	return m
+
+
+const DECOR_CAP_SHADER: Shader = preload("res://src/gameplay/rooms/lighting/decor_cap.gdshader")
+
+
+## Art round 8 ([lane:combat]): the decor layer's material: pixels at or
+## over [member RoomLightingConfig.decor_keep_luma] show as painted and
+## take no light. Null when the cap is off.
+static func decor_cap_material(cfg: RoomLightingConfig) -> ShaderMaterial:
+	if cfg == null or cfg.decor_keep_luma > 1.0:
+		return null
+	var m := ShaderMaterial.new()
+	m.shader = DECOR_CAP_SHADER
+	m.set_shader_parameter(&"keep_luma", cfg.decor_keep_luma)
+	return m
+
+
+## Art round 8 ([lane:combat]): one shared unshaded material (no light, no
+## room tint): marks drawn with it land on their palette colour.
+static func unshaded_material() -> CanvasItemMaterial:
+	return TellMarks.unshaded_material()
 
 
 const FLOOR_WARM_SHADER: Shader = preload("res://src/gameplay/rooms/lighting/floor_warm.gdshader")
@@ -389,6 +414,10 @@ func _follow_hero() -> void:
 		var tint: Color = EnemyVisual.room_tint(self)
 		floor_material.set_shader_parameter(&"room_tint", Vector3(tint.r, tint.g, tint.b))
 		_floor_tinted = true
+	if decor_material != null and not _decor_tinted and is_inside_tree():  # [lane:combat] art round 8
+		var dt: Color = EnemyVisual.room_tint(self)
+		decor_material.set_shader_parameter(&"room_tint", Vector3(dt.r, dt.g, dt.b))
+		_decor_tinted = true
 	if not is_instance_valid(_hero):
 		_hero = get_tree().get_first_node_in_group(_cfg.hero_group) as Node2D if is_inside_tree() else null
 		if _hero != null and _hero_light == null and _cfg.hero_light_energy > 0.0 and _hero.find_children("*", "PointLight2D", true, false).is_empty():

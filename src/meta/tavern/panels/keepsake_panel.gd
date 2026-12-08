@@ -88,11 +88,11 @@ func _build() -> void:
 	_tag = label("", 11, P.N6)
 	_tag.size_flags_vertical = Control.SIZE_SHRINK_END
 	head.add_child(_tag)
-	# Rules text in Candle, the price in Ember red after "Cost:" (bible 4.3),
-	# the keepsake's story in Pewter.
+	# Rules text in Candle, the price after "Cost:" in Ember red lifted to
+	# Flame for words on Soot (bible 4.3 amendment), the story in Pewter.
 	_gain = para("", col_w, 12, P.N8)
 	info.add_child(_gain)
-	_cost = para("", col_w, 12, P.F3)
+	_cost = para("", col_w, 12, UiPalette.semantic_text(&"hostile", P.N2))  # [lane:screens]
 	info.add_child(_cost)
 	_blurb = para("", col_w, 11, P.N6)
 	info.add_child(_blurb)

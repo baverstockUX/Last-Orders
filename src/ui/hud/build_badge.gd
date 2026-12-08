@@ -28,13 +28,16 @@ extends Control
 ## lines per page and an Arcane deep spine gap at the small size), and a
 ## Honey ribbon marker hanging from the spine as its one warm accent
 ## (Spellwright), "boot" the natural-1 d20 of art bible 7, redrawn from
-## scratch in round 7: a point-up hexagon (2 px Ink point, 2 px slope
-## steps, 2 vertical sides) round a Pewter N6 triangle face whose apex
-## meets the top point and whose base runs between the lower corners,
-## edged in Dusk with an Umbra base line; Bone N7 lit facet left, Ash N5
-## right, Ash and Dusk below; a 1 px wide, 5 px tall Soot "1" with a 1 px
-## flag and an Ink crack running corner to corner through it (at the small
-## size the hexagon, one facet line and the crack, no numeral) (Fumbler), a
+## scratch in round 7 and refaced in round 8: a point-up hexagon (2 px Ink
+## point, 2 px slope steps, vertical sides) round an upward Pewter N6
+## triangle face (apex on the top point, base 6 px wide); Bone N7 facet
+## upper left, Ash N5 upper right, and two lower facets meeting at the
+## bottom point (Ash left, Dusk right), with no band across the waist; a
+## 1 px wide, 5 px tall Soot "1" with a 1 px flag on the N6 face, and a
+## 1 px Ink crack (one pixel a step) from the right corner to the lower
+## left that shares one pixel with the numeral (at the small size the
+## hexagon, one Bone facet line from the top point and the crack, no band
+## and no numeral) (Fumbler), a
 ## drawstring purse with a round Gold coin
 ## (Gold body, Honey rim on the bottom and right, Spark glint top left, Ink
 ## outline; no Flame) against its belly (Purse) and a heater shield with a
@@ -130,28 +133,28 @@ const EMBLEMS: Dictionary = {
 	"boot": {
 		"big": [
 			",,,,,11,,,,,",
-			",,,114411,,,",
-			",1174664511,",
-			"171746245551",
-			"177112264551",
-			"177461164551",
-			"174666211451",
-			"174666266151",
-			"133333333331",
-			",1155444411,",
-			",,,114411,,,",
+			",,,116611,,,",
+			",1176666511,",
+			"177762265551",
+			"177766265151",
+			"177666261551",
+			"177666216551",
+			"177666166551",
+			"155551444441",
+			",1151544411,",
+			",,,115411,,,",
 			",,,,,11,,,,,",
 		],
 		"small": [
 			",,,,11,,,,",
 			",,117611,,",
-			"1177766611",
-			"1711766661",
-			"1777116661",
-			"1777761161",
-			"1333333331",
-			"1144444411",
-			",,114411,,",
+			"1167666611",
+			"1676666161",
+			"1766661661",
+			"1666616661",
+			"1666166661",
+			"1161666611",
+			",,116611,,",
 			",,,,11,,,,",
 		],
 	},

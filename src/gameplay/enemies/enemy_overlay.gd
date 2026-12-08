@@ -58,6 +58,8 @@ static func bar_y(top_px: float, bar_x0: float, bar_w: float, hero: Vector2, has
 
 
 func _draw() -> void:
+	if material == null:
+		material = TellMarks.unshaded_material()  # [lane:combat] art round 8: the bar samples Ember red over Wine, no light
 	var y: float = -top - 10.0
 	var hero: Node2D = get_tree().get_first_node_in_group(&"player") as Node2D if is_inside_tree() else null  # [lane:combat] art round 7
 	var bar_top: float = bar_y(top, -bar_width * 0.5, bar_width, to_local(hero.global_position) if hero != null else Vector2.ZERO, hero != null)
@@ -70,8 +72,7 @@ func _draw() -> void:
 		var r := Rect2(-w * 0.5, bar_top, w, bar_height)
 		draw_rect(r.grow(1.0), P.INK)
 		draw_rect(r, P.WINE)
-		draw_rect(Rect2(r.position, Vector2(w * float(hp) / float(max_hp), bar_height)), P.EMBER_RED)
-		draw_rect(Rect2(r.position, Vector2(w * float(hp) / float(max_hp), 1)), P.FLAME)
+		draw_rect(Rect2(r.position, Vector2(roundf(w * float(hp) / float(max_hp)), bar_height)), P.EMBER_RED)  # [lane:combat] art round 8: F3 over Wine F1, no lit Flame edge
 	if crest:
 		var c := Vector2(0, bar_top - 4.0)
 		draw_colored_polygon(PackedVector2Array([c + Vector2(-5, 2), c + Vector2(-3, -4), c + Vector2(0, 0), c + Vector2(3, -4), c + Vector2(5, 2)]), P.INK)

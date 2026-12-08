@@ -78,6 +78,9 @@ uniform float lit_luma_cap = 1.0;
 // How far over its own art colour a lit pixel may go (1: never).
 uniform float lit_art_gain = 1.0;
 const float MARK_ALPHA = 253.0 / 255.0;
+// Art round 8: a boss's rim pixels show the rim colour exactly (no light,
+// marked like the hostile art), so its 2 px act line is Bone N7 on screen.
+uniform bool rim_exact = false;
 const vec3 HOSTILE[4] = vec3[](vec3(0.702, 0.196, 0.184), vec3(0.878, 0.376, 0.184), vec3(0.969, 0.631, 0.231), vec3(1.0, 0.886, 0.478));
 
 bool is_mark(float a) {
@@ -239,11 +242,15 @@ void fragment() {
 		float lum_here = dot(c.rgb, vec3(0.299, 0.587, 0.114));
 		if ((top || side) && lum_here > 0.08) {
 			c.rgb = mix(c.rgb, rim_color.rgb, rim_amount);
+			if (rim_exact && lit_cap_on && rim_amount > 0.99) {
+				c.rgb = rim_color.rgb * smear_gain;
+				c.a = MARK_ALPHA;
+			}
 		}
 	}
 	if (smear && c.a > 0.5) {
 		c.rgb *= smear_gain;
-	} else if (lit_cap_on && COLOR.a > 0.5 && is_hostile_art(c.rgb)) {
+	} else if (lit_cap_on && COLOR.a > 0.5 && !is_mark(c.a) && is_hostile_art(c.rgb)) {
 		c.rgb *= smear_gain;
 		c.a = MARK_ALPHA;
 	}

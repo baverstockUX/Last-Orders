@@ -516,6 +516,31 @@ func _place_news(x0: float, y: float, tw: float) -> void:
 		var h: float = _button.size.y if _button != null else ns.y
 		_news_tag.position = news_tag_position(x0, y, tw, h, ns)
 		_news_tag.size = ns
+		_centre_left_of_badge(_button, ns.x)  # [lane:screens]
+
+
+# Reserves the badge's room on [param b]'s right with a clear icon so its
+# words centre in the space left of the badge, not on the whole button
+# (screens round 7). An icon, not a style box override, so ButtonFeel still
+# lends the focused button its lifted hover face.  # [lane:screens]
+static func _centre_left_of_badge(b: Button, tag_w: float) -> void:  # [lane:screens]
+	var sb: StyleBox = b.get_theme_stylebox(&"normal")
+	var ml: float = sb.get_margin(SIDE_LEFT) if sb != null else 0.0
+	var mr: float = sb.get_margin(SIDE_RIGHT) if sb != null else 0.0
+	var w: int = int(news_label_margin_right(ml, tag_w) - mr - float(b.get_theme_constant(&"h_separation")))
+	if w < 1:
+		return
+	var img := Image.create_empty(w, 1, false, Image.FORMAT_RGBA8)
+	b.icon = ImageTexture.create_from_image(img)
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	b.expand_icon = false
+
+
+## The right content margin that centres a button's words between its left
+## frame edge and the "New" badge: the badge, its inset and the same margin
+## the left side keeps ([param left_margin]).
+static func news_label_margin_right(left_margin: float, tag_w: float) -> float:  # [lane:screens]
+	return left_margin + tag_w + NEWS_INSET_PX
 
 
 ## Columns between the "New" badge and the tavern button's right edge.  # [lane:screens]
@@ -745,7 +770,9 @@ func _embers_box() -> PanelContainer:
 		_embers_best = _best_mark(UiKit.surface(&"inset"))
 		top.add_child(_embers_best)
 	_embers_label = _label("0", &"LabelNumber")
-	_embers_label.add_theme_color_override(&"font_color", UiPalette.readable_on(UiPalette.GOLD, UiKit.surface(&"inset")))
+	# Embers are Flame (bible 4.1, 7), like the ember icon beside them; the 2x
+	# numerals are large text, so F4 on Umbra (4.1:1) passes AA large.
+	_embers_label.add_theme_color_override(&"font_color", UiPalette.readable_on(UiPalette.FLAME, UiKit.surface(&"inset"), UiPalette.AA_LARGE))  # [lane:screens]
 	top.add_child(_embers_label)
 	# The breakdown is written under the payout on the page itself, beside
 	# the seal ([method _footer]), where the page had spare room.

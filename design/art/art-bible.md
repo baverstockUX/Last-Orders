@@ -181,10 +181,13 @@ Red and green never carry meaning alone: every semantic use above has a shape or
 the game is readable under deuteranopia, protanopia and tritanopia simulation.
 
 **Hostile text on dark panels (amended 2026-12-08, screens round 6).** Ember red F3 on Soot is
-2.9:1, too dim for words. Hostile or failure *text* on a dark panel (Soot, Umbra, Ink) is set in
-Flame F4 (5.0:1 on Soot), the next step of the same ramp: the run recap's killing attack and the
-killing hit in "Last hits". Code takes it through `UiPalette.semantic_text(&"hostile", bg)`, never a
-bare Flame, so the meaning stays Ember red's. Rims, glints, bars and icons stay F3.
+2.9:1, too dim for words. Any hostile, failure or price *text* on a dark panel (Soot or Ink) is
+set in Flame F4 (5.0:1 on Soot), the next step of the same ramp: for example the run recap's
+killing attack, the killing hit in "Last hits" and a keepsake's "Cost:" line. Code takes it through
+`UiPalette.semantic_text(&"hostile", bg)` (or `&"failure"`), never a bare Flame, so the meaning stays
+Ember red's. The walk stops at F4 and never goes on to Gold F5, which means a crit. On Umbra F4 is
+only 4.1:1, so hostile text there must be large (Jersey 15 or larger, AA large 3:1), or sit on a
+Soot plate instead. Rims, glints, bars and icons stay F3. (Widened 2026-12-08, screens round 7.)
 
 ### 4.4 Temperature per area
 

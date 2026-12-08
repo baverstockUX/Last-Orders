@@ -4,13 +4,14 @@ extends RefCounted
 ## pixel icons, filled silhouettes in 2 to 3 tones of one material each, in
 ## the [PaletteGrid] legend (art bible 4.1; the 1 px Ink outline is added;
 ## "," keeps a pixel clear with no outline, for steam and smoke). Redrawn for
-## art critiques rounds 3 to 7: every glyph says its wager, matches no
+## art critiques rounds 3 to 8: every glyph says its wager, matches no
 ## real-world mark and keeps its contrast on the oak list row as well as on
 ## Soot. The champion shield bears a Gold elite star; Boss Forms is a crown
 ## with a Spark left point and a 2 x 2 gem (Spark glint, Blood and Wine) set
 ## in its Gold; Champion Escort is the champion banner with the Champions
-## star copied exactly, flanked by two iron heater shields (4 px wide, a
-## flat Bone top edge, Pewter sides tapering to a point, a Gold elite boss)
+## star copied exactly, flanked by two iron heater shields (3 px of fill
+## inside their own Ink outline, a flat Bone top edge, Pewter sides
+## tapering to a 1 px point, a Gold elite boss)
 ## standing in front of its bottom third with 1 px of Ink between each
 ## shield and the banner, so three objects read and never wings; Thick Hides
 ## is a hide stretched on a frame: a wide Tan hide (short corners, a full
@@ -20,20 +21,23 @@ extends RefCounted
 ## Honey rim) raised level with the base of a tall up arrow's head, the arrow
 ## Candle with a Honey shade on its right, a price going up (never an arrow
 ## on a circle); Cold Hearths is a fireplace wider than tall, Ink outlined
-## all round, a Bone mantel, Ash stone side columns with one Dusk joint each
-## round a Soot firebox, a long Dark oak log across the opening over 3
-## Frost cold-ash pixels scattered at 3 different heights on Dusk (never a
-## matched pair, which read as eyes), and a smoke wisp rising in 2 curved
+## all round, a Bone mantel, Ash stone side columns round an arched
+## opening (top corners rounded by 1 px) filled with Ink and Soot, a cold
+## black mouth; a 6 px Dark oak log with an Oak top edge lies on the hearth
+## stone, 2 Frost ash pixels on the log and beside it (never a matched
+## pair, which read as eyes), and a smoke wisp rising in 2 curved
 ## steps (Pewter, then Ash) from the mantel's right end; Thin Broth steams one thin wisp; Lean Purses is a
-## money sack (a gathered ruffle above the neck, a Honey rim on its left and
-## top, one Dark oak fold line, Ink outline all round, its bottom corners
-## sagging 1 px so it hangs empty) tied with a 4 px Honey cord whose two ends
-## splay out and up, and its last coin (2 x 2, Spark top left, Gold, Ink
+## money sack (a gathered ruffle above the neck, a Honey rim on its left,
+## Ink outline all round, its top third folded over on one Dark oak line,
+## both sides pinched in 1 px at mid height and a flat bottom, so it hangs
+## empty) tied with a 4 px Honey cord whose two ends point up and out at 45
+## degrees within the neck width plus 1, and its last coin (2 x 2, Spark top left, Gold, Ink
 ## outline) falling clear of it below and to the right; Ill Omen is a thick iron horseshoe heels down (Bone top edge
 ## on Pewter, as the HUD luck tokens), short arms flaring at the heels, Ink
 ## nail holes and an Arcane drip; The House's Cut is a coin cut in two: two
-## round, coin-wide D-shaped halves (Gold face, Honey rim, a Spark glint
-## top left, straight Ink cut edge) with their centres on one line, and a
+## round D-shaped halves (a Honey rim and 2 px of Gold, a Spark glint
+## top left, straight Ink cut edge, Ink on the outer curve inside the
+## 12 px cell) with their centres on one line, and a
 ## knife (Bone blade, Candle glint, a Dark oak handle above right) driven
 ## diagonally down through the gap, tip down. Ids the board does not draw
 ## here (the promise star) come from [PixelIcon].
@@ -80,10 +84,10 @@ const ICONS: Dictionary = {
 		"..BEEFEEA...",
 		"..BBEEEBA...",
 		"..BBEBEBA...",
-		"77771BB17777",
-		"6E651BA16E65",
-		"6665.A..6665",
-		".65......65.",
+		".777.BB.777.",
+		".6E5.BA.6E5.",
+		".665.A..665.",
+		"..6......6..",
 		"............",
 	],
 	&"hide": [
@@ -120,11 +124,11 @@ const ICONS: Dictionary = {
 		".........,6,",
 		".7777777777.",
 		".6555455556.",
-		"..55222255..",
-		"..5cbbbbb5..",
-		"..5524k455..",
-		"..552k4455..",
-		"..55444k55..",
+		".5511111155.",
+		".5112222115.",
+		".5222k22225.",
+		".52cccccc25.",
+		".5kbbbbbb25.",
 		".4444444444.",
 		"............",
 	],
@@ -143,15 +147,15 @@ const ICONS: Dictionary = {
 		"............",
 	],
 	&"purse": [
-		"...ed.dc....",
-		"..e.eeee.e..",
-		"....edcc....",
-		"..eeeeedc...",
-		".eedddbddc..",
-		".eddddbddc..",
-		".edddddbdc..",
-		".dccccccdc..",
-		".c......c...",
+		"...eddc.....",
+		"..e.dc.e....",
+		"...eeee.....",
+		"..edddddc...",
+		".eedddddc...",
+		".ebbbbbbc...",
+		"..eddddc....",
+		".eddddddc...",
+		".dccccccc...",
 		".........FE.",
 		".........EE.",
 		"............",
@@ -174,12 +178,12 @@ const ICONS: Dictionary = {
 		"........bb..",
 		"........b...",
 		".......8....",
-		".eee1.7.1eee",
-		"eFEE1.7.1FEe",
-		"eEEE1.7.1EEe",
-		"eEEE17..1EEe",
-		"eEEE17..1EEe",
-		".eee17..1eee",
+		"..ee1.71ee..",
+		".eFE1.71FEe.",
+		".eEE1.71EEe.",
+		".eEE17.1EEe.",
+		".eEE17.1EEe.",
+		"..ee17.1ee..",
 		".....8......",
 		"............",
 		"............",

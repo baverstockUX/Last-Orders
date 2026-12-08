@@ -156,7 +156,9 @@ static func draw_aim(ci: CanvasItem, from: Vector2, dir: Vector2, length: float,
 	var w: float = style.aim_line_px
 	var march: float = 0.0 if style.reduce_motion else time_s * style.aim_dash_speed
 	var split: float = length * LIGHT_SHARE
-	var c := Color(col, 0.8 + 0.2 * clampf(k, 0.0, 1.0))
+	# Art round 8: full strength, so the line samples its palette colour
+	# (the caller draws it unshaded); weight and dashes carry the build-up.
+	var c := Color(col, 1.0)
 	# Light part: 1 px dashes with gaps twice as long, on a 3 px Ink stroke.
 	var light: Array[Vector2] = _solid(split) if imminent else dash_segments(split, style.aim_dash_px * 0.5, march)
 	for seg: Vector2 in light:
@@ -184,6 +186,9 @@ static func draw_brackets(ci: CanvasItem, box: Rect2, k: float, col: Color, styl
 	var g: float = roundf(bracket_gap(k, style.bracket_px))
 	var r := Rect2(box.position.round() - Vector2(g, g), box.size.round() + Vector2(g, g) * 2.0)
 	var arm: float = BRACKET_ARM_PX
+	# Art round 8: the lower brackets (and their Ink) stop 2 px above the
+	# key hint strip, never under it.
+	r = clamp_box_bottom(r, floorf(hint_strip_top(ci)) - STRIP_CLEAR_PX - 1.0, arm * 2.0 + 2.0)
 	var t: float = 2.0 if imminent else 1.0
 	for corner: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:
 		var at := Vector2(r.position.x + r.size.x * corner.x, r.position.y + r.size.y * corner.y)
@@ -467,6 +472,62 @@ static func plate_teeth(width: float) -> Array[float]:
 	for i: int in n:
 		out.append(x0 + float(i) * PLATE_TOOTH_PX)
 	return out
+
+
+## Art round 8: px kept clear between the bracket Ink and the hint strip.
+const STRIP_CLEAR_PX: float = 2.0
+static var _band_ref: WeakRef = null
+static var _band_looked: int = -1000
+
+
+## Art round 8: [param box] with its bottom raised to [param limit_y] when
+## it reaches past it, never shorter than [param min_h] (the box keeps its
+## top). Unchanged when it already ends above the limit.
+static func clamp_box_bottom(box: Rect2, limit_y: float, min_h: float) -> Rect2:
+	if box.end.y <= limit_y:
+		return box
+	return Rect2(box.position, Vector2(box.size.x, maxf(limit_y - box.position.y, min_h)))
+
+
+## Art round 8: the top of the key hint strip's band in [param ci]'s local
+## y; INF when no strip shows (looked up at most twice a second).
+static func hint_strip_top(ci: CanvasItem) -> float:
+	if ci == null or not ci.is_inside_tree():
+		return INF
+	var band: Control = _band_ref.get_ref() as Control if _band_ref != null else null
+	if band == null or not band.is_inside_tree():
+		var frame: int = Engine.get_process_frames()
+		if frame - _band_looked < 30:
+			return INF
+		_band_looked = frame
+		band = _find_band(ci.get_tree().root)
+		_band_ref = weakref(band) if band != null else null
+		if band == null:
+			return INF
+	if not band.is_visible_in_tree():
+		return INF
+	var layer: CanvasLayer = band.get_canvas_layer_node()
+	var top: Vector2 = band.get_global_rect().position
+	if layer != null:
+		top = layer.get_final_transform() * top
+	return (ci.get_global_transform_with_canvas().affine_inverse() * top).y
+
+
+static func _find_band(root: Node) -> Control:
+	for n: Node in root.find_children("Band", "Control", true, false):
+		var p: Node = n.get_parent()
+		while p != null and not p is KeyHintBar:
+			p = p.get_parent()
+		if p != null:
+			return n as Control
+	return null
+
+
+## Art round 8: [param pts] grown by [param d] px on every side (mitred),
+## for the Ink edge under a hostile shape; [param pts] when it cannot grow.
+static func grow_polygon(pts: PackedVector2Array, d: float) -> PackedVector2Array:
+	var grown: Array[PackedVector2Array] = Geometry2D.offset_polygon(pts, d, Geometry2D.JOIN_MITER)
+	return grown[0] if not grown.is_empty() else pts
 
 
 static func _solid(length: float) -> Array[Vector2]:

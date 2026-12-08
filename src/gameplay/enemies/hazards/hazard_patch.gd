@@ -156,9 +156,52 @@ func _draw() -> void:
 			if i % 3 == 0:
 				draw_circle(Vector2(x + 4.0, -10.0 - fmod(_t * 12.0 + float(i) * 5.0, 18.0)), 1.0, Color(P.LICHEN, fade * 0.8))
 	else:
-		draw_rect(Rect2(-w, -3, w * 2.0, 3), Color(P.EMBER_RED, 0.9 * fade))
-		for i: int in int(w / 6.0):
-			var x: float = -w + 6.0 + float(i) * 12.0
-			var h: float = 6.0 + absf(sin(_t * 9.0 + float(i) * 1.7)) * 8.0
-			draw_colored_polygon(PackedVector2Array([Vector2(x - 4, 0), Vector2(x, -h), Vector2(x + 4, 0)]), Color(P.FLAME, fade))
-			draw_colored_polygon(PackedVector2Array([Vector2(x - 2, 0), Vector2(x, -h * 0.55), Vector2(x + 2, 0)]), Color(P.SPARK, fade))
+		# Art round 8 ([lane:combat]): art bible 4.3, whole palette pixels
+		# drawn unshaded: an F3 base bar on an Ink edge with Ink ticks, and
+		# F4 spikes rimmed F3 with Spark F6 tips. The patch shrinks as it
+		# ends instead of fading through other colours.
+		if material == null:
+			material = TellMarks.unshaded_material()  # [lane:combat] art round 8
+		if fade <= 0.0:
+			return
+		var ww: float = roundf(w)
+		draw_rect(Rect2(-ww - 1.0, -4.0, ww * 2.0 + 2.0, 5.0), P.INK)
+		for sp: PackedVector2Array in fire_spikes(ww, _t, fade):
+			draw_colored_polygon(TellMarks.grow_polygon(sp, 1.0), P.INK)
+		draw_rect(Rect2(-ww, -3.0, ww * 2.0, 3.0), P.TELL)
+		for x: float in fire_ticks(ww):
+			draw_rect(Rect2(x, -2.0, 1.0, 2.0), P.INK)
+		for sp: PackedVector2Array in fire_spikes(ww, _t, fade):
+			var tip: Vector2 = sp[1]
+			var h: float = -tip.y
+			draw_colored_polygon(sp, P.TELL)
+			draw_colored_polygon(PackedVector2Array([sp[0] + Vector2(1, 0), tip + Vector2(0, 2), sp[2] - Vector2(1, 0)]), P.FLAME)
+			if h >= 7.0:
+				draw_colored_polygon(PackedVector2Array([tip + Vector2(-1, 5), tip + Vector2(0, 2), tip + Vector2(1, 5)]), P.SPARK)
+
+
+## Art round 8 ([lane:combat]): the fire spikes of a patch [param w] px
+## half wide at [param t] seconds, scaled by [param grow] (0 to 1): one
+## triangle per 12 px, [left foot, tip, right foot], on whole pixels.
+static func fire_spikes(w: float, t: float, grow: float) -> Array[PackedVector2Array]:
+	var out: Array[PackedVector2Array] = []
+	for i: int in int(w / 6.0):
+		var x: float = roundf(-w + 6.0 + float(i) * 12.0)
+		if x > w - 4.0:
+			break
+		var h: float = roundf((6.0 + absf(sin(t * 9.0 + float(i) * 1.7)) * 8.0) * clampf(grow, 0.0, 1.0))
+		if h < 3.0:
+			continue
+		out.append(PackedVector2Array([Vector2(x - 4.0, -2.0), Vector2(x, -2.0 - h), Vector2(x + 4.0, -2.0)]))
+	return out
+
+
+## Art round 8 ([lane:combat]): the x of each Ink tick on a fire patch's
+## base bar [param w] px half wide, between the spikes.
+static func fire_ticks(w: float) -> Array[float]:
+	var out: Array[float] = []
+	var x: float = -w + 12.0
+	while x < w - 1.0:
+		out.append(roundf(x))
+		x += 12.0
+	return out

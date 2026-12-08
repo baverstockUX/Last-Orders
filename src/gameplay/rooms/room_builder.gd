@@ -80,6 +80,8 @@ func build(layout: RoomLayout, root: Node2D) -> Dictionary:
 	root.add_child(lighting)
 	lighting.setup(layout, _act, lighting_cfg, _tiles.region(RoomTileset.DECOR["cobweb"]))
 	lighting.floor_material = solid.material as ShaderMaterial  # [lane:combat] art round 7: takes the room tint
+	decor.material = RoomLighting.decor_cap_material(lighting_cfg)  # [lane:combat] art round 8: no decor highlight clips to white
+	lighting.decor_material = decor.material as ShaderMaterial  # [lane:combat] art round 8
 	if not lighting_cfg.hero_lights_floor:  # [lane:combat] art round 7: only candles light the floor
 		solid.light_mask = RoomLightingConfig.FLOOR_LIGHT_BIT  # [lane:combat]
 	var water: Node2D = WATER_SCRIPT.new()

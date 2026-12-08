@@ -78,7 +78,9 @@ func test_a_floor_candle_pool_is_smaller_and_lifted_clear_of_the_floor() -> void
 
 func test_boss_rims_take_step_six_of_their_act_ramp() -> void:
 	var P = preload("res://src/gameplay/enemies/visuals/enemy_palette.gd")
-	assert_that(EnemyVisual.boss_rim_for(1)).is_equal(P.MOULD[5])
+	# Art round 8 ([lane:combat]): the Act 1 boss rim is the act rim, Bone N7
+	# (M6 read as a pale Spark yellow); Acts 2 and 3 keep T6 and V6.
+	assert_that(EnemyVisual.boss_rim_for(1)).is_equal(P.BONE)
 	assert_that(EnemyVisual.boss_rim_for(2)).is_equal(P.TEAL[5])
 	assert_that(EnemyVisual.boss_rim_for(3)).is_equal(P.VELVET[5])
 	assert_int(EnemyVisual.rim_px_for(true)).is_equal(2)

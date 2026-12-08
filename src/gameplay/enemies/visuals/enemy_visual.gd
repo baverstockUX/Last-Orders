@@ -68,16 +68,19 @@ static func rim_colour_for(act: int, elite: bool) -> Color:
 
 
 ## Art round 4: a boss's rim (art bible 4.6.3, "the act colour 2px thick on
-## the head and shoulders"): step 6 of its act's own ramp, M6 in Act 1, T6
-## in Act 2, V6 in Act 3, so the Cellar Warden's pale hood still carries a
-## visible act line where Bone would vanish into it.
+## the head and shoulders"). Art round 8: the act rim itself, Bone N7 in
+## Act 1, T6 in Act 2, V6 in Act 3 (M6 read as a pale Spark yellow on the
+## Cellar Warden). The boss light cap holds the body under this colour's
+## luma, so the rim stays the brightest line on the figure.
 static func boss_rim_for(act: int) -> Color:
-	match act:
-		2:
-			return P.TEAL[5]
-		3:
-			return P.VELVET[5]
-	return P.MOULD[5]
+	return act_rim(act)
+
+
+## Art round 8: the luma a lit pixel of a foe of [param act] may not pass
+## (the light cap's ceiling): its rim colour's luma, the act rim for a boss
+## and for an ordinary foe alike (Bone N7 in Act 1, V6 in Act 3).
+static func lit_luma_cap_for(act: int, boss: bool) -> float:
+	return luma(boss_rim_for(act) if boss else rim_colour_for(act, false))
 
 
 ## Art round 4: how far down the figure (share of its opaque height) the
@@ -310,9 +313,12 @@ func build(def: EnemyDef, use_art: bool = true) -> void:
 		# Art round 7 ([lane:combat]): a lit foe never shows brighter than
 		# its own art nor than the act rim's luma; its Ember, Flame, Gold and
 		# Spark pixels, its tell rim and its Candle flash show exactly.
-		_light_cap = not def.is_boss() and light_cap_enabled()
+		# Art round 8: bosses take the cap too (the Cellar Warden clipped to
+		# #FFFAFB), and their 2 px rim shows exactly the act rim colour.
+		_light_cap = light_cap_enabled()
 		material_fx.set_shader_parameter(&"lit_cap_on", _light_cap)
-		material_fx.set_shader_parameter(&"lit_luma_cap", luma(rim_colour_for(def.home_act, false)))
+		material_fx.set_shader_parameter(&"lit_luma_cap", lit_luma_cap_for(def.home_act, def.is_boss()))
+		material_fx.set_shader_parameter(&"rim_exact", _light_cap and def.is_boss())
 		material_fx.set_shader_parameter(&"lit_art_gain", light_cap_gain())
 		material_fx.set_shader_parameter(&"rim_side_y", side_rim_limit(sprite, BOSS_SIDE_SHARE if def.is_boss() else SIDE_SHARE))
 		if def.is_boss():
