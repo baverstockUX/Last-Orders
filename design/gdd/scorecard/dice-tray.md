@@ -3,6 +3,8 @@
 > Implements: d20-resolution.md R4, R5, R8, R14; combat.md R5; hud-and-menus.md rule 3.
 > Scorecard rows: "Randomness as a problem, not a verdict" and "Game feel".
 
+> **Status 2026-12-08: tray off.** The owner found the always-visible die on the battle HUD unnecessary, so `balance.d20.tray.enabled` is `false`: attacks roll on the swing (rule 7), the HUD shows no tray and the "Reroll die" key hint and How to Play row are gone. Glancing blows (rule 1), roll popups and the check, save and Fortune roll animations are unchanged. Luck still rerolls failed checks and saves. To bring the tray back, set `enabled` to `true` and restore the `push_luck` rows in `ui.json` `key_hints.combat` and `how_to_play.json`.
+
 ## Overview
 
 Every swing still rolls a d20, but the die is cast before you swing. The next attack die waits face up in a tray under the level badge, so the player decides what to spend it on: a light jab, a heavy, a damaging spell, or a swing at the air to burn it. A natural 1 no longer takes the exchange away: it lands as a glancing blow. Luck can be pushed in a fight to reroll the waiting die.

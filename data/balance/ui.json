@@ -327,7 +327,6 @@
           {"actions": ["dash"], "text": "Dash"},
           {"actions": ["cast"], "text": "Cast", "when": "spell"},
           {"actions": ["use_item"], "text": "Item", "when": "item"},
-          {"actions": ["push_luck"], "text": "Reroll die"},
           {"actions": ["interact"], "prefer": "E", "text": "Use"},
           {"actions": ["map"], "text": "Map"},
           {"actions": ["pause"], "text": "Pause"}
