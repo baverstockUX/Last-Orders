@@ -84,7 +84,7 @@ const STATIONS: Array[Dictionary] = [
 	{"id": "brenna", "x": 512.0, "name": "Brenna", "height": 84.0},
 	{"id": "tale_board", "x": 593.0, "verb": "Read the Tale board", "height": 104.0, "w": 48.0},
 	{"id": "pip", "x": 820.0, "name": "Pip", "height": 84.0},
-	{"id": "stakes_board", "x": 886.0, "verb": "Read the House Stakes", "height": 64.0, "w": 36.0},  # [lane:house-stakes]
+	{"id": "stakes_board", "x": 886.0, "verb": "Read the House Stakes", "height": 65.0, "w": 36.0},  # [lane:house-stakes] [lane:screens] tail tip 4 px over the crest
 	{"id": "ysolde", "x": 1026.0, "name": "Ysolde", "height": 88.0},
 	{"id": "cellar", "x": 1233.0, "verb": "Go down to the cellar", "height": 124.0, "w": 44.0},
 ]
@@ -715,7 +715,7 @@ func _process(delta: float) -> void:
 	_update_prompts()
 	_upgrades.frame(Rect2(_camera.get_screen_center_position() - Vector2(320, 180), Vector2(640, 360)))
 	_bubbles.frame(delta, Rect2(_camera.get_screen_center_position() - Vector2(320, 180), Vector2(640, 360)),
-		_player.position.x, _mode == Mode.WALK, _view.is_typing(), _prompts.values(), _hud.blocking_rects())
+		_player.position.x, _mode == Mode.WALK, _view.is_typing(), _prompts.values(), _hud.blocking_rects(), [_view.box_rect()])  # [lane:screens] off the dialogue box
 
 
 ## A speaker's voice blip (dialogue box and speech bubbles): their own cue,
@@ -806,9 +806,10 @@ func _update_prompts() -> void:
 			pr.set_text(_verb(id, station_verb(st)), "Click")
 		else:
 			pr.set_prompt(_verb(id, station_verb(st)), g)
-		# Keep the whole label inside the room (the front door hugs the wall).
-		var half: float = pr.rect().size.x * 0.5 + 4.0
-		pr.position.x = clampf(x, half, maxf(half, _room_w - half))
+		# The pointer stays on the station; the plate slides to keep 8 px
+		# from the room's walls (the front door hugs the wall).  # [lane:screens]
+		pr.position.x = x
+		pr.keep_within(8.0, _room_w - 8.0)
 		# Above the patron's name and candle, lifted only if they would reach it.
 		pr.position.y = NameTagLayout.prompt_y(_floor_y - float(st["height"]), _names.stack_top(id), float(_names.cfg["prompt_gap_px"]))
 		pr.show_prompt(id == _focus, id == _near)

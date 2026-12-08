@@ -588,7 +588,12 @@ func _layout() -> void:
 	_wave_label.size = Vector2(minf(w, 220.0) if crowded else w, line_h)
 	_wave_label.position = Vector2(6, lines[0]) if crowded else Vector2(0, lines[0])
 	var wave_cx: float = DiceTrayHud.wave_centre_x(w, centre_half, mana_right, _relic_box.position.x if _relic_box.size.x > 0.0 else w) if crowded else -1.0  # [lane:combat]
-	if wave_cx >= 0.0:  # [lane:combat] the wave counter stays at the top centre, one row down
+	var top_cx: float = DiceTrayHud.wave_centre_x(w, centre_half + 6.0, _hp_label.position.x + _text_w(_hp_label), right_left) if crowded else -1.0  # [lane:combat] art round 4
+	if top_cx >= 0.0:  # [lane:combat] room on the top row between HP and Luck: the counter stays there, clear of the mana number
+		_wave_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER  # [lane:combat]
+		_wave_label.size = Vector2(centre_half * 2.0, line_h)  # [lane:combat]
+		_wave_label.position = Vector2(roundf(top_cx - centre_half), HudLayout.centred_y(rows[0], line_h))  # [lane:combat]
+	elif wave_cx >= 0.0:  # [lane:combat] the wave counter stays at the top centre, one row down
 		_wave_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER  # [lane:combat]
 		_wave_label.size = Vector2(centre_half * 2.0, line_h)  # [lane:combat]
 		_wave_label.position = Vector2(roundf(wave_cx - centre_half), HudLayout.centred_y(rows[1], line_h))  # [lane:combat]
@@ -622,7 +627,7 @@ func _layout() -> void:
 	# Banner band: centred on the middle third's upper half (y 150 at 1x),
 	# pushed under the boss box when the two would meet.
 	_banner.reset_size()
-	var band_mid: float = roundf(h / 3.0 + h / 12.0)
+	var band_mid: float = roundf(h / 3.0 + h / 12.0) - float(_hud_i("banner_raise_px", 0))  # [lane:combat] art round 4: over the platform tier
 	var clear_y: float = float(box["top"]) + float(box["height"]) if boss_on else -INF
 	_put(_banner, Vector2(roundf((w - _banner.size.x) / 2.0), HudLayout.banner_top(band_mid, _banner.size.y, clear_y)))
 	_banner.position.y += _banner_lift

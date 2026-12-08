@@ -1,7 +1,8 @@
-# Icons lane: build, bond and wager art (round 3)
+# Icons lane: build, bond and wager art (round 4)
 
-Owner: lane icons. Critique: `production/qa/evidence/scorecard/critics/icons-round2.md`.
-Evidence: `production/qa/evidence/scorecard/round3/icons/`.
+Owner: lane icons. Critique: `production/qa/evidence/scorecard/critics/icons-round3.md`.
+Evidence: `production/qa/evidence/scorecard/round4/icons/` (with `contact_sheet_1x.png`,
+every item at 1x on Soot).
 
 ## Overview
 
@@ -17,23 +18,34 @@ art bible 4.1 palette in the shared grid legend, Ink outline added.
 1. Colour meaning (art bible 4.3): Ember red only in crossing shadows
    (Berserker's Knot, under 10%), never as a main tone. Family frames use the
    `colour` in `data/balance/builds.json` (Bruiser Flame, Fumbler Pewter).
-2. Ill Omen is the HUD luck horseshoe turned heels down with an Arcane drip.
+2. Ill Omen is an iron horseshoe heels down (flared heels, Ink nail holes)
+   with an Arcane drip. No glyph may match a real-world mark: never an
+   arrow on a circle, a box with an antenna, a lone diagonal blade shape or
+   a bare arch. Each look-alike was sketched in 2 or 3 silhouettes and the
+   one that cannot be misread at 1x kept (Dear Merchants: coin beside an
+   up arrow; Cold Hearths: stone arch with dead crossed logs; Blood-Ink
+   Quill: quill in a blood inkwell; Quake Gauntlet: fist over a cracked
+   ground line, no plinth).
 3. No two icons share a drawing: the travel-light feather (down feather,
    Honey shaft, tip up-left, motion ticks) is not the Blood-Ink Quill.
 4. Set-rule card: two lines (rule title in the family colour, one short
    effect line in Candle), as wide as the badge (min 112 px), for
    `ui.build_badge.news_s` seconds. No tier number: the pips count tiers.
    Hovering the badge shows every set rule in full (tooltip).
-5. Tier-up flourish: one Candle flash on the badge and a four-ray burst on
-   the new pip (Spark centre, Gold rays, Candle tips past the pip edge).
-6. Empty bond pips are Dusk with a Pewter outline; full ones carry foam.
+5. Tier-up flourish: the badge rim flashes solid Candle (outer and inner
+   rim, Soot fill kept; never a translucent fill, which mixes to Pewter, the
+   fumble colour) and a four-ray burst lights the new pip (Spark centre,
+   Gold rays, Candle tips past the pip edge).
+6. No "+" shape on any icon (4.3 reserves it for heals): the lockpick hole
+   is a round 2 x 2 Ink hole, Champion Escort carries the elite star.
+7. Empty bond pips are Dusk with a Pewter outline; full ones carry foam.
 
 ## Edge Cases
 
 - A family or tier with no `ui.build_badge.cards` entry falls back to the
   rule's own name (text before a colon) and the rest of the rule.
 - Reduced motion: the card fades in instead of swinging; reduced flashing
-  keeps only the 1 px Candle outline of the flash.
+  keeps only the 1 px outer Candle outline of the flash.
 
 ## Tuning Knobs
 

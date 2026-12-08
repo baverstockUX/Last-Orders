@@ -97,6 +97,23 @@ func _fit_frame_height(column: Control) -> void:
 	title_ribbon.position = ScreenTitle.hang_position(Rect2(_frame.position, frame_size), title_ribbon.size)
 
 
+## [lane:screens] How much of [member body]'s top-right corner the close X
+## covers, as a width: a child in the body's top row ends this far from the
+## body's right edge, plus a 2 px gap, so the X never touches it (art bible
+## 7, close X rule; screens round 4: the stakes info box). Read from
+## [code]ui.close_button[/code] (disc_px, corner_inset_px).
+func close_clearance() -> float:
+	var cfg: Variant = {}
+	if GameData != null and GameData.db != null and GameData.db.is_loaded():
+		cfg = GameData.db.balance_value("ui", "close_button", {})
+	var d: Dictionary = cfg if cfg is Dictionary else {}
+	var reach: float = float(d.get("disc_px", 24)) + float(d.get("corner_inset_px", 8)) + 2.0
+	var margin: float = 0.0
+	if _frame != null:
+		margin = _frame.get_theme_stylebox(&"panel").get_margin(SIDE_RIGHT)
+	return maxf(0.0, reach - margin)
+
+
 ## Shows the panel with the swing-in motion and focuses the first control.
 func popup() -> void:
 	var rest: Vector2 = _frame.position

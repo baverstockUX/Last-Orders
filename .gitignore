@@ -176,3 +176,6 @@ $RECYCLE.BIN/
 
 # Game code folder named build (src/run/build) is source, not build output
 !src/run/build/
+!tests/unit/builds/
+!tools/builds/
+!production/qa/evidence/scorecard/builds/

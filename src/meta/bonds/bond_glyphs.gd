@@ -12,13 +12,16 @@ extends RefCounted
 ## [/codeblock]
 
 ## Keepsake icons by the [code]icon[/code] field of keepsakes.json, each at
-## "16" and "12" px (art critique round 2 fixes): Mara's towel hangs off
+## "16" and "12" px (art critique rounds 2 and 3 fixes): Mara's towel hangs off
 ## centre over an Oak rod that runs past it, its back flap shorter; Brenna's
-## whetstone has a worn saddle, an Oak leather wrap and a Honey stitch;
+## whetstone is a square-ended block with a Bone bevel, a Candle streak in its
+## worn saddle and a 3 px leather strap with a lit edge and a hanging tie;
 ## Ysolde's bone die is a square-cornered cube with Velvet pips (1 top, 2
-## right, 3 front); Pip's lockpick is a 2 px shaft with a clean 90 degree
-## bend and a Honey cloth wrap on its ring; Hal's cinder mitt is an oven mitt
-## (thumb lobe, scorched Char tip, quilted cuff, embers rising). "travel_light"
+## right, 3 front); Pip's lockpick is a Honey ring with a round Ink hole (never
+## a "+"), a 2 px shaft, a clean 90 degree bend and a stepped pick tip; Tobin's
+## tuning fork has its right tine snapped short on a jagged Candle break; Hal's
+## cinder mitt is an oven mitt (thumb lobe, scorched Char tip, quilted cuff)
+## with embers rising at staggered heights and an Ash smoke wisp. "travel_light"
 ## (no keepsake carried) is a soft down feather drifting with Candle motion
 ## ticks and a Honey shaft: travelling light by choice, not a missing item, and
 ## never the Blood-Ink Quill's drawing.
@@ -64,14 +67,14 @@ const ICONS: Dictionary = {
 			"................",
 			"................",
 			"................",
-			"..7ed77...7776..",
-			".77dc7788877776.",
-			".77dc7777787766.",
-			".66cb6666666655.",
-			".66cb6656666555.",
-			".55ba5555555555.",
-			"................",
-			"................",
+			".777edc7...7776.",
+			".777edc78887776.",
+			".666dcb666666665",
+			".666dcb665666655",
+			".555cba555555555",
+			".555cba555555555",
+			".....b..........",
+			"....b...........",
 			"................",
 			"................",
 			"................",
@@ -80,17 +83,18 @@ const ICONS: Dictionary = {
 			"............",
 			"............",
 			"............",
-			"..ed7..776..",
-			".7dc78877766",
-			".7dc7777776.",
-			".6cb6666665.",
-			".5ba5555555.",
-			"............",
-			"............",
+			".7edc7..776.",
+			".7edc788776.",
+			".6dcb666665.",
+			".6dcb665665.",
+			".5cba555555.",
+			"....b.......",
+			"...b........",
 			"............",
 			"............",
 		],
 	},
+
 	&"bone_die": {
 		"16": [
 			"................",
@@ -131,13 +135,13 @@ const ICONS: Dictionary = {
 			"................",
 			"................",
 			"................",
-			"..eee...........",
-			".ed,ee..........",
-			".e,,,e66666.....",
-			".ed,ee55556.....",
-			"..eee....56.....",
-			".........56666.6",
-			".........555556.",
+			"..eeee..........",
+			".ef11e66666.....",
+			".ec11c55556.....",
+			"..cccc....56....",
+			".........56...6.",
+			".........566666.",
+			".........55555..",
 			"................",
 			"................",
 			"................",
@@ -148,27 +152,28 @@ const ICONS: Dictionary = {
 			"............",
 			"............",
 			"............",
-			".ee.........",
-			"e,,e666.....",
-			"e,,e556.....",
-			".ee..56666.6",
-			".....555556.",
-			"............",
+			"..ee........",
+			".e11e6666...",
+			".c11c5556...",
+			"..cc...56.6.",
+			".......5666.",
+			".......555..",
 			"............",
 			"............",
 			"............",
 		],
 	},
+
 	&"tuning_fork": {
 		"16": [
 			"................",
 			"....76..........",
-			"....76...6......",
+			"....76..........",
+			"....76..........",
+			"....76....8.....",
+			"....76...87.....",
 			"....76...76.....",
-			"....76...15.....",
-			"....76...61.....",
-			"....76...15.....",
-			"....76...65.....",
+			"....76...76.....",
 			"....7666665.....",
 			".....66665......",
 			"......75........",
@@ -181,10 +186,10 @@ const ICONS: Dictionary = {
 		"12": [
 			"............",
 			"...76.......",
-			"...76..6....",
-			"...76..65...",
-			"...76..15...",
-			"...76..61...",
+			"...76.......",
+			"...76...8...",
+			"...76..87...",
+			"...76..76...",
 			"...766665...",
 			"....6665....",
 			".....ed.....",
@@ -193,12 +198,14 @@ const ICONS: Dictionary = {
 			"............",
 		],
 	},
+
 	&"cinder_mitt": {
 		"16": [
-			"........E.......",
-			"......D....E....",
+			",,,,,,,D,,,,,,,,",
+			",,,,,5,,,,,,,,,,",
+			",,,,,,5,,,E,,,,,",
 			"................",
-			"......aaaaa.....",
+			"......aaDaa.....",
 			".....abbbbba....",
 			".....bccccdb....",
 			"..ee1cdeddddc...",
@@ -210,12 +217,12 @@ const ICONS: Dictionary = {
 			"....feefeefe....",
 			"....deedeede....",
 			"................",
-			"................",
 		],
 		"12": [
-			".....E..D...",
-			"............",
-			".....aaaa...",
+			",,,,,,,,E,,,",
+			",,,5,,,,,,,,",
+			"....,5,.....",
+			".....aDaa...",
 			"....abbbba..",
 			".ee1cccccc..",
 			"edd1deddc...",
@@ -224,9 +231,9 @@ const ICONS: Dictionary = {
 			"..eddddddc..",
 			"...feefeef..",
 			"...deedeed..",
-			"............",
 		],
 	},
+
 	&"travel_light": {
 		"16": [
 			"................",

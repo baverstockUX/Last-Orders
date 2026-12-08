@@ -240,14 +240,33 @@ const DROP_TICK_ANGLES: Array[float] = [PI, PI * 1.25, PI * 1.5, PI * 1.75, TAU]
 ## [param k] (art bible 4.3: hazard telegraphs carry ticks; inward only, so
 ## they read as closing on you). [param time_s] runs the light dot down.
 static func draw_drop(ci: CanvasItem, from: Vector2, ground: Vector2, radius: float, k: float, col: Color, style: TellStyle, arc_h: float = LOB_ARC_PX, time_s: float = 0.0) -> void:
+	draw_drop_arc(ci, from, ground, col, style, arc_h, time_s)
+	draw_drop_ring(ci, ground, radius, k, col, style)
+
+
+## Art round 4: the drop's dotted path. The rise from the thrower
+## ([param from]) to the apex is drawn in a dimmer step (Blood F2, sparser
+## dots), so the drop has a visible source; the fall from the apex to the
+## ring is the full Ember red line, with a light dot running down it (none
+## under Reduce motion).
+static func draw_drop_arc(ci: CanvasItem, from: Vector2, ground: Vector2, col: Color, style: TellStyle, arc_h: float = LOB_ARC_PX, time_s: float = 0.0) -> void:
+	var rise: int = clampi(int(from.distance_to(ground) * DROP_FROM_SHARE / 18.0) + 2, 3, 20)
+	for i: int in range(1, rise):
+		var p: Vector2 = lob_point(from, ground, DROP_FROM_SHARE * float(i) / float(rise), arc_h).round()
+		ci.draw_rect(Rect2(p - Vector2(2, 2), Vector2(4, 4)), P.INK)
+		ci.draw_rect(Rect2(p - Vector2(1, 1), Vector2(2, 2)), P.BLOOD)
 	var dots: int = clampi(int(from.distance_to(ground) / 14.0) + 5, 6, 40)
-	# A light dot runs down the fall towards the ring (none under Reduce motion).
 	var lit: int = -1 if style.reduce_motion else posmod(int(time_s / 0.07), 4)
 	for i: int in range(0, dots):
 		var f: float = lerpf(DROP_FROM_SHARE, 1.0, float(i) / float(dots))
 		var p: Vector2 = lob_point(from, ground, f, arc_h).round()
 		ci.draw_rect(Rect2(p - Vector2(2, 2), Vector2(4, 4)), P.INK)
 		ci.draw_rect(Rect2(p - Vector2(1, 1), Vector2(2, 2)), style.pulse_colour if i % 4 == lit else col)
+
+
+## Art round 4: the flat ground ring with its inward ticks at
+## [param ground] (drawn by the caller under the hero's figure).
+static func draw_drop_ring(ci: CanvasItem, ground: Vector2, radius: float, k: float, col: Color, style: TellStyle) -> void:
 	var flat := Vector2(1.0, 0.35)
 	var ring_w: float = style.drop_ring_px
 	var g: Vector2 = ground.round()
@@ -257,6 +276,20 @@ static func draw_drop(ci: CanvasItem, from: Vector2, ground: Vector2, radius: fl
 	for pair: Array in drop_ticks(g, radius, ring_w, tick, flat):
 		ci.draw_line(pair[0], pair[1], P.INK, 4.0)
 		ci.draw_line(pair[0], pair[1], col, 2.0)
+
+
+## Art round 4: the z a canvas item [param node] is drawn at, its own
+## z_index plus its parents' while they are relative.
+static func absolute_z(node: Node) -> int:
+	var z: int = 0
+	var n: Node = node
+	while n is CanvasItem:
+		var ci: CanvasItem = n
+		z += ci.z_index
+		if not ci.z_as_relative:
+			break
+		n = n.get_parent()
+	return z
 
 
 ## The inward ticks of a drop ring centred on [param ground]: for each of

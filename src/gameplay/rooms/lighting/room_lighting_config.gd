@@ -40,6 +40,15 @@ var oneway_edge_px_by_act: Dictionary = {}
 var edge_gain: float = 1.0
 ## Act ("1".."3") -> [top row colour, second row colour] as hex strings.
 var edges: Dictionary = DEFAULT_EDGES
+## Art round 4: act ("1".."3") -> solid layer gain for that act alone (an
+## act not listed uses [member plane_gain]).
+var plane_gain_by_act: Dictionary = {}
+## Art round 4: act ("1".."3") -> the colours shown on screen, top row
+## first, of the lit edge and the lip rows under it. Listed acts draw these
+## rows unshaded, untouched by lights and the room tint ([method shown_edge_colours]),
+## so neither a candle light nor a gain can push the edge past its listed
+## step (art bible 4.6.8: Act 2 capped at T5, Act 3 at V5, 1 px of edge).
+var edge_shown: Dictionary = {}
 ## Candle pool colour, radius, peak opacity and centre offset in the cell.
 var pool_colour: Color = Color("#E07B23")
 var pool_radius_px: int = 64
@@ -49,6 +58,10 @@ var pool_offset_px: Vector2 = Vector2(8, 5)
 var pool_act_scale: Dictionary = {}
 ## Act -> pool colour override (hex), for acts whose key light is not warm.
 var pool_act_colours: Dictionary = {}
+## Art round 4: a candle on the floor: its pool's scale (0.2 to 1) and how
+## far its centre is raised, as a share of the scaled radius (0 to 1).
+var floor_pool_scale: float = 1.0
+var floor_pool_lift: float = 0.0
 ## Band outer radii as fractions of the radius, and each band's opacity share.
 var bands: Array[float] = []
 var band_alpha: Array[float] = []
@@ -130,6 +143,8 @@ func _init(block: Dictionary = {}, settings: Dictionary = {}) -> void:
 	edge_gain = clampf(_num(plane, "edge_gain", 1.0), 0.5, 3.0)
 	var e: Dictionary = _dict(plane, "edges")
 	edges = e if not e.is_empty() else DEFAULT_EDGES
+	plane_gain_by_act = _dict(plane, "gain_by_act")
+	edge_shown = _dict(plane, "edge_shown")
 	var pool: Dictionary = _dict(block, "pool")
 	pool_colour = _colour(pool, "colour", pool_colour)
 	pool_radius_px = clampi(int(_num(pool, "radius_px", 64.0)), 8, 160)
@@ -138,6 +153,8 @@ func _init(block: Dictionary = {}, settings: Dictionary = {}) -> void:
 	pool_act_scale = _dict(pool, "act_scale")
 	pool_act_colours = _dict(pool, "act_colours")
 	dither_px = clampi(int(_num(pool, "dither_px", 6.0)), 0, 32)
+	floor_pool_scale = clampf(_num(pool, "floor_scale", 1.0), 0.2, 1.0)
+	floor_pool_lift = clampf(_num(pool, "floor_lift", 0.0), 0.0, 1.0)
 	_read_bands(pool)
 	var hero: Dictionary = _dict(block, "hero")
 	hero_colour = _colour(hero, "colour", hero_colour)
@@ -211,6 +228,13 @@ func pool_band_radii() -> PackedInt32Array:
 	return band_radii(pool_radius_px, bands)
 
 
+## Art round 4: outer radii in pixels of a floor candle's pool bands (the
+## radius times [member floor_pool_scale], whole pixels, so the blocks stay
+## crisp), innermost first.
+func floor_pool_band_radii() -> PackedInt32Array:
+	return band_radii(int(roundf(float(pool_radius_px) * floor_pool_scale)), bands)
+
+
 ## Outer radii in pixels of the hero pool's bands, innermost first.
 func hero_band_radii() -> PackedInt32Array:
 	return band_radii(hero_radius_px, bands)
@@ -270,6 +294,36 @@ func edge_colours(act: int) -> Array[Color]:
 	for i: int in 2:
 		var c: Color = Color.from_string(str(pair[i]), Color(str(DEFAULT_EDGES["1"][i])))
 		out.append(Color(c.r * edge_gain, c.g * edge_gain, c.b * edge_gain, 1.0))
+	return out
+
+
+## Art round 4: the solid layer gain in [param act] (0.5 to 2).
+func plane_gain_for(act: int) -> float:
+	return clampf(_num(plane_gain_by_act, str(act), plane_gain), 0.5, 2.0)
+
+
+## Art round 4: true when [param act] draws its edge as shown colours
+## ([member edge_shown]).
+func edge_is_shown(act: int) -> bool:
+	return not legacy and shown_edge_rows(act) > 0
+
+
+## Art round 4: how many rows (0 to 4) [param act]'s shown edge covers.
+func shown_edge_rows(act: int) -> int:
+	var raw: Variant = edge_shown.get(str(act), [])
+	return mini((raw as Array).size(), 4) if raw is Array else 0
+
+
+## Art round 4: the colours of [param act]'s shown edge rows, top first.
+## They are drawn unshaded (no light, no room tint), so they land on screen
+## exactly as listed.
+func shown_edge_colours(act: int) -> Array[Color]:
+	var out: Array[Color] = []
+	var raw: Variant = edge_shown.get(str(act), [])
+	if not (raw is Array):
+		return out
+	for i: int in shown_edge_rows(act):
+		out.append(Color.from_string(str((raw as Array)[i]), Color.BLACK))
 	return out
 
 

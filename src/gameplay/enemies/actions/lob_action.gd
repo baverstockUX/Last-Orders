@@ -105,6 +105,8 @@ func _draw() -> void:
 	if not released:
 		_draw_drop_preview()
 		return
+	if _under != null:
+		_under.queue_redraw()  # [lane:combat] clears the preview ring once thrown
 	var fk: float = clampf(live_t / maxf(0.05, attack.pf("flight_s", 1.0)), 0.0, 1.0)
 	for p: Vector2 in points:
 		draw_ground_ring(p, radius, P.TELL, 0.15 + 0.08 * fk, fk)
@@ -142,7 +144,33 @@ func _draw_drop_preview() -> void:
 	var ground: Vector2 = _preview_ground
 	if ground == Vector2.INF:
 		return
-	TellMarks.draw_drop(self, from - global_position, ground - global_position, radius, tell_k(), body.telegraph.tell_colour(), body.telegraph.style, TellMarks.LOB_ARC_PX, t)
+	# Art round 4 ([lane:combat]): the arc starts at the moth; the ring is
+	# drawn on a layer under the hero, so it never covers his boots.
+	TellMarks.draw_drop_arc(self, from - global_position, ground - global_position, body.telegraph.tell_colour(), body.telegraph.style, TellMarks.LOB_ARC_PX, t)
+	_ring_layer().queue_redraw()
+
+
+var _under: Node2D = null
+
+
+## Art round 4: the node the drop ring draws on, at the absolute z of the
+## enemy bodies (one under the hero, who draws over enemies).
+func _ring_layer() -> Node2D:
+	if _under == null:
+		_under = Node2D.new()
+		_under.name = "DropRing"
+		_under.z_as_relative = false
+		_under.z_index = TellMarks.absolute_z(body) if _body_ok() else 0
+		_under.light_mask = 0
+		_under.draw.connect(_draw_ring_under)
+		add_child(_under)
+	return _under
+
+
+func _draw_ring_under() -> void:
+	if released or attack.kind != &"lob" or not _body_ok() or _preview_ground == Vector2.INF or not body.telegraph.styled():
+		return
+	TellMarks.draw_drop_ring(_under, _preview_ground - _under.global_position, radius, tell_k(), body.telegraph.tell_colour(), body.telegraph.style)
 
 
 func _draw_die(pos: Vector2, tumbling: bool) -> void:

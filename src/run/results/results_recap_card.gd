@@ -162,38 +162,33 @@ static func _leaf_h(c: Control) -> float:
 func _wrap_to(card_w: float) -> void:
 	var inner: float = card_w - get_theme_stylebox(&"panel").get_minimum_size().x
 	var facts_w: float = floorf(inner - _stage.custom_minimum_size.x - 4.0)
-	# Big text (screens round 2: the figure is the card's anchor, so it is
-	# the last thing to go): the last hits move under the figure and facts
-	# on a line of their own, then the figure's stage narrows, and only a
-	# name that still cannot fit beside it sends the figure away.
-	# The last hits stay in the facts column, under the context tag, at
-	# every size that allows (screens round 3: melee and ranged differed):
-	# the figure's stage narrows first, and only then does the strip move.
-	if _strip.get_combined_minimum_size().x > facts_w and _strip.get_parent() == _facts:
-		var layout0: Dictionary = _cfg.get("layout", {}) if _cfg.get("layout") is Dictionary else {}
-		var narrow: float = minf(_stage.custom_minimum_size.x, float(layout0.get("figure_w_compact", 60)))
-		if _strip.get_combined_minimum_size().x <= floorf(inner - narrow - 4.0):
-			_stage.custom_minimum_size.x = narrow
-			facts_w = floorf(inner - narrow - 4.0)
+	# The figure's stage keeps one width (layout.figure_w) on every recap at
+	# a given Text size, its sprite centred in it with room to the frame
+	# (screens round 4: it narrowed for a long strip, so the text column
+	# jumped between melee, ranged and boss). A name or a hit too long for
+	# one line steps down a size; only if one still cannot fit (large Text)
+	# does the stage narrow to figure_w_compact; a strip too wide for the
+	# facts column moves under the figure on a line of its own; a name that
+	# still cannot fit in two lines sends the figure away.  # [lane:screens]
+	var layout: Dictionary = _cfg.get("layout", {}) if _cfg.get("layout") is Dictionary else {}
+	_stage.custom_minimum_size.x = float(layout.get("figure_w", 96))
+	facts_w = floorf(inner - _stage.custom_minimum_size.x - 4.0)
+	var name_label: Label = _facts.get_child(0) as Label
+	var hit_label: Label = _facts.get_child(1) as Label
+	_one_line_or_smaller(name_label, facts_w, &"Label")
+	_one_line_or_smaller(hit_label, facts_w, &"LabelMicro")
+	if _line_w(name_label) > facts_w or _line_w(hit_label) > facts_w:
+		_stage.custom_minimum_size.x = minf(_stage.custom_minimum_size.x, float(layout.get("figure_w_compact", 60)))
+		facts_w = floorf(inner - _stage.custom_minimum_size.x - 4.0)
+	if _line_w(name_label) > facts_w * 2.2:
+		_stage.visible = false
+		facts_w = floorf(inner)
 	if _strip.get_combined_minimum_size().x > facts_w and _strip.get_parent() == _facts:
 		var row: Control = _stage.get_parent() as Control
 		var col: Control = row.get_parent() as Control
 		_facts.remove_child(_strip)
 		col.add_child(_strip)
 		col.move_child(_strip, row.get_index() + 1)
-	var name_label: Label = _facts.get_child(0) as Label
-	var name_w: float = name_label.get_theme_font(&"font").get_string_size(name_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, name_label.get_theme_font_size(&"font_size")).x
-	if name_w > facts_w * 1.4:
-		var layout: Dictionary = _cfg.get("layout", {}) if _cfg.get("layout") is Dictionary else {}
-		_stage.custom_minimum_size.x = minf(_stage.custom_minimum_size.x, float(layout.get("figure_w_compact", 60)))
-		facts_w = floorf(inner - _stage.custom_minimum_size.x - 4.0)
-	if name_w > facts_w * 2.2:
-		_stage.visible = false
-		facts_w = floorf(inner)
-	# A name or a hit too long for one line steps down a size rather than
-	# wrap: the facts column keeps room for the states and the last hits.
-	_one_line_or_smaller(_facts.get_child(0) as Label, facts_w, &"Label")
-	_one_line_or_smaller(_facts.get_child(1) as Label, facts_w, &"LabelMicro")
 	var hp_line: Label = _facts.get_child(2) as Label
 	# One line always: the short form when the full one would wrap.
 	var hp_font: Font = hp_line.get_theme_font(&"font")
@@ -213,6 +208,10 @@ func _wrap_to(card_w: float) -> void:
 	_top.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 	_top.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_wrap(_top, floorf(inner))
+
+
+static func _line_w(l: Label) -> float:
+	return l.get_theme_font(&"font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size(&"font_size")).x
 
 
 static func _one_line_or_smaller(l: Label, width: float, smaller: StringName) -> void:
@@ -261,6 +260,9 @@ func _killing_row(k: Dictionary) -> HBoxContainer:
 	row.add_child(_facts)
 	var name: Label = _label(str(k.get("name", "")), &"LabelHeading")
 	name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# Straw held as an override so a long name stepped down to the body
+	# size keeps it (screens round 4: the boss at 150% fell back to Candle).
+	name.add_theme_color_override(&"font_color", UiPalette.readable_on(UiPalette.STRAW, UiKit.surface(&"oak")))  # [lane:screens]
 	# Every killer's name in the card's Straw heading, a boss's too: the
 	# attack under it is the one Flame line, so the two never merge
 	# (screens round 3).
@@ -403,7 +405,8 @@ func _place() -> void:
 	if _figure != null:
 		var layout: Dictionary = _cfg.get("layout", {}) if _cfg.get("layout") is Dictionary else {}
 		var scales: Array = layout.get("figure_scales", [1.0]) if layout.get("figure_scales") is Array else [1.0]
-		var k: float = ResultsKillerCard.figure_scale(_drawn, Vector2(_stage.size.x - 4.0, feet.y - 2.0), scales)
+		# A 4 px margin each side, so a wide figure never touches the frame.  # [lane:screens]
+		var k: float = ResultsKillerCard.figure_scale(_drawn, Vector2(_stage.size.x - 8.0, feet.y - 2.0), scales)
 		# Enemies face the ledger, as on the killer card.
 		_figure.scale = Vector2(-k, k)
 		_figure.position = feet

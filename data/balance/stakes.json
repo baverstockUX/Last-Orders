@@ -91,7 +91,7 @@
       "off": "Off",
       "rank": "Rank {rank} of {ranks}",
       "rank_off": "Not wagered. Press to wager at rank 1.",
-      "next_reward": "Next prize: {title} at {points} pts (+{embers} Embers)",
+      "next_reward": "Next: {title} at {points} pts, +{embers} Embers",
       "claim_reward": "Win tonight: {title}, +{embers} Embers",
       "claim_rewards": "Win tonight: {count} prizes, +{embers} Embers",
       "next_rank": "Next rank (+{pts}): {line}",

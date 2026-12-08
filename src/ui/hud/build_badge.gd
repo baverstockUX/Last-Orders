@@ -15,18 +15,21 @@ extends Control
 ## _root.add_child(BuildBadge.new())
 ## [/codeblock]
 
-## Family emblem symbols (art critiques rounds 2 and 3): hand-drawn 3/4 objects
+## Family emblem symbols (art critiques rounds 2 to 4): hand-drawn 3/4 objects
 ## in their own materials, in the [PaletteGrid] legend, outlined in Ink. The
 ## 16 px emblem sets the 12 x 12 symbol in a chamfered Soot frame whose ring
 ## is the family colour from builds.json (one frame for the whole set); the
 ## 12 px emblem is a separate hand-drawn symbol for small spots, never a
 ## downscale. Keys are the [code]emblem[/code] ids of builds.json: a Bone d6
 ## (Gambler), a clenched fist with stepped knuckles and the thumb folded across
-## (Bruiser), an open book with single-pixel text lines and pages dipping to the
-## spine (Spellwright), "boot" a face-on Pewter d20 with an Ink crack, the
-## natural-1 sign (Fumbler, art bible 7), a drawstring purse with a coin
-## against its belly (Purse) and a heater shield with a Frost band and a domed
-## boss (Bulwark).
+## (Bruiser), an open book with single-pixel Arcane text lines of staggered
+## length and pages dipping to the spine (Spellwright), "boot" the natural-1
+## d20 of art bible 7: a point-up hexagon of Pewter facets round a lit
+## triangle face with a Soot "1" and an Ink crack (Fumbler), a drawstring
+## purse with a round Gold coin (Honey rim, Spark glint, never a flame shape)
+## against its belly (Purse) and a heater shield with a Frost band and a
+## domed iron boss in an Ink ring (Bulwark; square-shouldered with an Ash rim
+## at the small size, so it reads as a shield and not a gem).
 const EMBLEMS: Dictionary = {
 	"die": {
 		"big": [
@@ -90,94 +93,97 @@ const EMBLEMS: Dictionary = {
 			"............",
 			".88......88.",
 			".8888..8888.",
-			".8rr8768rr8.",
+			".8qqq76qq88.",
 			".8888768888.",
-			".8rrr768r88.",
+			".8qq876qqq8.",
 			".8888768888.",
-			".8rr8768rr8.",
+			".8qqq768q88.",
 			".7777767777.",
 			".qqqqqqqqqq.",
 			"..pppp.pppp.",
 		],
 		"small": [
-			"...........",
-			".88.....88.",
-			".888,,,888.",
-			".8rr878rr8.",
-			".888878888.",
-			".8rr878r88.",
-			".777767777.",
-			".qqqqqqqqq.",
-			"..ppp.ppp..",
-			"...........",
+			"..........",
+			".88....88.",
+			".888,,888.",
+			".8qq76qq8.",
+			".88876888.",
+			".8q876q88.",
+			".77776777.",
+			".qqqpqqqq.",
+			"..qq..qq..",
+			"..........",
 		],
 	},
+
 	"boot": {
 		"big": [
 			"............",
-			".....76.....",
+			".....88.....",
 			"...667755...",
-			".6666775555.",
-			".6661887555.",
-			".6677177755.",
-			".6777717775.",
-			".6777771775.",
-			".6555555555.",
-			"...655555...",
-			".....55.....",
+			".6667777555.",
+			".6677227755.",
+			".6677727155.",
+			".6777721755.",
+			".6577217755.",
+			".6577222755.",
+			"..44444444..",
+			"....4444....",
 			"............",
 		],
 		"small": [
 			"..........",
-			"....76....",
+			"....87....",
 			"..667755..",
-			".6618755..",
-			".6771775..",
-			".6777175..",
-			".6555555..",
-			"..6555....",
-			"....5.....",
+			".66777755.",
+			".66771755.",
+			".67717775.",
+			".67177775.",
+			"..444444..",
+			"....44....",
 			"..........",
 		],
 	},
+
 	"coin": {
 		"big": [
 			"............",
 			".....b.b....",
 			"......b.....",
 			".....cdc....",
-			"....eddd....",
-			"...eecddc...",
-			"...ecdddcc..",
-			"..EE1dddcc..",
-			".EFEE1ddcc..",
-			".EEED1dccc..",
-			".EEED1cccc..",
-			"..DD1.......",
+			"....edddc...",
+			"...eedddcc..",
+			"...1ddddcc..",
+			"..FE1dddcc..",
+			".EEEe1ddcc..",
+			".EEEe1dccc..",
+			"..ee1cccc...",
+			"............",
 		],
 		"small": [
 			"..........",
 			"....b.b...",
 			".....b....",
 			"....dc....",
-			"...edcc...",
-			"..EE1dcc..",
-			".EFED1cc..",
-			".EEED1c...",
-			"..DD1.....",
+			"...eddc...",
+			"..1eddcc..",
+			".FE1ddcc..",
+			".EEe1dcc..",
+			"..e1cccc..",
 			"..........",
 		],
 	},
+
 	"shield": {
 		"big": [
 			"............",
 			".iiiiiiiiii.",
 			".ijjjjjjjjh.",
-			".kkkk7kkkkk.",
-			".jjj766jjjh.",
-			".jjj655jjjh.",
+			".kkkk11kkkk.",
+			".jjj1761jjh.",
+			".jjj1665jjh.",
 			".ijjj55jjhh.",
-			"..ijjjjjjh..",
+			"..ijj11jjh..",
 			"..iijjjjhh..",
 			"...iijjhh...",
 			"....ihhh....",
@@ -185,17 +191,18 @@ const EMBLEMS: Dictionary = {
 		],
 		"small": [
 			"..........",
-			".iiiiiiii.",
-			".jjjjjjjh.",
-			".kkk7kkkk.",
-			".jjj65jjh.",
-			".ijj55jhh.",
-			"..ijjjjh..",
-			"...ijhh...",
-			"....ih....",
+			".55555555.",
+			".5jjjjjh5.",
+			".5kk76kk5.",
+			".5jj55jh5.",
+			".5ijjjhh5.",
+			"..5ijjh5..",
+			"...5ih5...",
+			"....55....",
 			"..........",
 		],
 	},
+
 }
 ## Emblem sizes in px: the framed HUD emblem and the small one.
 const EMBLEM_PX: int = 16
@@ -482,8 +489,11 @@ func _draw() -> void:
 	draw_oak_tag(self, r)
 	if _flash_t > 0.0:
 		var calm: bool = AccessibilityApplier.reduce_flashing(UiThemeBuilder.live_settings())
+		# Art critique round 3: never a translucent fill (Candle over Soot
+		# mixes to Pewter, the fumble colour, and reads as disabled). The flash
+		# lights the tag's rim in solid Candle and keeps the Soot fill.
 		if not calm:
-			draw_rect(r.grow(-2.0), Color(UiPalette.CANDLE, 0.55))
+			draw_rect(Rect2(r.position + Vector2(1.5, 1.5), r.size - Vector2(3, 3)), UiPalette.CANDLE, false, 1.0)
 		draw_rect(Rect2(r.position + Vector2(0.5, 0.5), r.size - Vector2.ONE), UiPalette.CANDLE, false, 1.0)
 
 

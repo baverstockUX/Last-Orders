@@ -202,20 +202,43 @@ func _tell_plate(body: Node2D, tel: Telegraph, centre: Vector2, zoom: Vector2, v
 	var heavy: bool = tel.imminent()
 	var half: float = roundf(PLATE_PX * 0.5) + (1.0 if heavy else 0.0)
 	var e: Dictionary = edge_point(body.global_position + Vector2(0, -20), centre, zoom, view, half + 10.0)
-	var pos: Vector2 = plate_point(Vector2(e["pos"]), view, half + 9.0)
+	var pos: Vector2 = plate_point(Vector2(e["pos"]), view, half + 13.0)  # [lane:combat] room for the larger arrow
 	var dir: Vector2 = e["dir"]
+	# Art round 4: an attacker partly on screen (its centre off the edge)
+	# keeps its visible part clear: the plate steps inward past it.
+	var size := Vector2(24, 40)
+	var d: Variant = body.get(&"def")
+	if d is Object and (d as Object).get(&"body_size") is Vector2:
+		size = (d as Object).get(&"body_size")
+	var sx: float = view.x * 0.5 + (body.global_position.x - centre.x) * zoom.x
+	pos.x = clear_of_body(pos.x, sx, (size.x * 0.5 + 4.0) * zoom.x, half + 11.0, view.x)
 	var col: Color = tel.tell_colour()
 	var r := Rect2((pos - Vector2(half, half)).round(), Vector2(half, half) * 2.0)
 	# Arrow on the side that faces the attacker.
 	var side: Vector2 = dir.orthogonal()
 	var tip: Vector2 = pos + dir * (half + 8.0)
 	var base: Vector2 = pos + dir * (half - 1.0)
-	draw_colored_polygon(PackedVector2Array([tip + dir, base + side * 8.0, base - side * 8.0]), RoomPalette.INK)
-	draw_colored_polygon(PackedVector2Array([tip - dir, base + side * 6.0, base - side * 6.0]), col)
+	# Art round 4: the triangle one step larger, on its own 1 px Ink edge.
+	tip = pos + dir * (half + 10.0)
+	draw_colored_polygon(PackedVector2Array([tip + dir, base + side * 9.0, base - side * 9.0]), RoomPalette.INK)
+	draw_colored_polygon(PackedVector2Array([tip - dir, base + side * 7.0, base - side * 7.0]), col)
 	draw_rect(r, RoomPalette.INK)
 	draw_rect(r.grow(-1.0), RoomPalette.SOOT)
 	var f: int = 1 if dir.x >= 0.0 else -1
 	Telegraph.draw_class_glyph(self, tel.glyph, pos + Vector2(0, 7), col, 1.0, f, heavy)
+
+
+## Art round 4: the plate's x [param x] moved inward so it ends
+## [param reach] px (plate half plus arrow) short of the visible part of a
+## body whose centre is at view x [param body_x] and whose half width is
+## [param body_half] view px, in a view [param view_w] wide. Unchanged when
+## none of the body shows.
+static func clear_of_body(x: float, body_x: float, body_half: float, reach: float, view_w: float) -> float:
+	if body_x > view_w * 0.5:
+		var left: float = body_x - body_half
+		return minf(x, left - reach) if left < view_w else x
+	var right: float = body_x + body_half
+	return maxf(x, right + reach) if right > 0.0 else x
 
 
 ## Where a tell plate of half size [param half] goes for an edge point

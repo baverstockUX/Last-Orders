@@ -75,7 +75,7 @@
     "roll_speed_factors": {"normal": 1.0, "fast": 0.5, "instant": 0.0},
     "relic_strip_max": 10,
     "relic_new_pulse_s": 2.0,
-    "banner_s": 0.9,
+    "banner_s": 0.8,
     "dialogue_cps": 40,
     "dialogue_log_lines": 50,
     "panel_swing_s": 0.14,
@@ -85,7 +85,7 @@
     "pause_dim_alpha": 0.6,
     "touch_min_target_css": 44,
     "hud": {
-      "_comment": "Combat HUD lane (hud-and-menus.md rule 3 and 4; art bible 7). Bars are the kit's bar frames and fills at 1x: hp_bar_w and mana_bar_w in game px (mana is the slim 6 px cut), boss_bar_w the widest boss bar at the top centre and boss_bar_min_w the narrowest before it drops under the player's and the right clusters (round 3 decision 4). Combat text stacks above the player: popup_anchor_px above the feet, popup_gap_px between pieces, at most popup_max on screen (the oldest fades); the pieces scale with the UI scale. banner_drop_px is how far a room banner swings down from. hit_flash_s is how long a hit lights the HP bar and heart (never with Reduce flashing).",
+      "_comment": "Combat HUD lane (hud-and-menus.md rule 3 and 4; art bible 7). Bars are the kit's bar frames and fills at 1x: hp_bar_w and mana_bar_w in game px (mana is the slim 6 px cut), boss_bar_w the widest boss bar at the top centre and boss_bar_min_w the narrowest before it drops under the player's and the right clusters (round 3 decision 4). Combat text stacks above the player: popup_anchor_px above the feet, popup_gap_px between pieces, at most popup_max on screen (the oldest fades); the pieces scale with the UI scale. banner_drop_px is how far a room banner swings down from; banner_raise_px (art round 4) lifts the banner band that far above its old middle, clear of the upper platform tier. hit_flash_s is how long a hit lights the HP bar and heart (never with Reduce flashing).",
       "hp_bar_w": 120,
       "mana_bar_w": 120,
       "boss_bar_w": 300,
@@ -94,6 +94,7 @@
       "popup_gap_px": 2,
       "popup_max": 4,
       "banner_drop_px": 8,
+      "banner_raise_px": 40,
       "hit_flash_s": 0.08,
       "xp_motes": {
         "_comment": "XP motes (XpMotes, Hud.xp_motes): a kill sends ceil(xp / xp_per_mote) motes, at least min_per_kill and at most max_per_kill, from the enemy to the level badge; cosmetic, the XP is granted at once and the ring fills a share as each mote lands (cue xp_mote). At most spawn_per_frame start in one frame (the rest queue) and max_live fly at once (extra are dropped and their share lands at once). A mote fans out burst_px over burst_s (spread_deg between neighbours), then flies to the badge over fly_s, each stagger_s after the last. size_px: the mote's square inside its 1 px Ink outline, HUD px. None with Reduce motion.",
@@ -177,9 +178,10 @@
       "targets": {"map": [385, 11], "treasure": [40, 344]}
     },
     "ui_kit": {
-      "_comment": "Shared UI kit (UiKit, FocusPulse). The focus ring breathes focus_pulse_hz times a second down to focus_pulse_low brightness (1 = full), and holds still under Reduce motion.",
+      "_comment": "Shared UI kit (UiKit, FocusPulse). The focus ring breathes focus_pulse_hz times a second and holds still under Reduce motion. Its Candle line never dims (art bible 7): the breath steps the inner Hearthlight line through focus_pulse_steps (palette hex, rest first), reaching the last step at the bottom of a breath (focus_pulse_low, 1 = never breathes).",
       "focus_pulse_hz": 1.5,
-      "focus_pulse_low": 0.78
+      "focus_pulse_low": 0.78,
+      "focus_pulse_steps": ["#A84A18", "#E07B23", "#FFB54D"]
     },
     "fonts": {
       "_comment": "The UI font switch (UiFonts, art bible 7 typography). style: \"jersey\" (default, chosen 2026-12-07), \"pixel\" (the bible's first table: Pixelify Sans for body text and numbers, Jacquard 12 for short titles at 12 or 24 px), \"mixed\" (Jacquard 12 titles and pixel numbers, smooth body text) or \"smooth\" (the old smooth font everywhere). Applied whenever the theme is built or the Text size changes. THE TYPOGRAPHY RULE for the jersey style (polish round 4, UiFonts.JERSEY_HEADINGS, font_role_test.gd): two typefaces, never three. Jersey (10, 15 or 20 by size) sets all body text, labels, buttons, numbers, counters and every heading: tip card titles, ribbons, small banners, panel headings (the micro, body, hud, number, subheading and heading roles). Jacquard 12 (blackletter) is only for large titles: the title role, always 2x (cap 24 px), so screen titles and names at title size (LabelTitle, the boss and death cards, the class select names). Blackletter at 1x (cap 12 px) is hard to read and is not used. Pixelify Sans is not used at all in this style, the key hint strip included. A screen never sets a font: it picks a role or a theme variation.",
@@ -568,7 +570,7 @@
         "far_px": 224,
         "far_alpha": 0.8,
         "fade_per_s": 8.0,
-        "candle_gap_px": 2,
+        "candle_gap_px": 4,
         "prompt_gap_px": 2,
         "separate_px": 4
       }

@@ -699,7 +699,10 @@ func _draw_crack(ci: CanvasItem, s: int) -> void:
 ## (see [method _draw_crack]); whole pixels, 8-connected.
 static func crack_pixels(s: int, face: int) -> Array[Vector2i]:
 	var f: float = float(s) / 32.0
-	var path: Array = [Vector2(7, 10), Vector2(10, 13), Vector2(11, 17), Vector2(19, 20), Vector2(21, 23), Vector2(24, 26)] if face == 1 \
+	# Art round 4: on a 1 the crack runs down beside the stem (x 11 to 12,
+	# outside the numeral's outline), crosses the foot once low, and leaves
+	# by the lower right facet.
+	var path: Array = [Vector2(6, 9), Vector2(9, 12), Vector2(11, 14), Vector2(11, 18), Vector2(17, 21), Vector2(21, 24), Vector2(24, 27)] if face == 1 \
 		else [Vector2(4, 10), Vector2(7, 13), Vector2(6, 17), Vector2(9, 21)]
 	var pts: Array[Vector2i] = []
 	for p: Vector2 in path:

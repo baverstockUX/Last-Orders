@@ -12,6 +12,9 @@ extends RefCounted
 ## # [{"icon": &"xp", "text": "+18 XP"}, {"icon": &"gold", "text": "Purse"}, ...]
 ## [/codeblock]
 
+## The non-breaking space that keeps a count with its noun.  # [lane:screens]
+const NBSP: String = "\u00a0"
+
 
 ## Display name of [param type] (MapIcons.NAMES, or the capitalised id).
 static func title(type: StringName) -> String:
@@ -71,13 +74,17 @@ static func _t(icon: StringName, text: String) -> Dictionary:
 ## what the whole lane pays, from [method RouteLanes.summary] [param sum] and
 ## the wording in [param copy] (balance.progression.map.lanes.copy). "" when
 ## [param lane] is not a lane or the summary is empty.
+## A count stays on the line of its noun ("2 elites", "88 gold" are joined
+## by a non-breaking space; screens round 4: "2" was left alone at a line
+## end at 150% Text).  # [lane:screens]
 static func lane_line(lane: StringName, sum: Dictionary, copy: Dictionary) -> String:
 	if sum.is_empty():
 		return ""
 	if lane == RouteLanes.GREEDY:
 		var n: int = int(sum.get("elites", 0))
 		var elites: String = str(copy.get("elite_one", "1 elite")) if n == 1 else str(copy.get("elite_many", "{n} elites")).replace("{n}", str(n))
-		return str(copy.get("greedy", "")).replace("{elites}", elites).replace("{gold}", str(int(sum.get("purse", 0))))
+		var greedy: String = str(copy.get("greedy", "")).replace("{gold} ", "{gold}" + NBSP)
+		return greedy.replace("{elites}", elites.replace(" ", NBSP)).replace("{gold}", str(int(sum.get("purse", 0))))
 	if lane == RouteLanes.SAFE:
 		var rest: String = str(copy.get("rest_both", "")) if int(sum.get("hearth", 0)) > 0 else str(copy.get("rest_merchant", ""))
 		return str(copy.get("safe", "")).replace("{rest}", rest)

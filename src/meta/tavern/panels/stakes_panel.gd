@@ -117,6 +117,12 @@ func _summary_strip() -> Control:
 	_promise.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	ph.add_child(_promise)
 	strip.add_child(promise)
+	# The info box stops short of the close X (screens round 4: the X sat
+	# on its top-right corner).  # [lane:screens]
+	var clear_x := Control.new()
+	clear_x.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	clear_x.custom_minimum_size = Vector2(maxf(0.0, close_clearance() - 6.0), 0)
+	strip.add_child(clear_x)
 	return strip
 
 
@@ -220,6 +226,12 @@ func _detail_pane() -> Control:
 	v.add_child(_prize_line)
 	_best_line = label("", 11, P.N6)
 	v.add_child(_best_line)
+	# Air under the last line, so it never sits on the well's edge
+	# (screens round 4).  # [lane:screens]
+	var foot := Control.new()
+	foot.custom_minimum_size = Vector2(0, 3)
+	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(foot)
 	return well
 
 
@@ -228,7 +240,7 @@ func _track_row() -> Control:
 	h.add_theme_constant_override("separation", 8)
 	_track = _PrizeTrack.new()
 	_track.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_track.custom_minimum_size = Vector2(0, 26)
+	_track.custom_minimum_size = Vector2(0, 33)
 	h.add_child(_track)
 	var clear := button(Stakes.word(db, "clear"), 11)
 	clear.pressed.connect(_clear)
@@ -436,9 +448,16 @@ class _HornPip extends Control:
 		draw_rect(Rect2(5, 1, 1, 2), c)
 
 
-## The prize track: a chalk rail from 0 to the board's top, a notch per
-## prize (gold when won), the two-hands mark, and tonight's stake as a flame.
+## The prize track: a chalk rail from 0 to the board's top, a plain tick per
+## prize with its threshold under it, the two-hands mark as a dotted Honey
+## line, and tonight's stake as the one pointer (screens round 4: a won
+## prize drawn as a filled Gold square read as "you are here" at 0 pts).
+## A tick is Ash ahead of the stake, Straw when tonight's stake reaches it,
+## Lichen with a tick glyph when won on an earlier night (art bible 4.3:
+## success is Lichen with a tick).  # [lane:screens]
 class _PrizeTrack extends Control:
+	## Rail centre line (px from the top); the pointer sits above it.
+	const RAIL_Y: float = 14.0
 	var marks: Array = []
 	var points: int = 0
 	var top: int = 1
@@ -460,26 +479,54 @@ class _PrizeTrack extends Control:
 	func _x(p: int) -> float:
 		return roundf(6.0 + (size.x - 12.0) * clampf(float(p) / float(top), 0.0, 1.0))
 
+	## Colour of a prize tick at [param at] points, [param won] before.
+	static func tick_colour(at: int, won: bool, staked: int) -> Color:
+		if won:
+			return UiPalette.LICHEN
+		return UiPalette.STRAW if staked >= at else UiPalette.ASH
+
 	func _draw() -> void:
-		# The rail rides high; each prize's threshold is written under its
-		# notch (screens round 2: ticks without numbers said nothing).
-		var y: float = 7.0
+		var y: float = RAIL_Y
 		draw_rect(Rect2(6, y - 2, size.x - 12, 4), UiPalette.INK)
 		draw_rect(Rect2(7, y - 1, size.x - 14, 2), UiPalette.DUSK)
 		draw_rect(Rect2(7, y - 1, _x(points) - 7.0, 2), UiPalette.FLAME)
 		if double_at > 0:
+			# The two-hands mark: a dotted Honey post rising over its tick.
 			var dx: float = _x(double_at)
-			draw_rect(Rect2(dx - 1, y - 6, 2, 12), UiPalette.CANDLE)
+			for dy: float in [y - 13.0, y - 10.0, y - 7.0]:
+				draw_rect(Rect2(dx - 1, dy, 2, 2), UiPalette.HONEY)
 		for m: Variant in marks:
-			var mx: float = _x(int((m as Dictionary).get("points", 0)))
+			var at: int = int((m as Dictionary).get("points", 0))
+			var mx: float = _x(at)
 			var won: bool = bool((m as Dictionary).get("won", false))
-			var r := Rect2(mx - 3, y - 3, 6, 6)
-			draw_rect(r.grow(1), UiPalette.INK)
-			draw_rect(r, UiPalette.GOLD if won else (UiPalette.HONEY if points >= int((m as Dictionary).get("points", 0)) else UiPalette.ASH))
+			var c: Color = tick_colour(at, won, points)
+			draw_rect(Rect2(mx - 2, y - 5, 4, 10), UiPalette.INK)
+			draw_rect(Rect2(mx - 1, y - 4, 2, 8), c)
 			if font != null:
-				var t: String = str(int((m as Dictionary).get("points", 0)))
+				var t: String = str(at)
 				var tw: float = font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-				draw_string(font, Vector2(roundf(mx - tw * 0.5), roundf(y + 6.0 + font.get_ascent(font_size))), t, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, UiPalette.HONEY if won else UiPalette.PEWTER)
+				var tx: float = roundf(mx - tw * 0.5)
+				var base_y: float = roundf(y + 6.0 + font.get_ascent(font_size))
+				draw_string(font, Vector2(tx, base_y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, c if c != UiPalette.ASH else UiPalette.PEWTER)
+				if won:
+					_tick_glyph(Vector2(tx + tw + 2.0, base_y - 5.0))
+		# Tonight's stake: a Candle arrowhead over the rail, Ink edged, its
+		# stem down through the rail (the one "you are here" mark).
 		var px: float = _x(points)
-		draw_rect(Rect2(px - 2, y - 6, 4, 12), UiPalette.INK)
-		draw_rect(Rect2(px - 1, y - 5, 2, 10), UiPalette.SPARK)
+		for row: int in 5:
+			var half: int = 4 - row
+			draw_rect(Rect2(px - half - 1, y - 13 + row, half * 2 + 3, 1), UiPalette.INK)
+		draw_rect(Rect2(px - 5, y - 14, 11, 1), UiPalette.INK)
+		for row: int in 4:
+			var half2: int = 4 - row
+			draw_rect(Rect2(px - half2, y - 13 + row, half2 * 2 + 1, 1), UiPalette.CANDLE)
+		draw_rect(Rect2(px - 1, y - 9, 3, 15), UiPalette.INK)
+		draw_rect(Rect2(px, y - 9, 1, 14), UiPalette.CANDLE)
+
+	func _tick_glyph(at: Vector2) -> void:
+		# A 5 x 4 Lichen tick on Ink.
+		var pts: Array[Vector2i] = [Vector2i(0, 2), Vector2i(1, 3), Vector2i(2, 2), Vector2i(3, 1), Vector2i(4, 0)]
+		for q: Vector2i in pts:
+			draw_rect(Rect2(at + Vector2(q) - Vector2(1, 1), Vector2(3, 3)), UiPalette.INK)
+		for q: Vector2i in pts:
+			draw_rect(Rect2(at + Vector2(q), Vector2(1, 1)), UiPalette.LICHEN)

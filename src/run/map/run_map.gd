@@ -734,11 +734,45 @@ class _InfoCard:
 	## Drops the vignette while the slip is taller than the card (a long line at
 	## large Text sizes), so the words and the Go button stay on the card.
 	func _fit() -> void:
+		_stack_rewards()
 		_vignette.visible = true
 		var room: float = size.y - 8.0
 		if room > 0.0 and _slip.get_combined_minimum_size().y > room:
 			_vignette.visible = false
 		_fit_legend()
+
+	## Rewards that do not fit on one line go one per line, icon then label,
+	## as a block centred on the slip with every row starting on one edge
+	## (screens round 4: at 150% Text they wrapped raggedly, "+22 gold" alone
+	## and "+20 XP Relic" sharing a line).  # [lane:screens]
+	func _stack_rewards() -> void:
+		var pairs: Array[Control] = []
+		for ch: Node in _rewards.get_children():
+			if ch is Control and not (ch as Control).is_queued_for_deletion():
+				(ch as Control).custom_minimum_size.x = 0.0
+				pairs.append(ch as Control)
+		var room: float = _rewards.size.x
+		if pairs.is_empty() or room <= 0.0:
+			return
+		var widths: Array[float] = []
+		for c: Control in pairs:
+			widths.append(c.get_combined_minimum_size().x)
+		var w: float = reward_block_width(widths, float(_rewards.get_theme_constant(&"h_separation")), room)
+		if w > 0.0:
+			for c: Control in pairs:
+				c.custom_minimum_size.x = w
+
+	## The width each reward row takes when the rewards of [param widths]
+	## (with [param sep] between them) do not fit on one line of
+	## [param room] px: the widest one, so they stack one per line; 0 when
+	## they fit on one line.
+	static func reward_block_width(widths: Array[float], sep: float, room: float) -> float:
+		var total: float = 0.0
+		var widest: float = 0.0
+		for i: int in widths.size():
+			total += widths[i] + (sep if i > 0 else 0.0)
+			widest = maxf(widest, widths[i])
+		return 0.0 if total <= room else minf(widest, room)
 
 	## Shows the legend only when every row of it fits on the board with 4 px
 	## to spare below (screens round 2: never a clipped fragment, as at 150%

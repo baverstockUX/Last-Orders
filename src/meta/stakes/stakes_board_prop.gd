@@ -33,6 +33,11 @@ var _legs: int = 18
 var _points: int = 0
 var _cosmetics: Array[String] = []
 var _t: float = 0.0
+var _crest: Texture2D
+
+## Rows the House shield crest rises above the frame's top (it hangs over
+## the rail, its lower half on the Blood band).  # [lane:screens]
+const CREST_RISE: int = 5
 
 
 ## Adds a board to [param parent] at ([param x], [param floor_y)] and returns it.
@@ -102,23 +107,23 @@ func _draw() -> void:
 	_rect(Rect2i(left + 3, top + board_h - 4, _w - 6, 1), P.N2)
 	# The heading (screens round 3: the board needs the House's mark to read
 	# as the Stakes, not a menu slate): a Blood house band across the slate's
-	# top with a bone die between two Gold studs, the panel ribbon's colours.  # [lane:screens]
+	# top between two Gold studs, the panel ribbon's colours. Round 4: the
+	# House Stakes shield from the stakes panel hangs over the frame's top
+	# rail as a crest, so the board's outline itself says "Stakes" at 1x.  # [lane:screens]
 	var bx: int = left + 3
 	var by: int = top + 3
 	var bw: int = _w - 6
 	_rect(Rect2i(bx, by, bw, 9), UiPalette.BLOOD)
 	_rect(Rect2i(bx, by, bw, 1), UiPalette.EMBER_RED)
 	_rect(Rect2i(bx, by + 8, bw, 1), UiPalette.WINE)
-	var dx: int = -4
-	var dy: int = by + 1
-	_rect(Rect2i(dx, dy, 7, 7), UiPalette.INK)
-	_rect(Rect2i(dx + 1, dy + 1, 5, 5), UiPalette.BONE)
-	_rect(Rect2i(dx + 1, dy + 1, 5, 1), UiPalette.CANDLE)
-	for i: int in 3:
-		_rect(Rect2i(dx + 1 + i * 2, dy + 1 + i * 2, 1, 1), UiPalette.INK)
 	for sx: int in [bx + 3, bx + bw - 6]:
 		_rect(Rect2i(sx, by + 3, 3, 3), UiPalette.GOLD)
 		_rect(Rect2i(sx + 1, by + 3, 1, 1), UiPalette.SPARK)
+	if _crest == null:
+		_crest = StakesIcons.texture(&"champion")
+	if _crest != null:
+		var cs: Vector2 = _crest.get_size()
+		draw_texture(_crest, Vector2(-floorf(cs.x / 2.0), top - CREST_RISE))
 	# Tallies: one stroke a point, struck through in fives.
 	var tx: int = left + 5
 	var ty: int = top + 15
@@ -155,7 +160,7 @@ func _draw() -> void:
 		_rect(Rect2i(-6, -6, 12, 1), UiPalette.SPARK)
 	if _cosmetics.has("crown"):
 		var cx: int = -4
-		var cy: int = top - 5
+		var cy: int = top - CREST_RISE - 4  # [lane:screens] above the crest
 		_rect(Rect2i(cx, cy + 2, 9, 3), UiPalette.GOLD)
 		for i: int in 3:
 			_rect(Rect2i(cx + i * 4, cy, 1, 2), UiPalette.GOLD)

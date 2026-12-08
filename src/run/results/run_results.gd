@@ -502,6 +502,11 @@ func _place_news(x0: float, y: float, tw: float) -> void:
 		var ns: Vector2 = _news_tag.get_combined_minimum_size()
 		var nx: float = x0 + tw + 2.0 - ns.x
 		var ny: float = y - ns.y + 3.0
+		# Its top clears the parchment page by 2 px, so it overlaps the
+		# button's frame only (screens round 4: it was wedged between the
+		# torn edge and the frame), never lower than the button's top.  # [lane:screens]
+		if _page != null and _page.visible:
+			ny = minf(maxf(ny, _page.position.y + _page.size.y + 2.0), y)
 		_news_tag.position = Vector2(roundf(nx), roundf(ny))
 		_news_tag.size = ns
 
@@ -861,8 +866,8 @@ func _wrap_long_values(inner_w: float) -> void:
 		view["wrapped"] = line
 
 
-# No room for the footer: the seed line goes and the seal is stamped over
-# the page's top left corner instead, like wax on the edge of a letter.
+# No room for the footer: the seed line goes and the seal with it (it is
+# parked on the page, hidden, so the reveal can still drive it).
 func _stamp_on_corner() -> void:
 	_footer_row.visible = false
 	_footer_row.remove_child(_seal)
@@ -870,6 +875,9 @@ func _stamp_on_corner() -> void:
 	_seal.top_level = true
 	_seal.size = _seal.custom_minimum_size
 	_seal_on_corner = true
+	# No room in the footer means no seal: on the corner it overlapped the
+	# torn edge beside the banner and read as a stray badge (screens round 4).
+	_seal.visible = false  # [lane:screens]
 
 
 # Takes the seal back off the corner into the footer (the first measure
@@ -877,6 +885,7 @@ func _stamp_on_corner() -> void:
 func _unstamp() -> void:
 	_page.remove_child(_seal)
 	_seal.top_level = false
+	_seal.visible = true  # [lane:screens]
 	_footer_row.add_child(_seal)
 	_footer_row.visible = true
 	_seal_on_corner = false

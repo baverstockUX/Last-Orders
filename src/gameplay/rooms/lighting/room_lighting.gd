@@ -33,6 +33,9 @@ var _time: float = 0.0
 var _edges: Array[Dictionary] = []
 var _drips: Array[Dictionary] = []
 var _front: Node2D
+## Art round 4: the shown edge runs (unlit, tint divided out) and their node.
+var _shown: Array[Dictionary] = []
+var _shown_node: Node2D
 
 
 ## Builds the pass for [param layout] in [param act] from [param cfg].
@@ -54,6 +57,12 @@ func setup(layout: RoomLayout, act: int, cfg: RoomLightingConfig, cobweb_tex: Te
 		var cell: Vector2i = l["cell"]
 		var centre: Vector2 = (layout.cell_px(cell) + cfg.pool_offset_px).round()
 		var s := _pool_sprite(pool_tex, cfg.pool_colour_for(act), _pool_alpha, add)
+		# Art round 4: a candle standing on the floor throws a smaller pool
+		# lifted clear of the floor, so it reads as a whole round disc and
+		# not as a half dome (a "searchlight cone") cut by the ground.
+		if layout.is_solid(cell + Vector2i.DOWN) and cfg.floor_pool_scale < 1.0:
+			s.texture = LightPoolTexture.texture(cfg.floor_pool_band_radii(), cfg.band_alpha, cfg.dither_px)
+			centre = floor_pool_centre(centre, float(cfg.pool_radius_px), cfg.floor_pool_scale, cfg.floor_pool_lift)
 		s.position = centre
 		behind.add_child(s)
 		_pools.append(s)
@@ -63,7 +72,9 @@ func setup(layout: RoomLayout, act: int, cfg: RoomLightingConfig, cobweb_tex: Te
 	_hero_pool.name = "HeroPool"
 	_hero_pool.position = _rest
 	behind.add_child(_hero_pool)
-	_edges = edge_runs(layout, cfg.edge_px, cfg.oneway_edge_px_for(act))
+	var shown: bool = cfg.edge_is_shown(act)
+	_edges = edge_runs(layout, 0 if shown else cfg.edge_px, cfg.oneway_edge_px_for(act))
+	_shown = edge_runs(layout, cfg.shown_edge_rows(act), 0) if shown else ([] as Array[Dictionary])
 	# [lane:combat] typed empty array: an untyped [] stopped setup under Reduce motion.
 	_drips.clear()
 	if not cfg.reduce_motion:
@@ -73,7 +84,32 @@ func setup(layout: RoomLayout, act: int, cfg: RoomLightingConfig, cobweb_tex: Te
 	_front.z_index = Z_FRONT
 	_front.draw.connect(_draw_front)
 	add_child(_front)
+	if shown:
+		# Art round 4: unshaded, so neither a light nor the room tint
+		# reaches these rows: they show exactly as listed.
+		_shown_node = Node2D.new()
+		_shown_node.name = "ShownEdges"
+		_shown_node.z_index = Z_FRONT
+		_shown_node.light_mask = 0
+		var unlit := CanvasItemMaterial.new()
+		unlit.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+		_shown_node.material = unlit
+		_shown_node.draw.connect(_draw_shown)
+		add_child(_shown_node)
 	set_process(true)
+
+
+## Art round 4: the shown edge rows as drawn (for tests): one colour per row.
+func shown_colours() -> Array[Color]:
+	return _cfg.shown_edge_colours(_act) if _cfg != null else ([] as Array[Color])
+
+
+func _draw_shown() -> void:
+	var cols: Array[Color] = shown_colours()
+	for run: Dictionary in _shown:
+		var r: Rect2 = run["rect"]
+		for i: int in cols.size():
+			_shown_node.draw_rect(Rect2(r.position + Vector2(0, i), Vector2(r.size.x, 1)), cols[i])
 
 
 ## The character light (scorecard readability lift): one [DirectionalLight2D]
@@ -216,6 +252,13 @@ func _process(delta: float) -> void:
 	_follow_hero()
 	if not _drips.is_empty():
 		_front.queue_redraw()
+
+
+## Art round 4: the centre of a floor candle's pool from its usual
+## [param centre]: raised [param lift] of the scaled radius ([param radius]
+## times [param scale]), on whole pixels.
+static func floor_pool_centre(centre: Vector2, radius: float, scale: float, lift: float) -> Vector2:
+	return (centre - Vector2(0.0, radius * scale * lift)).round()
 
 
 ## Art round 3: how much of the hero pool shows at [param at] with candle

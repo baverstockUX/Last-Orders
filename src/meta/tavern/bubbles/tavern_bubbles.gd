@@ -26,6 +26,9 @@ var _articles: PackedStringArray = PackedStringArray()
 var _patrons: Dictionary = {}
 
 
+## Air kept between a bubble and a covering screen box (px).  # [lane:screens]
+const COVER_GAP_PX: float = 4.0
+
 ## Makes the bubbles for every regular who has a name tag in [param names]
 ## ([param patrons]: station id -> [PatronView]), reading
 ## [code]balance.barks[/code] from [param db] and drawing on [param rng].
@@ -83,13 +86,20 @@ static func facts(last_result: String, killer: String, killer_name: String, embe
 ## "..." dots hop), [param prompts] the room's [InteractionPrompt]s,
 ## [param hud_boxes] the HUD's boxes in viewport pixels
 ## ([method TavernHud.blocking_rects]): no bubble rises into them.
+## [param covers] are screen boxes in viewport pixels that no bubble may
+## touch (the open dialogue box: screens round 4 found the "..." bubble
+## wedged on its top rail); they are kept [constant COVER_GAP_PX] clear.
 func frame(delta: float, view_rect: Rect2, hero_x: float, walking: bool, typing: bool, prompts: Array,
-		hud_boxes: Array[Rect2] = []) -> void:
+		hud_boxes: Array[Rect2] = [], covers: Array[Rect2] = []) -> void:
 	view.set_dots_moving(typing)
 	var ceilings: Array[Rect2] = []
 	for r: Rect2 in hud_boxes:
 		ceilings.append(Rect2(r.position + view_rect.position, r.size))
-	view.update(delta, view_rect, hero_x, walking, anchors(), obstacles(prompts), state, ceilings)
+	var obs: Dictionary = obstacles(prompts)
+	for r: Rect2 in covers:  # [lane:screens]
+		if r.has_area():
+			(obs[""] as Array).append(Rect2(r.position + view_rect.position, r.size).grow(COVER_GAP_PX))
+	view.update(delta, view_rect, hero_x, walking, anchors(), obs, state, ceilings)
 
 
 ## Where each regular's tail aims (id -> point, in the patrons' parent

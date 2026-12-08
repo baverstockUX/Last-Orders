@@ -232,6 +232,12 @@ func _physics_process(delta: float) -> void:
 			_punching = false
 	else:
 		_apply_zoom(1.0)
+	# Art round 4 ([lane:combat]): the hero never comes closer than the
+	# margin to a screen edge; a staged push frames its own point and is
+	# left alone.
+	if not _push.is_active():
+		var hero_box := Rect2(target.global_position + Vector2(-12, -48), Vector2(24, 48))
+		focus = framing.keep_in_view(focus, hero_box, zoom.x, get_viewport_rect().size if is_inside_tree() else Vector2(640, 360))
 	global_position = (focus + offset_px).round()
 
 

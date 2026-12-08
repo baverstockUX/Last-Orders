@@ -45,6 +45,10 @@ var nearest_bias: float = 0.5
 ## Art round 3: free space kept between a framed boss's body and the
 ## screen edge, world px.
 var boss_margin_px: float = 32.0
+## Art round 4: the hero's body keeps at least this many view px between
+## itself and every edge of the view ([method keep_in_view]); only the room's
+## own end (the camera limit) may bring it closer.
+var hero_margin_px: float = 24.0
 ## Art round 3: the hero's entry cell stays this far from any enemy spawn
 ## marker, px ([method entry_cell]).
 var entry_clear_px: float = 48.0
@@ -79,6 +83,7 @@ func _init(tuning: Dictionary = {}) -> void:
 	nearest_bias = clampf(_num(tuning, "nearest_bias", 0.5), 0.0, 1.0)
 	boss_margin_px = maxf(_num(tuning, "boss_margin_px", 32.0), 0.0)
 	entry_clear_px = maxf(_num(tuning, "entry_clear_px", 48.0), 0.0)
+	hero_margin_px = maxf(_num(tuning, "hero_margin_px", 24.0), 0.0)
 	reduced_zoom = clampf(_num(tuning, "reduced_motion_zoom", 1.0), 1.0, 3.0)
 	target = zoom_base
 	current = zoom_base
@@ -178,6 +183,22 @@ func threat_box(feet: Vector2, size: Vector2, boss: bool) -> Rect2:
 	var sz := Vector2(maxf(size.x, 1.0), maxf(size.y, 40.0))
 	var r := Rect2(feet - Vector2(sz.x * 0.5, sz.y), sz)
 	return r.grow(boss_margin_px) if boss else r
+
+
+## Art round 4: [param focus] moved as little as it must so that
+## [param hero] (the hero's body, world px) sits inside a [param view] px
+## viewport at [param zoom] with [member hero_margin_px] view px to spare on
+## every side. When the margin cannot fit (a view smaller than the hero plus
+## two margins) the hero is centred on that axis.
+func keep_in_view(focus: Vector2, hero: Rect2, zoom: float, view: Vector2) -> Vector2:
+	var half: Vector2 = view * 0.5 / maxf(zoom, 0.01)
+	var m: float = hero_margin_px / maxf(zoom, 0.01)
+	var out: Vector2 = focus
+	for axis: int in 2:
+		var lo: float = hero.end[axis] + m - half[axis]
+		var hi: float = hero.position[axis] - m + half[axis]
+		out[axis] = clampf(focus[axis], lo, hi) if lo <= hi else hero.get_center()[axis]
+	return out
 
 
 ## The view rect (world px) the camera shows centred on [param centre] at

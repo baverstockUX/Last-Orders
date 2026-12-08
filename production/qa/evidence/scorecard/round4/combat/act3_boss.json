@@ -1,0 +1,18 @@
+{
+  "act": 3,
+  "enemies": [],
+  "enemies_on_screen": 0,
+  "enemy_luma": -1.0,
+  "enemy_ratio": 0.0,
+  "hero": {
+    "bright": 0.839,
+    "gap": 0.67,
+    "luma": 0.335,
+    "ratio": 4.068,
+    "ring": 0.168
+  },
+  "plane": 0.302,
+  "room": "a3_boss_champion_ring",
+  "wall": 0.13,
+  "zoom": 1.0
+}

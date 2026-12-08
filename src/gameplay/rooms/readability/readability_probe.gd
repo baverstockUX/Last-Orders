@@ -86,16 +86,30 @@ static func ring_rects(rect: Rect2i, pad: int) -> Array[Rect2i]:
 	]
 
 
+## Art round 4: the background directly behind a standing figure: the
+## bands above and beside [param rect] (width [param pad]), not the band
+## under its feet, which is the lit floor it stands on rather than the
+## background it is seen against (art bible 4.5).
+static func behind_rects(rect: Rect2i, pad: int) -> Array[Rect2i]:
+	var p: int = maxi(pad, 1)
+	return [
+		Rect2i(rect.position.x - p, rect.position.y - p, rect.size.x + p * 2, p),
+		Rect2i(rect.position.x - p, rect.position.y, p, rect.size.y),
+		Rect2i(rect.end.x, rect.position.y, p, rect.size.y),
+	]
+
+
 ## A figure (hero or enemy) in [param rect] against the ring of width
 ## [param pad] around it: {"luma": mean inside, "bright": 90th percentile
 ## inside, "ring": mean of the ring less [param exclude], "ratio": contrast
 ## ratio of bright against ring, "gap": bright minus ring}. Missing parts
-## read -1 and a ratio of 0.
-static func figure(img: Image, rect: Rect2i, pad: int, step: int = 1, exclude: Array = []) -> Dictionary:
+## read -1 and a ratio of 0. Art round 4: [param behind_only] measures
+## against [method behind_rects] (no band under the feet).
+static func figure(img: Image, rect: Rect2i, pad: int, step: int = 1, exclude: Array = [], behind_only: bool = false) -> Dictionary:
 	var inside: float = mean_luma(img, [rect], [], step)
 	var bright: float = quantile_luma(img, rect, 0.9, step)
 	var ring_list: Array = []
-	ring_list.assign(ring_rects(rect, pad))
+	ring_list.assign(behind_rects(rect, pad) if behind_only else ring_rects(rect, pad))
 	var ring: float = mean_luma(img, ring_list, exclude, step)
 	var ok: bool = bright >= 0.0 and ring >= 0.0
 	return {

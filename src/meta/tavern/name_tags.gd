@@ -37,6 +37,8 @@ const LAYER: int = 1
 ## The plate behind each name (art bible 7, world labels): Soot with a 1 px
 ## Ink edge, this many px of padding round the capitals and any trail.
 const PLATE_PAD_PX: float = 2.0
+## Least rows between two plates that share columns (screens round 4).  # [lane:screens]
+const PLATE_AIR_PX: float = 2.0
 ## Plate fill and edge.
 const PLATE_FILL: Color = UiPalette.SOOT
 const PLATE_EDGE: Color = UiPalette.INK
@@ -149,7 +151,11 @@ func layout() -> void:
 	for i: int in ids.size():
 		if (_tags[ids[i]]["patron"] as PatronView).visible:
 			shown.append(i)
-			room.append(rects[i])
+			# The whole plate, tankards included, with PLATE_AIR_PX rows of
+			# air above and below, so plates that nearly meet corner to corner
+			# step apart too (screens round 4: Mara's and Old Tobin's).  # [lane:screens]
+			var local: Rect2 = _plate_local(ids[i])
+			room.append(Rect2(rects[i].position + local.position, local.size).grow_individual(0.0, PLATE_AIR_PX * 0.5, 0.0, PLATE_AIR_PX * 0.5))
 	var nudge: Array[float] = NameTagLayout.separate(room, float(cfg["separate_px"]))
 	for k: int in shown.size():
 		offs[shown[k]] = nudge[k]

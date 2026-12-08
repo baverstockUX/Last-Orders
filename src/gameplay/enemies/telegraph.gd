@@ -18,6 +18,10 @@ const P = preload("res://src/gameplay/enemies/visuals/enemy_palette.gd")
 
 ## Glint position relative to the feet, facing right.
 var glint: Vector2 = Vector2(0, -48)
+## Art round 4: the lowest y the class glyph's bottom may sit at (above the
+## health bar; the body sets it), so a glint at the bow never puts the
+## glyph under the bar.
+var glyph_floor_y: float = 1.0e9
 ## Facing of the owner (1 or -1).
 var facing: int = 1
 ## Screen margin for the edge arrow.
@@ -85,6 +89,12 @@ func end() -> void:
 	queue_redraw()
 
 
+## Art round 4: the y of the class glyph's bottom: 16 px over the glint,
+## never lower than [member glyph_floor_y] (over the health bar).
+func glyph_y() -> float:
+	return minf(glint.y - 16.0, glyph_floor_y)
+
+
 ## True during a tell.
 func is_active() -> bool:
 	return _active
@@ -111,28 +121,16 @@ func _draw() -> void:
 	if styled():
 		_draw_styled()  # [lane:combat]
 		return
+	# Art round 4 ([lane:combat]): an unstyled tell (a boss) shows one
+	# glyph per attack, its class glyph, over the head: no glint star and
+	# closing ring beside it to read as a second reticle. A save attack
+	# keeps its save-colour ring, drawn round the glyph.
 	var k: float = clampf(_t / _len, 0.0, 1.0)
-	var g := Vector2(glint.x * float(facing), glint.y)
-	var pulse: float = 0.5 + 0.5 * sin(_t * 30.0)
-	var size: float = 4.0 + 3.0 * pulse
-	var tc: Color = tell_colour()
-	_star(g, size + 1.0, P.INK)
-	_star(g, size, tc)
-	draw_rect(Rect2(g - Vector2(1, 1), Vector2(2, 2)), P.CANDLE)
-	var ring_r: float = lerpf(18.0, 6.0, k)
-	if styled():
-		draw_arc(g, ring_r, 0.0, TAU, 20, P.INK, 3.0)
-	draw_arc(g, ring_r, 0.0, TAU, 20, Color(tc, 0.85 if not styled() else 1.0), 1.0)
+	var at := Vector2(0, glyph_y())
 	if _save_color.a > 0.0:
-		draw_arc(g, ring_r + 4.0, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - k), 24, _save_color, 2.0)
-	var bang := g + Vector2(0, -16)
-	if styled():
-		draw_glyph(self, threat, bang, tell_colour(), 1.0)
-	else:
-		draw_rect(Rect2(bang + Vector2(-2, -9), Vector2(4, 8)), P.INK)
-		draw_rect(Rect2(bang + Vector2(-1, -8), Vector2(2, 6)), P.TELL)
-		draw_rect(Rect2(bang + Vector2(-2, 0), Vector2(4, 3)), P.INK)
-		draw_rect(Rect2(bang + Vector2(-1, 1), Vector2(2, 1)), P.TELL)
+		var c: Vector2 = at + Vector2(0, -float(GLYPH_BOX_PX) * 0.5)
+		draw_arc(c, 11.0, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - k), 24, _save_color, 2.0)
+	draw_class_glyph(self, glyph, at, P.TELL, 1.0, facing, fmod(_t, 0.2) < 0.1 and k > 0.6)
 	if show_edge_arrow:
 		_edge_arrow()
 
@@ -190,7 +188,10 @@ func _draw_styled() -> void:
 	if _save_color.a > 0.0:
 		var sr: float = lerpf(18.0, 6.0, k) + 4.0
 		draw_arc(g, sr, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - k), 24, _save_color, 2.0)
-	draw_class_glyph(self, glyph, Vector2(0, glint.y - 16.0), tc, 1.0, facing, heavy)
+	# Art round 4: a charge's glyph is its ground chevron trail
+	# ([ChargeAction]); a second "<<" over the head made two sets.
+	if glyph != TellStyle.GLYPH_CHARGE:
+		draw_class_glyph(self, glyph, Vector2(0, glyph_y()), tc, 1.0, facing, heavy)
 	if show_edge_arrow:
 		_edge_arrow()
 

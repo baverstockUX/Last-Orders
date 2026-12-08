@@ -24,12 +24,19 @@ uniform float tell_fill : hint_range(0.0, 1.0) = 0.0;
 // the upper part of the figure (head, shoulders, outer arm), takes the rim
 // colour (Bone in Act 1, T6 in Act 2, V6 in Act 3, Gold for elites),
 // rim_amount of the way. rim_px 2 thickens the top edge (bosses: head and
-// shoulders). rim_side_share: how far down the figure (0 to 1 of the
+// shoulders, in the act ramp's step 6). Art round 4: art with no Ink
+// outline takes the rim from its own edge row. rim_side_share: how far down the figure (0 to 1 of the
 // texture height) the side rim runs. Sprites only.
 uniform vec4 rim_color : source_color = vec4(0.796, 0.749, 0.722, 1.0);
 uniform float rim_amount : hint_range(0.0, 1.0) = 0.0;
 uniform int rim_px = 1;
 uniform float rim_side_share : hint_range(0.0, 1.0) = 0.6;
+// Art round 4: the side rim stops below this local y (sprite px, y down);
+// set from the frame's opaque bounds so it means the same in an atlas.
+uniform float rim_side_y = 100000.0;
+// Art round 4: the top rim stops below this local y too (a boss's rim is
+// head and shoulders only; others leave it unlimited).
+uniform float rim_top_y = 100000.0;
 
 varying vec2 local_pos;
 
@@ -68,25 +75,43 @@ void fragment() {
 			c = vec4(tell_color.rgb, tell_amount);
 		}
 	}
-	if (rim_amount > 0.0 && c.a > 0.5) {
+	// Only the art's own pixels take the rim, never an outline or tell
+	// rim pixel added above (art round 4).
+	if (rim_amount > 0.0 && COLOR.a > 0.5) {
 		vec2 px = TEXTURE_PIXEL_SIZE;
-		// Top edge: the outline pixel above, open air above that (or, for a
-		// 2 px rim, one more inner row under it).
+		// Top edge (art round 4): count this pixel's depth below open air
+		// (1 = the silhouette's own edge). When that edge pixel is dark it
+		// is the Ink outline and the rim starts one row in; boss art with
+		// no outline takes the rim on its edge row. rim_px rows take it.
 		float up1 = texture(TEXTURE, UV - vec2(0.0, px.y)).a;
 		float up2 = texture(TEXTURE, UV - vec2(0.0, px.y * 2.0)).a;
 		float up3 = texture(TEXTURE, UV - vec2(0.0, px.y * 3.0)).a;
-		bool top = up1 > 0.5 && up2 < 0.5;
-		if (rim_px > 1 && !top) {
-			top = up1 > 0.5 && up2 > 0.5 && up3 < 0.5;
+		int depth = 0;
+		vec3 edge_rgb = c.rgb;
+		if (up1 < 0.5) {
+			depth = 1;
+		} else if (up2 < 0.5) {
+			depth = 2;
+			edge_rgb = texture(TEXTURE, UV - vec2(0.0, px.y)).rgb;
+		} else if (up3 < 0.5) {
+			depth = 3;
+			edge_rgb = texture(TEXTURE, UV - vec2(0.0, px.y * 2.0)).rgb;
 		}
+		int inset = dot(edge_rgb, vec3(0.299, 0.587, 0.114)) < 0.12 ? 1 : 0;
+		bool top = depth > inset && depth <= inset + rim_px && local_pos.y < rim_top_y;
 		// Outer sides, upper part only: the outline pixel beside, air past it.
 		bool side = false;
-		if (UV.y < rim_side_share) {
-			float l1 = texture(TEXTURE, UV - vec2(px.x, 0.0)).a;
+		if (local_pos.y < rim_side_y) {
+			vec4 l1 = texture(TEXTURE, UV - vec2(px.x, 0.0));
 			float l2 = texture(TEXTURE, UV - vec2(px.x * 2.0, 0.0)).a;
-			float r1 = texture(TEXTURE, UV + vec2(px.x, 0.0)).a;
+			vec4 r1 = texture(TEXTURE, UV + vec2(px.x, 0.0));
 			float r2 = texture(TEXTURE, UV + vec2(px.x * 2.0, 0.0)).a;
-			side = (l1 > 0.5 && l2 < 0.5) || (r1 > 0.5 && r2 < 0.5);
+			bool here_dark = dot(c.rgb, vec3(0.299, 0.587, 0.114)) < 0.12;
+			bool l_ink = dot(l1.rgb, vec3(0.299, 0.587, 0.114)) < 0.12;
+			bool r_ink = dot(r1.rgb, vec3(0.299, 0.587, 0.114)) < 0.12;
+			// One in from an Ink outline, or the edge itself of art with none.
+			side = (l1.a > 0.5 && l2 < 0.5 && l_ink) || (r1.a > 0.5 && r2 < 0.5 && r_ink)
+				|| (!here_dark && (l1.a < 0.5 || r1.a < 0.5));
 		}
 		// The outline itself stays Ink: only inner pixels take the rim.
 		float lum_here = dot(c.rgb, vec3(0.299, 0.587, 0.114));

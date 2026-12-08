@@ -174,6 +174,14 @@ func is_open() -> bool:
 	return _open
 
 
+## [lane:screens] The dialogue box in viewport pixels while it is open
+## (an empty rect otherwise), so world bubbles can keep off it.
+func box_rect() -> Rect2:
+	if not _open or _box == null or not _box.is_visible_in_tree():
+		return Rect2()
+	return _box.get_global_rect()
+
+
 ## True while a line is still typing.
 func is_typing() -> bool:
 	return _typing

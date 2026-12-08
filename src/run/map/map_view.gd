@@ -784,7 +784,10 @@ func _draw_marks() -> void:
 			var po: Vector2 = MapArt.prop_origin(CutawayTerrain.vignette_base(c), ps)
 			MapArt.draw_mark(_marks, &"quill", po + Vector2(ps.x - qs.x, -2.0))
 	# The greedy and safe lanes: pennants, purses and the lane tallies.
-	LaneMarks.draw(_marks, plan, graph, is_known, _tfont(&"LabelMicro"), _tsize(&"LabelMicro"))
+	# Nothing pokes out from under the key hint strip, which grows with the
+	# Text size (screens round 4).  # [lane:screens]
+	var pct: float = maxf(1.0, float(AccessibilityApplier.text_scale_pct(UiThemeBuilder.live_settings())) / 100.0)
+	LaneMarks.draw(_marks, plan, graph, is_known, _tfont(&"LabelMicro"), _tsize(&"LabelMicro"), roundf(_scroll) + size.y - _hint_clear * pct)
 	_marks.draw_set_transform(Vector2.ZERO)
 	_draw_boss_teaser()
 

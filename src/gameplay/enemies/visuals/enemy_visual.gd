@@ -63,6 +63,44 @@ static func rim_colour_for(act: int, elite: bool) -> Color:
 	return P.GOLD if elite else act_rim(act)
 
 
+## Art round 4: a boss's rim (art bible 4.6.3, "the act colour 2px thick on
+## the head and shoulders"): step 6 of its act's own ramp, M6 in Act 1, T6
+## in Act 2, V6 in Act 3, so the Cellar Warden's pale hood still carries a
+## visible act line where Bone would vanish into it.
+static func boss_rim_for(act: int) -> Color:
+	match act:
+		2:
+			return P.TEAL[5]
+		3:
+			return P.VELVET[5]
+	return P.MOULD[5]
+
+
+## Art round 4: how far down the figure (share of its opaque height) the
+## side rim runs: the upper figure for most, head and shoulders on a boss.
+const SIDE_SHARE: float = 0.6
+const BOSS_SIDE_SHARE: float = 0.4
+
+
+## Art round 4: the local y (sprite px) above which [param spr]'s side rim
+## is drawn: [param share] of the way down the opaque part of its first
+## frame. A huge value (no limit) when the frame cannot be read.
+static func side_rim_limit(spr: AnimatedSprite2D, share: float) -> float:
+	if spr == null or spr.sprite_frames == null:
+		return 100000.0
+	var anims: PackedStringArray = spr.sprite_frames.get_animation_names()
+	if anims.is_empty():
+		return 100000.0
+	var anim: StringName = &"idle" if spr.sprite_frames.has_animation(&"idle") else StringName(anims[0])
+	var tex: Texture2D = spr.sprite_frames.get_frame_texture(anim, 0)
+	var img: Image = tex.get_image() if tex != null else null
+	if img == null or img.is_empty():
+		return 100000.0
+	var used: Rect2i = img.get_used_rect()
+	var top: float = float(used.position.y) - (float(img.get_height()) * 0.5 if spr.centered else 0.0) + spr.offset.y
+	return top + float(used.size.y) * clampf(share, 0.0, 1.0)
+
+
 ## Rim thickness in art px: 2 on a boss's head and shoulders, else 1.
 static func rim_px_for(boss: bool) -> int:
 	return 2 if boss else 1
@@ -92,9 +130,17 @@ func build(def: EnemyDef, use_art: bool = true) -> void:
 		# Art rounds 2 and 3 ([lane:combat]): the rim light inside the outline
 		# (art bible 4.6.3): the act colour, Gold for an elite, and 2 px on a
 		# boss's head and shoulders.
-		material_fx.set_shader_parameter(&"rim_color", rim_colour_for(def.home_act, def.is_elite() and not def.is_champion()))
-		material_fx.set_shader_parameter(&"rim_amount", RIM_AMOUNT)
+		material_fx.set_shader_parameter(&"rim_color", boss_rim_for(def.home_act) if def.is_boss() else rim_colour_for(def.home_act, def.is_elite() and not def.is_champion()))
+		material_fx.set_shader_parameter(&"rim_amount", 1.0 if def.is_boss() else RIM_AMOUNT)
 		material_fx.set_shader_parameter(&"rim_px", rim_px_for(def.is_boss()))
+		material_fx.set_shader_parameter(&"rim_side_y", side_rim_limit(sprite, BOSS_SIDE_SHARE if def.is_boss() else SIDE_SHARE))
+		if def.is_boss():
+			material_fx.set_shader_parameter(&"rim_top_y", side_rim_limit(sprite, BOSS_SIDE_SHARE))
+		# Art round 4: a boss whose art has no Ink outline gets one (art
+		# bible 4.5, the outline is always Ink), outside the silhouette.
+		if def.is_boss() and not def.is_champion():
+			material_fx.set_shader_parameter(&"outline_color", P.INK)
+			material_fx.set_shader_parameter(&"outline_amount", 1.0)
 	else:
 		art = ProceduralEnemyArt.new()
 		art.archetype = def.id
@@ -161,8 +207,57 @@ func play(anim: StringName, length_s: float = -1.0, variant: StringName = &"") -
 			if natural > length_s:
 				sprite.speed_scale = natural / length_s
 		sprite.play(use)
+		# Art round 4: a strip whose first frames are painted Candle
+		# silhouettes (a baked tell flash) starts after them: the shader's
+		# 2-frame flash is the tell flash (art bible 4.3), and the two
+		# together held the Candle for about 160 ms.
+		var skip: int = painted_flash_frames(frames, use)
+		if skip > 0:
+			sprite.set_frame_and_progress(skip, 0.0)
 	elif art != null:
 		art.play(anim)
+
+
+static var _painted_flash: Dictionary = {}
+
+
+## Art round 4: how many leading frames of [param anim] in [param frames]
+## are painted flash frames (nine in ten opaque pixels near Candle), never
+## the whole strip. Cached per strip.
+static func painted_flash_frames(frames: SpriteFrames, anim: StringName) -> int:
+	if frames == null or not frames.has_animation(anim):
+		return 0
+	var key: String = "%d|%s" % [frames.get_instance_id(), anim]
+	if _painted_flash.has(key):
+		return _painted_flash[key]
+	var n: int = frames.get_frame_count(anim)
+	var count: int = 0
+	while count < n - 1 and is_flash_frame(frames.get_frame_texture(anim, count)):
+		count += 1
+	_painted_flash[key] = count
+	return count
+
+
+## Art round 4: true when nine in ten of [param tex]'s opaque fill pixels
+## (the Ink outline aside) are brighter than luma 0.85 (a Candle silhouette).
+static func is_flash_frame(tex: Texture2D) -> bool:
+	var img: Image = tex.get_image() if tex != null else null
+	if img == null or img.is_empty():
+		return false
+	if img.is_compressed():
+		img.decompress()
+	var lit: int = 0
+	var opaque: int = 0
+	for y: int in range(0, img.get_height(), 2):
+		for x: int in range(0, img.get_width(), 2):
+			var c: Color = img.get_pixel(x, y)
+			var l: float = c.r * 0.299 + c.g * 0.587 + c.b * 0.114
+			# The Ink outline is not counted: only the fill.
+			if c.a > 0.5 and l > 0.12:
+				opaque += 1
+				if l > 0.85:
+					lit += 1
+	return opaque > 8 and float(lit) >= float(opaque) * 0.9
 
 
 ## Current animation.

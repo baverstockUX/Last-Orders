@@ -68,7 +68,8 @@ func build(layout: RoomLayout, root: Node2D) -> Dictionary:
 	_paint_tiles(layout, solid, oneway)
 	_paint_decor(layout, decor)
 	var lighting_cfg := RoomLightingConfig.new(_lighting_block(), _settings())
-	solid.self_modulate = Color(lighting_cfg.plane_gain, lighting_cfg.plane_gain, lighting_cfg.plane_gain)
+	var plane_gain: float = lighting_cfg.plane_gain_for(_act)  # [lane:combat] art round 4: per act
+	solid.self_modulate = Color(plane_gain, plane_gain, plane_gain)  # [lane:combat]
 	oneway.self_modulate = Color(lighting_cfg.oneway_gain, lighting_cfg.oneway_gain, lighting_cfg.oneway_gain)
 	var lighting := RoomLighting.new()
 	lighting.name = "Lighting"

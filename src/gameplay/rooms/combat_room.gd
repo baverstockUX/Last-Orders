@@ -916,9 +916,10 @@ func _mark_figure(node: Node) -> void:
 		RoomLighting.mark_character(node, _lighting.config().character_mask())
 
 
-## The figure halo behind the hero or a non-boss enemy (once per figure).
+## The figure halo behind the hero or an enemy (once per figure; art round
+## 4 gives bosses one too, for their 3:1 against the wall).
 func _halo_figure(node: Node2D) -> void:
-	if _lighting == null or not is_instance_valid(node) or node.get(&"is_boss") == true or node.has_node(^"FigureHalo"):
+	if _lighting == null or not is_instance_valid(node) or node.has_node(^"FigureHalo"):  # [lane:combat] art round 4: bosses too
 		return
 	var size := Vector2(24, 48)
 	var def: Variant = node.get(&"def")
@@ -990,7 +991,12 @@ func _debug_measure(img: Image) -> void:
 		if is_instance_valid(b):
 			var def: Variant = b.get(&"def")
 			var size: Vector2 = def.get(&"body_size") if def is Object else Vector2(28, 44)
-			foes.append({"id": str(b.get(&"enemy_id")), "pos": b.global_position, "size": size})
+			var foe: Dictionary = {"id": str(b.get(&"enemy_id")), "pos": b.global_position, "size": size}
+			var drawn: Rect2 = ReadabilityCapture.drawn_rect(b)  # [lane:combat] art round 4: the art's own bounds
+			if drawn.size.x > 0.0:  # [lane:combat]
+				foe["rect"] = drawn  # [lane:combat]
+				foe["points"] = ReadabilityCapture.drawn_points(b)  # [lane:combat] its own opaque pixels
+			foes.append(foe)
 	var m: Dictionary = ReadabilityCapture.measure(img, layout, xf, view, _player.global_position, Vector2(24, 48), foes)
 	m["room"] = room_id
 	m["act"] = act

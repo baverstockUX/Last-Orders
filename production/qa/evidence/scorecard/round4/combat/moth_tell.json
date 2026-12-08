@@ -1,0 +1,27 @@
+{
+  "act": 1,
+  "enemies": [
+    {
+      "bright": 0.983,
+      "gap": 0.851,
+      "id": "tallow_moth",
+      "luma": 0.634,
+      "ratio": 5.681,
+      "ring": 0.132
+    }
+  ],
+  "enemies_on_screen": 1,
+  "enemy_luma": 0.634,
+  "enemy_ratio": 5.68,
+  "hero": {
+    "bright": 0.943,
+    "gap": 0.697,
+    "luma": 0.411,
+    "ratio": 3.348,
+    "ring": 0.247
+  },
+  "plane": 0.488,
+  "room": "a1_fight_cask_hall",
+  "wall": 0.147,
+  "zoom": 1.5
+}

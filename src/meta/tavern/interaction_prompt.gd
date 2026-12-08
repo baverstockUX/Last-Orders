@@ -38,6 +38,20 @@ var _pulse: Tween
 var _layer: CanvasLayer
 ## Mirrors this node's position, scale and opacity on [member _layer].
 var _anchor: Node2D
+## The small pointer under the plate, its tip on this node's position, so a
+## prompt reads as its station's own label (screens round 4: a wide prompt
+## over a narrow prop read as the shelf's).  # [lane:screens]
+var _tail: Control
+## Horizontal room the plate may use in the parent's coordinates (see
+## [method keep_within]); the tail stays over the station.
+var _room: Vector2 = Vector2(-INF, INF)
+
+## Rows the tail adds under the plate (its tip is this node's position).
+const TAIL_H: int = 5
+## The tail's width at the plate, px (odd: a centred tip).
+const TAIL_W: int = 9
+## Least distance from the tail to the plate's ends, px.
+const TAIL_INSET: int = 6
 
 
 func _ready() -> void:
@@ -54,6 +68,12 @@ func _ready() -> void:
 	_anchor = Node2D.new()
 	_layer.add_child(_anchor)
 	_anchor.add_child(_panel)
+	_tail = Control.new()
+	_tail.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tail.size = Vector2(TAIL_W + 2, TAIL_H + 1)
+	_tail.position = Vector2(-floorf((TAIL_W + 2) / 2.0), -TAIL_H)
+	_tail.draw.connect(_draw_tail)
+	_anchor.add_child(_tail)
 	_row = HBoxContainer.new()
 	_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_row.add_theme_constant_override(&"separation", 3)
@@ -137,7 +157,51 @@ func set_prompt(verb: String, prompt: Dictionary) -> void:
 	_row.reset_size()
 	_panel.reset_size()
 	_panel.size = _panel.get_combined_minimum_size()
-	_panel.position = Vector2(-roundf(_panel.size.x / 2.0), -_panel.size.y)
+	_place_panel()
+
+
+## Keeps the plate between [param min_x] and [param max_x] (the parent's
+## coordinates, the room's walls less a margin) while its tail stays on
+## the station: the plate slides along, the pointer does not.  # [lane:screens]
+func keep_within(min_x: float, max_x: float) -> void:
+	_room = Vector2(min_x, max_x)
+	_place_panel()
+
+
+## Where the plate sits over the tail tip for a plate [param w] wide, the
+## tip at [param x] in a room from [param room].x to [param room].y: centred,
+## slid inside the room, never so far the tail leaves the plate's
+## [constant TAIL_INSET] px ends. Returns the plate's left edge relative to
+## the tip.
+static func panel_left(w: float, x: float, room: Vector2) -> float:
+	var left: float = -roundf(w / 2.0)
+	if x + left < room.x:
+		left = room.x - x
+	if x + left + w > room.y:
+		left = room.y - x - w
+	var half_tail: float = floorf(TAIL_W / 2.0)
+	left = clampf(left, -w + TAIL_INSET + half_tail + 1.0, -TAIL_INSET - half_tail)
+	return roundf(left)
+
+
+func _place_panel() -> void:
+	if _panel == null:
+		return
+	var w: float = _panel.size.x
+	_panel.position = Vector2(panel_left(w, position.x, _room), -_panel.size.y - TAIL_H)
+
+
+# An Oak pointer, the plate rim's wood a step lighter, Ink edged, hung under the
+# plate with its tip on the station.
+func _draw_tail() -> void:
+	var ink: Color = UiPalette.INK
+	var fill: Color = UiPalette.OAK
+	var cx: int = (TAIL_W + 2) / 2
+	for row: int in TAIL_H:
+		var half: int = maxi(0, (TAIL_W - 1) / 2 - row)
+		_tail.draw_rect(Rect2(cx - half - 1, row, half * 2 + 3, 1), ink)
+		if half > 0:
+			_tail.draw_rect(Rect2(cx - half, row, half * 2 + 1, 1), fill)
 
 
 ## The prompt's text, for tests and accessibility ("[E] Talk to Mara"
@@ -164,7 +228,7 @@ func is_shown() -> bool:
 
 ## The prompt's box in the parent's coordinates (where it is, or would be).
 func rect() -> Rect2:
-	return Rect2(position + _panel.position, _panel.size)
+	return Rect2(position + _panel.position, _panel.size + Vector2(0, TAIL_H))
 
 
 ## Fades the prompt in or out. [param near] false shows it a little dimmer

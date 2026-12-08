@@ -86,7 +86,10 @@ static func tally_items(lane: StringName, sum: Dictionary) -> Array[Dictionary]:
 ## coordinates). [param known] (func(MapNode) -> bool) says whether the
 ## lantern shows a chamber's type; [param font] and [param fs] are the
 ## LabelMicro font and size from the view's theme.
-static func draw(ci: CanvasItem, plan: CutawayLayout, graph: MapGraph, known: Callable, font: Font, fs: int) -> void:
+## [param clip_y] (same coordinates): a pennant or tag that would reach
+## below it is not drawn, so none pokes half out from under the key hint
+## strip (screens round 4).  # [lane:screens]
+static func draw(ci: CanvasItem, plan: CutawayLayout, graph: MapGraph, known: Callable, font: Font, fs: int, clip_y: float = INF) -> void:
 	for lane: StringName in [RouteLanes.GREEDY, RouteLanes.SAFE]:
 		var nodes: Array[MapNode] = RouteLanes.lane_nodes(graph, lane)
 		if nodes.is_empty():
@@ -100,6 +103,8 @@ static func draw(ci: CanvasItem, plan: CutawayLayout, graph: MapGraph, known: Ca
 			var lit: bool = known.call(n)
 			var right: bool = n.index > 0
 			var at: Vector2 = pennant_origin(c, right)
+			if clipped(at.y + float(PENNANT.y) + 1.0, clip_y):
+				continue
 			draw_pennant(ci, lane, at, 1.0 if lit else 0.45)
 			if not lit:
 				continue
@@ -111,8 +116,17 @@ static func draw(ci: CanvasItem, plan: CutawayLayout, graph: MapGraph, known: Ca
 			if not items.is_empty():
 				var w: float = tag_width(items, font, fs)
 				# The box is drawn 1 px inside its Ink edge.
-				var top: float = tag_top(at, tag_height(items, font, fs) + 2.0, c.rect.position.y)
+				var tag_h: float = tag_height(items, font, fs) + 2.0
+				var top: float = tag_top(at, tag_h, c.rect.position.y)
+				if clipped(top + tag_h, clip_y):
+					continue
 				_tag(ci, items, Vector2(tag_x(at, w, right), top + 1.0), font, fs)
+
+
+## True when a mark whose lowest row is [param bottom] reaches below
+## [param clip_y] (the top of the key hint strip).  # [lane:screens]
+static func clipped(bottom: float, clip_y: float) -> bool:
+	return bottom > clip_y
 
 
 ## A lane pennant with its top left at [param at]: crisp pixel rects in the
