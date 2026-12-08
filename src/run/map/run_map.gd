@@ -407,7 +407,7 @@ class _Strip:
 		# Embers, once tonight has earned some (a 0 says nothing yet).
 		if _run.embers_pending > 0:
 			MapIcons.draw_ember(self, Vector2(x + 4.0, 11), 1.1)
-			x = _t(str(_run.embers_pending), x + 12.0, P2.F4) + GAP
+			x = _t(str(_run.embers_pending), x + 12.0, UiPalette.EMBERS_TEXT) + GAP  # [lane:screens]
 		# Level and XP.
 		x = _t("LV %d" % _run.level, x, P2.N8) + 4.0
 		var xr := Rect2(x, 8, 56, 6)

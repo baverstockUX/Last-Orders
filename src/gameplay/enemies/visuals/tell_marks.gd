@@ -442,20 +442,104 @@ static func drop_ticks(ground: Vector2, radius: float, ring_w: float, tick: floa
 static func dress_hazard_plate(plate: Polygon2D, width: float) -> void:
 	if plate == null:
 		return
+	# Art round 9: the fire patch's treatment, drawn unshaded so it samples
+	# exact palette in every act: an Ink bar with an F3 bar inside it, Ink
+	# ticks between the teeth, and F3 teeth each edged in Ink.
+	plate.material = unshaded_material()
 	plate.color = P.INK
+	plate.polygon = _rect_poly(Rect2(0, PLATE_TOP_Y, width, PLATE_BOTTOM_Y - PLATE_TOP_Y))
+	var t: float = PLATE_TOP_Y
 	for x: float in plate_teeth(width):
-		var ink := Polygon2D.new()
-		ink.polygon = PackedVector2Array([Vector2(x - 1, 16), Vector2(x + 1.5, 12), Vector2(x + 4, 16)])
-		ink.color = P.INK
-		plate.add_child(ink)
-		var tooth := Polygon2D.new()
-		tooth.polygon = PackedVector2Array([Vector2(x, 16), Vector2(x + 1.5, 13), Vector2(x + 3, 16)])
-		tooth.color = P.TELL
-		plate.add_child(tooth)
-	var line := Polygon2D.new()
-	line.polygon = PackedVector2Array([Vector2(1, 15), Vector2(width - 1, 15), Vector2(width - 1, 16), Vector2(1, 16)])
-	line.color = P.TELL
-	plate.add_child(line)
+		_plate_part(plate, Rect2(x + 1.0, t - 4.0, 1.0, 1.0), P.INK)
+		_plate_part(plate, Rect2(x, t - 3.0, 3.0, 1.0), P.INK)
+		_plate_part(plate, Rect2(x - 1.0, t - 2.0, 5.0, 2.0), P.INK)
+	_plate_part(plate, Rect2(1, t + 1.0, width - 2.0, 2.0), P.TELL)
+	for x: float in plate_teeth(width):
+		_plate_part(plate, Rect2(x + 1.0, t - 3.0, 1.0, 1.0), P.TELL)
+		_plate_part(plate, Rect2(x, t - 2.0, 3.0, 3.0), P.TELL)
+	for x: float in plate_ticks(width):
+		_plate_part(plate, Rect2(x, PLATE_TOP_Y + 1.0, 1.0, 2.0), P.INK)
+
+
+## Art round 9: the hazard plate's top (its Ink edge) and bottom, px from
+## the trap's origin; the floor's top is at 16, so the plate sits on it.
+const PLATE_TOP_Y: float = 13.0
+const PLATE_BOTTOM_Y: float = 17.0
+
+
+## Art round 9: the x of each Ink tick in a hazard plate's F3 bar: one in
+## each gap between two teeth, whole px.
+static func plate_ticks(width: float) -> Array[float]:
+	var out: Array[float] = []
+	var teeth: Array[float] = plate_teeth(width)
+	for i: int in range(1, teeth.size()):
+		out.append(teeth[i] - 1.0)
+	return out
+
+
+static func _rect_poly(r: Rect2) -> PackedVector2Array:
+	return PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
+
+
+static func _plate_part(plate: Polygon2D, r: Rect2, col: Color) -> void:
+	if r.size.x <= 0.0 or r.size.y <= 0.0:
+		return
+	var part := Polygon2D.new()
+	part.polygon = _rect_poly(r)
+	part.color = col
+	part.use_parent_material = true
+	plate.add_child(part)
+
+
+static var _spike_tex: Dictionary = {}
+
+
+## Art round 9: a spike trap's spikes, one 16 px cell: four flat needles
+## (F3, or Flame F4 on the trigger beat when [param imminent]) each edged
+## in Ink, on an Ink edged F3 base. Unshaded, so no room light lifts them.
+static func spike_texture(imminent: bool) -> ImageTexture:
+	if _spike_tex.has(imminent):
+		return _spike_tex[imminent]
+	var img: Image = spike_image(imminent)
+	var tex: ImageTexture = ImageTexture.create_from_image(img)
+	_spike_tex[imminent] = tex
+	return tex
+
+
+## Art round 9: the pixels of [method spike_texture] (for tests).
+static func spike_image(imminent: bool) -> Image:
+	var img: Image = Image.create(16, 16, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var fill: Color = P.FLAME if imminent else P.TELL
+	var solid: Dictionary = {}
+	for s: int in 4:
+		var cx: int = 2 + s * 4
+		for y: int in range(4, 13):
+			var half: int = 0 if y < 8 else 1
+			for x: int in range(cx - half, cx + half + 1):
+				solid[Vector2i(x, y)] = fill
+	for x: int in range(0, 16):
+		solid[Vector2i(x, 13)] = P.INK
+		solid[Vector2i(x, 14)] = P.TELL
+		solid[Vector2i(x, 15)] = P.INK
+	for q: Vector2i in solid:
+		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var n: Vector2i = q + d
+			if n.x >= 0 and n.y >= 0 and n.x < 16 and n.y < 16 and not solid.has(n):
+				img.set_pixelv(n, P.INK)
+	for q: Vector2i in solid:
+		if q.x >= 0 and q.x < 16:
+			img.set_pixelv(q, solid[q])
+	return img
+
+
+## Art round 9: dresses one spike sprite of a trap: the flat Ink edged
+## needles of [method spike_texture], unshaded.
+static func dress_spike(spike: Sprite2D, imminent: bool) -> void:
+	if spike == null:
+		return
+	spike.texture = spike_texture(imminent)
+	spike.material = unshaded_material()
 
 
 ## Spacing of the teeth on a hazard plate, px.

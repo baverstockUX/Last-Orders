@@ -34,10 +34,11 @@ extends Control
 ## upper left, Ash N5 upper right, and two lower facets meeting at the
 ## bottom point (Ash left, Dusk right), with no band across the waist; a
 ## 1 px wide, 5 px tall Soot "1" with a 1 px flag on the N6 face, and a
-## 1 px Ink crack (one pixel a step) from the right corner to the lower
-## left that shares one pixel with the numeral (at the small size the
-## hexagon, one Bone facet line from the top point and the crack, no band
-## and no numeral) (Fumbler), a
+## 7 px Ink crack (one pixel a step) from the upper right facet to the
+## lower left facet that crosses the numeral's foot (at the small size the
+## hexagon, one Bone facet line from the top point, an Ash right facet
+## and a jagged 4 px crack that stops inside the face; no band and no
+## numeral) (Fumbler), a
 ## drawstring purse with a round Gold coin
 ## (Gold body, Honey rim on the bottom and right, Spark glint top left, Ink
 ## outline; no Flame) against its belly (Purse) and a heater shield with a
@@ -134,26 +135,26 @@ const EMBLEMS: Dictionary = {
 		"big": [
 			",,,,,11,,,,,",
 			",,,116611,,,",
-			",1176666511,",
-			"177762265551",
-			"177766265151",
-			"177666261551",
+			",1176626511,",
+			"177762265151",
+			"177766261551",
 			"177666216551",
 			"177666166551",
-			"155551444441",
-			",1151544411,",
+			"177661666551",
+			"155515444441",
+			",1115544411,",
 			",,,115411,,,",
 			",,,,,11,,,,,",
 		],
 		"small": [
 			",,,,11,,,,",
 			",,117611,,",
-			"1167666611",
-			"1676666161",
-			"1766661661",
-			"1666616661",
-			"1666166661",
-			"1161666611",
+			"1167661611",
+			"1676661551",
+			"1766616551",
+			"1666616551",
+			"1666666551",
+			"1166666511",
 			",,116611,,",
 			",,,,11,,,,",
 		],

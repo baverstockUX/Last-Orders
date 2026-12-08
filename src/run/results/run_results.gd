@@ -544,7 +544,7 @@ static func news_label_margin_right(left_margin: float, tag_w: float) -> float: 
 
 
 ## Columns between the "New" badge and the tavern button's right edge.  # [lane:screens]
-const NEWS_INSET_PX: float = 4.0
+const NEWS_INSET_PX: float = 7.0  # [lane:screens] round 9: clears the button's inner rim by 2 px
 
 
 ## Where the "New" badge [param tag] in size sits on a button at
@@ -772,7 +772,7 @@ func _embers_box() -> PanelContainer:
 	_embers_label = _label("0", &"LabelNumber")
 	# Embers are Flame (bible 4.1, 7), like the ember icon beside them; the 2x
 	# numerals are large text, so F4 on Umbra (4.1:1) passes AA large.
-	_embers_label.add_theme_color_override(&"font_color", UiPalette.readable_on(UiPalette.FLAME, UiKit.surface(&"inset"), UiPalette.AA_LARGE))  # [lane:screens]
+	_embers_label.add_theme_color_override(&"font_color", UiPalette.embers_text(UiKit.surface(&"inset")))  # [lane:screens]
 	top.add_child(_embers_label)
 	# The breakdown is written under the payout on the page itself, beside
 	# the seal ([method _footer]), where the page had spare room.

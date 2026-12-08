@@ -429,6 +429,7 @@ func _build() -> void:
 	_right.add_child(_ember_icon)
 	_ember_label = Label.new()
 	_ember_label.theme_type_variation = &"LabelHud"
+	_ember_label.add_theme_color_override(&"font_color", UiPalette.EMBERS_TEXT)  # [lane:screens]
 	_right.add_child(_ember_label)
 	_luck_box = HBoxContainer.new()
 	_luck_box.add_theme_constant_override(&"separation", 2)

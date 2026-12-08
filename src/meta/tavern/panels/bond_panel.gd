@@ -74,7 +74,7 @@ func _build() -> void:
 	ember.icon = &"ember"
 	ember.custom_minimum_size = Vector2(12, 12)
 	purse.add_child(ember)
-	_embers = label("", 11, P.N8)
+	_embers = label("", 11, UiPalette.embers_text(P.N2, false))  # [lane:screens] Embers are Flame (5.0:1 on Soot)
 	purse.add_child(_embers)
 	_refresh()
 

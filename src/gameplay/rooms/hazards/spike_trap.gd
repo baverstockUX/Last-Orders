@@ -29,6 +29,7 @@ func _build() -> void:
 		s.centered = false
 		s.position = o + Vector2(i * RoomLayout.TILE_PX, _HIDDEN_PX)
 		s.z_index = -1
+		TellMarks.dress_spike(s, false)  # [lane:combat] art round 9: flat F3 needles edged in Ink
 		add_child(s)
 		_spikes.append(s)
 	# The plate: a thin dark line on the floor lip that marks the trap at all times.
@@ -59,6 +60,7 @@ func _physics_process(delta: float) -> void:
 				_enter(Phase.EXTENDED, rules.num("extended_s", 0.8))
 				_hit.clear()
 				for s: Sprite2D in _spikes:
+					TellMarks.dress_spike(s, true)  # [lane:combat] art round 9: F4 on the trigger beat
 					var tw: Tween = s.create_tween()
 					tw.tween_property(s, "position:y", float(cells[0].y * RoomLayout.TILE_PX), 0.05).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 				if ctx.on_sfx.is_valid():
@@ -71,6 +73,7 @@ func _physics_process(delta: float) -> void:
 			if _t <= 0.0:
 				_enter(Phase.DORMANT, rules.num("dormant_s", 2.0))
 				for s: Sprite2D in _spikes:
+					TellMarks.dress_spike(s, false)  # [lane:combat] art round 9
 					var tw: Tween = s.create_tween()
 					tw.tween_property(s, "position:y", cells[0].y * RoomLayout.TILE_PX + _HIDDEN_PX, 0.25).set_ease(Tween.EASE_IN)
 

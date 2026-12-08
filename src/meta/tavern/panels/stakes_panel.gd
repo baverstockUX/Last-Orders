@@ -110,7 +110,7 @@ func _summary_strip() -> Control:
 	strip.add_theme_constant_override("separation", 6)
 	_stake_value = label("", 16, P.F6)
 	strip.add_child(_plaque(Stakes.word(db, "stake"), _stake_value, StakesIcons.rect(&"champion")))
-	_mult_value = label("", 16, P.F5)
+	_mult_value = label("", 16, UiPalette.embers_text(UiKit.surface(&"inset")))  # [lane:screens] Embers x N in the one Embers colour
 	var ember := PixelIcon.new()
 	ember.icon = &"ember"
 	ember.size_flags_vertical = Control.SIZE_SHRINK_CENTER

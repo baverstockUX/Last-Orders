@@ -177,6 +177,11 @@ const FLOOR_LIGHT_BIT: int = 1 << 12
 ## sits on its own patch of shadow (a value gap, art bible 4.5 "3:1 against
 ## the background directly behind them"). Alpha 0 turns it off.
 var halo_colour: Color = Color("#0E0A12")
+## Art round 9 ([lane:combat]): the halo colour per act where it differs
+## from [member halo_colour] (act number as a string to colour), so the
+## Act 2 halo is a cold shadow, not a warm Ink maroon on cold stone. An
+## act's own halo colour is drawn unshaded, so it lands on that colour.
+var halo_colour_by_act: Dictionary = {}
 var halo_alpha: float = 0.0
 var halo_radius_px: int = 40
 var halo_bands: Array[float] = [0.55, 0.8, 1.0]
@@ -273,6 +278,11 @@ func _init(block: Dictionary = {}, settings: Dictionary = {}) -> void:
 	character_layer = clampi(int(_num(ch, "light_layer", 10.0)), 2, 20)
 	var halo: Dictionary = _dict(ch, "halo")
 	halo_colour = _colour(halo, "colour", halo_colour)
+	halo_colour_by_act.clear()  # [lane:combat] art round 9
+	var hc: Variant = halo.get("colour_by_act", {})
+	if hc is Dictionary:
+		for k: Variant in hc:
+			halo_colour_by_act[str(k)] = Color.from_string(str(hc[k]), halo_colour)
 	halo_alpha = clampf(_num(halo, "alpha", 0.0), 0.0, 1.0)
 	halo_hero_over_pools = bool(halo.get("hero_over_pools", false))  # [lane:combat] art round 7
 	halo_radius_px = clampi(int(_num(halo, "radius_px", 40.0)), 8, 128)
@@ -469,6 +479,11 @@ func character_energy_for(act: int, boss: bool = false) -> float:
 ## Opacity of the figure halo (0 under [member legacy]).
 func halo_alpha_for() -> float:
 	return 0.0 if legacy else halo_alpha
+
+
+## Art round 9 ([lane:combat]): the figure halo's colour in [param act].
+func halo_colour_for(act: int) -> Color:
+	return halo_colour_by_act.get(str(act), halo_colour)
 
 
 ## Outer radii in pixels of the figure halo's bands.

@@ -19,6 +19,12 @@ uniform float rim_luma = 0.55;
 // exactly as painted; the gain lifts only the darker ones, so the light
 // steps never clip to a pale slab.
 uniform float keep_luma = 2.0;
+// Art round 9: the hurt blink's ghost frames. Under 1.0 the interior fill
+// shows at this alpha, while the outline (any opaque pixel touching a clear
+// one) and the rim stay fully opaque and the ring one in from the outline
+// all round shows the rim colour, so the hero keeps his edge and his 3:1 on
+// every blink frame.
+uniform float ghost_alpha = 1.0;
 
 float luma(vec3 c) {
 	return dot(c, vec3(0.299, 0.587, 0.114));
@@ -43,5 +49,17 @@ void fragment() {
 		is_rim = depth > inset && depth <= inset + rim_rows;
 	}
 	c.rgb = is_rim ? rim : min(luma(c.rgb) >= keep_luma ? c.rgb : c.rgb * gain, cap);
+	if (ghost_alpha < 1.0 && c.a > 0.5 && !is_rim) {
+		vec2 g = TEXTURE_PIXEL_SIZE;
+		float n = min(min(texture(TEXTURE, UV + vec2(g.x, 0.0)).a, texture(TEXTURE, UV - vec2(g.x, 0.0)).a),
+				min(texture(TEXTURE, UV + vec2(0.0, g.y)).a, texture(TEXTURE, UV - vec2(0.0, g.y)).a));
+		float n2 = min(min(texture(TEXTURE, UV + vec2(g.x * 2.0, 0.0)).a, texture(TEXTURE, UV - vec2(g.x * 2.0, 0.0)).a),
+				min(texture(TEXTURE, UV + vec2(0.0, g.y * 2.0)).a, texture(TEXTURE, UV - vec2(0.0, g.y * 2.0)).a));
+		if (n >= 0.5 && n2 < 0.5) {
+			c.rgb = rim;
+		} else if (n >= 0.5) {
+			c.a *= ghost_alpha;
+		}
+	}
 	COLOR = c;
 }

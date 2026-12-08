@@ -268,6 +268,8 @@ func _build_arena(r: ArenaRules, ctx: HazardContext, shelf_run: Array[Vector2i])
 	arena.shelf_run = shelf_run
 	_world.add_child(arena)
 	arena.setup(r, ctx, layout, _built.get("oneway") as TileMapLayer)
+	if _lighting != null:  # [lane:combat] art round 9: the shelf lip in the act's edge colour
+		_lighting.clamp_lips(arena)  # [lane:combat]
 
 
 func _spawn_player() -> void:

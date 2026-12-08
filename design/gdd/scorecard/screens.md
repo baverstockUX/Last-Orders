@@ -157,3 +157,14 @@ the plate, far lift, one-strength names, focus colours and cell sizes, assist li
 Tests: `tests/unit/screens_round7/` (no Spark focus in the builder, baked theme and fallback; Candle focus passes AA on
 the hover face; hostile text ramp; timeline trim; talk camera easing and bar limit; hood tip counts as covered).
 `tests/unit/ui/ui_kit_test.gd` now samples the hover face for the focus slot, since focus borrows it.
+
+## Round 9 (verdicts: `critics/screens-round8.md`; evidence: `round9/screens/`)
+
+- **One Embers text colour.** `UiPalette.EMBERS_TEXT` (Flame F4) and `UiPalette.embers_text(bg, large)`: Flame whenever it
+  passes AA (large text, Jersey 15 and up, needs 3:1; smaller text 4.5:1), never walking into Gold or Spark. Used by the
+  tavern HUD purse (now `LabelNumber`, Jersey 15, so Flame on Umbra at 4.1:1 is large text), the House Stakes
+  "Embers x1" plaque (16 px), the Bonds purse (Flame on Soot, 5.0:1), the results total, the map strip, the room HUD and
+  the Feats reward price.
+- **News badge inset.** `NEWS_INSET_PX` 4 to 7: the badge keeps 5 px of Oak fill before the button's inner rim (was 2).
+
+Tests: `tests/unit/screens_round9/`.

@@ -281,7 +281,7 @@ func _select(id: String) -> void:
 	icon.icon = &"ember"
 	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_detail_price.add_child(icon)
-	_detail_price.add_child(label(embers_text(book.reward(id)), 12, P.F5 if not book.is_claimed(id) else P.N6))
+	_detail_price.add_child(label(embers_text(book.reward(id)), 12, UiPalette.EMBERS_TEXT if not book.is_claimed(id) else P.N6))  # [lane:screens]
 	var gentle: String = gentle_mark(id) if book.is_done(id) else ""
 	if book.is_claimed(id):
 		_detail_state.text = book.text("state_claimed", "Paid")

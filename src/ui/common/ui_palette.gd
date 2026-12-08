@@ -208,3 +208,22 @@ static func semantic_text(key: StringName, bg: Color, safe: bool = false) -> Col
 	if key in RED_TEXT_KEYS and luminance(bg) < 0.18 and c in [GOLD, SPARK, CANDLE]:  # [lane:screens]
 		return FLAME  # [lane:screens]
 	return c
+
+
+## The one text colour for Embers amounts (art bible 4.1 and 7): Flame F4,
+## the colour of the ember icon. Gold means coin and crit, Candle the player's
+## own effects, so neither carries Embers.  # [lane:screens]
+const EMBERS_TEXT := FLAME  # [lane:screens]
+
+
+## [constant EMBERS_TEXT] for an Embers amount drawn on [param bg]. Flame
+## whenever it passes AA ([constant AA_LARGE] for [param large] text, Jersey 15
+## or bigger; [constant AA_BODY] otherwise): Flame on Umbra is 4.1:1 (large
+## only), on Soot 5.0:1. Where Flame fails, the walk never lands on Gold or
+## Spark (crits): Candle instead on a dark ground.  # [lane:screens]
+static func embers_text(bg: Color, large: bool = true) -> Color:  # [lane:screens]
+	var need: float = AA_LARGE if large else AA_BODY
+	if contrast_ratio(EMBERS_TEXT, bg) >= need:
+		return EMBERS_TEXT
+	var c: Color = readable_on(EMBERS_TEXT, bg, need)
+	return CANDLE if c in [GOLD, SPARK] else c

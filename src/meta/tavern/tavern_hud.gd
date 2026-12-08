@@ -56,7 +56,7 @@ func _ready() -> void:
 	ember.custom_minimum_size = Vector2(12, 12)
 	_ember_icon = ember
 	row.add_child(ember)
-	_embers = _label("0", &"LabelHud", UiPalette.readable_on(UiPalette.GOLD, on_inset))
+	_embers = _label("0", &"LabelNumber", UiPalette.embers_text(on_inset))  # [lane:screens] Embers are Flame, large (Jersey 15) on Umbra
 	row.add_child(_embers)
 	# Tonight's checklist, top left, on the kit inset panel with kit boxes.
 	var list := _panel(&"PanelInset")

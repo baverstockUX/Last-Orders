@@ -42,6 +42,10 @@ var floor_material: ShaderMaterial = null
 ## Art round 8 ([lane:combat]): the decor layer's light cap (set by
 ## [RoomBuilder]); it takes the room tint once the room is up.
 var decor_material: ShaderMaterial = null
+## Art round 9 ([lane:combat]): the material of an arena prop's lit lip
+## ([method clamp_lips]); null when no prop took one.
+var lip_material: ShaderMaterial = null
+var _lip_tinted: bool = false
 var _floor_tinted: bool = false
 var _decor_tinted: bool = false
 
@@ -141,6 +145,44 @@ static func decor_cap_material(cfg: RoomLightingConfig) -> ShaderMaterial:
 ## room tint): marks drawn with it land on their palette colour.
 static func unshaded_material() -> CanvasItemMaterial:
 	return TellMarks.unshaded_material()
+
+
+const LIP_CLAMP_SHADER: Shader = preload("res://src/gameplay/rooms/lighting/lip_clamp.gdshader")
+## Art round 9: the pale lip colour the shelf prop's art paints.
+const PROP_LIP_FROM := Color("#DCD98E")
+
+
+## Art round 9 ([lane:combat]): draws the lit top edge of each arena shelf
+## under [param root] in the act's top edge colour (the first
+## [method RoomLightingConfig.shown_edge_colours] row, as on the floors),
+## exactly and with no light, so no candle lifts it off the palette.
+## Returns how many sprites took the material.
+func clamp_lips(root: Node) -> int:
+	if root == null or _cfg == null:
+		return 0
+	var cols: Array[Color] = _cfg.shown_edge_colours(_act)
+	if cols.is_empty():
+		return 0
+	var used: int = 0
+	for n: Node in root.find_children("*", "AnimatedSprite2D", true, false):
+		var spr: AnimatedSprite2D = n
+		if not (spr.get_parent() is ArenaShelf) or spr.material != null:
+			continue
+		if lip_material == null:
+			lip_material = lip_clamp_material(cols[0])
+		spr.material = lip_material
+		used += 1
+	return used
+
+
+## Art round 9 ([lane:combat]): the lip clamp material that redraws
+## [constant PROP_LIP_FROM] pixels in [param lip] (for tests too).
+static func lip_clamp_material(lip: Color) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = LIP_CLAMP_SHADER
+	m.set_shader_parameter(&"lip_from", Vector3(PROP_LIP_FROM.r, PROP_LIP_FROM.g, PROP_LIP_FROM.b))
+	m.set_shader_parameter(&"lip_to", Vector3(lip.r, lip.g, lip.b))
+	return m
 
 
 const FLOOR_WARM_SHADER: Shader = preload("res://src/gameplay/rooms/lighting/floor_warm.gdshader")
@@ -276,7 +318,9 @@ func add_halo(figure: Node2D, size: Vector2) -> Sprite2D:
 	s.set_meta(&"figure_halo", true)
 	s.texture = LightPoolTexture.texture(_cfg.halo_band_radii(), _cfg.halo_band_alpha, _cfg.dither_px)  # [lane:combat] hard bands, no checker
 	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	s.modulate = Color(_cfg.halo_colour, a)
+	s.modulate = Color(_cfg.halo_colour_for(_act), a)  # [lane:combat] art round 9: per act
+	if _cfg.halo_colour_by_act.has(str(_act)):  # [lane:combat] art round 9: an act's own halo colour shows exactly (no light lifts it off the act's shadow)
+		s.material = unshaded_material()
 	s.z_as_relative = false
 	# Art round 3 ([lane:combat]): under the candle pools, so a pool stays
 	# a whole round disc and a halo never cuts it into a cone.
@@ -418,6 +462,10 @@ func _follow_hero() -> void:
 		var dt: Color = EnemyVisual.room_tint(self)
 		decor_material.set_shader_parameter(&"room_tint", Vector3(dt.r, dt.g, dt.b))
 		_decor_tinted = true
+	if lip_material != null and not _lip_tinted and is_inside_tree():  # [lane:combat] art round 9
+		var lt: Color = EnemyVisual.room_tint(self)
+		lip_material.set_shader_parameter(&"room_tint", Vector3(lt.r, lt.g, lt.b))
+		_lip_tinted = true
 	if not is_instance_valid(_hero):
 		_hero = get_tree().get_first_node_in_group(_cfg.hero_group) as Node2D if is_inside_tree() else null
 		if _hero != null and _hero_light == null and _cfg.hero_light_energy > 0.0 and _hero.find_children("*", "PointLight2D", true, false).is_empty():

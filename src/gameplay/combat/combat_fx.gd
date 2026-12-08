@@ -71,6 +71,7 @@ func _ready() -> void:
 	z_index = 50
 	global_position = Vector2.ZERO
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	material = TellMarks.unshaded_material()  # [lane:combat] art round 9: sparks and puffs sample their palette, no light lifts them to white
 	_overlay_layer = CanvasLayer.new()
 	_overlay_layer.layer = OVERLAY_LAYER
 	_overlay_layer.follow_viewport_enabled = true

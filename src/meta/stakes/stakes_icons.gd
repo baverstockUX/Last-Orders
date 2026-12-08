@@ -4,7 +4,7 @@ extends RefCounted
 ## pixel icons, filled silhouettes in 2 to 3 tones of one material each, in
 ## the [PaletteGrid] legend (art bible 4.1; the 1 px Ink outline is added;
 ## "," keeps a pixel clear with no outline, for steam and smoke). Redrawn for
-## art critiques rounds 3 to 8: every glyph says its wager, matches no
+## art critiques rounds 3 to 9: every glyph says its wager, matches no
 ## real-world mark and keeps its contrast on the oak list row as well as on
 ## Soot. The champion shield bears a Gold elite star; Boss Forms is a crown
 ## with a Spark left point and a 2 x 2 gem (Spark glint, Blood and Wine) set
@@ -21,17 +21,19 @@ extends RefCounted
 ## Honey rim) raised level with the base of a tall up arrow's head, the arrow
 ## Candle with a Honey shade on its right, a price going up (never an arrow
 ## on a circle); Cold Hearths is a fireplace wider than tall, Ink outlined
-## all round, a Bone mantel, Ash stone side columns round an arched
+## all round, a Bone mantel that overhangs the Ash stone columns by 1 px
+## each side (Ink under its ends), each column broken by one staggered
+## Dusk mortar pixel, round an arched
 ## opening (top corners rounded by 1 px) filled with Ink and Soot, a cold
-## black mouth; a 6 px Dark oak log with an Oak top edge lies on the hearth
-## stone, 2 Frost ash pixels on the log and beside it (never a matched
-## pair, which read as eyes), and a smoke wisp rising in 2 curved
-## steps (Pewter, then Ash) from the mantel's right end; Thin Broth steams one thin wisp; Lean Purses is a
-## money sack (a gathered ruffle above the neck, a Honey rim on its left,
-## Ink outline all round, its top third folded over on one Dark oak line,
-## both sides pinched in 1 px at mid height and a flat bottom, so it hangs
-## empty) tied with a 4 px Honey cord whose two ends point up and out at 45
-## degrees within the neck width plus 1, and its last coin (2 x 2, Spark top left, Gold, Ink
+## black mouth; a 5 px Dark oak log with an Oak top edge lies on the hearth
+## stone, which steps out past the columns like the mantel; 2 Frost ash
+## pixels above the log and beside it (never a matched pair, which read
+## as eyes), and no smoke; Thin Broth steams one thin wisp; Lean Purses is a
+## money sack (a solid gathered ruffle above the neck, a 4 px Honey cord
+## with one Honey tie end hanging down and to the right, a Honey rim on its
+## left, Ink outline all round) hanging as one slack bag whose belly is
+## wider than its rounded base, with a 2 px Oak fold,
+## and its last coin (2 x 2, Spark top left, Gold, Ink
 ## outline) falling clear of it below and to the right; Ill Omen is a thick iron horseshoe heels down (Bone top edge
 ## on Pewter, as the HUD luck tokens), short arms flaring at the heels, Ink
 ## nail holes and an Arcane drip; The House's Cut is a coin cut in two: two
@@ -119,16 +121,16 @@ const ICONS: Dictionary = {
 		"............",
 	],
 	&"hearth": [
-		",,,,,,,,,,5,",
-		",,,,,,,,,6,,",
-		".........,6,",
+		"............",
+		"............",
+		"............",
 		".7777777777.",
-		".6555455556.",
-		".5511111155.",
-		".5112222115.",
-		".5222k22225.",
-		".52cccccc25.",
-		".5kbbbbbb25.",
+		"..65545556..",
+		"..55111155..",
+		"..41222215..",
+		"..522k2225..",
+		"..5ccccc24..",
+		"..5bbbbbk5..",
 		".4444444444.",
 		"............",
 	],
@@ -147,15 +149,15 @@ const ICONS: Dictionary = {
 		"............",
 	],
 	&"purse": [
-		"...eddc.....",
-		"..e.dc.e....",
-		"...eeee.....",
+		".....edc....",
+		"....eddcc...",
+		"....eeeee...",
+		"....eddc.e..",
+		"...eddddc...",
 		"..edddddc...",
-		".eedddddc...",
-		".ebbbbbbc...",
-		"..eddddc....",
-		".eddddddc...",
-		".dccccccc...",
+		".edddddcdc..",
+		".edddddcdc..",
+		"..ecccccc...",
 		".........FE.",
 		".........EE.",
 		"............",
