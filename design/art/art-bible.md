@@ -233,6 +233,9 @@ a luminance contrast of at least 3:1 against the background directly behind them
 | Patrons (Pip 36, Tobin 46, Mara 50, Ysolde 54, Brenna 54) | 36 to 54 px | 96 x 80 | Bottom centre |
 | Dialogue portraits | Head and shoulders | 96 x 96 | Eyes on row 36 to 40 |
 
+Cell exception: the Card Knight's sheet uses a 128 x 80 cell (anchor [64, 79]), not the grunt row's 96 x 80,
+because its lance thrust reaches 60 px past the anchor; its standing height stays 52 px.
+
 These sizes double the feel prototype's 12 x 24 px hurtbox. The game-designer and gameplay
 programmer must rescale hurtboxes, attack boxes, jump and run values to match (flagged, not
 decided here). The brief's guide of 48 to 64 px is met at its low end, which keeps rooms readable

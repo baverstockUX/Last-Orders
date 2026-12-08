@@ -32,6 +32,10 @@ var oneway_gain: float = 1.0
 var edge_px: int = 2
 ## Height in pixels of the lit top edge on one-way planks (0 to 2).
 var oneway_edge_px: int = 1
+## Act ("1".."3") -> plank edge height for that act alone (0 leaves the
+## plank's own painted lip showing). An act not listed uses
+## [member oneway_edge_px].
+var oneway_edge_px_by_act: Dictionary = {}
 ## Brightness multiplier of the lit edge, to hold its value under the gloom.
 var edge_gain: float = 1.0
 ## Act ("1".."3") -> [top row colour, second row colour] as hex strings.
@@ -122,6 +126,7 @@ func _init(block: Dictionary = {}, settings: Dictionary = {}) -> void:
 	oneway_gain = clampf(_num(plane, "oneway_gain", 1.0), 0.5, 2.0)
 	edge_px = clampi(int(_num(plane, "edge_px", 2.0)), 0, 2)
 	oneway_edge_px = clampi(int(_num(plane, "oneway_edge_px", 1.0)), 0, 2)
+	oneway_edge_px_by_act = _dict(plane, "oneway_edge_px_by_act")
 	edge_gain = clampf(_num(plane, "edge_gain", 1.0), 0.5, 3.0)
 	var e: Dictionary = _dict(plane, "edges")
 	edges = e if not e.is_empty() else DEFAULT_EDGES
@@ -247,6 +252,13 @@ func pool_alpha_for(act: int) -> float:
 ## Colour of candle pools in [param act] (the act's override, else the base).
 func pool_colour_for(act: int) -> Color:
 	return _colour(pool_act_colours, str(act), pool_colour)
+
+
+## Height in pixels (0 to 2) of the lit edge drawn over one-way planks in
+## [param act]: its own entry in [member oneway_edge_px_by_act], else
+## [member oneway_edge_px].
+func oneway_edge_px_for(act: int) -> int:
+	return clampi(int(_num(oneway_edge_px_by_act, str(act), float(oneway_edge_px))), 0, 2)
 
 
 ## The two lit edge colours for [param act], brightest (top row) first, with

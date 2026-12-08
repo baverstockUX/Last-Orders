@@ -1,0 +1,114 @@
+# Fight layer run log (xvfb, dummy audio driver, debug build)
+# Command per act: godot --path . --rendering-driver opengl3 --audio-driver Dummy --quit-after 2400 -- --no-tips --route=combat_room --room-autoclear --act=N --fight-layer-log
+# --room-autoclear kills each enemy 0.6 s after it spawns, so the fight is short. gain: linear fight gain; layer_db: the layer player's volume; diff_ms: layer position minus music position.
+
+## act 1
+FightLayer: t=0.15 cue=music_act1 alive=0 target=0.00 gain=0.000 music_db=-81.5 layer_db=-80.0 music_pos=0.0027 layer_pos=0.0027 diff_ms=0.00 restarts=0
+FightLayer: t=0.47 cue=music_act1 alive=0 target=0.00 gain=0.000 music_db=-11.4 layer_db=-80.0 music_pos=1.2080 layer_pos=1.2080 diff_ms=0.00 restarts=0
+FightLayer: t=0.75 cue=music_act1 alive=0 target=0.00 gain=0.000 music_db=-5.3 layer_db=-80.0 music_pos=1.4880 layer_pos=1.4880 diff_ms=0.00 restarts=0
+FightLayer: t=1.01 cue=music_act1 alive=0 target=0.00 gain=0.000 music_db=-3.2 layer_db=-80.0 music_pos=1.7653 layer_pos=1.7653 diff_ms=0.00 restarts=0
+FightLayer: t=1.29 cue=music_act1 alive=0 target=0.00 gain=0.000 music_db=-2.0 layer_db=-80.0 music_pos=2.0453 layer_pos=2.0453 diff_ms=0.00 restarts=0
+CombatRoom: wave 1 / 2
+CombatRoom: spawned cellar_grunt at (104.0, 320.0)
+FightLayer: t=1.55 cue=music_act1 alive=1 target=1.00 gain=0.272 music_db=-1.6 layer_db=-26.7 music_pos=2.3227 layer_pos=2.3227 diff_ms=0.00 restarts=0
+FightLayer: t=1.83 cue=music_act1 alive=1 target=1.00 gain=0.851 music_db=-1.5 layer_db=-8.0 music_pos=2.6027 layer_pos=2.6027 diff_ms=0.00 restarts=0
+FightLayer: t=2.10 cue=music_act1 alive=0 target=1.00 gain=1.000 music_db=-1.5 layer_db=-6.0 music_pos=2.7867 layer_pos=2.7867 diff_ms=0.00 restarts=0
+FightLayer: t=2.36 cue=music_act1 alive=0 target=1.00 gain=1.000 music_db=-1.5 layer_db=-6.0 music_pos=3.0667 layer_pos=3.0667 diff_ms=0.00 restarts=0
+FightLayer: t=2.62 cue=music_act1 alive=0 target=1.00 gain=1.000 music_db=-1.5 layer_db=-6.0 music_pos=3.3440 layer_pos=3.3440 diff_ms=0.00 restarts=0
+FightLayer: t=2.88 cue=music_act1 alive=0 target=1.00 gain=1.000 music_db=-1.5 layer_db=-6.0 music_pos=3.6240 layer_pos=3.6240 diff_ms=0.00 restarts=0
+FightLayer: t=3.14 cue=music_act1 alive=0 target=1.00 gain=1.000 music_db=-1.5 layer_db=-6.0 music_pos=3.8107 layer_pos=3.8107 diff_ms=0.00 restarts=0
+FightLayer: t=3.40 cue=music_act1 alive=0 target=1.00 gain=1.000 music_db=-1.5 layer_db=-6.0 music_pos=4.0880 layer_pos=4.0880 diff_ms=0.00 restarts=0
+CombatRoom: wave 2 / 2
+CombatRoom: spawned cellar_grunt at (536.0, 208.0)
+FightLayer: t=3.68 cue=music_act1 alive=1 target=1.00 gain=1.000 music_db=-1.5 layer_db=-6.0 music_pos=4.3653 layer_pos=4.3653 diff_ms=0.00 restarts=0
+CombatRoom: spawned cellar_grunt at (568.0, 320.0)
+FightLayer: t=3.93 cue=music_act1 alive=2 target=1.00 gain=1.000 music_db=-1.5 layer_db=-6.0 music_pos=4.6453 layer_pos=4.6453 diff_ms=0.00 restarts=0
+FightLayer: t=4.20 cue=music_act1 alive=2 target=1.00 gain=1.000 music_db=-1.5 layer_db=-6.0 music_pos=4.9227 layer_pos=4.9227 diff_ms=0.00 restarts=0
+CombatRoom: cleared
+FightLayer: t=4.48 cue=music_act1 alive=0 target=0.00 gain=1.023 music_db=-1.5 layer_db=-5.8 music_pos=5.2027 layer_pos=5.2027 diff_ms=0.00 restarts=0
+FightLayer: t=4.73 cue=music_act1 alive=0 target=0.00 gain=1.001 music_db=-1.5 layer_db=-6.0 music_pos=5.3893 layer_pos=5.3893 diff_ms=0.00 restarts=0
+FightLayer: t=4.99 cue=music_act1 alive=0 target=0.00 gain=0.954 music_db=-1.5 layer_db=-6.3 music_pos=5.6667 layer_pos=5.6667 diff_ms=0.00 restarts=0
+FightLayer: t=5.26 cue=music_act1 alive=0 target=0.00 gain=0.881 music_db=-1.5 layer_db=-6.9 music_pos=5.9467 layer_pos=5.9467 diff_ms=0.00 restarts=0
+FightLayer: t=5.53 cue=music_act1 alive=0 target=0.00 gain=0.786 music_db=-1.5 layer_db=-7.9 music_pos=6.2240 layer_pos=6.2240 diff_ms=0.00 restarts=0
+FightLayer: t=5.81 cue=music_act1 alive=0 target=0.00 gain=0.664 music_db=-1.5 layer_db=-9.4 music_pos=6.5040 layer_pos=6.5040 diff_ms=0.00 restarts=0
+FightLayer: t=6.07 cue=music_act1 alive=0 target=0.00 gain=0.535 music_db=-1.5 layer_db=-11.2 music_pos=6.6880 layer_pos=6.6880 diff_ms=0.00 restarts=0
+FightLayer: t=6.33 cue=music_act1 alive=0 target=0.00 gain=0.386 music_db=-1.5 layer_db=-13.8 music_pos=6.9680 layer_pos=6.9680 diff_ms=0.00 restarts=0
+
+## act 3
+FightLayer: t=0.15 cue=music_act1 alive=0 target=0.00 gain=0.000 music_db=-81.5 layer_db=-80.0 music_pos=0.0027 layer_pos=0.0027 diff_ms=0.00 restarts=0
+FightLayer: t=0.48 cue=music_act1 alive=0 target=0.00 gain=0.000 music_db=-11.4 layer_db=-80.0 music_pos=1.7653 layer_pos=1.7653 diff_ms=0.00 restarts=0
+FightLayer: t=0.48 cue=music_act3 alive=0 target=0.00 gain=0.000 music_db=-81.5 layer_db=-80.0 music_pos=0.6507 layer_pos=0.6507 diff_ms=0.00 restarts=0
+FightLayer: t=0.75 cue=music_act3 alive=0 target=0.00 gain=0.000 music_db=-10.8 layer_db=-80.0 music_pos=0.9307 layer_pos=0.9307 diff_ms=0.00 restarts=0
+FightLayer: t=1.03 cue=music_act3 alive=0 target=0.00 gain=0.000 music_db=-6.1 layer_db=-80.0 music_pos=1.3013 layer_pos=1.3013 diff_ms=0.00 restarts=0
+FightLayer: t=1.30 cue=music_act3 alive=0 target=0.00 gain=0.000 music_db=-3.7 layer_db=-80.0 music_pos=1.4880 layer_pos=1.4880 diff_ms=0.00 restarts=0
+CombatRoom: wave 1 / 2
+CombatRoom: spawned card_knight at (216.0, 320.0)
+FightLayer: t=1.57 cue=music_act3 alive=1 target=1.00 gain=0.362 music_db=-2.3 layer_db=-22.5 music_pos=1.7653 layer_pos=1.7653 diff_ms=0.00 restarts=0
+FightLayer: t=1.87 cue=music_act3 alive=1 target=1.00 gain=0.919 music_db=-1.6 layer_db=-7.7 music_pos=2.0453 layer_pos=2.0453 diff_ms=0.00 restarts=0
+FightLayer: t=2.13 cue=music_act3 alive=0 target=1.00 gain=1.000 music_db=-1.5 layer_db=-6.0 music_pos=2.3227 layer_pos=2.3227 diff_ms=0.00 restarts=0
+FightLayer: t=2.41 cue=music_act3 alive=0 target=1.00 gain=1.000 music_db=-1.5 layer_db=-6.0 music_pos=2.6027 layer_pos=2.6027 diff_ms=0.00 restarts=0
+FightLayer: t=2.66 cue=music_act3 alive=0 target=1.00 gain=1.000 music_db=-1.5 layer_db=-6.0 music_pos=2.7867 layer_pos=2.7867 diff_ms=0.00 restarts=0
+FightLayer: t=2.97 cue=music_act3 alive=0 target=1.00 gain=1.000 music_db=-1.5 layer_db=-6.0 music_pos=3.1600 layer_pos=3.1600 diff_ms=0.00 restarts=0
+FightLayer: t=3.27 cue=music_act3 alive=0 target=1.00 gain=1.000 music_db=-1.5 layer_db=-6.0 music_pos=3.5307 layer_pos=3.5307 diff_ms=0.00 restarts=0
+FightLayer: t=3.57 cue=music_act3 alive=0 target=1.00 gain=1.000 music_db=-1.5 layer_db=-6.0 music_pos=3.8107 layer_pos=3.8107 diff_ms=0.00 restarts=0
+CombatRoom: wave 2 / 2
+CombatRoom: spawned cellar_archer at (440.0, 128.0)
+FightLayer: t=3.84 cue=music_act3 alive=1 target=1.00 gain=1.000 music_db=-1.5 layer_db=-6.0 music_pos=4.0880 layer_pos=4.0880 diff_ms=0.00 restarts=0
+CombatRoom: spawned chip_golem at (552.0, 320.0)
+FightLayer: t=4.11 cue=music_act3 alive=2 target=1.00 gain=1.000 music_db=-1.5 layer_db=-6.0 music_pos=4.2747 layer_pos=4.2747 diff_ms=0.00 restarts=0
+FightLayer: t=4.37 cue=music_act3 alive=1 target=1.12 gain=1.014 music_db=-1.5 layer_db=-5.9 music_pos=4.5520 layer_pos=4.5520 diff_ms=0.00 restarts=0
+CombatRoom: cleared
+FightLayer: t=4.63 cue=music_act3 alive=0 target=0.00 gain=1.001 music_db=-1.5 layer_db=-5.9 music_pos=4.8320 layer_pos=4.8320 diff_ms=0.00 restarts=0
+FightLayer: t=4.90 cue=music_act3 alive=0 target=0.00 gain=0.868 music_db=-1.5 layer_db=-6.9 music_pos=5.1093 layer_pos=5.1093 diff_ms=0.00 restarts=0
+FightLayer: t=5.17 cue=music_act3 alive=0 target=0.00 gain=0.644 music_db=-1.5 layer_db=-9.1 music_pos=5.2960 layer_pos=5.2960 diff_ms=0.00 restarts=0
+FightLayer: t=5.42 cue=music_act3 alive=0 target=0.00 gain=0.367 music_db=-1.5 layer_db=-11.6 music_pos=5.5733 layer_pos=5.5733 diff_ms=0.00 restarts=0
+FightLayer: t=5.67 cue=music_act3 alive=0 target=0.00 gain=0.054 music_db=-1.5 layer_db=-23.6 music_pos=5.8533 layer_pos=5.8533 diff_ms=0.00 restarts=0
+FightLayer: t=5.94 cue=music_act3 alive=0 target=0.00 gain=0.000 music_db=-1.5 layer_db=-80.0 music_pos=6.0373 layer_pos=6.0373 diff_ms=0.00 restarts=0
+FightLayer: t=6.24 cue=music_act3 alive=0 target=0.00 gain=0.000 music_db=-1.5 layer_db=-80.0 music_pos=6.3173 layer_pos=6.3173 diff_ms=0.00 restarts=0
+FightLayer: t=6.54 cue=music_act3 alive=0 target=0.00 gain=0.000 music_db=-1.5 layer_db=-80.0 music_pos=6.6880 layer_pos=6.6880 diff_ms=0.00 restarts=0
+
+## act 2
+FightLayer: t=0.15 cue=music_act1 alive=0 target=0.00 gain=0.000 music_db=-81.5 layer_db=-80.0 music_pos=0.0027 layer_pos=0.0027 diff_ms=0.00 restarts=0
+FightLayer: t=0.46 cue=music_act1 alive=0 target=0.00 gain=0.000 music_db=-11.5 layer_db=-80.0 music_pos=1.3947 layer_pos=1.3947 diff_ms=0.00 restarts=0
+CombatRoom: wave 1 / 2
+CombatRoom: spawned drowned_thrall at (104.0, 320.0)
+CombatRoom: wave 2 / 2
+CombatRoom: spawned bilge_crab at (392.0, 128.0)
+CombatRoom: spawned choir_wisp at (568.0, 320.0)
+CombatRoom: cleared
+
+(act 2 prints no FightLayer lines: its track ships no layer.)
+
+## act 1, re-run 2026-12-07 20:15 UTC against the current shared audio_director.gd (shows the last-enemy lift: target 1.12 at alive=1 of 2)
+FightLayer: t=0.15 cue=music_act1 alive=0 target=0.00 gain=0.000 music_db=-81.5 layer_db=-80.0 music_pos=0.0027 layer_pos=0.0027 diff_ms=0.00 restarts=0
+FightLayer: t=0.47 cue=music_act1 alive=0 target=0.00 gain=0.000 music_db=-11.4 layer_db=-80.0 music_pos=1.3947 layer_pos=1.3947 diff_ms=0.00 restarts=0
+FightLayer: t=0.74 cue=music_act1 alive=0 target=0.00 gain=0.000 music_db=-5.4 layer_db=-80.0 music_pos=1.6720 layer_pos=1.6720 diff_ms=0.00 restarts=0
+FightLayer: t=1.00 cue=music_act1 alive=0 target=0.00 gain=0.000 music_db=-3.3 layer_db=-80.0 music_pos=1.9520 layer_pos=1.9520 diff_ms=0.00 restarts=0
+FightLayer: t=1.25 cue=music_act1 alive=0 target=0.00 gain=0.000 music_db=-2.1 layer_db=-80.0 music_pos=2.1387 layer_pos=2.1387 diff_ms=0.00 restarts=0
+CombatRoom: wave 1 / 2
+CombatRoom: spawned cellar_grunt at (104.0, 320.0)
+FightLayer: t=1.51 cue=music_act1 alive=1 target=1.00 gain=0.255 music_db=-1.6 layer_db=-25.9 music_pos=2.4160 layer_pos=2.4160 diff_ms=0.00 restarts=0
+FightLayer: t=1.78 cue=music_act1 alive=1 target=1.00 gain=0.820 music_db=-1.5 layer_db=-8.4 music_pos=2.6960 layer_pos=2.6960 diff_ms=0.00 restarts=0
+FightLayer: t=2.07 cue=music_act1 alive=0 target=1.00 gain=1.000 music_db=-1.5 layer_db=-6.0 music_pos=2.9733 layer_pos=2.9733 diff_ms=0.00 restarts=0
+FightLayer: t=2.34 cue=music_act1 alive=0 target=1.00 gain=1.000 music_db=-1.5 layer_db=-6.0 music_pos=3.2533 layer_pos=3.2533 diff_ms=0.00 restarts=0
+FightLayer: t=2.61 cue=music_act1 alive=0 target=1.00 gain=1.000 music_db=-1.5 layer_db=-6.0 music_pos=3.5307 layer_pos=3.5307 diff_ms=0.00 restarts=0
+FightLayer: t=2.88 cue=music_act1 alive=0 target=1.00 gain=1.000 music_db=-1.5 layer_db=-6.0 music_pos=3.8107 layer_pos=3.8107 diff_ms=0.00 restarts=0
+FightLayer: t=3.15 cue=music_act1 alive=0 target=1.00 gain=1.000 music_db=-1.5 layer_db=-6.0 music_pos=3.9947 layer_pos=3.9947 diff_ms=0.00 restarts=0
+FightLayer: t=3.41 cue=music_act1 alive=0 target=1.00 gain=1.000 music_db=-1.5 layer_db=-6.0 music_pos=4.2747 layer_pos=4.2747 diff_ms=0.00 restarts=0
+CombatRoom: wave 2 / 2
+CombatRoom: spawned cellar_grunt at (536.0, 208.0)
+FightLayer: t=3.66 cue=music_act1 alive=1 target=1.00 gain=1.000 music_db=-1.5 layer_db=-6.0 music_pos=4.5520 layer_pos=4.5520 diff_ms=0.00 restarts=0
+CombatRoom: spawned cellar_grunt at (568.0, 320.0)
+FightLayer: t=3.96 cue=music_act1 alive=2 target=1.00 gain=1.000 music_db=-1.5 layer_db=-6.0 music_pos=4.8320 layer_pos=4.8320 diff_ms=0.00 restarts=0
+FightLayer: t=4.21 cue=music_act1 alive=2 target=1.00 gain=1.000 music_db=-1.5 layer_db=-6.0 music_pos=5.0160 layer_pos=5.0160 diff_ms=0.00 restarts=0
+CombatRoom: cleared
+FightLayer: t=4.47 cue=music_act1 alive=0 target=0.00 gain=1.021 music_db=-1.5 layer_db=-5.8 music_pos=5.2960 layer_pos=5.2960 diff_ms=0.00 restarts=0
+FightLayer: t=4.74 cue=music_act1 alive=0 target=0.00 gain=0.996 music_db=-1.5 layer_db=-6.0 music_pos=5.5733 layer_pos=5.5733 diff_ms=0.00 restarts=0
+FightLayer: t=5.01 cue=music_act1 alive=0 target=0.00 gain=0.944 music_db=-1.5 layer_db=-6.4 music_pos=5.8533 layer_pos=5.8533 diff_ms=0.00 restarts=0
+FightLayer: t=5.30 cue=music_act1 alive=0 target=0.00 gain=0.861 music_db=-1.5 layer_db=-7.1 music_pos=6.0373 layer_pos=6.0373 diff_ms=0.00 restarts=0
+FightLayer: t=5.58 cue=music_act1 alive=0 target=0.00 gain=0.754 music_db=-1.5 layer_db=-8.3 music_pos=6.3173 layer_pos=6.3173 diff_ms=0.00 restarts=0
+FightLayer: t=5.88 cue=music_act1 alive=0 target=0.00 gain=0.619 music_db=-1.5 layer_db=-9.9 music_pos=6.5947 layer_pos=6.5947 diff_ms=0.00 restarts=0
+FightLayer: t=6.14 cue=music_act1 alive=0 target=0.00 gain=0.481 music_db=-1.5 layer_db=-11.9 music_pos=6.8747 layer_pos=6.8747 diff_ms=0.00 restarts=0
+FightLayer: t=6.41 cue=music_act1 alive=0 target=0.00 gain=0.325 music_db=-1.5 layer_db=-15.1 music_pos=7.1520 layer_pos=7.1520 diff_ms=0.00 restarts=0
+
+# Note: with the Dummy driver playback positions advance in mix blocks, so diff_ms=0.00 shows both voices start and step together; it is not a measurement of audible sync (that is in measurements.md).

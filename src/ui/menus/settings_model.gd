@@ -52,6 +52,7 @@ const SPECS: Array[Dictionary] = [
 		"min": 0, "max": 100, "step": 5, "suffix": "%"},
 	{"key": "volume_ambience", "tab": &"audio", "kind": &"slider", "label": "Ambience",
 		"min": 0, "max": 100, "step": 5, "suffix": "%"},
+	{"key": "dialogue_blips", "tab": &"audio", "kind": &"toggle", "label": "Dialogue blips", "default": true},
 	{"key": "controller_rumble", "tab": &"controls", "kind": &"toggle", "label": "Controller rumble", "default": true,
 		"pad_only": true},
 	{"key": "pad_prompts", "tab": &"controls", "kind": &"choice", "label": "Button prompts", "pad_only": true,

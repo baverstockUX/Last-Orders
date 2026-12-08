@@ -28,6 +28,13 @@ extends Node2D
 ## inside 0.35 s, takes no input and follows Reduce motion and Reduce
 ## flashing. The wash sits on its own canvas layer under the HUD.
 ##
+## Hit sparks, ground dust and spell puffs are painted sprite sheets when
+## balance.combat.fx style is "painted" ([PaintedFx]; assets/art/vfx/): 4 to
+## 6 hand-authored frames each, drawn 1:1 on the pixel grid and never faded
+## (they end by breaking up). Style "code" keeps the old code-drawn shards
+## and soft puffs for comparison; a missing sheet falls back to them too.
+## Debug builds: --fx-style=code|painted overrides the data.
+##
 ## The node is top level, so add it anywhere (the player keeps one as a child)
 ## and pass world positions. Randomness is cosmetic only ([member rng]).
 
@@ -38,6 +45,8 @@ const KIND_PARTICLE: int = 3
 const KIND_RING: int = 4
 const KIND_GHOST: int = 5
 const KIND_SHARDS: int = 6
+## A painted sprite-sheet effect ([PaintedFx], balance.combat.fx.painted).
+const KIND_SHEET: int = 7
 
 ## The overlay canvas layer: above the world and its ambient tint (layer 0),
 ## below the HUD (layer 10).
@@ -74,6 +83,55 @@ func _ready() -> void:
 	for f: int in HudArt.CRIT_FRAMES:
 		HudArt.crit_frame(f, false)
 		HudArt.crit_frame(f, true)
+	_start_debug_demo()
+
+
+# Debug builds: --fx-demo=<seconds> plays every spark, dust and puff once
+# round this node's parent (the player) that many seconds in, for evidence
+# captures in a real room. With --fx-demo-frame=<n> each painted effect is
+# held on frame n (and dropped when it has no such frame), so a capture at
+# any later moment shows that exact frame.
+func _start_debug_demo() -> void:
+	if not OS.is_debug_build():
+		return
+	var at: float = -1.0
+	var hold: int = -1
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--fx-demo="):
+			at = a.trim_prefix("--fx-demo=").to_float()
+		elif a.begins_with("--fx-demo-frame="):
+			hold = a.trim_prefix("--fx-demo-frame=").to_int()
+	if at < 0.0:
+		return
+	await get_tree().create_timer(at).timeout
+	var host: Node2D = get_parent() as Node2D
+	var o: Vector2 = host.global_position if host != null else Vector2.ZERO
+	var before: int = _fx.size()
+	_spark(o + Vector2(50, -30), HitFeedback.STYLE_NORMAL, 1)
+	_spark(o + Vector2(50, -70), HitFeedback.STYLE_BUFFED, -1)
+	_spark(o + Vector2(284, -44), HitFeedback.STYLE_CRIT, 1)
+	dust(o + Vector2(112, 0), 0)
+	dust(o + Vector2(190, 0), 1)
+	step_dust(o + Vector2(232, 0), 1)
+	puff(o + Vector2(104, -36), CombatPalette.CANDLE, 14.0)
+	puff(o + Vector2(144, -36), CombatPalette.PEWTER, 10.0)
+	puff(o + Vector2(184, -36), CombatPalette.BONE, 10.0)
+	puff(o + Vector2(104, -80), CombatPalette.ARCANE_LIGHT, 8.0)
+	puff(o + Vector2(148, -80), CombatPalette.FLAME, 10.0)
+	puff(o + Vector2(192, -80), CombatPalette.EMBER_RED, 16.0)
+	puff(o + Vector2(232, -76), CombatPalette.LICHEN, 14.0)
+	if hold < 0:
+		return
+	for i: int in range(_fx.size() - 1, before - 1, -1):
+		var e: Dictionary = _fx[i]
+		var gone: bool = int(e["k"]) == KIND_SPARK and hold >= HudArt.CRIT_FRAMES
+		if gone or int(e["k"]) == KIND_PARTICLE or (int(e["k"]) == KIND_SHEET and hold >= int(e["frames"])):
+			_fx.remove_at(i)
+			continue
+		if int(e["k"]) == KIND_SPARK:
+			e["frame_s"] = _f("crit_frame_s", 0.04)
+		e["hold"] = true
+		e["t"] = (float(hold) + 0.5) * float(e.get("frame_s", float(e["life"]) / 5.0))
 
 
 func _f(key: String, fallback: float) -> float:
@@ -106,9 +164,15 @@ func _spark(pos: Vector2, style: StringName, dir: int) -> void:
 		HitFeedback.STYLE_FUMBLE:
 			puff(pos, CombatPalette.PEWTER, 10.0)
 		HitFeedback.STYLE_BUFFED:
+			if _sheet(PaintedFx.spark_sheet(_painted(), true), pos, dir):
+				burst(pos, PaintedFx.spark_particles(_painted(), 4), [CombatPalette.ICE, CombatPalette.FROST], 140.0)
+				return
 			_add({"k": KIND_SHARDS, "p": pos, "life": _f("spark_s", 0.2), "dir": dir, "c0": CombatPalette.ICE, "c1": CombatPalette.FROST})
 			burst(pos, 4, [CombatPalette.ICE, CombatPalette.FROST], 140.0)
 		_:
+			if _sheet(PaintedFx.spark_sheet(_painted(), false), pos, dir):
+				burst(pos, PaintedFx.spark_particles(_painted(), 6), [CombatPalette.STRAW, CombatPalette.CANDLE], 160.0)
+				return
 			_add({"k": KIND_SHARDS, "p": pos, "life": _f("spark_s", 0.2), "dir": dir, "c0": CombatPalette.CANDLE, "c1": CombatPalette.STRAW})
 			burst(pos, 6, [CombatPalette.STRAW, CombatPalette.CANDLE], 160.0)
 
@@ -181,17 +245,62 @@ static func crit_frame_at(t: float, frame_s: float) -> int:
 	return clampi(int(floorf(t / maxf(frame_s, 0.01))), 0, HudArt.CRIT_FRAMES - 1)
 
 
-## A soft puff (dust, hurt, fumble) of [param radius] px.
+## A puff (dust, hurt, fumble, a spell's cast or landing) of [param radius]
+## px in [param colour]. Painted style: the sheet mapped to that colour in
+## balance.combat.fx.painted.puffs plays instead, at its own size and pace.
 func puff(pos: Vector2, colour: Color, radius: float, life: float = -1.0) -> void:
+	if _sheet(PaintedFx.puff_sheet(_painted(), colour), pos, 1):
+		return
 	_add({"k": KIND_PUFF, "p": pos, "life": life if life > 0.0 else _f("puff_s", 0.35), "c": colour, "r": radius})
 
 
-## Ground dust: three small puffs spreading sideways.
+## Ground dust at the feet [param pos]: [param dir] 0 is a landing (dust
+## rolls out both ways); +1 or -1 is the way the mover leaves, and the dust
+## is thrown the other way (a dash kicks it back). Code style: three small
+## puffs spreading sideways.
 func dust(pos: Vector2, dir: int = 0) -> void:
+	if _sheet(PaintedFx.dust_sheet(_painted(), "land" if dir == 0 else "kick"), pos, dir if dir != 0 else 1):
+		return
 	var r: float = _f("dust_puff_radius", 12.0)
 	puff(pos + Vector2(-6 - 4 * dir, -3), CombatPalette.BONE * Color(1, 1, 1, 0.55), r * 0.6)
 	puff(pos + Vector2(6 - 4 * dir, -3), CombatPalette.BONE * Color(1, 1, 1, 0.55), r * 0.6)
 	puff(pos + Vector2(-10 * dir, -5), CombatPalette.PEWTER * Color(1, 1, 1, 0.45), r * 0.8)
+
+
+## A footfall's dust at the feet [param pos] of a runner facing [param dir]
+## (+1 right, -1 left): a small roll thrown back from the heel. Painted
+## style only: the code style never drew one, so there it does nothing.
+func step_dust(pos: Vector2, dir: int) -> void:
+	_sheet(PaintedFx.dust_sheet(_painted(), "step"), pos, dir if dir != 0 else 1)
+
+
+## The painted-effects block of balance.combat.fx, or empty when the style
+## is "code" (see [PaintedFx]).
+func _painted() -> Dictionary:
+	return PaintedFx.block(cfg, PaintedFx.debug_style())
+
+
+# Starts sheet [param id] at [param pos]; [param dir] -1 mirrors it. False
+# when the painted style is off or the sheet or its texture is missing, so
+# the caller draws the code version.
+func _sheet(id: String, pos: Vector2, dir: int) -> bool:
+	var painted: Dictionary = _painted()
+	var spec: Dictionary = PaintedFx.sheet(painted, id)
+	if spec.is_empty():
+		return false
+	var tex: Texture2D = PaintedFx.texture(painted, spec)
+	if tex == null:
+		return false
+	var frames: int = maxi(int(spec.get("frames", 1)), 1)
+	var frame_s: float = maxf(float(spec.get("frame_s", 0.04)), 0.01)
+	var first: int = 0
+	if bool(spec.get("skip_first_if_no_flash", false)) and AccessibilityApplier.reduce_flashing(UiThemeBuilder.live_settings()):
+		first = 1
+	var cell := Vector2(tex.get_width() / float(frames), tex.get_height())
+	_add({"k": KIND_SHEET, "p": pos, "tex": tex, "frames": frames, "frame_s": frame_s, "first": first,
+		"life": PaintedFx.life(frames - first, frame_s), "flip": dir < 0, "cell": cell,
+		"origin": PaintedFx.origin(spec, cell), "overlay": bool(spec.get("overlay", false))})
+	return true
 
 
 ## [param n] particles flying out of [param pos] in [param colours].
@@ -382,6 +491,9 @@ func _process(delta: float) -> void:
 	var i: int = _fx.size() - 1
 	while i >= 0:
 		var e: Dictionary = _fx[i]
+		if e.has("hold"):
+			i -= 1
+			continue
 		e["t"] = float(e["t"]) + delta
 		if e["k"] == KIND_PARTICLE:
 			var v: Vector2 = e["v"]
@@ -404,6 +516,9 @@ func _draw() -> void:
 		match int(e["k"]):
 			KIND_SHARDS:
 				_draw_shards(p, k, int(e["dir"]), e["c0"], e["c1"])
+			KIND_SHEET:
+				if not bool(e["overlay"]):
+					_draw_sheet(self, e)
 			KIND_PUFF:
 				var c: Color = e["c"]
 				c.a *= 1.0 - k
@@ -444,8 +559,24 @@ func _draw_overlay() -> void:
 				var half: Vector2 = (tex.get_size() * 0.5).floor()
 				_overlay.draw_texture(tex, (e["p"] as Vector2).round() - half)
 	for e: Dictionary in _fx:
+		if int(e["k"]) == KIND_SHEET and bool(e["overlay"]):
+			_draw_sheet(_overlay, e)
+	for e: Dictionary in _fx:
 		if int(e["k"]) == KIND_TEXT:
 			_draw_text(e)
+
+
+# One frame of a painted sheet on [param canvas], whole pixels, mirrored
+# about its origin when flipped.
+func _draw_sheet(canvas: CanvasItem, e: Dictionary) -> void:
+	var cell: Vector2 = e["cell"]
+	var f: int = PaintedFx.frame_at(float(e["t"]), float(e["frame_s"]), int(e["frames"]), int(e["first"]))
+	var src := Rect2(Vector2(cell.x * f, 0.0), cell)
+	var origin: Vector2 = e["origin"]
+	var p: Vector2 = (e["p"] as Vector2).round()
+	canvas.draw_set_transform(p, 0.0, Vector2(-1, 1) if bool(e["flip"]) else Vector2.ONE)
+	canvas.draw_texture_rect_region(e["tex"], Rect2(-origin, cell), src)
+	canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _draw_text(e: Dictionary) -> void:

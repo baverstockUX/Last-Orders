@@ -59,6 +59,7 @@ var _stuck_t: float = 0.0
 var _jump_t: float = 0.0
 var _air_jump_ready: bool = false
 var _roll_cd: float = 0.0
+var _teach_flip: bool = false
 var _attack_cd: float = 0.0
 var _item_cd: float = 0.0
 var _errors: int = 0
@@ -725,6 +726,11 @@ func _physics_process(delta: float) -> void:
 	if fighting and absf(dx) <= reach + 14.0 and absf(dy) < 48.0 and _attack_cd <= 0.0:
 		_tap(&"heavy" if (Engine.get_physics_frames() % 7) == 0 else &"attack")
 		_attack_cd = 0.18
+	# Mara's teaching room: practise the jump and the roll too, so the door opens.
+	if fighting and room.get("teaching") != null and _roll_cd <= 0.0:
+		_tap(&"dash" if _teach_flip else &"jump", 6)
+		_teach_flip = not _teach_flip
+		_roll_cd = 1.2
 	# Jump to platforms, over walls, or when stuck.
 	var moved: float = absf(player.global_position.x - _last_x)
 	_last_x = player.global_position.x

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "onboarding": {
-    "_comment": "First-night tips (hud-and-menus.md rule 16; owner request 2026-12-06: hand-hold new players for the first couple of nights). A tip shows once, the first time its trigger fires, while the Tips setting is on and runs_started <= max_runs (or the player switched tips back on). Triggers: scene:<scene id> when a scene appears; node:<map node type> when a fight, elite or boss room appears; panel:<tavern panel> when a tavern service opens; choice:<perk|training|boss_relic> when the level-up panel opens; tavern:after_death on the first return to the bar after falling; spell:learned when a spell first fills the empty spell slot ({spell}, {spell_what} and {spell_cost} name it); tray:extreme the first time a 1 or a 20 waits in the dice tray (DiceTrayHud). delay_s waits (unpaused) before the card, so intros finish. {token} names an input on the player's device, as in how_to_play.json. British English, no em dashes.",
+    "_comment": "First-night tips (hud-and-menus.md rule 16; owner request 2026-12-06: hand-hold new players for the first couple of nights). Since polish B item 7.1 moving, jumping, attacking, dashing and casting are taught in play by the teaching room (teaching block below), and a paused card is kept only for what cannot be shown in the world: the d20 and checks, Luck, Embers, and where to go in the tavern. Every tip is at most two short lines (one line break). A tip shows once, the first time its trigger fires, while the Tips setting is on and runs_started <= max_runs (or the player switched tips back on). Triggers: scene:<scene id> when a scene appears; node:<map node type> when a fight, elite or boss room appears; panel:<tavern panel> when a tavern service opens; choice:<perk|training|boss_relic> when the level-up panel opens; tavern:after_death on the first return to the bar after falling; spell:learned when a spell first fills the empty spell slot ({spell}, {spell_what} and {spell_cost} name it); tray:extreme the first time a 1 or a 20 waits in the dice tray (DiceTrayHud). delay_s waits (unpaused) before the card, so intros finish. {token} names an input on the player's device, as in how_to_play.json. British English, no em dashes.",
     "max_runs": 3,
     "spell_reminder": {
       "_comment": "Until the player first casts a newly learnt spell, a small reminder plate sits under the HUD's level row in fights (position_px, viewport px). Shows whatever the Tips setting says (a missed spell is the commonest question).",
@@ -46,129 +46,90 @@
       "ward": "A shield that soaks up damage for a few seconds.",
       "blink": "Teleports you a short way in the direction you are holding; nothing can hurt you as you go."
     },
+    "teaching": {
+      "_comment": "Mara's teaching room (hud-and-menus.md rule 16a; TeachingModel, TeachingLesson). On a first night the first cellar node is room_id (rooms.json, kind teaching) instead of its fight, while tips are active (the Tips setting on, runs_started <= max_runs or tips switched back on), never on a Veteran night, and only until it has been finished, timed out or skipped once (kept in Profile.data.onboarding.teaching). steps are the chalk prompts, in key hint form (actions, pad, prefer, text) plus cell [column, row] of the mark's centre on the wall (halves allowed), core true for the ones that open the door, and when spell for a prompt shown only while a spell is held. The door also opens after timeout_s, or when skip_action is held for skip_hold_s (a tap on the skip mark on touch). move_px is how far the hero walks before Move ticks. chalk: mark alpha, alpha once ticked (after done_hold_s), tick_s to draw the tick, pop_s and pop_px for its hop. dummy: cell of its feet, hit points (it refills, it never dies), hurtbox and straw thrown per hit. lines show as a caption at caption_px [x, y, width]. chalk.lift brightens the chalk back out of the room's tint. chalk.neutral above 0 instead undoes the room's tint per channel so the Bone chalk stays white (times neutral); chalk.grain is the share of chalk pixels rubbed thin; chalk.dpad_px the side of the chalked d-pad. The skip mark shows on touch only (the key hint strip carries hold to skip). Cue ids fall back by dropping trailing _words (ui_tick_lesson plays ui_tick). British English, no em dashes.",
+      "enabled": true,
+      "room_id": "a1_teaching_cellar",
+      "timeout_s": 75,
+      "skip_action": "map",
+      "skip_hold_s": 0.9,
+      "move_px": 48,
+      "intro_delay_s": 0.9,
+      "open_delay_s": 0.5,
+      "door_lift_s": 0.6,
+      "line_s": 3.0,
+      "tick_cue": "ui_tick_lesson",
+      "key_hint_context": "teaching",
+      "caption_px": [140, 44, 360],
+      "chalk": {"lift": 1.5, "neutral": 0.95, "grain": 0.2, "dpad_px": 19, "alpha": 0.92, "done_alpha": 0.5, "done_hold_s": 0.6, "tick_s": 0.18, "pop_s": 0.3, "pop_px": 2},
+      "dummy": {"cell": [25, 19], "max_hp": 400, "hurtbox_px": [22, 44], "puff_radius_px": 10, "straw_light": 5, "straw_heavy": 9, "straw_speed": 90},
+      "skip": {"cell": [5, 9], "text": "Hold to skip", "touch_text": "Tap here to skip"},
+      "lines": {
+        "intro": "Mara keeps a straw man down here for newcomers.",
+        "open": "That will do. The way is open.",
+        "open_timeout": "The way is open when you are ready.",
+        "open_skip": "No lesson needed. The way is open."
+      },
+      "steps": [
+        {"id": "move", "actions": ["move_left", "move_right"], "pad": ["stick_left"], "text": "Move", "core": true, "cell": [5.5, 15.5]},
+        {"id": "jump", "actions": ["jump"], "text": "Jump", "core": true, "cell": [14, 16.5]},
+        {"id": "drop", "actions": ["move_down"], "prefer": "S", "text": "Drop down", "cell": [14, 11.5]},
+        {"id": "cast", "actions": ["cast"], "text": "Cast your spell", "when": "spell", "cell": [25, 10.5]},
+        {"id": "attack", "actions": ["attack"], "text": "Attack", "core": true, "cell": [25, 12.5]},
+        {"id": "heavy", "actions": ["heavy"], "text": "Heavy attack", "cell": [25, 14]},
+        {"id": "dash", "actions": ["dash"], "text": "Dash through", "core": true, "cell": [32.5, 15.5]}
+      ]
+    },
     "default_delay_s": 0.6,
     "tips": [
       {
         "id": "tavern_welcome",
         "trigger": "scene:tavern",
         "title": "Welcome to the Hollow Flagon",
-        "text": "This is home between nights. Walk with {move} and press {interact} to talk. Before the cellar door opens you need three things: tell Mara who you are, pick a Tale from Old Tobin, and throw the Fortune Roll at Ysolde's table."
-      },
-      {
-        "id": "panel_background",
-        "trigger": "panel:background",
-        "title": "Who you were",
-        "text": "Your Background adds 1 to a stat on every night. Might suits heavy weapons, Finesse quick weapons and rolling, Wits spells, and Charm better prices. You can change it later."
-      },
-      {
-        "id": "panel_tales",
-        "trigger": "panel:tales",
-        "title": "Tonight's Tale",
-        "text": "A Tale shapes the night: which foes and events turn up, and a goal. Finish the goal for an extra reward, even if you fall afterwards."
+        "text": "Home between nights.\nSee Mara, Old Tobin and Ysolde, then try the cellar door."
       },
       {
         "id": "panel_fortune",
         "trigger": "panel:fortune",
         "title": "The Fortune Roll",
-        "text": "Ysolde throws a d20 once before each night. Higher is better: gold, a relic or Luck. A low roll gives a small handicap for this night only. You can spend your Luck token to roll again."
+        "text": "Ysolde rolls a d20 for your night: higher is kinder.\nA Luck token lets you roll again."
       },
       {
         "id": "panel_forge",
         "trigger": "panel:forge",
-        "title": "Brenna's forge",
-        "text": "Embers you bring back from the cellars buy upgrades here, and they stay with you for every night to come: new weapons, more belt space, a starting scroll."
-      },
-      {
-        "id": "panel_pip",
-        "trigger": "panel:pip",
-        "title": "Pip's counter",
-        "text": "One item for Embers each visit. It goes in your belt for tonight; use it in a fight with {use_item}."
-      },
-      {
-        "id": "map_first",
-        "trigger": "scene:run_map",
-        "delay_s": 3.2,
-        "title": "The way down",
-        "text": "Each chamber is a step deeper. Choose the next one with {move} and go down. The card on the right says what waits there. Your lantern only shows the next two rows, and the boss waits at the bottom."
+        "title": "Embers",
+        "text": "Embers buy upgrades that last every night.\nYou earn them down in the cellar."
       },
       {
         "id": "fight_first",
         "trigger": "node:fight",
-        "title": "Your first fight",
-        "text": "{attack} swings, {heavy} hits harder and {dash} rolls; nothing can hurt you mid-roll. Every swing rolls a d20: a 20 is a critical hit for double damage, a 1 a glancing blow. The die under your level shows your next roll. Clear every wave and the door opens."
+        "title": "The d20",
+        "text": "Every swing rolls a d20.\nA 20 is a critical hit, a 1 only glances."
       },
       {
         "id": "tray_extreme",
         "trigger": "tray:extreme",
         "delay_s": 0.2,
         "title": "The dice tray",
-        "text": "The die under your level is your next roll, already cast. Save a 20 for a heavy or a spell. A 1 only glances: swing at the air to spend it, or press {push_luck} to pay 1 Luck and roll it again."
-      },
-      {
-        "id": "elite_first",
-        "trigger": "node:elite",
-        "title": "An elite",
-        "text": "Tougher than usual and harder to stagger, but its wind-ups are longer. Watch for the tell, roll through the blow, then strike back. Beat it for a relic."
-      },
-      {
-        "id": "boss_first",
-        "trigger": "node:boss",
-        "title": "The boss",
-        "text": "Bosses change how they fight as they lose health. Their biggest attacks call for a saving throw if they hit you, but stepping out of the way avoids them completely."
+        "text": "The die under your level is your next roll.\nPress {push_luck} to spend 1 Luck and reroll it."
       },
       {
         "id": "event_first",
         "trigger": "scene:event",
         "title": "A skill check",
-        "text": "A choice marked with a stat and a DC is a check: roll a d20, add your stat, and meet the DC to succeed. The odds show before you choose. A 20 always works, a 1 always fails, and Luck rerolls a failure."
+        "text": "Roll a d20, add your stat and meet the DC.\nA Luck token rerolls a failed check."
       },
       {
         "id": "merchant_first",
         "trigger": "scene:merchant",
-        "title": "A merchant",
-        "text": "Spend your gold here. Gold only lasts the night (half of what is left becomes Embers), so buying what keeps you alive is usually worth it. Charm lowers prices and gives you one haggle."
-      },
-      {
-        "id": "hearth_first",
-        "trigger": "scene:hearth",
-        "title": "A hearth",
-        "text": "A safe moment before the boss. Pick one: rest to heal, upgrade your weapon, or take a Luck token."
-      },
-      {
-        "id": "treasure_first",
-        "trigger": "scene:treasure",
-        "title": "Treasure",
-        "text": "Free loot. Relics work on their own from the moment you take them, and many change how your dice roll."
-      },
-      {
-        "id": "choice_perk",
-        "trigger": "choice:perk",
-        "title": "Level up",
-        "text": "Each level adds 10 max health and lets you pick one of these perks. Perks last for the rest of the night, so pick what suits your weapon."
-      },
-      {
-        "id": "choice_training",
-        "trigger": "choice:training",
-        "title": "Training",
-        "text": "Levels 3, 6 and 9 also raise one stat by 1. Might, Finesse, Wits or Charm: the same stats your Background and skill checks use."
-      },
-      {
-        "id": "choice_boss_relic",
-        "trigger": "choice:boss_relic",
-        "title": "The boss's hoard",
-        "text": "Take one of these relics. Bosses drop the best ones."
-      },
-      {
-        "id": "spell_learned",
-        "trigger": "spell:learned",
-        "title": "New spell: {spell}",
-        "text": "{spell_what} Press {cast} to cast it. It costs {spell_cost} mana (the thin blue bar under your health), which refills by itself."
+        "title": "Gold and Embers",
+        "text": "Gold only lasts the night.\nHalf of what you keep becomes Embers."
       },
       {
         "id": "after_death",
         "trigger": "tavern:after_death",
         "title": "Back at the bar",
-        "text": "Falling is part of it. Your level, gold and relics are gone, but the Embers you earned are yours: spend them at Brenna's forge to go down stronger. Same three steps, then back to the cellar door."
+        "text": "Falling is part of it, and your Embers are yours.\nSpend them at Brenna's forge."
       }
     ]
   }

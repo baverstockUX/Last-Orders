@@ -199,7 +199,7 @@ static func band_coords(layout: RoomLayout, cell: Vector2i, blob: BlobTerrain = 
 		v = (v + 3) % RoomTileset.COLS
 	if blob == null:
 		return Vector2i(v, RoomTileset.ROW_FILL)
-	return blob.lookup(BlobTerrain.mask_at(cell, layout.is_solid), v)
+	return blob.lookup_at(cell, BlobTerrain.mask_at(cell, layout.is_solid), blob.variant_at(cell, v))
 
 
 ## Atlas coordinates for the solid [param cell]. With [param blob] (the biome
@@ -212,7 +212,7 @@ static func band_coords(layout: RoomLayout, cell: Vector2i, blob: BlobTerrain = 
 static func solid_coords(layout: RoomLayout, cell: Vector2i, edges: bool, blob: BlobTerrain = null) -> Vector2i:
 	var v: int = RoomPalette.hash3(cell.x, cell.y, 1) % RoomTileset.COLS
 	if blob != null:
-		return blob.lookup(BlobTerrain.mask_at(cell, layout.is_solid), v)
+		return blob.lookup_at(cell, BlobTerrain.mask_at(cell, layout.is_solid), blob.variant_at(cell, RoomPalette.hash3(cell.x, cell.y, 1)))
 	var top: bool = not layout.is_solid(cell + Vector2i.UP) and cell.y > 0
 	var plain := Vector2i(v, RoomTileset.ROW_TOP if top else RoomTileset.ROW_FILL)
 	if not edges:

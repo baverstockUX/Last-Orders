@@ -27,6 +27,7 @@ const SECTION: String = "stakes"
 const RUN_KEY: String = "stakes"
 ## run_flags key holding the night's stake points (a snapshot at run start).
 const POINTS_KEY: String = "stakes_points"
+const GATE_KEY: String = "stakes_gate_open"
 ## run_stats key: gold the house took this night.
 const STAT_CUT: String = "stakes_cut"
 ## run_stats key: Embers the stake multiplier added at run end.
@@ -249,6 +250,12 @@ static func boss_forms_on(run: RunData, force: bool = VeteranGate.debug_forced()
 ## while [param gate_open] (the board is unlocked); the debug arguments
 ## [code]--veteran[/code] and [code]--stakes=[/code] always count.
 ## Writes run_flags stakes, stakes_points and veteran. Returns the wagers.
+## True when the House Stakes board was open for this night (the Veteran
+## gate), whatever was wagered. Old runs without the flag read false.
+static func gate_was_open(run: RunData) -> bool:
+	return run != null and bool(run.run_flags.get(GATE_KEY, false))
+
+
 static func begin_run(run: RunData, db: GameDb, options: Dictionary, gate_open: bool) -> Dictionary:
 	var sel: Dictionary = sanitize(db, options.get(RUN_KEY, {})) if gate_open else {}
 	if bool(options.get("veteran", false)) or VeteranGate.debug_forced():
@@ -257,6 +264,7 @@ static func begin_run(run: RunData, db: GameDb, options: Dictionary, gate_open: 
 	sel.merge(debug_selection(db), true)
 	sel = sanitize(db, sel)
 	run.run_flags[RUN_KEY] = sel
+	run.run_flags[GATE_KEY] = gate_open
 	run.run_flags[POINTS_KEY] = points_of(db, sel)
 	run.run_flags[VeteranGate.RUN_FLAG] = has(run, CHAMPIONS) or has(run, BOSS_FORMS)
 	if has(run, ILL_OMEN):

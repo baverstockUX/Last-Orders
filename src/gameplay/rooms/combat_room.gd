@@ -40,6 +40,8 @@ const STAND_IN_ENEMY: GDScript = preload("res://src/gameplay/rooms/stand_ins/sta
 const TOP_BAND_PX: int = 8
 const RAMPS: Array[String] = ["M", "T", "V"]
 
+## The first-night teaching lesson ([TeachingLesson]); null in every other room.
+var teaching: TeachingLesson = null
 var room_id: String = ""
 var kind: String = "fight"
 var act: int = 1
@@ -113,7 +115,11 @@ func _ready() -> void:
 	_setup_camera()
 	_setup_hud()
 	_setup_moments()
-	_setup_waves()
+	if TeachingLesson.wants(_room):
+		# Mara's teaching room: a dummy and chalk prompts, no waves.
+		teaching = TeachingLesson.attach(self, _db, _run, _player, _built, layout, _world, _actors, _overlay, _alive)
+	else:
+		_setup_waves()
 	_add_pause_menu()
 	_start_debug_moment()
 	_start_debug_capture()
@@ -197,7 +203,7 @@ func _build_scene() -> void:
 	_world = Node2D.new()
 	_world.name = "World"
 	add_child(_world)
-	var tiles := RoomTileset.new(str(_room.get("tileset", "act%d" % act)), ambience.get("fallback_ramp", ramp_id))
+	var tiles := RoomTileset.new(RoomTileset.biome_for(_room, ambience, act), ambience.get("fallback_ramp", ramp_id))
 	var ctx := HazardContext.new()
 	ctx.d20 = D20.new(_streams)
 	ctx.stat_lookup = func(stat_name: StringName) -> int: return RunState.flow.stat(stat_name)
@@ -394,6 +400,8 @@ func _setup_waves() -> void:
 func _physics_process(delta: float) -> void:
 	if director != null:
 		director.tick(delta)
+		# The music's fight layer follows the fight (AudioDirector.report_fight).
+		AudioDirector.report_fight(director.alive, float(_player_health.hp) / float(_player_health.max_hp) if _player_health != null else 1.0)
 	if _player != null and is_instance_valid(_player) and layout != null and not _finished:
 		_check_fall()
 		_update_wading()
@@ -746,6 +754,7 @@ func _on_straggler() -> void:
 ## is staged (freeze, slow motion and a push towards it; longer and stronger
 ## for a boss), then the banner, the chime and the exit follow.
 func _on_room_cleared() -> void:
+	AudioDirector.end_fight()
 	if _args.has("autoclear"):
 		print("CombatRoom: cleared")
 		get_tree().create_timer(2.0).timeout.connect(func() -> void:
@@ -786,7 +795,8 @@ func _after_last_kill() -> void:
 
 
 func _on_player_exited() -> void:
-	_finish({"cleared": true})
+	# The teaching room is practice: no clear reward, nothing for the tally.
+	_finish({"cleared": teaching == null, "teaching": teaching != null})
 
 
 func _finish(result: Dictionary) -> void:

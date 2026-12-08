@@ -7,6 +7,9 @@ extends GdUnitTestSuite
 const ONBOARDING_PATH: String = "res://data/balance/onboarding.json"
 const HOW_TO_PLAY_PATH: String = "res://data/balance/how_to_play.json"
 const CONTROLS_PATH: String = "res://data/controls.json"
+## Most paused cards a new player can meet, and the longest line on one.
+const MAX_TIPS: int = 8
+const MAX_LINE_CHARS: int = 60
 ## Every trigger the game fires (TipOverlay, tavern panels, level-up, rooms).
 const TRIGGERS: Array[String] = [
 	"scene:tavern", "scene:run_map", "scene:event", "scene:merchant", "scene:hearth", "scene:treasure",
@@ -124,6 +127,28 @@ func test_shipped_tips_use_real_triggers_and_inputs() -> void:
 	for spell: Variant in _shipped("res://data/spells.json").get("spells", []):
 		var sid: String = str((spell as Dictionary).get("id", ""))
 		assert_bool((cfg.get("spell_what", {}) as Dictionary).has(sid)).override_failure_message("no spell_what for %s" % sid).is_true()
+
+
+## Polish B item 7.1: moving, jumping, attacking, dashing and casting are
+## taught in play by the teaching room, so no paused card repeats them, and
+## what is left (the d20 and checks, Luck, Embers) is two short lines.
+func test_shipped_tips_are_two_short_lines_and_leave_the_moves_to_the_room() -> void:
+	var cfg: Dictionary = _shipped(ONBOARDING_PATH).get("onboarding", {})
+	var tips: Array = cfg.get("tips", [])
+	assert_int(tips.size()).is_less_equal(MAX_TIPS)
+	var all_text: String = ""
+	for t: Variant in tips:
+		var tip: Dictionary = t
+		var lines: PackedStringArray = str(tip.get("text", "")).split("\n")
+		assert_int(lines.size()).override_failure_message("%s has more than two lines" % str(tip["id"])).is_less_equal(2)
+		for line: String in lines:
+			assert_int(line.length()).override_failure_message("%s: line too long: %s" % [str(tip["id"]), line]).is_less_equal(MAX_LINE_CHARS)
+		assert_bool(str(tip["text"]).contains("\u2014") or str(tip["text"]).contains("--")).is_false()
+		all_text += " " + str(tip.get("title", "")) + " " + str(tip["text"])
+	for token: String in ["{move}", "{jump}", "{attack}", "{heavy}", "{dash}", "{cast}"]:
+		assert_bool(all_text.contains(token)).override_failure_message("a paused tip still teaches %s" % token).is_false()
+	for idea: String in ["d20", "Luck", "Embers", "check"]:
+		assert_bool(all_text.contains(idea)).override_failure_message("no tip explains %s" % idea).is_true()
 
 
 static func _shipped(path: String) -> Dictionary:

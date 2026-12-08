@@ -185,7 +185,7 @@ Evidence `production/qa/evidence/art/lute_player/`: `raw.jpg` (L-2), `raw_alt_un
 
 ## Acts 2 and 3 enemies (wave 2, Acts 2 and 3 art lane, 2026-12-06)
 
-Eight enemies that pointed at the procedural fallback now have sprite folders under `assets/art/sprites/<id>/` and `data/enemies.json` `sprite` points at their `sprite.json` (`SpriteLibrary` picks a folder up by `art_id` on its own). Card Knight, Dice Imp, Rat King, Lantern-Keeper and the Croupier stay procedural on purpose: see the notes for code below.
+Eight enemies that pointed at the procedural fallback now have sprite folders under `assets/art/sprites/<id>/` and `data/enemies.json` `sprite` points at their `sprite.json` (`SpriteLibrary` picks a folder up by `art_id` on its own). Rat King, Lantern-Keeper and the Croupier have since been given state-aware sheets (polish B lane 6C, sections below); for Card Knight and Dice Imp see their own rows and the notes for code below.
 
 **No image generations for these sprites.** They are drawn in code, a rig per enemy: `assets/art/_wip/acts23/enemies/<id>.py` (parts as masks, each with a material ramp; top-key shading per column, occlusion shadows under front parts, selective lines between parts, 1 px Ink outline, act or elite rim, Candle flash on windup frames 1 and 2 with the F3 eye kept, F3 glint on frame 4, smears). Shared code: `pix.py` (palette, canvas, renderer), `enemies/rig.py` (IK, tubes, smears, glints). Build: `cd assets/art/_wip/acts23 && python3 common.py <id>`; it writes the strips, `sprite.json` and the evidence. Palette: the 32-colour master plus the act's accent ramp only (Act 2 Drowned Teal T, Act 3 Velvet V); 0 pixels outside that set and 0 semi-alpha pixels in every strip (`production/qa/evidence/art/acts23/palette_census.md` and each `<id>/check.md`). Timings: the round 3 baseline (normal and elite: idle 4 x 150, move 6 x 100, windup [60, 100, 100, 300], attack [70, 70, 80, 80], hurt 2 x 80, death 6 x 80 + 400; bosses: idle 8 x 120, windup [60, 120, 140, 300], attack [70, 70, 80, 120], death 7 x 80 + 500). Faces right; anchor = feet, bottom centre. No scores here: the critics score.
 
@@ -298,6 +298,7 @@ Cell 320 x 224, anchor [160, 223]. Rig `assets/art/_wip/acts23/enemies/croupiers
 ### Notes for code (Acts 2 and 3 enemies)
 
 - `EnemyVisual` draws a sprite whenever the folder exists and then ignores `ProceduralEnemyArt.extra`. That is why five enemies stay procedural: the **Lantern-Keeper**'s lantern is the moving hurtbox (high [40, -150], low [48, -40]) and its chains show which one takes damage; the **Card Knight**'s card shield moves above its head when `guard_up` (blocks from above); the **Dice Imp** shows the rolled `die_face` during its windup; **the Croupier** holds the current hand's prop (`hand`: dice, cards, wheel); the **Rat King** sits on his court mound until `dismounted`. A sprite for any of them would hide a tell. To give them sprites, `EnemyVisual` needs either state-named animations (for example play `idle_guard` when `guard_up` and the sprite has it) or the procedural state props (lantern and chains, card shield, die face, hand prop, throne) drawn over or under the sprite.
+- Update (polish B, lane 6C): the Rat King, the Lantern-Keeper and the Croupier are no longer procedural. `BossSheetView` (`src/gameplay/enemies/visuals/boss_sheet_view.gd`) plays their state strips and draws the state props the note above lists (lantern and chain at the data points, hand emblem, the litter until `dismounted`), and leaves the empty litter and the Croupier's remains in the room. The procedural drawings remain only as the fallback for a missing sheet.
 - The Drowned Choirmaster sprite stands on the floor in every phase; the procedural art raised him 60 px on a pulpit in phase 1 (visual only, his hurtbox did not move). If the pulpit matters, draw it as a room prop in `a2_boss_choir_basin` or as an underlay in phase 1.
 - Eel Lurker cell is 96 x 176 (bible 5.1 says 128 x 48) so the 150 px lunge stays inside the cell.
 - The Hollow Cantor is never spawned by an authored room: `a2_elite_cantor_gallery` authors `siren_matron`, and the Tale `drowned_choir`'s `elite_overrides` (act2_first: hollow_cantor) is read by `TaleRules.elite_override`, which has no caller. Round 3's in-room evidence used a harness outside the repo that swaps the elite in memory.
@@ -389,3 +390,175 @@ Look from `assets/art/portraits/pip.png`: brown flat cap W1 to W4 with the peak 
 - Pip's patrol plays `walk` while he moves and `idle` while he pauses; a held conversation stops the patrol and plays `talk`.
 - Hal's lantern and cask are part of the sprite; his station needs no prop under him. He faces right (towards the forge and Brenna) and turns to the Newcomer like the others.
 - The dialogue box covers the bottom third of the screen, so the talk loops play under it; the evidence has `ingame_talk_<id>_nobox_3x.png` shots with the box hidden to show them.
+
+## Polish B enemy sheets: cinder_guest, card_knight, dice_imp (lane 6B, 2026-12-07; revised after critic round 1)
+
+These three now have sprite folders and `sprite.json`. This replaces, for the Card Knight and the Dice Imp only, the two notes above that say they stay procedural: their live state is carried by state strips that `EnemyAnimVariants` picks (plain strip when a sheet lacks one), and `ProceduralEnemyArt` is kept as the fallback. The Cinder Guest no longer borrows the Cellar Grunt sheet under the `ember` tint. Rigs `assets/art/_wip/polish_b/enemies/<id>.py` (on the Acts 2 and 3 `pix.py` and `rig.py`), last pass `fix.py` (merges lone pixels; the spark inside an eye or a glint is kept). Build: `python3 assets/art/_wip/polish_b/enemies/build.py <id>`. Evidence: `production/qa/evidence/polish-b/p6-art/enemies/` (`<id>/contact_{1x,4x}.png`, a 4x GIF per strip, `check.md`; `ingame/`; `notes.md`; `critic-r1.md`). 0 off-palette and 0 semi-alpha pixels in every strip.
+
+### cinder_guest (Cinder Guest (Act 1, The Ember Wedding, 46 px with the hat))
+
+Cell 96 x 80, anchor [48, 79]. Master palette plus Hearthlight H. A charred, pear-shaped wedding guest in a scorched Wine tailcoat (F1, F2, H3) with three ember cracks on one diagonal (2 px clusters, H4 and H5, breathing), an Ash face (N3, N4) with an H5 rim on the brow and cheek, one Ink socket with an Ember eye and an N2 shadow line under the brim, a tall narrow Pewter top hat (9 px crown on a 17 px brim, lit top edge, glowing band at the foot of the crown), a burning table leg for a club. Idle: the body sinks 1 px and the shoulders rise 1 px. Tell: the brand hauled up and back, glint on the coal at `params.glint` (-14, -46). One fire-edged smear frame (attack frame 0). Death: crumbles to an ash heap and the hat lands on it. Rim N7.
+
+| Animation | File | Frames | fps | frame_ms | Loop |
+|:-|:-|:-|:-|:-|:-|
+| idle | `enemy_cinder-guest_idle_strip04.png` | 4 | 6.67 | [150, 150, 150, 150] | True |
+| move | `enemy_cinder-guest_move_strip06.png` | 6 | 10.0 | [100, 100, 100, 100, 100, 100] | True |
+| windup | `enemy_cinder-guest_windup_strip04.png` | 4 | 7.14 | [60, 100, 100, 300] | False |
+| attack | `enemy_cinder-guest_attack_strip04.png` | 4 | 13.33 | [70, 70, 80, 80] | False |
+| hurt | `enemy_cinder-guest_hurt_strip02.png` | 2 | 12.5 | [80, 80] | False |
+| death | `enemy_cinder-guest_death_strip07.png` | 7 | 7.95 | [80, 80, 80, 80, 80, 80, 400] | False |
+
+### card_knight (Card Knight (Act 3, 52 px))
+
+Cell 128 x 80, anchor [64, 79] (wider than the bible's 96 x 80 grunt cell: the lance reaches +60 px; noted in art bible 5.1). Master palette plus Velvet V. Pewter great helm with a Velvet plume, a Velvet V4 tabard to the knee with two large V2 harlequin lozenges and a V6 rim on its shoulder and back edge, dark greaves (N3 to N5, 5 px wide), a Bone tower-card shield with a Velvet diamond, a 2 px lance (N5 with a V6 top line) with a spade head and a 2 px Candle point on the thrust frames. State strips: `idle_up`, `move_up`, `windup_up`, `attack_up` (card held flat overhead) and `hurt_broken` (guard broken). Tell: lance drawn back level, glint on the card's suit at `params.glint` (20, -34). One smear frame (attack frame 0). Death: turns edge-on into a fan of cards. Rim V6.
+
+| Animation | File | Frames | fps | frame_ms | Loop |
+|:-|:-|:-|:-|:-|:-|
+| idle | `enemy_card-knight_idle_strip04.png` | 4 | 6.67 | [150, 150, 150, 150] | True |
+| move | `enemy_card-knight_move_strip06.png` | 6 | 10.0 | [100, 100, 100, 100, 100, 100] | True |
+| windup | `enemy_card-knight_windup_strip04.png` | 4 | 8.0 | [60, 100, 100, 240] | False |
+| attack | `enemy_card-knight_attack_strip04.png` | 4 | 13.33 | [70, 70, 80, 80] | False |
+| hurt | `enemy_card-knight_hurt_strip02.png` | 2 | 12.5 | [80, 80] | False |
+| death | `enemy_card-knight_death_strip07.png` | 7 | 7.95 | [80, 80, 80, 80, 80, 80, 400] | False |
+| idle_up | `enemy_card-knight_idle-up_strip04.png` | 4 | 6.67 | [150, 150, 150, 150] | True |
+| move_up | `enemy_card-knight_move-up_strip06.png` | 6 | 10.0 | [100, 100, 100, 100, 100, 100] | True |
+| windup_up | `enemy_card-knight_windup-up_strip04.png` | 4 | 8.0 | [60, 100, 100, 240] | False |
+| attack_up | `enemy_card-knight_attack-up_strip04.png` | 4 | 13.33 | [70, 70, 80, 80] | False |
+| hurt_broken | `enemy_card-knight_hurt-broken_strip02.png` | 2 | 12.5 | [80, 80] | False |
+
+### dice_imp (Dice Imp (Act 3 small foe, 24 px))
+
+Cell 64 x 48, anchor [32, 47]. Master palette plus Velvet V. A Bone die with a carved face (Ember eyes in Velvet sockets, two-tooth grin), Velvet horns, a two-membrane bat wing with a V6 top edge kept 1 px clear of the spade-tipped tail, thin Velvet limbs, a small die juggled in the front hand. Idle: the cube sinks 1 px and rises 1 px. Tell: a big die hauled overhead showing the rolled face, one strip per face `windup_f1` to `windup_f6` (`windup` equals `windup_f6`); the blink is `windup_blink` then `attack_blink`. Attack frame 0 carries a Velvet V5 and V6 crescent smear. Death: tumbles, cracks and falls open as two halves.
+
+| Animation | File | Frames | fps | frame_ms | Loop |
+|:-|:-|:-|:-|:-|:-|
+| idle | `enemy_dice-imp_idle_strip04.png` | 4 | 6.67 | [150, 150, 150, 150] | True |
+| move | `enemy_dice-imp_move_strip06.png` | 6 | 12.5 | [80, 80, 80, 80, 80, 80] | True |
+| windup | `enemy_dice-imp_windup_strip04.png` | 4 | 6.67 | [60, 100, 140, 300] | False |
+| attack | `enemy_dice-imp_attack_strip03.png` | 3 | 13.64 | [60, 80, 80] | False |
+| hurt | `enemy_dice-imp_hurt_strip02.png` | 2 | 12.5 | [80, 80] | False |
+| death | `enemy_dice-imp_death_strip07.png` | 7 | 7.95 | [80, 80, 80, 80, 80, 80, 400] | False |
+| windup_f1 | `enemy_dice-imp_windup-f1_strip04.png` | 4 | 6.67 | [60, 100, 140, 300] | False |
+| windup_f2 | `enemy_dice-imp_windup-f2_strip04.png` | 4 | 6.67 | [60, 100, 140, 300] | False |
+| windup_f3 | `enemy_dice-imp_windup-f3_strip04.png` | 4 | 6.67 | [60, 100, 140, 300] | False |
+| windup_f4 | `enemy_dice-imp_windup-f4_strip04.png` | 4 | 6.67 | [60, 100, 140, 300] | False |
+| windup_f5 | `enemy_dice-imp_windup-f5_strip04.png` | 4 | 6.67 | [60, 100, 140, 300] | False |
+| windup_f6 | `enemy_dice-imp_windup-f6_strip04.png` | 4 | 6.67 | [60, 100, 140, 300] | False |
+| windup_blink | `enemy_dice-imp_windup-blink_strip04.png` | 4 | 10.0 | [60, 100, 100, 140] | False |
+| attack_blink | `enemy_dice-imp_attack-blink_strip03.png` | 3 | 14.29 | [60, 70, 80] | False |
+
+## Polish B lane 6C: state-aware boss sheets (active)
+
+Rigs `assets/art/_wip/polish_b/bosses/` (`python3 build.py lantern_keeper croupier rat_throne`); view `BossSheetView`; evidence `production/qa/evidence/polish-b/p6-art/bosses/`. All three `sprite.json` files are active (no pending file).
+
+### lantern_keeper (The Lantern-Keeper (Act 2 Tale boss))
+
+Cell 320 x 224, anchor [160, 223], accent ramp T (2 px T6 rim on hood and shoulders). Hal Coalhand bound: blue hood and mantle, shadowed face with Ember eyes, forked brown beard with grey strands, leather apron, crossed rusted chains, broken manacles, forge sledge, iron crook over the head. Every strip carries a crook tip `points` entry per frame; the tip is pinned over the lantern's data point (`lantern_high`), so the lantern prop always hangs from the hook. Hammer Fall winds up as a backswing over the rear shoulder (nothing crosses the lantern). Death is a kneel (never killed; the body stays).
+
+| anim | file | frames | fps | frame_ms | loop |
+|:-|:-|-:|-:|:-|:-|
+| idle | `boss_lantern-keeper_idle_strip08.png` | 8 | 8.33 | [120, 120, 120, 120, 120, 120, 120, 120] | True |
+| move | `boss_lantern-keeper_move_strip06.png` | 6 | 9.09 | [110, 110, 110, 110, 110, 110] | True |
+| windup_hammer_fall | `boss_lantern-keeper_windup-hammer-fall_strip04.png` | 4 | 6.45 | [60, 120, 140, 300] | False |
+| attack_hammer_fall | `boss_lantern-keeper_attack-hammer-fall_strip04.png` | 4 | 12.5 | [60, 60, 80, 120] | False |
+| windup_chain_lash | `boss_lantern-keeper_windup-chain-lash_strip04.png` | 4 | 6.45 | [60, 120, 140, 300] | False |
+| attack_chain_lash | `boss_lantern-keeper_attack-chain-lash_strip04.png` | 4 | 12.5 | [60, 60, 80, 120] | False |
+| windup_banked_fire | `boss_lantern-keeper_windup-banked-fire_strip04.png` | 4 | 4.44 | [60, 140, 200, 500] | False |
+| attack_banked_fire | `boss_lantern-keeper_attack-banked-fire_strip04.png` | 4 | 10.53 | [70, 90, 100, 120] | False |
+| phase | `boss_lantern-keeper_phase_strip06.png` | 6 | 4.62 | [90, 130, 180, 300, 300, 300] | False |
+| hurt | `boss_lantern-keeper_hurt_strip02.png` | 2 | 12.5 | [80, 80] | False |
+| dazed | `boss_lantern-keeper_dazed_strip04.png` | 4 | 4.55 | [220, 220, 220, 220] | True |
+| death | `boss_lantern-keeper_death_strip08.png` | 8 | 4.6 | [90, 110, 140, 160, 200, 200, 240, 600] | False |
+| windup | `boss_lantern-keeper_windup-hammer-fall_strip04.png` | 4 | 6.45 | [60, 120, 140, 300] | False |
+| attack | `boss_lantern-keeper_attack-hammer-fall_strip04.png` | 4 | 12.5 | [60, 60, 80, 120] | False |
+
+| prop | file | frames | cell | anchor |
+|:-|:-|-:|:-|:-|
+| lantern | `prop_lantern-keeper_lantern_strip08.png` | 8 | [40, 48] | [20, 28] |
+| chain_link | `prop_lantern-keeper_chain-link_strip01.png` | 1 | [6, 8] | [3, 0] |
+
+### croupier (The Croupier (Act 3 final boss))
+
+Cell 384 x 256, anchor [192, 255], accent ramp V (2 px V6 rim on hat, shoulders and the top and outer edge of each sleeve). Tall top hat with gold band and tucked card, Bone mask with one Ember eye, pointed collar, gold epaulettes, coat V3 to V5 (lifted a step so it separates from the V2/V3 curtains), tapered sleeves with a gold cuff band and white cuff, floor-length bell with gold diamonds. Props: hand emblems (Ink outline, dice pips on the pixel grid, one centre pip on the front card of a fan and corner indices on the others) and `remains` (the last death frame: empty coat, split mask, hat), which the view leaves in the room.
+
+| anim | file | frames | fps | frame_ms | loop |
+|:-|:-|-:|-:|:-|:-|
+| idle | `boss_croupier_idle_strip08.png` | 8 | 8.33 | [120, 120, 120, 120, 120, 120, 120, 120] | True |
+| move | `boss_croupier_move_strip06.png` | 6 | 10.0 | [100, 100, 100, 100, 100, 100] | True |
+| windup_die_burst | `boss_croupier_windup-die-burst_strip04.png` | 4 | 6.45 | [60, 120, 140, 300] | False |
+| attack_die_burst | `boss_croupier_attack-die-burst_strip04.png` | 4 | 12.5 | [60, 60, 80, 120] | False |
+| windup_card_deal | `boss_croupier_windup-card-deal_strip04.png` | 4 | 6.67 | [60, 120, 120, 300] | False |
+| attack_card_deal | `boss_croupier_attack-card-deal_strip04.png` | 4 | 12.5 | [60, 60, 80, 120] | False |
+| windup_wheel_sweep | `boss_croupier_windup-wheel-sweep_strip04.png` | 4 | 5.0 | [60, 140, 200, 400] | False |
+| attack_wheel_sweep | `boss_croupier_attack-wheel-sweep_strip04.png` | 4 | 8.33 | [80, 140, 140, 120] | False |
+| windup_roulette | `boss_croupier_windup-roulette_strip04.png` | 4 | 3.57 | [60, 160, 300, 600] | False |
+| attack_roulette | `boss_croupier_attack-roulette_strip04.png` | 4 | 10.26 | [70, 90, 110, 120] | False |
+| windup_last_wager | `boss_croupier_windup-last-wager_strip04.png` | 4 | 3.57 | [60, 160, 300, 600] | False |
+| attack_last_wager | `boss_croupier_attack-last-wager_strip04.png` | 4 | 11.11 | [70, 80, 90, 120] | False |
+| phase | `boss_croupier_phase_strip06.png` | 6 | 4.55 | [90, 130, 200, 300, 300, 300] | False |
+| hurt | `boss_croupier_hurt_strip02.png` | 2 | 12.5 | [80, 80] | False |
+| dazed | `boss_croupier_dazed_strip04.png` | 4 | 4.55 | [220, 220, 220, 220] | True |
+| death | `boss_croupier_death_strip08.png` | 8 | 5.37 | [90, 110, 130, 130, 130, 140, 160, 600] | False |
+| windup | `boss_croupier_windup-die-burst_strip04.png` | 4 | 6.45 | [60, 120, 140, 300] | False |
+| attack | `boss_croupier_attack-die-burst_strip04.png` | 4 | 12.5 | [60, 60, 80, 120] | False |
+
+| prop | file | frames | cell | anchor |
+|:-|:-|-:|:-|:-|
+| hand_dice | `prop_croupier_hand-dice_strip04.png` | 4 | [48, 48] | [24, 24] |
+| hand_cards | `prop_croupier_hand-cards_strip04.png` | 4 | [48, 48] | [24, 24] |
+| hand_wheel | `prop_croupier_hand-wheel_strip04.png` | 4 | [48, 48] | [24, 24] |
+| remains | `prop_croupier_remains_strip01.png` | 1 | [384, 256] | [192, 255] |
+
+### rat_king: throne strips and litter (Act 1 Tale boss, phase 1)
+
+Cell 320 x 224, anchor [160, 223], accent ramp M. Added to the existing sheet by `rat_throne.py` (same king rig, composited on the litter): `throne_*` strips, `windup_plague_cough`, `attack_crown_toss` and the `throne_empty` prop. Litter: seven barrel staves with lit sawn caps and two dark iron hoops, wine cushion, cask-lid platform 29 px up, eight bearer rats (Bone-rimmed backs, Ember eyes, a walking leg cycle in `throne_move`). He sits: sunk 8 px into the cushion, cape pooled over it and off the back, near haunch bent with the foot on the lid; `throne_phase` rises out of the seat. The empty litter stays in the room after he gets down and after he dies. Veteran forms (plague_king, gilded_king) reuse the sheet with their tint.
+
+| anim | file | frames | fps | frame_ms | loop |
+|:-|:-|-:|-:|:-|:-|
+| idle | `boss_rat-king_idle_strip08.png` | 8 | 8.33 | [120, 120, 120, 120, 120, 120, 120, 120] | True |
+| move | `boss_rat-king_move_strip06.png` | 6 | 10.0 | [100, 100, 100, 100, 100, 100] | True |
+| windup | `boss_rat-king_windup_strip04.png` | 4 | 6.45 | [60, 120, 140, 300] | False |
+| attack | `boss_rat-king_attack_strip04.png` | 4 | 11.76 | [70, 70, 80, 120] | False |
+| hurt | `boss_rat-king_hurt_strip02.png` | 2 | 12.5 | [80, 80] | False |
+| death | `boss_rat-king_death_strip08.png` | 8 | 7.55 | [80, 80, 80, 80, 80, 80, 80, 500] | False |
+| throne_idle | `boss_rat-king_throne-idle_strip08.png` | 8 | 8.33 | [120, 120, 120, 120, 120, 120, 120, 120] | True |
+| throne_move | `boss_rat-king_throne-move_strip06.png` | 6 | 11.11 | [90, 90, 90, 90, 90, 90] | True |
+| throne_windup | `boss_rat-king_throne-windup_strip04.png` | 4 | 6.45 | [60, 120, 140, 300] | False |
+| throne_attack | `boss_rat-king_throne-attack_strip04.png` | 4 | 11.76 | [70, 70, 80, 120] | False |
+| throne_attack_crown_toss | `boss_rat-king_throne-attack-crown-toss_strip04.png` | 4 | 11.76 | [70, 70, 80, 120] | False |
+| throne_windup_plague_cough | `boss_rat-king_throne-windup-plague-cough_strip04.png` | 4 | 4.0 | [60, 160, 280, 500] | False |
+| throne_hurt | `boss_rat-king_throne-hurt_strip02.png` | 2 | 12.5 | [80, 80] | False |
+| throne_phase | `boss_rat-king_throne-phase_strip08.png` | 8 | 6.15 | [120, 160, 260, 140, 90, 90, 140, 300] | False |
+| attack_crown_toss | `boss_rat-king_attack-crown-toss_strip04.png` | 4 | 11.76 | [70, 70, 80, 120] | False |
+| windup_plague_cough | `boss_rat-king_windup-plague-cough_strip04.png` | 4 | 4.0 | [60, 160, 280, 500] | False |
+
+| prop | file | frames | cell | anchor |
+|:-|:-|-:|:-|:-|
+| throne_empty | `prop_rat-king_throne-empty_strip04.png` | 4 | [320, 224] | [160, 223] |
+
+## Boss splash cards (polish B, lane 6D, plan item 6.4; revised 2026-12-07)
+
+Generator: `assets/art/_wip/polish_b/splash/build.py` (rig `kit.py`, one module per boss family). Each card is two
+files in `assets/art/ui/splash/`: `ui_splash-<slug>_backdrop_384x96.png` and `ui_splash-<slug>_figure_128x120.png`
+(the figure stands on the card's near end and breaks 24 px out of its top). Loaded by `MomentSplash` from
+`balance.rooms.moments.splash.cards`. Master palette plus one accent ramp per file; alpha 0 or 255. A Veteran form
+keeps its boss's costume (it fights as the same sprite under a tint) and changes colour treatment and one emblem.
+
+| Card id | Slug | Accent | Likeness (matches the in-game sheet) | Form treatment |
+|:-|:-|:-|:-|:-|
+| cellar_warden | cellar-warden | M | stone hump with mould, pale brute head, harness and padlock, key fist | n/a |
+| iron_warden | iron-warden | M | as the Warden | iron greys, riveted harness, no mould |
+| ratcatcher_warden | ratcatcher-warden | M | as the Warden | tan hump, knotted net, a rat on the hump |
+| rat_king | rat-king | M | grey rat in profile, gold crown, ermine collar, wine cape, sceptre | n/a |
+| plague_king | plague-king | M | as the Rat King | moss cape, verdigris crown, swollen cheek, cough |
+| gilded_king | gilded-king | M | as the Rat King | gold cape, gold tooth |
+| drowned_choirmaster | drowned-choirmaster | T | pale face in a tall teal cowl with a bobble tail, weed beard, stole, baton | n/a |
+| tidal_choirmaster | tidal-choirmaster | T | as the Choirmaster | slate-blue robes, the tide rising up the robe |
+| bellwether | bellwether | T | as the Choirmaster | bone-pale robes, a hand bell for the baton |
+| lantern_keeper | lantern-keeper | T | blue peaked hood, shadowed face, forked beard with two grey strands, crossed chains, crook and banded lantern, sledge | n/a |
+| croupiers_champion | croupiers-champion | V | grey face under a dealer's cap, velvet coat, gold epaulettes, rake, card fan | n/a |
+| high_roller | high-roller | V | as the Champion | brighter coat, gold piping, dice in the air |
+| loan_champion | loan-champion | V | as the Champion | honey cap band and piping, a sealed note on the rake |
+| croupier | croupier | V | tilted top hat with gold band and card, porcelain mask with a red grin, collar wings, bow tie, gloved hand under the d20 | n/a |
+
+Evidence: `production/qa/evidence/polish-b/p6-art/splash/` (sheets, `bench/`, `ingame/`, `notes.md`).

@@ -127,6 +127,14 @@ func refresh(force: bool) -> void:
 	# menu sets no meta, so it keeps the paused context.
 	if not own.is_empty() and not _dialogue_open():
 		ctx = own
+	# A scene part in the "key_hint_context" group (the teaching room, whose
+	# keys are chalked on its wall) names the strip's keys while nothing is
+	# focused.
+	if own.is_empty() and not get_tree().paused and not _dialogue_open():
+		for n: Node in get_tree().get_nodes_in_group(&"key_hint_context"):
+			if n.has_method(&"key_hint_context"):
+				ctx = str(n.call(&"key_hint_context"))
+				break
 	var pct: int = UiThemeBuilder.live_text_pct()
 	var held: Dictionary = _held()
 	var look: String = "%s/%s/%s/%s" % [_scheme(), _family(), held["spell"], held["item"]]

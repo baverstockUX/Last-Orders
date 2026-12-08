@@ -1,0 +1,241 @@
+{
+  "cell": [
+    320,
+    224
+  ],
+  "anchor": [
+    160,
+    223
+  ],
+  "anims": {
+    "idle": {
+      "file": "boss_rat-king_idle_strip08.png",
+      "frames": 8,
+      "fps": 8.33,
+      "loop": true,
+      "frame_ms": [
+        120,
+        120,
+        120,
+        120,
+        120,
+        120,
+        120,
+        120
+      ]
+    },
+    "move": {
+      "file": "boss_rat-king_move_strip06.png",
+      "frames": 6,
+      "fps": 10.0,
+      "loop": true,
+      "frame_ms": [
+        100,
+        100,
+        100,
+        100,
+        100,
+        100
+      ]
+    },
+    "windup": {
+      "file": "boss_rat-king_windup_strip04.png",
+      "frames": 4,
+      "fps": 6.45,
+      "loop": false,
+      "frame_ms": [
+        60,
+        120,
+        140,
+        300
+      ]
+    },
+    "attack": {
+      "file": "boss_rat-king_attack_strip04.png",
+      "frames": 4,
+      "fps": 11.76,
+      "loop": false,
+      "frame_ms": [
+        70,
+        70,
+        80,
+        120
+      ]
+    },
+    "hurt": {
+      "file": "boss_rat-king_hurt_strip02.png",
+      "frames": 2,
+      "fps": 12.5,
+      "loop": false,
+      "frame_ms": [
+        80,
+        80
+      ]
+    },
+    "death": {
+      "file": "boss_rat-king_death_strip08.png",
+      "frames": 8,
+      "fps": 7.55,
+      "loop": false,
+      "frame_ms": [
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        500
+      ]
+    },
+    "throne_idle": {
+      "file": "boss_rat-king_throne-idle_strip08.png",
+      "frames": 8,
+      "fps": 8.33,
+      "loop": true,
+      "frame_ms": [
+        120,
+        120,
+        120,
+        120,
+        120,
+        120,
+        120,
+        120
+      ]
+    },
+    "throne_move": {
+      "file": "boss_rat-king_throne-move_strip06.png",
+      "frames": 6,
+      "fps": 11.11,
+      "loop": true,
+      "frame_ms": [
+        90,
+        90,
+        90,
+        90,
+        90,
+        90
+      ]
+    },
+    "throne_windup": {
+      "file": "boss_rat-king_throne-windup_strip04.png",
+      "frames": 4,
+      "fps": 6.45,
+      "loop": false,
+      "frame_ms": [
+        60,
+        120,
+        140,
+        300
+      ]
+    },
+    "throne_attack": {
+      "file": "boss_rat-king_throne-attack_strip04.png",
+      "frames": 4,
+      "fps": 11.76,
+      "loop": false,
+      "frame_ms": [
+        70,
+        70,
+        80,
+        120
+      ]
+    },
+    "throne_attack_crown_toss": {
+      "file": "boss_rat-king_throne-attack-crown-toss_strip04.png",
+      "frames": 4,
+      "fps": 11.76,
+      "loop": false,
+      "frame_ms": [
+        70,
+        70,
+        80,
+        120
+      ]
+    },
+    "throne_windup_plague_cough": {
+      "file": "boss_rat-king_throne-windup-plague-cough_strip04.png",
+      "frames": 4,
+      "fps": 4.0,
+      "loop": false,
+      "frame_ms": [
+        60,
+        160,
+        280,
+        500
+      ]
+    },
+    "throne_hurt": {
+      "file": "boss_rat-king_throne-hurt_strip02.png",
+      "frames": 2,
+      "fps": 12.5,
+      "loop": false,
+      "frame_ms": [
+        80,
+        80
+      ]
+    },
+    "throne_phase": {
+      "file": "boss_rat-king_throne-phase_strip08.png",
+      "frames": 8,
+      "fps": 6.15,
+      "loop": false,
+      "frame_ms": [
+        120,
+        160,
+        260,
+        140,
+        90,
+        90,
+        140,
+        300
+      ]
+    },
+    "attack_crown_toss": {
+      "file": "boss_rat-king_attack-crown-toss_strip04.png",
+      "frames": 4,
+      "fps": 11.76,
+      "loop": false,
+      "frame_ms": [
+        70,
+        70,
+        80,
+        120
+      ]
+    },
+    "windup_plague_cough": {
+      "file": "boss_rat-king_windup-plague-cough_strip04.png",
+      "frames": 4,
+      "fps": 4.0,
+      "loop": false,
+      "frame_ms": [
+        60,
+        160,
+        280,
+        500
+      ]
+    }
+  },
+  "props": {
+    "throne_empty": {
+      "file": "prop_rat-king_throne-empty_strip04.png",
+      "frames": 4,
+      "cell": [
+        320,
+        224
+      ],
+      "anchor": [
+        160,
+        223
+      ],
+      "frame_ms": [
+        180,
+        180,
+        180,
+        180
+      ],
+      "loop": true
+    }
+  }
+}

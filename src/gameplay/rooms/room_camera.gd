@@ -257,7 +257,7 @@ func _frame(goal: Vector2, delta: float) -> Vector2:
 			var size := Vector2(24, 40)
 			if d is Object and (d as Object).get(&"body_size") is Vector2:
 				size = (d as Object).get(&"body_size")
-			box = box.merge(framing.threat_box(n.global_position, size, bool(n.get(&"is_boss"))))
+			box = box.merge(framing.threat_box(n.global_position, size, n.get(&"is_boss") == true))
 			any = true
 			var dist: float = hero.distance_to(n.global_position)
 			if dist < nearest_d:

@@ -79,6 +79,7 @@ var _stuck_t: float = 0.0
 var _jump_t: float = 0.0
 var _air_jump_ready: bool = false
 var _roll_cd: float = 0.0
+var _teach_flip: bool = false
 var _attack_cd: float = 0.0
 var _item_cd: float = 0.0
 var _act1_boss_reached: bool = false
@@ -1208,6 +1209,11 @@ func _combat_tick(delta: float) -> void:
 	if fighting and absf(dx) <= reach + 14.0 and absf(dy) < 48.0 and _attack_cd <= 0.0:
 		_tap(JOY_BUTTON_Y if (Engine.get_physics_frames() % 7) == 0 else JOY_BUTTON_X)
 		_attack_cd = 0.18
+	# Mara's teaching room: practise the jump and the roll too, so the door opens.
+	if fighting and room.get("teaching") != null and _roll_cd <= 0.0:
+		_tap(JOY_BUTTON_B if _teach_flip else JOY_BUTTON_A)
+		_teach_flip = not _teach_flip
+		_roll_cd = 1.2
 	var moved: float = absf(player.global_position.x - _last_x)
 	_last_x = player.global_position.x
 	_stuck_t = _stuck_t + delta if moved < 0.2 and absf(dx) > reach + 2.0 else 0.0

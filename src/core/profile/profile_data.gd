@@ -83,6 +83,12 @@ var feats: Dictionary = {}
 ## "declined"). Like [member settings], [method reset] clears it. Old saves
 ## without it load as {}.
 var assist: Dictionary = {}  # [lane:gentle-nights]
+## "Fix up the place" (design/gdd/tavern-upgrades.md): "bought" (Array of
+## upgrade ids) and "trophies_seen" (Array of trophy marks whose ceremony was
+## shown). Owned by [TavernUpgrades] and [TavernTrophies]. Like [member legacy]
+## it outlives a new story: [method reset] keeps it, only [method wipe_all]
+## clears it. Old saves load it empty (nothing bought).
+var tavern_upgrades: Dictionary = {}
 ## Settings: key to value. Missing keys fall back to [member setting_defaults].
 var settings: Dictionary = {}
 ## Defaults for settings, set at boot from balance.settings.defaults.
@@ -120,6 +126,7 @@ func wipe_all() -> void:
 	ledger = {}
 	bests = {}
 	bonds = {}  # [lane:bonds-keepsakes]
+	tavern_upgrades = {}
 
 
 # ---------------------------------------------------------------- embers
@@ -263,6 +270,7 @@ func to_dict() -> Dictionary:
 		"ledger": ledger.duplicate(true),
 		"bests": bests.duplicate(true),
 		"bonds": bonds.duplicate(true),  # [lane:bonds-keepsakes]
+		"tavern_upgrades": tavern_upgrades.duplicate(true),
 	}
 
 
@@ -290,6 +298,7 @@ func from_dict(d: Dictionary) -> void:
 	ledger = _dict(d.get("ledger"))
 	bests = _dict(d.get("bests"))
 	bonds = _dict(d.get("bonds"))  # [lane:bonds-keepsakes]
+	tavern_upgrades = _dict(d.get("tavern_upgrades"))
 
 
 static func _int(v: Variant) -> int:

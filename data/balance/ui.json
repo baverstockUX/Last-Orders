@@ -330,6 +330,10 @@
           {"actions": ["map"], "text": "Map"},
           {"actions": ["pause"], "text": "Pause"}
         ],
+        "teaching": [
+          {"actions": ["map"], "text": "Hold to skip the lesson"},
+          {"actions": ["pause"], "text": "Pause"}
+        ],
         "combat_short": [
           {"actions": ["attack"], "text": "Attack"},
           {"actions": ["heavy"], "text": "Heavy"},
@@ -359,6 +363,7 @@
         ],
       "ledger": [{"keys": ["Up", "Down", "Left", "Right"], "text": "Browse"}, {"actions": ["ui_tab_prev", "ui_tab_next"], "text": "Section"}, {"keys": ["Escape"], "text": "Close"}], "ledger_pages": [{"keys": ["Left", "Right"], "text": "Turn page"}, {"actions": ["ui_tab_prev", "ui_tab_next"], "text": "Section"}, {"keys": ["Escape"], "text": "Close"}], "book_told": [{"keys": ["Left", "Right"], "text": "Turn page"}, {"keys": ["Escape"], "text": "Close"}],
         "feats": [{"keys": ["Up", "Down"], "text": "Choose"}, {"keys": ["Enter"], "text": "Claim"}, {"keys": ["Escape"], "text": "Close"}],
+        "upgrades": [{"keys": ["Up", "Down"], "text": "Choose"}, {"keys": ["Enter"], "text": "Pay for it"}, {"keys": ["Escape"], "text": "Close"}],
         "menu_select": [
           {"keys": ["Up", "Down"], "text": "Choose"},
           {"keys": ["Enter"], "text": "Select"}

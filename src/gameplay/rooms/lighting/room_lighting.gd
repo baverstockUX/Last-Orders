@@ -63,7 +63,7 @@ func setup(layout: RoomLayout, act: int, cfg: RoomLightingConfig, cobweb_tex: Te
 	_hero_pool.name = "HeroPool"
 	_hero_pool.position = _rest
 	behind.add_child(_hero_pool)
-	_edges = edge_runs(layout, cfg.edge_px, cfg.oneway_edge_px)
+	_edges = edge_runs(layout, cfg.edge_px, cfg.oneway_edge_px_for(act))
 	# [lane:combat] typed empty array: an untyped [] stopped setup under Reduce motion.
 	_drips.clear()
 	if not cfg.reduce_motion:
