@@ -15,7 +15,7 @@ extends Node2D
 ## (the prompt names them), in conversations and panels, and while the
 ## patron is hidden (Hal before he is found). It sits on the figure's real
 ## top, never moves with the idle bob, and follows Pip's patrol and every
-## turn. The patron's fresh-line candle is stood over the name.
+## turn. The patron's fresh-line candle stands beside the plate, on its left.
 ##
 ## Usage (the tavern composition root):
 ## [codeblock]
@@ -59,6 +59,9 @@ var _root: Node2D
 ## "patron": PatronView, "alpha": float, "size": Vector2, "rect": Rect2,
 ## "top": float}
 var _tags: Dictionary = {}
+## Flame boxes in the room (the hearth and forge fires), in the patrons'
+## parent coordinates: plates slide clear of them ([method set_lights]).  # [lane:screens]
+var _lights: Array[Rect2] = []
 ## The role's live font and size, and its line metrics.
 var _font: Font
 var _px: int = 11
@@ -140,7 +143,12 @@ func layout() -> void:
 			continue
 		var clear: float = NameTagLayout.clearance(cfg, p.bob_reach())
 		ids.append(id)
-		rects.append(Rect2(NameTagLayout.label_position(p.body_rect(), t["size"], clear), t["size"]))
+		var at: Vector2 = NameTagLayout.label_position(p.body_rect(), t["size"], clear)
+		if not _lights.is_empty():  # [lane:screens] off the fires
+			# The plate and the candle's slot on its left both keep clear.
+			var lp: Rect2 = _plate_local(id).grow_individual(NameTagLayout.candle_slot(float(cfg["candle_gap_px"]), PatronView.CANDLE_GLOW_R), 0.0, 0.0, 0.0)
+			at.x += NameTagLayout.light_shift(Rect2(at + lp.position, lp.size), _lights, float(cfg.get("light_clear_px", 6.0)), float(cfg.get("light_shift_max_px", 24.0)))
+		rects.append(Rect2(at, t["size"]))
 	# Neighbours that would touch (a large Text size) step apart; hidden
 	# patrons (Hal before he is found) take no room.
 	var offs: Array[float] = []
@@ -155,7 +163,10 @@ func layout() -> void:
 			# air above and below, so plates that nearly meet corner to corner
 			# step apart too (screens round 4: Mara's and Old Tobin's).  # [lane:screens]
 			var local: Rect2 = _plate_local(ids[i])
-			room.append(Rect2(rects[i].position + local.position, local.size).grow_individual(0.0, PLATE_AIR_PX * 0.5, 0.0, PLATE_AIR_PX * 0.5))
+			# The candle's slot on the plate's left is kept clear too, lit or
+			# not, so plates do not jump when news runs out.  # [lane:screens]
+			var slot: float = NameTagLayout.candle_slot(float(cfg["candle_gap_px"]), PatronView.CANDLE_GLOW_R)
+			room.append(Rect2(rects[i].position + local.position, local.size).grow_individual(slot, PLATE_AIR_PX * 0.5, 0.0, PLATE_AIR_PX * 0.5))
 	var nudge: Array[float] = NameTagLayout.separate(room, float(cfg["separate_px"]))
 	for k: int in shown.size():
 		offs[shown[k]] = nudge[k]
@@ -165,10 +176,20 @@ func layout() -> void:
 		var r := Rect2(rects[i].position + Vector2(offs[i], 0), rects[i].size)
 		t["rect"] = r
 		(t["node"] as Node2D).position = r.position
-		# The candle stands clear of the plate, not just the capitals.
-		var candle: Vector2 = NameTagLayout.candle_position(r, _cap_offset, float(cfg["candle_gap_px"]) + PLATE_PAD_PX + 1.0, PatronView.CANDLE_DOWN_PX)
+		# The candle stands beside the plate, never over it (screens round 5).  # [lane:screens]
+		var local_plate: Rect2 = _plate_local(ids[i])
+		var plate := Rect2(r.position + local_plate.position, local_plate.size)
+		var candle: Vector2 = NameTagLayout.candle_beside(plate, float(cfg["candle_gap_px"]), PatronView.CANDLE_GLOW_R)
 		p.set_marker_position(candle - p.position)
-		t["top"] = NameTagLayout.stack_top(candle, PatronView.CANDLE_UP_PX)
+		t["top"] = minf(plate.position.y, NameTagLayout.stack_top(candle, PatronView.CANDLE_UP_PX))
+		t["candle"] = candle
+
+
+## Sets the room's flame boxes ([member _lights]); no plate sits within
+## [code]light_clear_px[/code] of one if a slide of at most
+## [code]light_shift_max_px[/code] can avoid it.  # [lane:screens]
+func set_lights(boxes: Array[Rect2]) -> void:
+	_lights = boxes.duplicate()
 
 
 ## Tells the tags where the one shown prompt is, in the patrons' parent
@@ -228,6 +249,17 @@ func is_showing(id: String) -> bool:
 ## The tag's opacity now (0 when it has no tag).
 func alpha(id: String) -> float:
 	return float(_tags[id]["alpha"]) if _tags.has(id) else 0.0
+
+
+## The fresh-line candle's box beside the plate of [param id] (flame, wax
+## and glow; empty when it has no tag), in the patrons' parent
+## coordinates.  # [lane:screens]
+func candle_rect(id: String) -> Rect2:
+	if not _tags.has(id) or not (_tags[id] as Dictionary).has("candle"):
+		return Rect2()
+	var c: Vector2 = _tags[id]["candle"]
+	var g: float = PatronView.CANDLE_GLOW_R
+	return Rect2(c.x - g, c.y - PatronView.CANDLE_UP_PX, g * 2.0, PatronView.CANDLE_UP_PX + PatronView.CANDLE_DOWN_PX)
 
 
 ## The top of the name and candle stack over [param id] in the patrons'

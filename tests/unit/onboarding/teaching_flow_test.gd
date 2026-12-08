@@ -125,7 +125,7 @@ func test_the_lesson_leaves_the_seed_of_the_night_alone() -> void:
 	var a: Dictionary = env_a.run().node_state.duplicate(true)
 	var b: Dictionary = env_b.run().node_state.duplicate(true)
 	assert_str(str(b["room_id"])).is_not_equal(TEACH_ROOM)
-	for k: String in ["room_id", TeachingModel.STATE_KEY, "flipped"]:
+	for k: String in ["room_id", TeachingModel.STATE_KEY, "flipped", "recap_room_ms"]:  # recap_room_ms is a clock stamp, not a seed
 		a.erase(k)
 		b.erase(k)
 	assert_dict(a).is_equal(b)

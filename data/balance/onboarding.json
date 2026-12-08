@@ -86,7 +86,7 @@
         "id": "tavern_welcome",
         "trigger": "scene:tavern",
         "title": "Welcome to the Hollow Flagon",
-        "text": "Home between nights.\nSee Mara, Old Tobin and Ysolde, then try the cellar door."
+        "text": "Home between nights.\nSee Mara, Tobin and Ysolde, then try the cellar door."
       },
       {
         "id": "panel_fortune",

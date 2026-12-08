@@ -28,6 +28,8 @@ const DEFAULTS: Dictionary = {
 	"candle_gap_px": 2.0,
 	"prompt_gap_px": 2.0,
 	"separate_px": 4.0,
+	"light_clear_px": 6.0,  # [lane:screens] a plate keeps this far from a flame
+	"light_shift_max_px": 56.0,  # [lane:screens] the most it slides to do so
 }
 
 
@@ -92,7 +94,47 @@ static func separate(rects: Array[Rect2], gap: float) -> Array[float]:
 	return offs
 
 
-## Where the fresh-line candle stands over the name in [param label] (its
+## How far (x px, signed) the plate [param plate] slides so no flame box in
+## [param lights] comes within [param clear] px of it: the smaller of the
+## two ways out, 0 when none is near or when the way out is longer than
+## [param max_shift] (the name would leave its patron). Screens round 5:
+## Brenna's plate sat 4 px under the forge fire.  # [lane:screens]
+static func light_shift(plate: Rect2, lights: Array[Rect2], clear: float, max_shift: float) -> float:
+	var shift: float = 0.0
+	for _pass: int in 2:
+		var moved: bool = false
+		for l: Rect2 in lights:
+			var r := Rect2(plate.position + Vector2(shift, 0.0), plate.size)
+			if not r.grow(clear).intersects(l):
+				continue
+			var right: float = l.end.x + clear - r.position.x
+			var left: float = l.position.x - clear - r.end.x
+			var step: float = right if absf(right) <= absf(left) else left
+			if absf(shift + step) > max_shift:
+				return 0.0
+			shift += ceilf(step) if step > 0.0 else floorf(step)
+			moved = true
+		if not moved:
+			break
+	return shift
+
+
+## Where the fresh-line candle stands beside the plate [param plate]: left
+## of it, its glow ([param glow_r] px round the flame) [param gap] px clear
+## of the plate's edge, its flame and wax centred on the plate's rows, so
+## no flame ever sits over a plate (screens round 5, asked in rounds 3 and
+## 4).  # [lane:screens]
+static func candle_beside(plate: Rect2, gap: float, glow_r: float) -> Vector2:
+	return Vector2(floorf(plate.position.x - maxf(0.0, gap) - glow_r), roundf(plate.get_center().y))
+
+
+## The columns a plate keeps free on its left for the candle beside it
+## ([method candle_beside]): its glow's width plus [param gap].  # [lane:screens]
+static func candle_slot(gap: float, glow_r: float) -> float:
+	return maxf(0.0, gap) + 2.0 * glow_r
+
+
+## Where the fresh-line candle stood over the name in [param label] (its
 ## line box): centred on it, its lowest row (the candle reaches
 ## [param candle_down] rows below this point, bob included)
 ## [param gap] rows clear of the capitals, which start [param cap_offset]

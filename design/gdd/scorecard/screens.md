@@ -78,3 +78,37 @@ cards, a stable map key, and a results page with no stray marks and no dangling 
 
 Tests: `tests/unit/screens_round4/` (focus steps keep Candle, prompt plate slide, NBSP, reward
 stacking, mark clipping, prize tick colours, plate separation).
+
+## Round 5 (verdicts: `critics/screens-round4.md`; evidence: `round5/screens/`)
+
+1. **Results and recap key hints are centred** like every other screen (`ui.key_hints.scenes.run_results.align = "center"`).
+   The button row always rides above the strip (`recap.layout.stack_hint_text_pct` 0); the strip's band is
+   `hint_band_px` (23) plus `hint_band_step_px` (3) per 50% of Text over 100 (`RunResults.hint_band`). The page,
+   Mara's card and the killer card stop `stack_clear_px` (5) above the row's real height (the buttons' own minimum,
+   not `button_h`). Mara's portrait is trimmed of its empty top rows (`RunResults.trim_top`).
+2. **What big text gives up** (`RunResults.compact_plan`): the ledger gap tightens 1 px, the seed goes, the gap
+   closes to 0, then the Embers breakdown, the seal, `compact_drop_first` rows, the sub heading, the rest;
+   `compact_drop` ends with Gold in hand. A recap card that shed a line shrinks to what it shows.
+3. **The "New" badge** sits inside the tavern button's right end, `NEWS_INSET_PX` (4) from the edge, centred on its
+   rows; the button widens (`RunResults.news_button_w`) so its centred words end `recap.layout.news_clear_px` (10)
+   before it. It never covers the label or the focus ring.
+4. **Recap figure.** A boss taller than every `figure_scales` step is drawn at the largest whole eighth that fits
+   (`ResultsRecapCard.fit_scale`), centred on its painted pixels, not its anchor; the stage keeps 4 px off the frame
+   (`STAGE_INSET_PX` plus the card's margin).
+5. **House Stakes list.** The rows sit in a margin of `FOCUS_EXPAND` + 1 px inside the scroll, so the lifted row's
+   ring is whole on all four sides; unwagered "+N pts" are Bone N7 (Pewter is for disabled rows).
+6. **Tavern lights.** The fresh-line candle stands beside the name plate, on its left, its glow `candle_gap_px`
+   clear (`NameTagLayout.candle_beside`, `candle_slot`); no flame sits over a plate. A plate (with its candle slot)
+   within `names.light_clear_px` (6) of a fire's flame box (`TavernView.flame_boxes`) slides clear by at most
+   `light_shift_max_px` (56) (`NameTagLayout.light_shift`). Mara's feats slate stands left of her candle.
+7. **Front door.** No door is painted, so its prompt hangs over the Newcomer's head (`HERO_HEAD_PX` + 8) while in
+   reach.
+8. **Talk bubble.** The "..." bubble hides while its speaker stands behind the dialogue box
+   (`TavernBubbles.speaker_covered`), as the name plates do: bond scenes show no ownerless bubble over the fire.
+9. **One name each.** "Ysolde" and "Tobin" on plates, dialogue box names (`data/dialogue/*.json` `name`), the Tale
+   caption and the first-night tip. Dialogue prose is unchanged.
+10. **Keepsake shelf** names its own keys (`card_pair`: left and right Choose).
+
+Tests: `tests/unit/screens_round5/` (badge clearance, hint band, compact plan, trim top, boss fit scale, candle
+beside plate, plate light shift, flame boxes, speaker covered, display names); `tests/unit/tavern/name_tags_test.gd`
+candle rule updated on purpose.

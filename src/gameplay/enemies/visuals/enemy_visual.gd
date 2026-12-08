@@ -44,6 +44,10 @@ const RIM_AMOUNT: float = 0.85
 ## The low beat of the elite rim's 1 Hz pulse (art round 3).
 const ELITE_RIM_LOW: float = 0.55
 var _gold_rim: bool = false
+## Art round 5: true while a tell rim shows (the act rim is then off), and
+## the rim strength to restore after it.
+var _tell_on: bool = false
+var _rim_base: float = RIM_AMOUNT
 
 
 ## The act rim light of art bible 4.6.3 for an enemy of [param act]: Bone N7
@@ -112,6 +116,105 @@ static func elite_pulse(t: float) -> float:
 	return ELITE_RIM_LOW + (1.0 - ELITE_RIM_LOW) * (0.5 + 0.5 * sin(t * TAU))
 
 
+## Art round 5: the ramps a palette shift may name (art bible 4.2).
+static func ramp_named(id: String) -> Array[Color]:
+	match id:
+		"M":
+			return P.MOULD
+		"T":
+			return P.TEAL
+		"V":
+			return P.VELVET
+		"H":
+			return P.HEARTH
+	return [] as Array[Color]
+
+
+## Art round 5: the colour pairs [from, to] of a palette shift
+## [code]{"ramp": "M", "steps": -1, "from_step": 3}[/code]: every step of
+## the ramp from [code]from_step[/code] (1 based, default 1) up moves
+## [code]steps[/code] along it, clamped to the ramp's ends. The shifted
+## colours stay in the same ramp, so the art stays on palette (4.1).
+## Anything malformed gives no pairs.
+static func remap_pairs(shift: Variant) -> Array:
+	var out: Array = []
+	if not (shift is Dictionary):
+		return out
+	var d: Dictionary = shift
+	var ramp: Array[Color] = ramp_named(str(d.get("ramp", "")))
+	var steps: int = int(d.get("steps", 0)) if (d.get("steps", 0) is int or d.get("steps", 0) is float) else 0
+	if ramp.is_empty() or steps == 0:
+		return out
+	var first: int = clampi(int(d.get("from_step", 1)) - 1, 0, ramp.size() - 1)
+	for i: int in range(first, ramp.size()):
+		var j: int = clampi(i + steps, 0, ramp.size() - 1)
+		if j != i:
+			out.append([ramp[i], ramp[j]])
+	return out
+
+
+## Art round 5: hands [param pairs] ([from, to] colours, at most 6) to the
+## shader's palette remap.
+func apply_remap(pairs: Array) -> void:
+	if material_fx == null:
+		return
+	var from := PackedVector3Array()
+	var to := PackedVector3Array()
+	for p: Array in pairs.slice(0, 6):
+		var a: Color = p[0]
+		var b: Color = p[1]
+		from.append(Vector3(a.r, a.g, a.b))
+		to.append(Vector3(b.r, b.g, b.b))
+	while from.size() < 6:
+		from.append(Vector3(-1, -1, -1))
+		to.append(Vector3.ZERO)
+	material_fx.set_shader_parameter(&"remap_from", from)
+	material_fx.set_shader_parameter(&"remap_to", to)
+	material_fx.set_shader_parameter(&"remap_n", mini(pairs.size(), 6))
+
+
+## Art round 5: the local y (px above the feet are negative) of the top of
+## the art's opaque pixels in its idle frame, art scale included; the
+## procedural fallback's body top when there is no sprite.
+func art_top_y() -> float:
+	if sprite == null:
+		return -_body_size.y
+	var top: float = side_rim_limit(sprite, 0.0)
+	if top > 10000.0:
+		return -_body_size.y
+	return minf(top * sprite.scale.y + sprite.position.y, -_body_size.y)
+
+
+var _half_w: float = -1.0
+
+
+## Art round 5: half the width, px from the feet, of the widest side of the
+## art's opaque pixels over every frame of every strip (art scale included;
+## measured once and cached), or half the body width with no sprite. For
+## framing a boss whose art is far wider than its body box.
+func art_half_width() -> float:
+	if _half_w >= 0.0:
+		return _half_w
+	_half_w = _body_size.x * 0.5
+	if sprite == null or sprite.sprite_frames == null:
+		return _half_w
+	var sf: SpriteFrames = sprite.sprite_frames
+	var widest: float = 0.0
+	for anim: StringName in sf.get_animation_names():
+		for i: int in sf.get_frame_count(anim):
+			var tex: Texture2D = sf.get_frame_texture(anim, i)
+			var img: Image = tex.get_image() if tex != null else null
+			if img == null or img.is_empty():
+				continue
+			var used: Rect2i = img.get_used_rect()
+			if used.size.x <= 0:
+				continue
+			var left: float = float(used.position.x) - (float(img.get_width()) * 0.5 if sprite.centered else 0.0) + sprite.offset.x
+			widest = maxf(widest, maxf(absf(left), absf(left + float(used.size.x))))
+	_half_w = maxf(widest * absf(sprite.scale.x), _half_w)
+	return _half_w
+
+
 ## Builds the look for [param def]; [param use_art] false forces the fallback.
 func build(def: EnemyDef, use_art: bool = true) -> void:
 	material_fx = ShaderMaterial.new()
@@ -131,7 +234,8 @@ func build(def: EnemyDef, use_art: bool = true) -> void:
 		# (art bible 4.6.3): the act colour, Gold for an elite, and 2 px on a
 		# boss's head and shoulders.
 		material_fx.set_shader_parameter(&"rim_color", boss_rim_for(def.home_act) if def.is_boss() else rim_colour_for(def.home_act, def.is_elite() and not def.is_champion()))
-		material_fx.set_shader_parameter(&"rim_amount", 1.0 if def.is_boss() else RIM_AMOUNT)
+		_rim_base = 1.0 if def.is_boss() else RIM_AMOUNT  # [lane:combat] art round 5
+		material_fx.set_shader_parameter(&"rim_amount", _rim_base)
 		material_fx.set_shader_parameter(&"rim_px", rim_px_for(def.is_boss()))
 		material_fx.set_shader_parameter(&"rim_side_y", side_rim_limit(sprite, BOSS_SIDE_SHARE if def.is_boss() else SIDE_SHARE))
 		if def.is_boss():
@@ -158,6 +262,9 @@ func build(def: EnemyDef, use_art: bool = true) -> void:
 		material_fx.set_shader_parameter(&"outline_color", def.champion_rim)
 	_look_scale = def.art_scale
 	_body_size = def.body_size
+	# Art round 5 ([lane:combat]): a data palette shift (params.palette_shift).
+	if sprite != null:
+		apply_remap(remap_pairs(def.param("palette_shift", {})))
 	if not is_equal_approx(def.art_scale, 1.0):
 		var look: Node2D = sprite if sprite != null else art
 		look.scale = Vector2.ONE * def.art_scale
@@ -332,7 +439,9 @@ func tick(delta: float) -> void:
 		amount = 1.0
 	material_fx.set_shader_parameter(&"flash_color", _flash_color)
 	material_fx.set_shader_parameter(&"flash_amount", amount)
-	if _gold_rim:
+	if _tell_on and sprite != null:
+		material_fx.set_shader_parameter(&"rim_amount", 0.0)
+	elif _gold_rim:
 		material_fx.set_shader_parameter(&"rim_amount", elite_pulse(_t))
 	elif elite_rim:
 		material_fx.set_shader_parameter(&"outline_amount", 0.55 + 0.45 * sin(_t * TAU))
@@ -347,6 +456,14 @@ func set_tell_rim(colour: Color, width_px: int, fill: float = 0.45) -> void:
 		return
 	var on: bool = width_px > 0 and colour.a > 0.0
 	material_fx.set_shader_parameter(&"tell_color", colour)
+	# Art round 5: the tell is one rim. While it shows, the act rim light
+	# inside the outline is off and the art's own painted pale rim is
+	# dropped (shader rim_drop): it read as a second, white rim inside the
+	# tell rim on the archer and the grunt. Both come back when it ends.
+	if sprite != null and on != _tell_on:
+		material_fx.set_shader_parameter(&"rim_amount", 0.0 if on else _rim_base)
+		material_fx.set_shader_parameter(&"rim_drop", 1.0 if on else 0.0)
+	_tell_on = on
 	if sprite != null:
 		material_fx.set_shader_parameter(&"tell_amount", 1.0 if on else 0.0)
 		material_fx.set_shader_parameter(&"tell_px", maxi(width_px, 1))
@@ -361,3 +478,8 @@ func _apply_tint() -> void:
 	else:
 		material_fx.set_shader_parameter(&"tint_color", _base_tint)
 		material_fx.set_shader_parameter(&"tint_amount", _base_tint_amount)
+
+
+## Art round 5: true while a tell rim shows (the act rim light is off).
+func tell_rim_on() -> bool:
+	return _tell_on

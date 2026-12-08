@@ -250,11 +250,14 @@ static func draw_drop(ci: CanvasItem, from: Vector2, ground: Vector2, radius: fl
 ## ring is the full Ember red line, with a light dot running down it (none
 ## under Reduce motion).
 static func draw_drop_arc(ci: CanvasItem, from: Vector2, ground: Vector2, col: Color, style: TellStyle, arc_h: float = LOB_ARC_PX, time_s: float = 0.0) -> void:
-	var rise: int = clampi(int(from.distance_to(ground) * DROP_FROM_SHARE / 18.0) + 2, 3, 20)
+	# Art round 5: the rise is Ember red F3 at half the old spacing (Blood
+	# on Ink read as stray embers); its dots are 1 px, the fall's 2 px, so
+	# the rise still reads as the quieter half.
+	var rise: int = clampi(int(from.distance_to(ground) * DROP_FROM_SHARE / RISE_SPACING_PX) + 2, 3, 40)
 	for i: int in range(1, rise):
 		var p: Vector2 = lob_point(from, ground, DROP_FROM_SHARE * float(i) / float(rise), arc_h).round()
-		ci.draw_rect(Rect2(p - Vector2(2, 2), Vector2(4, 4)), P.INK)
-		ci.draw_rect(Rect2(p - Vector2(1, 1), Vector2(2, 2)), P.BLOOD)
+		ci.draw_rect(Rect2(p - Vector2(1, 1), Vector2(3, 3)), P.INK)
+		ci.draw_rect(Rect2(p, Vector2(1, 1)), P.TELL)
 	var dots: int = clampi(int(from.distance_to(ground) / 14.0) + 5, 6, 40)
 	var lit: int = -1 if style.reduce_motion else posmod(int(time_s / 0.07), 4)
 	for i: int in range(0, dots):
@@ -262,6 +265,41 @@ static func draw_drop_arc(ci: CanvasItem, from: Vector2, ground: Vector2, col: C
 		var p: Vector2 = lob_point(from, ground, f, arc_h).round()
 		ci.draw_rect(Rect2(p - Vector2(2, 2), Vector2(4, 4)), P.INK)
 		ci.draw_rect(Rect2(p - Vector2(1, 1), Vector2(2, 2)), style.pulse_colour if i % 4 == lit else col)
+
+
+## Art round 5: spacing of the rising dots of a drop arc, px.
+const RISE_SPACING_PX: float = 9.0
+## Art round 5: the falling hostile drop's outer radius and its points.
+const DROP_R_PX: float = 5.0
+const DROP_POINTS: int = 6
+
+
+## Art round 5: the outline of a falling hostile drop at [param at] with
+## body radius [param r]: a teardrop whose tail trails up behind it, its
+## edge notched every other point to 78 % so it reads jagged (art bible
+## 4.3), not as a round player orb or a crit starburst. [param flick]
+## swaps which points are notched (a two-frame flicker). Whole pixels.
+static func drop_outline(at: Vector2, r: float, flick: bool = false) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	var n: int = DROP_POINTS * 2
+	for i: int in n:
+		var a: float = -PI * 0.5 + TAU * float(i) / float(n)
+		var tail: float = 1.0 + 0.9 * pow(maxf(-sin(a), 0.0), 3.0)
+		var notch: bool = (i % 2 == 1) != flick and i != 0
+		pts.append((at + Vector2(cos(a), sin(a)) * r * tail * (0.78 if notch else 1.0)).round())
+	return pts
+
+
+## Art round 5: a falling hostile drop (the Tallow Moth's wax) at
+## [param at], [param k] of the way down: a jagged teardrop with an Ink
+## edge, an Ember red F3 rim and a Honey wax core with a Flame heart (4.3:
+## a hostile projectile is an F3 rim round any core, with a spiky edge).
+static func draw_hostile_drop(ci: CanvasItem, at: Vector2, k: float = 0.0) -> void:
+	var flick: bool = int(k * 12.0) % 2 == 1
+	ci.draw_colored_polygon(drop_outline(at, DROP_R_PX + 1.0, flick), P.INK)
+	ci.draw_colored_polygon(drop_outline(at, DROP_R_PX, flick), P.TELL)
+	ci.draw_colored_polygon(drop_outline(at + Vector2(0, 1), DROP_R_PX - 2.5, flick), P.HONEY)
+	ci.draw_rect(Rect2(at - Vector2(1, -1), Vector2(2, 2)), P.FLAME)
 
 
 ## Art round 4: the flat ground ring with its inward ticks at

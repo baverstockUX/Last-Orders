@@ -22,6 +22,10 @@ var glint: Vector2 = Vector2(0, -48)
 ## health bar; the body sets it), so a glint at the bow never puts the
 ## glyph under the bar.
 var glyph_floor_y: float = 1.0e9
+## Art round 5 ([lane:combat]): the least gap, px, between the class
+## glyph's bottom and the top of the enemy's drawn art (a hovering moth's
+## art rises well over its body box).
+const GLYPH_ART_GAP_PX: float = 12.0
 ## Facing of the owner (1 or -1).
 var facing: int = 1
 ## Screen margin for the edge arrow.

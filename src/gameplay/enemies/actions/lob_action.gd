@@ -72,6 +72,8 @@ func _tick(_d: float) -> void:
 
 func _impact() -> void:
 	_impacted = true
+	if _under != null:
+		_under.queue_redraw()  # [lane:combat] art round 5: the landing ring goes with the drop
 	if not _body_ok():
 		return
 	var feet: Vector2 = body.target_feet()
@@ -105,17 +107,27 @@ func _draw() -> void:
 	if not released:
 		_draw_drop_preview()
 		return
-	if _under != null:
+	if _flat_ring():
+		_ring_layer().queue_redraw()  # [lane:combat] art round 5: the landing ring while it falls
+	elif _under != null:
 		_under.queue_redraw()  # [lane:combat] clears the preview ring once thrown
 	var fk: float = clampf(live_t / maxf(0.05, attack.pf("flight_s", 1.0)), 0.0, 1.0)
+	var flat: bool = _flat_ring()
 	for p: Vector2 in points:
-		draw_ground_ring(p, radius, P.TELL, 0.15 + 0.08 * fk, fk)
+		# Art round 5 ([lane:combat]): a styled foe's landing mark stays the
+		# one flat Ember red ring with ticks it showed in the tell (drawn on
+		# the under layer), never a filled dome, which read as a ward.
+		if not flat:
+			draw_ground_ring(p, radius, P.TELL, 0.15 + 0.08 * fk, fk)
 		var pos: Vector2 = _from.lerp(p + Vector2(0, -12), fk) + Vector2(0, -sin(fk * PI) * 140.0)
 		match String(attack.params.get("style", "keg")):
 			"wax":
-				draw_circle(pos, 6.0, P.INK)
-				draw_circle(pos, 5.0, P.STRAW)
-				draw_circle(pos + Vector2(-1, -2), 2.0, P.FLAME)
+				if flat:
+					TellMarks.draw_hostile_drop(self, pos.round(), fk)  # [lane:combat] art round 5
+				else:
+					draw_circle(pos, 6.0, P.INK)
+					draw_circle(pos, 5.0, P.STRAW)
+					draw_circle(pos + Vector2(-1, -2), 2.0, P.FLAME)
 			"net":
 				draw_set_transform(pos, fk * TAU, Vector2.ONE)
 				for k: int in 4:
@@ -168,9 +180,26 @@ func _ring_layer() -> Node2D:
 
 
 func _draw_ring_under() -> void:
-	if released or attack.kind != &"lob" or not _body_ok() or _preview_ground == Vector2.INF or not body.telegraph.styled():
+	if attack.kind != &"lob" or not _flat_ring():
 		return
-	TellMarks.draw_drop_ring(_under, _preview_ground - _under.global_position, radius, tell_k(), body.telegraph.tell_colour(), body.telegraph.style)
+	# Art round 5 ([lane:combat]): one ring look from tell to landing: flat,
+	# steady Ember red F3 (never the Flame pulse), ticks closing over the
+	# tell and closed while the drop falls.
+	if released:
+		if _impacted:
+			return
+		for p: Vector2 in points:
+			TellMarks.draw_drop_ring(_under, p - _under.global_position, radius, 1.0, P.TELL, body.telegraph.style)
+		return
+	if _preview_ground == Vector2.INF:
+		return
+	TellMarks.draw_drop_ring(_under, _preview_ground - _under.global_position, radius, tell_k(), P.TELL, body.telegraph.style)
+
+
+## Art round 5: true when this lob marks its landing with the flat tell
+## ring (a styled, non-boss thrower).
+func _flat_ring() -> bool:
+	return _body_ok() and not body.is_boss and body.telegraph.styled()
 
 
 func _draw_die(pos: Vector2, tumbling: bool) -> void:

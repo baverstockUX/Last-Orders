@@ -3,7 +3,7 @@
   "dialogue": [
     {
       "speaker_id": "tobin",
-      "name": "Old Tobin",
+      "name": "Tobin",
       "portrait": "res://assets/art/portraits/tobin.png",
       "lines": [
         {

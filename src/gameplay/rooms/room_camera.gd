@@ -54,6 +54,10 @@ var _push_point: Vector2 = Vector2.ZERO
 var _push_node: Node2D = null
 var _push_offset: Vector2 = Vector2.ZERO
 var _push_lean: float = 1.0
+## Art round 5: the room's own x range (the limits before any boss overscan).
+var _room_x: Vector2 = Vector2(-10000000, 10000000)
+## Art round 5: the overscan now (left, right), eased so the frame glides.
+var _overscan: Vector2 = Vector2.ZERO
 ## True while the running push is a hit's zoom punch, not a staged moment.
 var _punching: bool = false
 
@@ -70,6 +74,7 @@ func configure(tuning: Dictionary, bounds: Rect2, top_band_px: int) -> void:
 	max_shake_px = float(tuning.get("max_shake_px", max_shake_px))
 	limit_left = int(bounds.position.x)
 	limit_right = int(bounds.end.x)
+	_room_x = Vector2(bounds.position.x, bounds.end.x)
 	limit_top = int(bounds.position.y) - top_band_px
 	limit_bottom = int(bounds.end.y)
 	position_smoothing_enabled = false
@@ -241,6 +246,18 @@ func _physics_process(delta: float) -> void:
 	global_position = (focus + offset_px).round()
 
 
+## Art round 5: eases the boss overscan towards [param want] and opens the
+## limits by it (whole px), so a cut boss slides into frame.
+func _update_overscan(want: Vector2, delta: float) -> void:
+	if _room_x.x < -1000000.0:
+		return
+	_overscan = _overscan.lerp(want, 1.0 - exp(-follow_speed * maxf(delta, 0.0)))
+	if _overscan.distance_to(want) < 0.5:
+		_overscan = want
+	limit_left = int(floorf(_room_x.x - _overscan.x))
+	limit_right = int(ceilf(_room_x.y + _overscan.y))
+
+
 ## Frames the hero and the threats that matter: returns the follow goal
 ## leaning towards them, and advances the framing zoom.
 func _frame(goal: Vector2, delta: float) -> Vector2:
@@ -252,6 +269,7 @@ func _frame(goal: Vector2, delta: float) -> Vector2:
 	var nearest: Vector2 = Vector2.INF
 	var nearest_d: float = INF
 	var nearest_h: float = 40.0
+	var overscan := Vector2.ZERO
 	for t: Variant in threats:
 		if not is_instance_valid(t) or not (t is Node2D):
 			continue
@@ -264,12 +282,22 @@ func _frame(goal: Vector2, delta: float) -> Vector2:
 			if d is Object and (d as Object).get(&"body_size") is Vector2:
 				size = (d as Object).get(&"body_size")
 			box = box.merge(framing.threat_box(n.global_position, size, n.get(&"is_boss") == true))
+			# Art round 5: a boss's art can hang past the room's end; the
+			# limits open (capped) so it is never cut by the screen edge.
+			if n.get(&"is_boss") == true and framing.boss_overscan_px > 0.0:
+				var vis: Variant = n.get(&"visual")
+				var half: float = (vis as Object).call(&"art_half_width") if vis is Object and (vis as Object).has_method(&"art_half_width") else size.x * 0.5
+				var o: Vector2 = framing.boss_overscan(_room_x.x, _room_x.y, n.global_position.x - half, n.global_position.x + half)
+				overscan = Vector2(maxf(overscan.x, o.x), maxf(overscan.y, o.y))
+				if o != Vector2.ZERO:
+					box = box.merge(Rect2(n.global_position.x - half, n.global_position.y - size.y, half * 2.0, size.y).grow(framing.boss_margin_px))
 			any = true
 			var dist: float = hero.distance_to(n.global_position)
 			if dist < nearest_d:
 				nearest_d = dist
 				nearest = n.global_position
 				nearest_h = size.y
+	_update_overscan(overscan, delta)
 	var want: float = framing.rest_zoom()
 	if any:
 		goal = framing.nearest_focus(goal, box, nearest, nearest_h * 0.5)

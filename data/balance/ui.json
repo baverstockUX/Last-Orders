@@ -303,7 +303,7 @@
         "merchant": {"context": "run_menu", "align": "right", "bottom_px": 8, "side_px": 26},
         "hearth": {"context": "run_menu", "align": "right", "bottom_px": 8, "side_px": 26},
         "treasure": {"context": "run_menu", "align": "right", "bottom_px": 8, "side_px": 26},
-        "run_results": {"context": "confirm", "align": "right", "side_px": 14},
+        "run_results": {"context": "confirm", "align": "center", "side_px": 14},
         "ending": {"context": "confirm", "align": "right", "side_px": 10}
       },
       "contexts": {
@@ -576,19 +576,19 @@
       }
     },
     "results": {
-      "_comment": "Run results page (src/run/results/). reveal: the staged reveal (ResultsReveal), seconds: open_s before anything writes, killer_s for the portrait card to come out of the dark, row_stagger_s between ledger rows, row_count_s for one row's count-up, embers_gap_s then embers_count_s for the payout, seal_s for the wax stamp, verdict_gap_s then Mara's line at verdict_cps characters a second, best_pop_s for a New best mark. Confirm during the reveal skips to the end; the next confirm continues. Reduce motion lands everything at once. sounds: cue ids (a cue with no entry falls back to its parent by dropping trailing _words, so ui_tick_results plays ui_tick). bests: which ledger rows can earn a New best mark (ResultsBests; kept in profile.bests), and min_nights recorded before any mark shows (the first night beats nothing). verdict: order lists situation tags from most to least particular; the first tag that fits the night and has lines wins, and the run seed picks the line (ResultsVerdict). Tags: victory_best, victory_tale, victory, abandon, death_first_room (first_room_nodes rooms or fewer), killer:<enemy id> (written killer in order), death_boss, death_elite, death_ranged and death_area (the killing blow was a shot or a blast), death_hazard, death_unknown, death_best, death_no_kills, death_act3, death_act2, death. killer_lines_pct: share of deaths to a plain enemy with its own lines that use them (the rest fall through to the general tags). layout: rects are [x, y, w, h] on the 640x360 base; stage_min_h is the least height of the figure's stage on the killer card (it takes what the words leave), figure_scales the scales a figure may be drawn at (the largest that fits the stage wins), procedural_margin how far a procedural figure draws past its body box, crown_gap_px the gap between the hero's head and the crown. compact_drop: the rows the page gives up, in order, when big text leaves no room (after the Embers breakdown, the sub heading and the seed line; a row with a New best mark is never dropped). Placeholders: {killer} name, {killer_a} with article, {act} act name, {kills}, {gold}, {embers}.",
+      "_comment": "Run results page (src/run/results/). reveal: the staged reveal (ResultsReveal), seconds: open_s before anything writes, killer_s for the portrait card to come out of the dark, row_stagger_s between ledger rows, row_count_s for one row's count-up, embers_gap_s then embers_count_s for the payout, seal_s for the wax stamp, verdict_gap_s then Mara's line at verdict_cps characters a second, best_pop_s for a New best mark. Confirm during the reveal skips to the end; the next confirm continues. Reduce motion lands everything at once. sounds: cue ids (a cue with no entry falls back to its parent by dropping trailing _words, so ui_tick_results plays ui_tick). bests: which ledger rows can earn a New best mark (ResultsBests; kept in profile.bests), and min_nights recorded before any mark shows (the first night beats nothing). verdict: order lists situation tags from most to least particular; the first tag that fits the night and has lines wins, and the run seed picks the line (ResultsVerdict). Tags: victory_best, victory_tale, victory, abandon, death_first_room (first_room_nodes rooms or fewer), killer:<enemy id> (written killer in order), death_boss, death_elite, death_ranged and death_area (the killing blow was a shot or a blast), death_hazard, death_unknown, death_best, death_no_kills, death_act3, death_act2, death. killer_lines_pct: share of deaths to a plain enemy with its own lines that use them (the rest fall through to the general tags). layout: rects are [x, y, w, h] on the 640x360 base; stage_min_h is the least height of the figure's stage on the killer card (it takes what the words leave), figure_scales the scales a figure may be drawn at (the largest that fits the stage wins), procedural_margin how far a procedural figure draws past its body box, crown_gap_px the gap between the hero's head and the crown. compact_drop: the rows the page gives up, in order, when big text leaves no room (RunResults.compact_plan: the row gap tightens, then the seed line, the Embers breakdown and the seal go, then compact_drop_first rows, the sub heading and the rest; a row with a New best mark is never dropped). Placeholders: {killer} name, {killer_a} with article, {act} act name, {kills}, {gold}, {embers}.",
       "layout": {
         "page": [12, 22, 330, 292],
-        "killer_card": [352, 12, 276, 190],
-        "mara_card": [352, 208, 276, 106],
+        "killer_card": [352, 12, 276, 172],
+        "mara_card": [352, 190, 276, 124],
         "button": [235, 322, 170, 26],
         "figure_scales": [2, 1, 0.5],
         "procedural_margin": 1.6,
         "stage_min_h": 60,
         "crown_gap_px": 1,
         "mara_portrait": "res://assets/art/portraits/mara.png",
-        "compact_drop": ["relics", "gold", "rooms", "level", "bosses"],
-        "compact_drop_first": 2
+        "compact_drop": ["relics", "rooms", "level", "bosses", "gold"],
+        "compact_drop_first": 1
       },
       "reveal": {
         "open_s": 0.3,

@@ -99,7 +99,30 @@ func frame(delta: float, view_rect: Rect2, hero_x: float, walking: bool, typing:
 	for r: Rect2 in covers:  # [lane:screens]
 		if r.has_area():
 			(obs[""] as Array).append(Rect2(r.position + view_rect.position, r.size).grow(COVER_GAP_PX))
-	view.update(delta, view_rect, hero_x, walking, anchors(), obs, state, ceilings)
+	var at: Dictionary = anchors()
+	view.update(delta, view_rect, hero_x, walking, at, obs, state, ceilings)
+	# The "..." bubble shows only while its speaker can be seen: when the
+	# dialogue box covers them (every bond scene and talk at the bar) it
+	# would float over the room with no owner (screens round 5: it sat on
+	# the hearth fire), so it hides, as the name plates do.  # [lane:screens]
+	var dots: SpeechBubble = view.dots_bubble()
+	if dots != null:
+		var talker: String = view.talking()
+		dots.visible = at.has(talker) and not speaker_covered(at[talker] as Vector2, covers, view_rect.position)
+
+
+## True when a speaker whose tail would aim at [param anchor] (patrons'
+## parent coordinates) stands behind one of [param covers] (viewport
+## boxes; [param view_origin] is the room point at the viewport's corner):
+## their head is inside the box, or below its top edge within its width.
+static func speaker_covered(anchor: Vector2, covers: Array[Rect2], view_origin: Vector2) -> bool:  # [lane:screens]
+	for r: Rect2 in covers:
+		if not r.has_area():
+			continue
+		var room := Rect2(r.position + view_origin, r.size)
+		if anchor.x >= room.position.x and anchor.x <= room.end.x and anchor.y >= room.position.y - COVER_GAP_PX:
+			return true
+	return false
 
 
 ## Where each regular's tail aims (id -> point, in the patrons' parent
@@ -146,8 +169,10 @@ func obstacles(prompts: Array) -> Dictionary:
 			if _names.alpha(id) > 0.0:
 				boxes.append(label)
 			if p.is_fresh():
-				var top: float = _names.stack_top(id)
-				boxes.append(Rect2(label.get_center().x - 4.0, top, 8.0, maxf(1.0, label.position.y - top)))
+				# The candle beside the plate (screens round 5).  # [lane:screens]
+				var c: Rect2 = _names.candle_rect(id)
+				if c.has_area():
+					boxes.append(c)
 			if not boxes.is_empty():
 				out[id] = boxes
 	for pr: Variant in prompts:

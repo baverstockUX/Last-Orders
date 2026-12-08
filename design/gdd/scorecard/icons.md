@@ -1,8 +1,8 @@
-# Icons lane: build, bond and wager art (round 4)
+# Icons lane: build, bond and wager art (round 5)
 
-Owner: lane icons. Critique: `production/qa/evidence/scorecard/critics/icons-round3.md`.
-Evidence: `production/qa/evidence/scorecard/round4/icons/` (with `contact_sheet_1x.png`,
-every item at 1x on Soot).
+Owner: lane icons. Critique: `production/qa/evidence/scorecard/critics/icons-round4.md`.
+Evidence: `production/qa/evidence/scorecard/round5/icons/` (`contact_sheet_1x.png`, every
+item at 1x on Soot, its 4x copy, and per-item 4x crops in `items/`).
 
 ## Overview
 
@@ -20,12 +20,15 @@ art bible 4.1 palette in the shared grid legend, Ink outline added.
    `colour` in `data/balance/builds.json` (Bruiser Flame, Fumbler Pewter).
 2. Ill Omen is an iron horseshoe heels down (flared heels, Ink nail holes)
    with an Arcane drip. No glyph may match a real-world mark: never an
-   arrow on a circle, a box with an antenna, a lone diagonal blade shape or
-   a bare arch. Each look-alike was sketched in 2 or 3 silhouettes and the
-   one that cannot be misread at 1x kept (Dear Merchants: coin beside an
-   up arrow; Cold Hearths: stone arch with dead crossed logs; Blood-Ink
-   Quill: quill in a blood inkwell; Quake Gauntlet: fist over a cracked
-   ground line, no plinth).
+   arrow on a circle, a box with an antenna, a lone diagonal blade shape,
+   a bare arch, a gravestone or an Ink "X" (the failure cross, 4.3). Each
+   look-alike was sketched in 2 or 3 silhouettes and the one that cannot be
+   misread at 1x kept (Dear Merchants: round coin level with the shaft top
+   of an up arrow; Cold Hearths: a fireplace wider than tall with two flat
+   logs crossing at one end and a curved wisp from the chimney side;
+   Blood-Ink Quill: quill in a blood inkwell; Quake Gauntlet: a diagonal arm
+   driving a lamed fist down at a cracked ground line; Berserker's Knot: an
+   overhand loop, not a long rope; Lean Purses: a pear-shaped empty sack).
 3. No two icons share a drawing: the travel-light feather (down feather,
    Honey shaft, tip up-left, motion ticks) is not the Blood-Ink Quill.
 4. Set-rule card: two lines (rule title in the family colour, one short
@@ -39,6 +42,12 @@ art bible 4.1 palette in the shared grid legend, Ink outline added.
 6. No "+" shape on any icon (4.3 reserves it for heals): the lockpick hole
    is a round 2 x 2 Ink hole, Champion Escort carries the elite star.
 7. Empty bond pips are Dusk with a Pewter outline; full ones carry foam.
+8. Every coin (Purse emblem, Dear Merchants, the Cobble, Lean Purses) is
+   Gold F5 with a Honey rim, a Spark glint where there is room and an Ink
+   outline; no coin or elite star is shaded with Flame F4.
+9. The Fumbler emblem is the natural-1 d20 of art bible 7: point-up
+   hexagon with vertical sides, a Pewter triangle face, a 5 px Soot "1"
+   with a flag and an Ink crack; the 12 px emblem drops the numeral.
 
 ## Edge Cases
 

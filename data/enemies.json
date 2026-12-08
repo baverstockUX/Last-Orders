@@ -42,7 +42,8 @@
         "glint": [
           -14,
           -46
-        ]
+        ],
+        "palette_shift": {"ramp": "M", "steps": -1, "from_step": 3}
       },
       "variants": {},
       "attacks": [

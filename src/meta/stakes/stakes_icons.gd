@@ -4,18 +4,26 @@ extends RefCounted
 ## pixel icons, filled silhouettes in 2 to 3 tones of one material each, in
 ## the [PaletteGrid] legend (art bible 4.1; the 1 px Ink outline is added;
 ## "," keeps a pixel clear with no outline, for steam and smoke). Redrawn for
-## art critique round 3: every glyph says its wager and matches no real-world
-## mark. The champion shield bears a Gold elite star; Boss Forms is a crown
-## with a Wine gem set in Gold and a Spark left point; Champion Escort is the
-## champion shield (the same star, small) leading two whole iron escort
-## shields below it; Thick Hides is a wide flayed pelt (a rug, never pegged at
-## the corners) with an Oak spine, a neck longer than its leg stubs and a tail; Dear Merchants is a Gold coin beside a tall
-## Bone up arrow (never an arrow on a circle); Cold Hearths is a stone arch on
-## a wider base with crossed dead Ash logs, Frost rime and a curling wisp;
-## Thin Broth steams one thin wisp; Lean Purses is a thin creased purse with
-## its last coin falling below; Ill Omen is an iron horseshoe heels down, flared,
-## with nail holes and an Arcane drip; The House's Cut is a coin split by a
-## standing blade. Ids the board does not draw here (the promise star) come
+## art critiques rounds 3 to 5: every glyph says its wager and matches no
+## real-world mark. The champion shield bears a Gold elite star; Boss Forms is
+## a crown with a Spark left point and a 2 x 2 gem (Spark glint, Blood and
+## Wine) set in its Gold; Champion Escort is the champion shield with the
+## Champions star copied exactly, and two small iron escort shields below it
+## to the left and right, apart from it and from each other by a 1 px gap;
+## Thick Hides is a flayed pelt (a pinched waist, diagonal leg stubs pegged
+## with Ink pegs at the 4 corners, a Honey top edge, an Oak spine, a neck 2 px
+## longer than any leg and a tail); Dear Merchants is a round Gold coin
+## (Spark glint, Honey rim) level with the top of a tall Bone up arrow's
+## shaft (never an arrow on a circle); Cold Hearths is a fireplace wider than
+## tall, Ash stone blocks with 2 joints and a Pewter mantel, two dead Ash logs
+## on the hearth floor crossing at one end, Frost on cold ash, and a curved
+## smoke wisp rising from the chimney side; Thin Broth steams one thin wisp;
+## Lean Purses is an empty pear-shaped sack with 2 creases and its last coin
+## falling clear below; Ill Omen is a thick iron horseshoe heels down (Bone
+## top edge on Pewter, as the HUD luck tokens), short arms flaring at the
+## heels, Ink nail holes and an Arcane drip; The House's Cut is a coin split
+## in two (a Honey rim outside, an Ink cut edge) by a standing blade with a
+## Candle glint. Ids the board does not draw here (the promise star) come
 ## from [PixelIcon].
 ##
 ## Usage:
@@ -41,72 +49,72 @@ const ICONS: Dictionary = {
 	&"crown": [
 		"............",
 		"............",
-		"..F...E...E.",
-		"..E..EFE..E.",
-		"..EE.EEE.EE.",
-		"..EEEEEEEEE.",
-		"..EEEEAEEEE.",
-		"..EEEEEEEEE.",
-		"..DDDDDDDDD.",
-		"............",
+		".F...EE...E.",
+		".EE..EE..EE.",
+		".EEE.EE.EEE.",
+		".EEEEEEEEEE.",
+		".EEEEFBEEEE.",
+		".EEEEBAEEEE.",
+		".EEEEEEEEEE.",
+		".DDDDDDDDDD.",
 		"............",
 		"............",
 	],
 	&"escort": [
-		"...CBBBBA...",
-		"...BBEBBA...",
-		"...BEFEBA...",
-		"...BEBEBA...",
-		"....BBBA....",
-		".7776BA7776.",
-		".7666,,7665.",
-		".7665..7665.",
-		".6665..6655.",
-		"..65....65..",
-		"...5....5...",
-		"............",
+		"..CBBBBBA...",
+		"..BBBEBBA...",
+		"..BBEFEBA...",
+		"..BEEFEEA...",
+		"..BBEEEBA...",
+		"..BBEBEAA...",
+		"...ABBBA....",
+		"....ABA.....",
+		".776.A.776..",
+		".766...766..",
+		".665...665..",
+		"..5.....5...",
 	],
 	&"hide": [
-		"............",
-		".....dd.....",
-		".....dc.....",
-		".eeeedcdddd.",
-		"..eeedcddd..",
-		"..eebdcbdd..",
-		"..eeedcddd..",
-		"..eebdcbdd..",
-		".eeeedcdddd.",
-		".....cc.....",
-		"............",
-		"............",
+		",....dc....,",
+		"1,...dc...,1",
+		".d...dc...c.",
+		"..deeeeeec..",
+		"..dddddddc..",
+		"...ddbcbc...",
+		"...dddcdc...",
+		"..ddbdcbdc..",
+		"..ddddcddc..",
+		".d..dcccd.c.",
+		"1,...,c,..,1",
+		",....,c,...,",
 	],
 	&"coin": [
 		"............",
 		"........8...",
 		".......878..",
 		"......87778.",
+		"..FEE..77...",
+		".FEEEe.77...",
+		".EEEEe.77...",
+		".EEEee.77...",
+		"..eee..77...",
 		".......77...",
-		"..EEE..77...",
-		".EFEEe.77...",
-		".EEEEe.77...",
-		".EEEEe.77...",
-		".eEEee.77...",
-		"..eee..66...",
+		".......66...",
 		"............",
 	],
 	&"hearth": [
-		",,,,,,,,6,,,",
+		",,,,,,,,,5,,",
+		",,,,,,,,5,,,",
+		",,,,,,,,5,,,",
 		",,,,,,,,,6,,",
-		",,,,,,,,6,,,",
-		"....7776....",
-		"...7kkkk5...",
-		"..7k2222k5..",
-		"..72222225..",
-		"..72522525..",
-		"..72255225..",
-		"..72522525..",
-		".7777777766.",
-		".5555555555.",
+		",,,,,,,,,,,,",
+		".6666666666.",
+		"..55545555..",
+		"..55222255..",
+		"..52222224..",
+		"..52556225..",
+		"..5kk55625..",
+		".4444444444.",
 	],
 	&"broth": [
 		",,,,,,,,,,,,",
@@ -123,44 +131,44 @@ const ICONS: Dictionary = {
 		"............",
 	],
 	&"purse": [
-		"....b..b....",
-		".....bb.....",
-		".....cd.....",
-		"....ecdd....",
-		"....ebdc....",
-		"....edbc....",
-		"....ebdc....",
-		"....eedc....",
+		"....b.b.....",
+		".....b......",
+		"....ecdc....",
+		"...edbdbc...",
+		"...edbddc...",
 		"....cccc....",
 		"............",
-		".....EF.....",
-		".....EE.....",
+		",,,,,,,,,,,,",
+		"............",
+		"......FE....",
+		"......Ee....",
+		"............",
 	],
 	&"omen": [
 		"............",
-		"...67776....",
-		"..761,,166..",
-		".71,....,17.",
-		".76......67.",
-		".71......17.",
-		".76......67.",
-		".71......17.",
-		"776......677",
-		"555.......q5",
+		"...777777...",
+		"..76666665..",
+		".766....665.",
+		".616....615.",
+		".666....665.",
+		".616....615.",
+		"7666....6655",
+		"5555....5555",
+		"..........q.",
 		"..........q.",
 		"..........p.",
 	],
 	&"cut": [
-		".....,8.....",
-		".....87.....",
+		"......7.....",
+		".....786....",
 		".....76.....",
-		"..EEE76eEE..",
-		".EFEe75eEEE.",
-		".EEEe.,eEdE.",
-		".EEde..eEdE.",
-		".EEde..edEE.",
-		".eEEe..eEEe.",
-		"..eee..eee..",
+		"..eE176Ee...",
+		".eFE176EEe..",
+		".eEE1.1EEe..",
+		".eEE1.1EEe..",
+		".eEE1.1EEe..",
+		"..ee1.1ee...",
+		"............",
 		"............",
 		"............",
 	],

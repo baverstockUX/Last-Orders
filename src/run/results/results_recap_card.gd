@@ -28,6 +28,9 @@ extends PanelContainer
 const CARD_IN: float = 0.35
 ## Feet line above the stage's bottom edge, px.
 const FLOOR_PX: int = 8
+## Extra columns between the card's frame and the figure's stage, on top of
+## the card's content margin.  # [lane:screens]
+const STAGE_INSET_PX: float = 2.0
 ## Gap between the parts of the card, px.
 const SEP: int = 2
 
@@ -44,6 +47,9 @@ var _stage: ResultsKillerCard.Stage
 var _figure: Node2D
 var _art: ProceduralEnemyArt
 var _drawn: Vector2 = Vector2.ZERO
+## The middle of the painted figure, in source pixels right of its feet
+## (a boss swinging one arm wide stands off its own anchor).  # [lane:screens]
+var _drawn_cx: float = 0.0
 var _facts: VBoxContainer
 var _states: Label
 var _advice: PanelContainer
@@ -161,7 +167,7 @@ static func _leaf_h(c: Control) -> float:
 # card [param card_w] px wide.
 func _wrap_to(card_w: float) -> void:
 	var inner: float = card_w - get_theme_stylebox(&"panel").get_minimum_size().x
-	var facts_w: float = floorf(inner - _stage.custom_minimum_size.x - 4.0)
+	var facts_w: float = floorf(inner - _stage.custom_minimum_size.x - 4.0 - STAGE_INSET_PX - 4.0)
 	# The figure's stage keeps one width (layout.figure_w) on every recap at
 	# a given Text size, its sprite centred in it with room to the frame
 	# (screens round 4: it narrowed for a long strip, so the text column
@@ -172,16 +178,19 @@ func _wrap_to(card_w: float) -> void:
 	# still cannot fit in two lines sends the figure away.  # [lane:screens]
 	var layout: Dictionary = _cfg.get("layout", {}) if _cfg.get("layout") is Dictionary else {}
 	_stage.custom_minimum_size.x = float(layout.get("figure_w", 96))
-	facts_w = floorf(inner - _stage.custom_minimum_size.x - 4.0)
+	facts_w = floorf(inner - _stage.custom_minimum_size.x - 4.0 - STAGE_INSET_PX - 4.0)
 	var name_label: Label = _facts.get_child(0) as Label
 	var hit_label: Label = _facts.get_child(1) as Label
 	_one_line_or_smaller(name_label, facts_w, &"Label")
 	_one_line_or_smaller(hit_label, facts_w, &"LabelMicro")
 	if _line_w(name_label) > facts_w or _line_w(hit_label) > facts_w:
 		_stage.custom_minimum_size.x = minf(_stage.custom_minimum_size.x, float(layout.get("figure_w_compact", 60)))
-		facts_w = floorf(inner - _stage.custom_minimum_size.x - 4.0)
+		facts_w = floorf(inner - _stage.custom_minimum_size.x - 4.0 - STAGE_INSET_PX - 4.0)
 	if _line_w(name_label) > facts_w * 2.2:
 		_stage.visible = false
+		var row_in: Node = _stage.get_parent()  # [lane:screens] the inset goes with it
+		if row_in != null and row_in.get_child_count() > 0 and row_in.get_child(0) != _stage:
+			(row_in.get_child(0) as Control).visible = false
 		facts_w = floorf(inner)
 	if _strip.get_combined_minimum_size().x > facts_w and _strip.get_parent() == _facts:
 		var row: Control = _stage.get_parent() as Control
@@ -247,6 +256,12 @@ func _killing_row(k: Dictionary) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override(&"separation", 4)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# The stage keeps 4 px off the frame's inner edge: the card's own
+	# content margin plus this spacer (screens round 5: it butted the frame).  # [lane:screens]
+	var inset := Control.new()
+	inset.custom_minimum_size = Vector2(STAGE_INSET_PX, 0)
+	inset.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(inset)
 	_stage = ResultsKillerCard.Stage.new()
 	_stage.custom_minimum_size = Vector2(float(layout.get("figure_w", 96)), float(layout.get("figure_h", 80)))
 	_stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -360,6 +375,7 @@ func _build_figure(k: Dictionary) -> void:
 	var sprite: AnimatedSprite2D = SpriteLibrary.make_sprite(id) if id != "" else null
 	if sprite != null:
 		_drawn = _held(sprite, id)
+		_drawn_cx = _held_centre_x(sprite, id)  # [lane:screens]
 		_figure = sprite
 	else:
 		_art = ProceduralEnemyArt.new()
@@ -375,6 +391,39 @@ func _build_figure(k: Dictionary) -> void:
 		_figure = _art
 	_figure.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_stage.add_child(_figure)
+
+
+## The scale a figure [param drawn] px is shown at in [param room]: the
+## largest of [param scales] that fits, else (a boss taller than every
+## step) the largest eighth that fits whole, so no limb is cut by the
+## stage (screens round 5: the Warden's raised arm was).  # [lane:screens]
+static func fit_scale(drawn: Vector2, room: Vector2, scales: Array) -> float:
+	var k: float = ResultsKillerCard.figure_scale(drawn, room, scales)
+	if drawn.x * k <= room.x and drawn.y * k <= room.y:
+		return k
+	if drawn.x <= 0.0 or drawn.y <= 0.0:
+		return k
+	var exact: float = minf(room.x / drawn.x, room.y / drawn.y)
+	return maxf(floorf(exact * 8.0) / 8.0, 0.125) if exact >= 0.125 else exact
+
+
+# The centre of the held frame's painted pixels, right of the anchor, in
+# source pixels (0 when the pixels cannot be read).
+static func _held_centre_x(sprite: AnimatedSprite2D, id: String) -> float:  # [lane:screens]
+	var sf: SpriteFrames = sprite.sprite_frames
+	if sf == null or not sf.has_animation(sprite.animation):
+		return 0.0
+	var tex: Texture2D = sf.get_frame_texture(sprite.animation, sprite.frame)
+	var img: Image = tex.get_image() if tex != null else null
+	if img == null or img.is_empty():
+		return 0.0
+	var used: Rect2i = img.get_used_rect()
+	if used.size.x <= 0:
+		return 0.0
+	var spec: Dictionary = SpriteLibrary.spec(id)
+	var cell: Array = spec.get("cell", [img.get_width(), img.get_height()])
+	var anchor: Array = spec.get("anchor", [int(cell[0]) / 2, int(cell[1]) - 1])
+	return (float(used.position.x) + float(used.size.x) * 0.5) - float(anchor[0])
 
 
 # Holds [param sprite] on the last frame of its wind-up (idle when it has
@@ -406,10 +455,12 @@ func _place() -> void:
 		var layout: Dictionary = _cfg.get("layout", {}) if _cfg.get("layout") is Dictionary else {}
 		var scales: Array = layout.get("figure_scales", [1.0]) if layout.get("figure_scales") is Array else [1.0]
 		# A 4 px margin each side, so a wide figure never touches the frame.  # [lane:screens]
-		var k: float = ResultsKillerCard.figure_scale(_drawn, Vector2(_stage.size.x - 8.0, feet.y - 2.0), scales)
-		# Enemies face the ledger, as on the killer card.
+		var room := Vector2(_stage.size.x - 8.0, feet.y - 2.0)
+		var k: float = fit_scale(_drawn, room, scales)
+		# Enemies face the ledger, as on the killer card; the painted figure
+		# (not its anchor) is centred in the stage (screens round 5).
 		_figure.scale = Vector2(-k, k)
-		_figure.position = feet
+		_figure.position = Vector2(roundf(feet.x + _drawn_cx * k), feet.y)
 	var heart: TextureRect = _stage.get_node_or_null(^"Heart") as TextureRect
 	if heart != null and heart.texture != null:
 		var s: Vector2 = heart.texture.get_size() * 3.0

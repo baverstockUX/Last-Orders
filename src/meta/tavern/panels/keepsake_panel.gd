@@ -53,6 +53,9 @@ func _build() -> void:
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 6)
+	# The shelf runs left to right: its strip shows the arrows that move
+	# along it, like level up and Spoils (screens round 5).  # [lane:screens]
+	row.set_meta(&"key_hint_context", "card_pair")
 	body.add_child(row)
 	row.add_child(_card(""))
 	for p: String in book.patrons():

@@ -53,6 +53,9 @@ const MARKER_HOME := Vector2(0, -70)
 ## [constant CANDLE_DOWN_PX] rows below. Its faint glow is not counted.
 const CANDLE_UP_PX: float = 7.0
 const CANDLE_DOWN_PX: float = 7.0
+## The radius of the candle's faint glow round its flame (see
+## [method _draw_candle]); name plates keep it clear.  # [lane:screens]
+const CANDLE_GLOW_R: float = 6.0
 
 ## Art id -> its node-local box, so a box read back from the textures is
 ## measured once per id (the two ghosts share one).

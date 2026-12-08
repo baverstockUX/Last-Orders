@@ -71,6 +71,8 @@ func build(layout: RoomLayout, root: Node2D) -> Dictionary:
 	var plane_gain: float = lighting_cfg.plane_gain_for(_act)  # [lane:combat] art round 4: per act
 	solid.self_modulate = Color(plane_gain, plane_gain, plane_gain)  # [lane:combat]
 	oneway.self_modulate = Color(lighting_cfg.oneway_gain, lighting_cfg.oneway_gain, lighting_cfg.oneway_gain)
+	if not lighting_cfg.oneway_lit:  # [lane:combat] art round 5: candles never blow out a plank
+		oneway.material = RoomLighting.no_light_material()  # [lane:combat]
 	var lighting := RoomLighting.new()
 	lighting.name = "Lighting"
 	root.add_child(lighting)
@@ -188,6 +190,30 @@ func _paint_tiles(layout: RoomLayout, solid: TileMapLayer, oneway: TileMapLayer)
 	for x: int in range(-1, layout.width + 1):
 		for y: int in [-1, layout.height, layout.height + 1]:
 			solid.set_cell(Vector2i(x, y), RoomTileset.SOURCE_ID, band_coords(layout, Vector2i(x, y), _tiles.blob))
+	# [lane:combat] art round 5: outer stone past both ends, so a camera that
+	# looks past the room's end to frame a whole boss shows wall, not void.
+	for c: Vector2i in exterior_cells(layout, EXTERIOR_CELLS):  # [lane:combat]
+		solid.set_cell(c, RoomTileset.SOURCE_ID, band_coords(layout, c, _tiles.blob))  # [lane:combat]
+
+
+## Art round 5 ([lane:combat]): columns of outer stone painted past each
+## end of the grid; covers balance.rooms.camera.boss_overscan_px (96 px).
+const EXTERIOR_CELLS: int = 6
+
+
+## Art round 5 ([lane:combat]): the cells of [param cols] columns of outer
+## stone beyond the left and right ends of [param layout], from the camera
+## band row above the grid to the bedrock below it.
+static func exterior_cells(layout: RoomLayout, cols: int) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for i: int in range(1, cols + 1):
+		for y: int in range(-1, layout.height + 2):
+			out.append(Vector2i(-1 - i, y))
+			out.append(Vector2i(layout.width + i, y))
+	for y: int in range(0, layout.height):
+		out.append(Vector2i(-1, y))
+		out.append(Vector2i(layout.width, y))
+	return out
 
 
 ## Atlas coordinates for a stone cell outside the grid (the camera band above

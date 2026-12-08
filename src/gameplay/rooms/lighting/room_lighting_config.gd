@@ -49,6 +49,16 @@ var plane_gain_by_act: Dictionary = {}
 ## so neither a candle light nor a gain can push the edge past its listed
 ## step (art bible 4.6.8: Act 2 capped at T5, Act 3 at V5, 1 px of edge).
 var edge_shown: Dictionary = {}
+## Art round 5: act ("1".."3") -> how many of [member edge_shown]'s rows a
+## one-way plank's lip shows (0 to 2; an act not listed shows none, so its
+## plank keeps the lit lip of [member oneway_edge_px]). The shown rows are
+## drawn unshaded, so a plank lip lands on screen at exactly the act's
+## colours, like the solid floor's edge.
+var oneway_shown_rows: Dictionary = {}
+## Art round 5: false keeps every room light (candles, the hero's lantern)
+## off the plank layer, so a candle standing on a plank cannot blow the
+## plank's wood and lip out to near white. The room tint still applies.
+var oneway_lit: bool = true
 ## Candle pool colour, radius, peak opacity and centre offset in the cell.
 var pool_colour: Color = Color("#E07B23")
 var pool_radius_px: int = 64
@@ -114,6 +124,9 @@ var character_colour: Color = Color("#F4EDE1")
 ## Multiplier on the character light in boss rooms (the boss arena keeps its
 ## darker edges, art bible section 2).
 var character_boss_scale: float = 1.0
+## Art round 5: false keeps the room's own lights (candles, the hero's
+## lantern) off the figures, which the character light alone then lights.
+var figures_room_lit: bool = true
 ## The figure halo: a stepped dark pool on the wall right behind each
 ## figure (drawn under the tiles, over the candle pools), so the lit figure
 ## sits on its own patch of shadow (a value gap, art bible 4.5 "3:1 against
@@ -145,6 +158,8 @@ func _init(block: Dictionary = {}, settings: Dictionary = {}) -> void:
 	edges = e if not e.is_empty() else DEFAULT_EDGES
 	plane_gain_by_act = _dict(plane, "gain_by_act")
 	edge_shown = _dict(plane, "edge_shown")
+	oneway_shown_rows = _dict(plane, "oneway_shown_rows")
+	oneway_lit = bool(plane.get("oneway_lit", true))
 	var pool: Dictionary = _dict(block, "pool")
 	pool_colour = _colour(pool, "colour", pool_colour)
 	pool_radius_px = clampi(int(_num(pool, "radius_px", 64.0)), 8, 160)
@@ -189,6 +204,7 @@ func _init(block: Dictionary = {}, settings: Dictionary = {}) -> void:
 	character_energy = _dict(ch, "light_energy")
 	character_colour = _colour(ch, "light_colour", character_colour)
 	character_boss_scale = clampf(_num(ch, "boss_scale", 1.0), 0.0, 2.0)
+	figures_room_lit = bool(ch.get("room_lights", true))
 	character_layer = clampi(int(_num(ch, "light_layer", 10.0)), 2, 20)
 	var halo: Dictionary = _dict(ch, "halo")
 	halo_colour = _colour(halo, "colour", halo_colour)
@@ -312,6 +328,14 @@ func edge_is_shown(act: int) -> bool:
 func shown_edge_rows(act: int) -> int:
 	var raw: Variant = edge_shown.get(str(act), [])
 	return mini((raw as Array).size(), 4) if raw is Array else 0
+
+
+## Art round 5: how many shown rows (0 to the act's shown rows, at most 2)
+## a plank lip in [param act] carries. 0 when the act's edge is not shown.
+func shown_oneway_rows(act: int) -> int:
+	if not edge_is_shown(act):
+		return 0
+	return clampi(int(_num(oneway_shown_rows, str(act), 0.0)), 0, mini(2, shown_edge_rows(act)))
 
 
 ## Art round 4: the colours of [param act]'s shown edge rows, top first.

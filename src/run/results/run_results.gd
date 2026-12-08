@@ -81,6 +81,10 @@ var _page: PanelContainer
 var _title: PanelContainer
 var _sub_label: Label
 var _parts_label: Label
+## The seed line under the breakdown (the first thing big text gives up).  # [lane:screens]
+var _seed_label: Label
+## The ledger rows box (its gap tightens before anything is given up).  # [lane:screens]
+var _rows_box: VBoxContainer
 var _footer_row: HBoxContainer
 var _mara_portrait: TextureRect
 var _mara_note: PanelContainer
@@ -342,6 +346,7 @@ func _build() -> void:
 	var rows := VBoxContainer.new()
 	rows.add_theme_constant_override(&"separation", ROW_SEP)
 	body.add_child(rows)
+	_rows_box = rows  # [lane:screens]
 	var ledger_rows: Array = (_page_text["rows"] as Array).duplicate()
 	ledger_rows.append_array(_extra_rows())
 	for r: Dictionary in ledger_rows:
@@ -393,6 +398,8 @@ func _build_buttons(layout: Dictionary) -> void:
 	_button.accessibility_name = _button.text
 	var single: Rect2 = _rect(layout, "button", Rect2(235, 322, 170, 26))
 	if not can_quick:
+		if _stacked():  # [lane:screens] above the centred key hint strip
+			single.position.y = minf(single.position.y, _stacked_buttons_y(single.size.y))
 		_place(_button, single)
 	else:
 		_quick = Button.new()
@@ -471,6 +478,11 @@ func _place_pair() -> void:
 	# style's own margin when big text grows them (screens round 3).
 	var air: float = 2.0 * float(rl.get("button_air_px", 6))
 	var tw: float = maxf(float(rl.get("tavern_w", 150)), _button_need(_button).x + air)
+	if _news_tag != null:
+		# The "New" tag rides the button's top-right corner; the button grows
+		# so its centred words end news_clear_px short of the tag (screens
+		# round 5: the tag covered "tavern").  # [lane:screens]
+		tw = maxf(tw, news_button_w(_button_text_w(_button), _news_tag.get_combined_minimum_size().x, float(rl.get("news_clear_px", 10))))
 	var qw: float = maxf(float(rl.get("quick_w", 170)), _button_need(_quick).x + air)
 	var h: float = maxf(float(rl.get("button_h", single.size.y)), maxf(_button_need(_button).y, _button_need(_quick).y))
 	var y: float = minf(float(rl.get("buttons_y", single.position.y)), view.y - h - 4.0)
@@ -495,20 +507,38 @@ func _place_pair() -> void:
 # [param tw] wide.
 func _place_news(x0: float, y: float, tw: float) -> void:
 	if _news_tag != null:
-		# Pinned on the tavern button's top-right corner: it sits on the
-		# frame's top rail (3 px over it, clear of the words) and ends 2 px
-		# past the button's edge, so it reads as the button's own badge,
-		# never a sibling in the row.
+		# A badge inside the tavern button's right end, centred on its rows
+		# and NEWS_INSET_PX inside the frame; the button is widened so its
+		# centred words end news_clear_px before it (screens round 5: pinned
+		# on the top rail it covered the label, and above the rail there is
+		# no room under the page).  # [lane:screens]
 		var ns: Vector2 = _news_tag.get_combined_minimum_size()
-		var nx: float = x0 + tw + 2.0 - ns.x
-		var ny: float = y - ns.y + 3.0
-		# Its top clears the parchment page by 2 px, so it overlaps the
-		# button's frame only (screens round 4: it was wedged between the
-		# torn edge and the frame), never lower than the button's top.  # [lane:screens]
-		if _page != null and _page.visible:
-			ny = minf(maxf(ny, _page.position.y + _page.size.y + 2.0), y)
-		_news_tag.position = Vector2(roundf(nx), roundf(ny))
+		var h: float = _button.size.y if _button != null else ns.y
+		_news_tag.position = news_tag_position(x0, y, tw, h, ns)
 		_news_tag.size = ns
+
+
+## Columns between the "New" badge and the tavern button's right edge.  # [lane:screens]
+const NEWS_INSET_PX: float = 4.0
+
+
+## Where the "New" badge [param tag] in size sits on a button at
+## ([param x0], [param y]), [param tw] by [param h]: inside its right end,
+## [constant NEWS_INSET_PX] from the edge, centred on its rows.
+static func news_tag_position(x0: float, y: float, tw: float, h: float, tag: Vector2) -> Vector2:  # [lane:screens]
+	return Vector2(roundf(x0 + tw - NEWS_INSET_PX - tag.x), roundf(y + (h - tag.y) * 0.5))
+
+
+## The least width of a button whose centred words, [param text_w] wide,
+## end [param clear] px before a badge [param tag_w] wide placed by
+## [method news_tag_position].
+static func news_button_w(text_w: float, tag_w: float, clear: float) -> float:  # [lane:screens]
+	return ceilf(text_w + 2.0 * (tag_w + NEWS_INSET_PX + clear))
+
+
+# The width of a button's words alone (no frame).
+static func _button_text_w(b: Button) -> float:  # [lane:screens]
+	return ceilf(b.get_theme_font(&"font").get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, b.get_theme_font_size(&"font_size")).x)
 
 
 # The size a button's words need, measured from its font (its own minimum
@@ -533,6 +563,26 @@ func _quick_words() -> Dictionary:
 	return _sub(_sub(_recap_cfg, "quick"), "words")
 
 
+## [param tex] without its empty top rows (an [AtlasTexture] over the
+## painted part), so a portrait with clear air over its head takes only
+## the height it paints (screens round 5: Mara's 17 empty rows pushed the
+## recap card up off its last line). Null and fully painted textures come
+## back as they are.  # [lane:screens]
+static func trim_top(tex: Texture2D) -> Texture2D:
+	if tex == null:
+		return null
+	var img: Image = tex.get_image()
+	if img == null or img.is_empty():
+		return tex
+	var used: Rect2i = img.get_used_rect()
+	if used.size.y <= 0 or used.position.y <= 0:
+		return tex
+	var at := AtlasTexture.new()
+	at.atlas = tex
+	at.region = Rect2(0, used.position.y, img.get_width(), img.get_height() - used.position.y)
+	return at
+
+
 # Mara's card: below the recap card when there is one.
 func _mara_rect() -> Rect2:
 	if _recap_card != null:
@@ -544,7 +594,11 @@ func _mara_rect() -> Rect2:
 # fit on one line (screens round 3: "ENTER Continue" butted the buttons at
 # 150%): the hint keeps the bottom line and the buttons sit above it.
 func _stacked() -> bool:
-	if _quick == null:
+	# The key hint strip is centred under the buttons like every other
+	# screen's (screens round 5), so the row always rides above it once the
+	# recap block is loaded; recap.layout.stack_hint_text_pct can still hold
+	# it down at small Text sizes.  # [lane:screens]
+	if _recap_cfg.is_empty():
 		return false
 	var pct: int = AccessibilityApplier.text_scale_pct(UiThemeBuilder.live_settings())
 	return pct >= int(_recap_layout().get("stack_hint_text_pct", 130))
@@ -553,15 +607,33 @@ func _stacked() -> bool:
 # The top of the button row in stacked mode (see [method _stacked]).
 func _stacked_buttons_y(h: float) -> float:
 	var rl: Dictionary = _recap_layout()
-	return get_viewport_rect().size.y - float(rl.get("hint_band_px", 24)) - h - float(rl.get("stack_gap_px", 2))
+	return get_viewport_rect().size.y - hint_band(rl, AccessibilityApplier.text_scale_pct(UiThemeBuilder.live_settings())) - h - float(rl.get("stack_gap_px", 2))
+
+
+## The height the centred key hint strip takes at the screen's foot at
+## [param text_pct] Text: [code]hint_band_px[/code] at 100%, growing by
+## [code]hint_band_step_px[/code] for every 50% more (screens round 5).
+static func hint_band(rl: Dictionary, text_pct: int) -> float:  # [lane:screens]
+	var steps: float = maxf(0.0, float(text_pct - 100) / 50.0)
+	return float(rl.get("hint_band_px", 23)) + ceilf(steps * float(rl.get("hint_band_step_px", 3)))
 
 
 # [param r] with its bottom kept clear of the raised button row when stacked.
 func _above_buttons(r: Rect2) -> Rect2:
 	if not _stacked():
 		return r
-	var limit: float = _stacked_buttons_y(float(_recap_layout().get("button_h", 26))) - float(_recap_layout().get("stack_clear_px", 4))
+	var limit: float = _stacked_buttons_y(_button_row_h()) - float(_recap_layout().get("stack_clear_px", 4))  # [lane:screens] the row's real height
 	return Rect2(r.position, Vector2(r.size.x, minf(r.end.y, limit) - r.position.y))
+
+
+# The button row's height: layout.button_h, or what the words need when
+# that is more (the page and Mara's card keep clear of the real row).  # [lane:screens]
+func _button_row_h() -> float:
+	var h: float = float(_recap_layout().get("button_h", 26))
+	for b: Button in [_button, _quick]:
+		if b != null:
+			h = maxf(h, maxf(_button_need(b).y, b.get_combined_minimum_size().y))
+	return h
 
 
 # Straight back down is offered for a real ended night it can start (the
@@ -697,6 +769,7 @@ func _footer(outcome: String) -> HBoxContainer:
 	_parts_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	left.add_child(_parts_label)
 	var seed_label: Label = _label(str(_words.get("seed", "{seed}")).format({"seed": str(_result.get("seed_code", ""))}), &"LabelMicro")
+	_seed_label = seed_label  # [lane:screens]
 	# Straight under the breakdown, not pushed to the foot (screens round 3:
 	# 25 px of blank parchment sat between them); the seal keeps the corner.
 	seed_label.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
@@ -718,6 +791,7 @@ func _mara_card(r: Rect2) -> Control:
 	_mara_portrait = TextureRect.new()
 	var path: String = str(_sub(_cfg, "layout").get("mara_portrait", ""))
 	_mara_portrait.texture = load(path) as Texture2D if path != "" and ResourceLoader.exists(path) else null
+	_mara_portrait.texture = trim_top(_mara_portrait.texture)  # [lane:screens]
 	_mara_portrait.stretch_mode = TextureRect.STRETCH_KEEP
 	_mara_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_mara_portrait.size_flags_vertical = Control.SIZE_SHRINK_END
@@ -769,20 +843,28 @@ func _fit() -> void:
 	# row first (layout.compact_drop[0]), then the Embers breakdown, the sub
 	# heading, the seed line (the seal moves to the corner), then the other
 	# compact_drop rows. The breakdown and subtitle outlast "Relics carried".
-	var plan: Array[String] = []
-	var first: int = mini(int(layout.get("compact_drop_first", 1)), drop.size())
-	for i: int in first:
-		plan.append("row:" + str(drop[i]))
-	# The sub heading outlasts the seed line (screens round 3: "You fell in
-	# ..." is the night's one line of place, kept at 150% Text).
-	plan.append_array(["parts", "corner", "sub"])
-	for i: int in range(first, drop.size()):
-		plan.append("row:" + str(drop[i]))
+	# Screens round 5: first the ledger's row gap tightens a pixel, then the
+	# seed goes, then the gap closes one more (Gold in hand is the player's; the seed is not), then the
+	# breakdown and the seal, then layout.compact_drop_first rows, the sub
+	# heading, and the other compact_drop rows (Gold in hand last).  # [lane:screens]
+	var plan: Array[String] = compact_plan(drop, int(layout.get("compact_drop_first", 1)))
 	_wrap_long_values(r.size.x - _page.get_theme_stylebox(&"panel").get_minimum_size().x - 2.0 * float(layout.get("page_text_inset_px", 6)))
 	_break_parts(r.size.x - _page.get_theme_stylebox(&"panel").get_minimum_size().x - 2.0 * float(layout.get("page_text_inset_px", 6)))
 	while _page.get_combined_minimum_size().y > r.size.y and step < plan.size():
 		var what: String = plan[step]
 		match what:
+			"tight":
+				_rows_box.add_theme_constant_override(&"separation", maxi(0, ROW_SEP - 1))
+				# The theme cache refreshes on the next notification; force it so
+				# the measure below sees the tighter gap.
+				_rows_box.notification(NOTIFICATION_THEME_CHANGED)
+				_rows_box.update_minimum_size()
+			"seed":
+				_seed_label.visible = false
+			"tighter":
+				_rows_box.add_theme_constant_override(&"separation", maxi(0, ROW_SEP - 2))
+				_rows_box.notification(NOTIFICATION_THEME_CHANGED)
+				_rows_box.update_minimum_size()
 			"parts":
 				_parts_label.visible = false
 			"sub":
@@ -800,8 +882,8 @@ func _fit() -> void:
 		_unstamp()
 		if _page.get_combined_minimum_size().y > r.size.y:
 			_stamp_on_corner()
-	for give: Label in [_sub_label, _parts_label]:
-		if give.visible or (give == _parts_label and not _footer_row.visible):
+	for give: Label in [_sub_label, _parts_label, _seed_label]:
+		if give == null or give.visible or (give != _sub_label and not _footer_row.visible):
 			continue
 		give.visible = true
 		if _page.get_combined_minimum_size().y > r.size.y:
@@ -824,7 +906,23 @@ func _fit() -> void:
 		_fit_mara(_mara_rect(), _above_buttons(_rect(_recap_layout(), "card", Rect2(352, 12, 276, 202))))
 		_place_pair()
 	else:
-		_fit_mara(_rect(layout, "mara_card", Rect2(352, 208, 276, 106)), _rect(layout, "killer_card", Rect2(352, 12, 276, 190)))
+		_fit_mara(_above_buttons(_rect(layout, "mara_card", Rect2(352, 208, 276, 106))), _rect(layout, "killer_card", Rect2(352, 12, 276, 190)))  # [lane:screens] clear of the raised row
+
+
+## The order the page gives things up when big text leaves no room:
+## "tight" (the ledger's row gap less 1 px), "seed", "tighter" (the gap
+## less 2 px), "parts" (the Embers breakdown),
+## "corner" (the footer and seal), the first [param first] rows of
+## [param drop] as "row:<key>", "sub" (the sub heading), then the rest.
+static func compact_plan(drop: Array, first: int) -> Array[String]:  # [lane:screens]
+	var plan: Array[String] = ["tight", "seed", "tighter", "parts", "corner"]
+	var n: int = mini(maxi(first, 0), drop.size())
+	for i: int in n:
+		plan.append("row:" + str(drop[i]))
+	plan.append("sub")
+	for i: int in range(n, drop.size()):
+		plan.append("row:" + str(drop[i]))
+	return plan
 
 
 # The Embers breakdown breaks between its items only, never after a "·"
@@ -943,6 +1041,10 @@ func _fit_mara(r: Rect2, killer: Rect2) -> void:
 			_recap_card.fit(room, card_rect.size.x)
 			card_rect.size.y = minf(room, _recap_card.needed_height())
 			_mara.visible = card_rect.end.y + (r.position.y - killer.end.y) + height <= r.end.y
+		else:
+			# A card that shed a line holds no empty band under its lesson
+			# (screens round 5).  # [lane:screens]
+			card_rect.size.y = minf(card_rect.size.y, ceilf(_recap_card.needed_height()))
 		_place(_recap_card, card_rect)
 	else:
 		_place(_killer_card, card_rect)

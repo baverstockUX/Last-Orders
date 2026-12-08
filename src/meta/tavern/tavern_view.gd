@@ -79,7 +79,7 @@ const STATIONS: Array[Dictionary] = [
 	{"id": "front_door", "x": 53.0, "verb": "Try the front door", "height": 132.0, "w": 40.0},
 	{"id": "ledger", "x": 178.0, "verb": "Read the Ledger", "height": 108.0, "w": 36.0},
 	{"id": "mara", "x": 250.0, "name": "Mara", "height": 84.0},
-	{"id": "tobin", "x": 336.0, "name": "Old Tobin", "height": 84.0},
+	{"id": "tobin", "x": 336.0, "name": "Tobin", "height": 84.0},  # [lane:screens] one display name (screens round 5)
 	{"id": "hal", "x": 462.0, "name": "Hal", "height": 84.0},
 	{"id": "brenna", "x": 512.0, "name": "Brenna", "height": 84.0},
 	{"id": "tale_board", "x": 593.0, "verb": "Read the Tale board", "height": 104.0, "w": 48.0},
@@ -88,6 +88,9 @@ const STATIONS: Array[Dictionary] = [
 	{"id": "ysolde", "x": 1026.0, "name": "Ysolde", "height": 88.0},
 	{"id": "cellar", "x": 1233.0, "verb": "Go down to the cellar", "height": 124.0, "w": 44.0},
 ]
+## The Newcomer's height over the floor, head included (the front door's
+## prompt hangs over it).  # [lane:screens]
+const HERO_HEAD_PX: float = 46.0
 ## A named station's prompt verb: "Talk to Mara".
 const TALK_VERB: String = "Talk to %s"
 ## Patron services offered after a conversation: [label, action].
@@ -275,7 +278,7 @@ func _arrive() -> void:
 			get_tree().create_timer(gap * float(i)).timeout.connect(func() -> void: AudioDirector.play_sfx(&"tavern_bell"))
 		var caption: String = TaleCaption.compose(db, flags)
 		if not caption.is_empty():
-			_hud.show_caption("\"%s\"  Old Tobin" % caption, _num("tale_caption_s", 5.0))
+			_hud.show_caption("\"%s\"  Tobin" % caption, _num("tale_caption_s", 5.0))
 	if flags.get_int("runs_started") == 0 and profile.dialogue_history.is_empty():
 		var g: Dictionary = _glyph()
 		var text: String = "Walk with A and D or the arrows. Press %s to talk." % g["text"]
@@ -374,6 +377,19 @@ func _build_room() -> void:
 	_solid(floor_body, Rect2(-40, _floor_y, _room_w + 80, 60))
 	_solid(floor_body, Rect2(-40, -200, 48, _floor_y + 260))
 	_solid(floor_body, Rect2(_room_w - 8, -200, 48, _floor_y + 260))
+
+
+## The room's flame boxes, one per [constant FIRES] entry: its preset's
+## flame size standing on its base point, 2 px of bed under it.  # [lane:screens]
+static func flame_boxes() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for spec: Dictionary in FIRES:
+		var flame: Array = (HearthFire.PRESETS.get(str(spec["preset"]), {}) as Dictionary).get("flame", [16, 16])
+		var base: Vector2 = spec["pos"]
+		var w: float = float(flame[0])
+		var h: float = float(flame[1])
+		out.append(Rect2(base.x - w * 0.5, base.y - h, w, h + 2.0))
+	return out
 
 
 ## The hearth and forge fires ([constant FIRES]), each tied to its light.
@@ -638,6 +654,7 @@ func _build_names() -> void:
 	_names = NameTags.new()
 	_names.name = "NameTags"
 	_names.cfg = NameTagLayout.config(tavern.get("names", {}))
+	_names.set_lights(flame_boxes())  # [lane:screens] plates keep off the fires
 	add_child(_names)
 	for st: Dictionary in STATIONS:
 		var id: String = st["id"]
@@ -812,6 +829,11 @@ func _update_prompts() -> void:
 		pr.keep_within(8.0, _room_w - 8.0)
 		# Above the patron's name and candle, lifted only if they would reach it.
 		pr.position.y = NameTagLayout.prompt_y(_floor_y - float(st["height"]), _names.stack_top(id), float(_names.cfg["prompt_gap_px"]))
+		if id == "front_door" and id == _near:  # [lane:screens]
+			# No door is painted on that wall, so the prompt hangs 8 px over
+			# the Newcomer's head instead of over bare boards (screens round 5).
+			pr.position = Vector2(_player.position.x, _player.position.y - _num("door_prompt_over_hero_px", HERO_HEAD_PX + 8.0))
+			pr.keep_within(8.0, _room_w - 8.0)
 		pr.show_prompt(id == _focus, id == _near)
 		prompted[id] = id == _focus
 		var hl: TapHighlight = _highlights[id]

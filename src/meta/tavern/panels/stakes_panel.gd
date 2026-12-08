@@ -74,14 +74,25 @@ func _build() -> void:
 	list_well.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	row.add_child(list_well)
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(ROW_W + 4, 0)
+	# Room round the rows for the focus ring (FOCUS_EXPAND px out, riding
+	# 1 px up with the lifted face), so the scroll's clip never cuts it
+	# (screens round 5: the top row's ring had no top or outer left edge).  # [lane:screens]
+	var ring: int = UiKit.FOCUS_EXPAND
+	scroll.custom_minimum_size = Vector2(ROW_W + 2 * ring + 2, 0)
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.follow_focus = true
 	list_well.add_child(scroll)
 	_list = VBoxContainer.new()
 	_list.add_theme_constant_override("separation", 1)
-	scroll.add_child(_list)
+	var ring_pad := MarginContainer.new()  # [lane:screens]
+	ring_pad.add_theme_constant_override("margin_left", ring + 1)
+	ring_pad.add_theme_constant_override("margin_right", ring + 1)
+	ring_pad.add_theme_constant_override("margin_top", ring + 1)
+	ring_pad.add_theme_constant_override("margin_bottom", ring)
+	ring_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	scroll.add_child(ring_pad)
+	ring_pad.add_child(_list)
 	for w: Dictionary in Stakes.wagers(db):
 		_list.add_child(_make_row(w))
 	row.add_child(_detail_pane())
@@ -320,7 +331,9 @@ func _refresh() -> void:
 			(row["name"] as Label).add_theme_color_override("font_color", P.N8)
 		else:
 			pts_l.text = "+" + Stakes.pts_text(db, Stakes.points_at(db, str(id), 1))
-			pts_l.add_theme_color_override("font_color", P.N6)
+			# Bone, not Pewter: Pewter on oak read at 2.1:1; Pewter is for a
+			# disabled row only (screens round 5).  # [lane:screens]
+			pts_l.add_theme_color_override("font_color", P.N7)
 			(row["name"] as Label).add_theme_color_override("font_color", P.N7)
 	var claimed: Array[int] = _board.claimed()
 	var marks: Array = []

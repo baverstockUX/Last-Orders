@@ -73,8 +73,11 @@ func setup(layout: RoomLayout, act: int, cfg: RoomLightingConfig, cobweb_tex: Te
 	_hero_pool.position = _rest
 	behind.add_child(_hero_pool)
 	var shown: bool = cfg.edge_is_shown(act)
-	_edges = edge_runs(layout, 0 if shown else cfg.edge_px, cfg.oneway_edge_px_for(act))
-	_shown = edge_runs(layout, cfg.shown_edge_rows(act), 0) if shown else ([] as Array[Dictionary])
+	# Art round 5: a plank lip with shown rows is drawn with the floor's
+	# shown edge (unshaded, the act's colours), never as a lit edge.
+	var lip_rows: int = cfg.shown_oneway_rows(act)
+	_edges = edge_runs(layout, 0 if shown else cfg.edge_px, 0 if lip_rows > 0 else cfg.oneway_edge_px_for(act))
+	_shown = edge_runs(layout, cfg.shown_edge_rows(act), lip_rows) if shown else ([] as Array[Dictionary])
 	# [lane:combat] typed empty array: an untyped [] stopped setup under Reduce motion.
 	_drips.clear()
 	if not cfg.reduce_motion:
@@ -99,6 +102,37 @@ func setup(layout: RoomLayout, act: int, cfg: RoomLightingConfig, cobweb_tex: Te
 	set_process(true)
 
 
+const NO_LIGHT_SHADER: Shader = preload("res://src/gameplay/rooms/lighting/no_light.gdshader")
+
+
+## Art round 5: a material every 2D light skips (the room tint still
+## applies): for the plank layer when balance.rooms.lighting.plane.oneway_lit
+## is false.
+static func no_light_material() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = NO_LIGHT_SHADER
+	return m
+
+
+## Art round 5: the shown runs as drawn (for tests): [{"rect", "oneway"}],
+## each run showing the first rect height rows of [method shown_colours].
+func shown_runs() -> Array[Dictionary]:
+	return _shown
+
+
+## Art round 5: every colour the shown edge pass paints (for tests and the
+## palette check): one per row actually drawn, solid and plank alike.
+func shown_painted() -> Array[Color]:
+	var out: Array[Color] = []
+	var cols: Array[Color] = shown_colours()
+	for run: Dictionary in _shown:
+		var r: Rect2 = run["rect"]
+		for i: int in mini(cols.size(), int(r.size.y)):
+			if not out.has(cols[i]):
+				out.append(cols[i])
+	return out
+
+
 ## Art round 4: the shown edge rows as drawn (for tests): one colour per row.
 func shown_colours() -> Array[Color]:
 	return _cfg.shown_edge_colours(_act) if _cfg != null else ([] as Array[Color])
@@ -108,7 +142,7 @@ func _draw_shown() -> void:
 	var cols: Array[Color] = shown_colours()
 	for run: Dictionary in _shown:
 		var r: Rect2 = run["rect"]
-		for i: int in cols.size():
+		for i: int in mini(cols.size(), int(r.size.y)):
 			_shown_node.draw_rect(Rect2(r.position + Vector2(0, i), Vector2(r.size.x, 1)), cols[i])
 
 
@@ -136,13 +170,18 @@ func add_character_light(boss: bool) -> DirectionalLight2D:
 ## Adds [param mask] to the light mask of [param node] and every canvas item
 ## below it (light masks are per item, not inherited), so the character
 ## light reaches a figure built from many sprites. Safe on any node.
-static func mark_character(node: Node, mask: int) -> void:
+## Art round 5: [param room_lights] false also takes the figure off the
+## room's own lights (layer 1: candles and the hero's lantern), so the
+## character light alone lights it and a figure standing in a candle pool
+## or beside the hero no longer clips to near white.
+static func mark_character(node: Node, mask: int, room_lights: bool = true) -> void:
 	if node.has_meta(&"figure_halo"):
 		return
 	if node is CanvasItem:
-		(node as CanvasItem).light_mask |= mask
+		var ci: CanvasItem = node
+		ci.light_mask = (ci.light_mask if room_lights else (ci.light_mask & ~1)) | mask
 	for c: Node in node.get_children():
-		mark_character(c, mask)
+		mark_character(c, mask, room_lights)
 
 
 ## Puts the figure halo behind [param figure] (feet origin, [param size]

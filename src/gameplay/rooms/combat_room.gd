@@ -913,7 +913,7 @@ func _debug_args() -> Dictionary:
 ## light (the scorecard readability lift).
 func _mark_figure(node: Node) -> void:
 	if _lighting != null and is_instance_valid(node):
-		RoomLighting.mark_character(node, _lighting.config().character_mask())
+		RoomLighting.mark_character(node, _lighting.config().character_mask(), _lighting.config().figures_room_lit or node.is_in_group(&"player"))  # [lane:combat] art round 5: foes only
 
 
 ## The figure halo behind the hero or an enemy (once per figure; art round

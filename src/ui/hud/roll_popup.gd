@@ -294,6 +294,14 @@ func _update_visuals() -> void:
 
 
 func _draw() -> void:
+	if style == &"fumble":
+		# Art round 5 ([lane:combat]): the glancing blow's Pewter word and
+		# cracked die sit on a Soot plate with an Ink edge, so they read on
+		# bare brick (art bible 7: world text over a busy wall gets a plate).
+		var plate: Rect2 = fumble_plate(size)
+		draw_rect(plate.grow(1.0), UiPalette.INK)
+		draw_rect(plate, UiPalette.SOOT)
+		return
 	if not is_card(style):
 		return
 	draw_style_box(HudArt.card_style(), Rect2(Vector2.ZERO, size))
@@ -304,6 +312,16 @@ func _draw() -> void:
 	draw_texture(stud, Vector2(size.x - 4.0, sy))
 	for r: Rect2 in _tag_rects:
 		draw_style_box(UiKit.nine(&"panel-tag_normal"), r)
+
+
+## Art round 5: padding of the fumble word's Soot plate, px (x, y).
+const FUMBLE_PLATE_PAD := Vector2(3, 2)
+
+
+## Art round 5: the fumble word's Soot plate for a popup of [param content]
+## size: the content plus [constant FUMBLE_PLATE_PAD] all round, on whole px.
+static func fumble_plate(content: Vector2) -> Rect2:
+	return Rect2(-FUMBLE_PLATE_PAD, content + FUMBLE_PLATE_PAD * 2.0).abs()
 
 
 # Text over the game world: the kind's theme variation (no font or size

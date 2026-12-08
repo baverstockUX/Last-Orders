@@ -14,11 +14,15 @@ extends RefCounted
 ## Keepsake icons by the [code]icon[/code] field of keepsakes.json, each at
 ## "16" and "12" px (art critique rounds 2 and 3 fixes): Mara's towel hangs off
 ## centre over an Oak rod that runs past it, its back flap shorter; Brenna's
-## whetstone is a square-ended block with a Bone bevel, a Candle streak in its
-## worn saddle and a 3 px leather strap with a lit edge and a hanging tie;
+## whetstone is a block with both ends cut square, a Bone bevel on its top
+## face, a Candle streak along the worn saddle dip, and a 3 px leather strap
+## (lit edge, hanging tie) set 2 px in toward the middle, never at an end
+## where it would read as a scroll cap (round 5);
 ## Ysolde's bone die is a square-cornered cube with Velvet pips (1 top, 2
 ## right, 3 front); Pip's lockpick is a Honey ring with a round Ink hole (never
-## a "+"), a 2 px shaft, a clean 90 degree bend and a stepped pick tip; Tobin's
+## a "+") and a straight 2 px shaft whose one bend is at the tip, which turns
+## up in 2 steps, 1 px wider than the shaft, so it reads as a tool and not a
+## worm or a key (round 5); Tobin's
 ## tuning fork has its right tine snapped short on a jagged Candle break; Hal's
 ## cinder mitt is an oven mitt (thumb lobe, scorched Char tip, quilted cuff)
 ## with embers rising at staggered heights and an Ash smoke wisp. "travel_light"
@@ -67,14 +71,14 @@ const ICONS: Dictionary = {
 			"................",
 			"................",
 			"................",
-			".777edc7...7776.",
-			".777edc78887776.",
-			".666dcb666666665",
-			".666dcb665666655",
-			".555cba555555555",
-			".555cba555555555",
-			".....b..........",
-			"....b...........",
+			".77777edc....77.",
+			".66666edc788766.",
+			".66666dcb666665.",
+			".66666dcb666655.",
+			".55555cba555555.",
+			".44444cba444444.",
+			".......b........",
+			"......b.........",
 			"................",
 			"................",
 			"................",
@@ -83,13 +87,13 @@ const ICONS: Dictionary = {
 			"............",
 			"............",
 			"............",
-			".7edc7..776.",
-			".7edc788776.",
-			".6dcb666665.",
-			".6dcb665665.",
-			".5cba555555.",
-			"....b.......",
-			"...b........",
+			".777edc..77.",
+			".666edc8866.",
+			".666dcb6665.",
+			".555cba5555.",
+			".444cba4444.",
+			"......b.....",
+			".....b......",
 			"............",
 			"............",
 		],
@@ -135,13 +139,13 @@ const ICONS: Dictionary = {
 			"................",
 			"................",
 			"................",
-			"..eeee..........",
-			".ef11e66666.....",
-			".ec11c55556.....",
-			"..cccc....56....",
-			".........56...6.",
-			".........566666.",
-			".........55555..",
+			"................",
+			".............7..",
+			"..eeee......765.",
+			".ef11e666666665.",
+			".ec11c55555555..",
+			"..cccc..........",
+			"................",
 			"................",
 			"................",
 			"................",
@@ -152,12 +156,12 @@ const ICONS: Dictionary = {
 			"............",
 			"............",
 			"............",
-			"..ee........",
-			".e11e6666...",
-			".c11c5556...",
-			"..cc...56.6.",
-			".......5666.",
-			".......555..",
+			".........7..",
+			"..ee....765.",
+			".e11e666665.",
+			".c11c55555..",
+			"..cc........",
+			"............",
 			"............",
 			"............",
 			"............",

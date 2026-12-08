@@ -15,21 +15,26 @@ extends Control
 ## _root.add_child(BuildBadge.new())
 ## [/codeblock]
 
-## Family emblem symbols (art critiques rounds 2 to 4): hand-drawn 3/4 objects
+## Family emblem symbols (art critiques rounds 2 to 5): hand-drawn 3/4 objects
 ## in their own materials, in the [PaletteGrid] legend, outlined in Ink. The
 ## 16 px emblem sets the 12 x 12 symbol in a chamfered Soot frame whose ring
 ## is the family colour from builds.json (one frame for the whole set); the
 ## 12 px emblem is a separate hand-drawn symbol for small spots, never a
 ## downscale. Keys are the [code]emblem[/code] ids of builds.json: a Bone d6
 ## (Gambler), a clenched fist with stepped knuckles and the thumb folded across
-## (Bruiser), an open book with single-pixel Arcane text lines of staggered
-## length and pages dipping to the spine (Spellwright), "boot" the natural-1
-## d20 of art bible 7: a point-up hexagon of Pewter facets round a lit
-## triangle face with a Soot "1" and an Ink crack (Fumbler), a drawstring
-## purse with a round Gold coin (Honey rim, Spark glint, never a flame shape)
-## against its belly (Purse) and a heater shield with a Frost band and a
-## domed iron boss in an Ink ring (Bulwark; square-shouldered with an Ash rim
-## at the small size, so it reads as a shield and not a gem).
+## (Bruiser), an open book whose page tops dip 1 px toward the spine, with 3
+## single-pixel Arcane lines per page, staggered in start and length so no
+## page reads as a letter (2 per page and an Arcane deep spine gap at the
+## small size) (Spellwright), "boot" the natural-1 d20 of art bible 7: a
+## point-up hexagon with 2 vertical sides, Bone and Ash facets round a
+## Pewter triangle face holding a 5 px Soot "1" with a flag, an Ink crack
+## running diagonally through its foot (hexagon and crack only, no numeral,
+## at the small size) (Fumbler), a drawstring purse with a round Gold coin
+## (Gold body, Honey rim on the bottom and right, Spark glint top left, Ink
+## outline; no Flame) against its belly (Purse) and a heater shield with a
+## Frost band and a domed iron boss in an Ink ring (Bulwark; at the small
+## size straight sides, square top corners, an Ash rim and a 2 x 2 Bone and
+## Pewter boss, so it reads as a metal shield and not a gem).
 const EMBLEMS: Dictionary = {
 	"die": {
 		"big": [
@@ -90,56 +95,56 @@ const EMBLEMS: Dictionary = {
 	"book": {
 		"big": [
 			"............",
-			"............",
-			".88......88.",
-			".8888..8888.",
-			".8qqq76qq88.",
+			".888....888.",
 			".8888768888.",
-			".8qq876qqq8.",
+			".8qqq768qq8.",
 			".8888768888.",
-			".8qqq768q88.",
+			".88qq76qqq8.",
+			".8888768888.",
+			".8qq876qq88.",
 			".7777767777.",
 			".qqqqqqqqqq.",
 			"..pppp.pppp.",
+			"............",
 		],
 		"small": [
-			"..........",
-			".88....88.",
-			".888,,888.",
-			".8qq76qq8.",
-			".88876888.",
-			".8q876q88.",
-			".77776777.",
-			".qqqpqqqq.",
-			"..qq..qq..",
-			"..........",
+			"...........",
+			".88.....88.",
+			".8888p8888.",
+			".8qq8pqq88.",
+			".8888p8888.",
+			".88qqp8qq8.",
+			".7777p7777.",
+			".qqqqqqqqq.",
+			"..ppp.ppp..",
+			"...........",
 		],
 	},
 
 	"boot": {
 		"big": [
 			"............",
-			".....88.....",
-			"...667755...",
-			".6667777555.",
-			".6677227755.",
-			".6677727155.",
-			".6777721755.",
-			".6577217755.",
-			".6577222755.",
-			"..44444444..",
-			"....4444....",
+			".....76.....",
+			"...776655...",
+			".7777665555.",
+			".7776626555.",
+			".7776226555.",
+			".7766626655.",
+			".7766626155.",
+			".7666621665.",
+			"...551444...",
+			".....44.....",
 			"............",
 		],
 		"small": [
 			"..........",
-			"....87....",
-			"..667755..",
-			".66777755.",
-			".66771755.",
-			".67717775.",
-			".67177775.",
-			"..444444..",
+			"....76....",
+			"..776655..",
+			".77766555.",
+			".77666155.",
+			".77661655.",
+			".76616665.",
+			"..515444..",
 			"....44....",
 			"..........",
 		],
@@ -148,28 +153,28 @@ const EMBLEMS: Dictionary = {
 	"coin": {
 		"big": [
 			"............",
-			".....b.b....",
-			"......b.....",
-			".....cdc....",
-			"....edddc...",
-			"...eedddcc..",
-			"...1ddddcc..",
-			"..FE1dddcc..",
-			".EEEe1ddcc..",
-			".EEEe1dccc..",
-			"..ee1cccc...",
+			"......b.b...",
+			".......b....",
+			"......cdc...",
+			".....edddc..",
+			"....1edddcc.",
+			"..FEE1dddcc.",
+			".EEEEe1ddcc.",
+			".EEEEe1dccc.",
+			".EEEEe1cccc.",
+			"..eee1bcccb.",
 			"............",
 		],
 		"small": [
 			"..........",
-			"....b.b...",
-			".....b....",
-			"....dc....",
-			"...eddc...",
-			"..1eddcc..",
-			".FE1ddcc..",
-			".EEe1dcc..",
-			"..e1cccc..",
+			".....b.b..",
+			"......b...",
+			".....cdc..",
+			"....edddc.",
+			"..FE1dddc.",
+			".EEEe1ddc.",
+			".EEEe1dcc.",
+			"..ee1ccc..",
 			"..........",
 		],
 	},
@@ -194,12 +199,12 @@ const EMBLEMS: Dictionary = {
 			".55555555.",
 			".5jjjjjh5.",
 			".5kk76kk5.",
-			".5jj55jh5.",
+			".5jj66jh5.",
+			".5jjjjjh5.",
 			".5ijjjhh5.",
 			"..5ijjh5..",
-			"...5ih5...",
+			"...5hh5...",
 			"....55....",
-			"..........",
 		],
 	},
 

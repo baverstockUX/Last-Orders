@@ -253,6 +253,7 @@ func _build_nodes() -> void:
 	telegraph.name = "TelegraphMarker"
 	telegraph.glint = _vec_param("glint", Vector2(0, -size.y - 6.0))
 	telegraph.glyph_floor_y = -size.y - 13.0  # [lane:combat] art round 4: glyphs sit over the health bar
+	telegraph.glyph_floor_y = minf(telegraph.glyph_floor_y, visual.art_top_y() - Telegraph.GLYPH_ART_GAP_PX)  # [lane:combat] art round 5: and clear of the art's own top
 	telegraph.edge_margin = tune.f("edge_arrow_margin_px")
 	telegraph.visual = visual
 	telegraph.style = null if is_boss else TellStyle.from_tuning(tune.section("tells"), Profile.data.effective_settings() if Profile.data != null else {})  # [lane:room-readability]

@@ -49,6 +49,10 @@ var boss_margin_px: float = 32.0
 ## itself and every edge of the view ([method keep_in_view]); only the room's
 ## own end (the camera limit) may bring it closer.
 var hero_margin_px: float = 24.0
+## Art round 5: how far, world px, the camera may look past the room's own
+## end while a framed boss's drawn art hangs over it (0: never). The boss
+## is then framed whole instead of cut by the screen edge.
+var boss_overscan_px: float = 0.0
 ## Art round 3: the hero's entry cell stays this far from any enemy spawn
 ## marker, px ([method entry_cell]).
 var entry_clear_px: float = 48.0
@@ -84,6 +88,7 @@ func _init(tuning: Dictionary = {}) -> void:
 	boss_margin_px = maxf(_num(tuning, "boss_margin_px", 32.0), 0.0)
 	entry_clear_px = maxf(_num(tuning, "entry_clear_px", 48.0), 0.0)
 	hero_margin_px = maxf(_num(tuning, "hero_margin_px", 24.0), 0.0)
+	boss_overscan_px = maxf(_num(tuning, "boss_overscan_px", 0.0), 0.0)
 	reduced_zoom = clampf(_num(tuning, "reduced_motion_zoom", 1.0), 1.0, 3.0)
 	target = zoom_base
 	current = zoom_base
@@ -183,6 +188,17 @@ func threat_box(feet: Vector2, size: Vector2, boss: bool) -> Rect2:
 	var sz := Vector2(maxf(size.x, 1.0), maxf(size.y, 40.0))
 	var r := Rect2(feet - Vector2(sz.x * 0.5, sz.y), sz)
 	return r.grow(boss_margin_px) if boss else r
+
+
+## Art round 5: how far (left, right) the camera's limits must open past
+## the room's [param bounds] x range so a boss whose art spans
+## [param art_left] .. [param art_right] (world x) shows whole with
+## [member boss_margin_px] to spare, each capped at
+## [member boss_overscan_px]. Vector2.ZERO when the art is inside.
+func boss_overscan(bounds_left: float, bounds_right: float, art_left: float, art_right: float) -> Vector2:
+	var l: float = clampf(bounds_left - (art_left - boss_margin_px), 0.0, boss_overscan_px)
+	var r: float = clampf((art_right + boss_margin_px) - bounds_right, 0.0, boss_overscan_px)
+	return Vector2(ceilf(l), ceilf(r))
 
 
 ## Art round 4: [param focus] moved as little as it must so that

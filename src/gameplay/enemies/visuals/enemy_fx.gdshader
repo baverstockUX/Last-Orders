@@ -38,6 +38,19 @@ uniform float rim_side_y = 100000.0;
 // head and shoulders only; others leave it unlimited).
 uniform float rim_top_y = 100000.0;
 
+// Art round 5: a palette remap of the art's own colours (up to 6 pairs),
+// so an enemy whose ramp sits too near a player colour can be shifted in
+// data, not repainted (the Cellar Grunt's Mould ramp one step down).
+// Matched on the texture colour, so rims and tells still see the art.
+// Art round 5: during a tell (rim_drop 1) a pale pixel just inside the Ink
+// outline (the art's own painted rim light, Bone or Candle) takes the
+// colour of the pixel one further in, so the tell rim outside the outline
+// is the only rim and no white line runs beside it.
+uniform float rim_drop : hint_range(0.0, 1.0) = 0.0;
+uniform int remap_n = 0;
+uniform vec3 remap_from[6];
+uniform vec3 remap_to[6];
+
 varying vec2 local_pos;
 
 void vertex() {
@@ -48,8 +61,41 @@ float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
 }
 
+// The art colour [param src] after the palette remap (itself when unlisted).
+vec3 remapped(vec3 src) {
+	for (int i = 0; i < 6; i++) {
+		if (i >= remap_n) {
+			break;
+		}
+		if (distance(src, remap_from[i]) < 0.02) {
+			return remap_to[i];
+		}
+	}
+	return src;
+}
+
 void fragment() {
 	vec4 c = COLOR;
+	if (remap_n > 0 && c.a > 0.0) {
+		c.rgb = remapped(texture(TEXTURE, UV).rgb);
+	}
+	if (rim_drop > 0.0 && c.a > 0.5 && dot(c.rgb, vec3(0.299, 0.587, 0.114)) > 0.55) {
+		vec2 px = TEXTURE_PIXEL_SIZE;
+		vec2 dirs[4] = vec2[](vec2(0.0, -px.y), vec2(0.0, px.y), vec2(-px.x, 0.0), vec2(px.x, 0.0));
+		for (int i = 0; i < 4; i++) {
+			vec4 o1 = texture(TEXTURE, UV + dirs[i]);
+			vec4 o2 = texture(TEXTURE, UV + dirs[i] * 2.0);
+			bool ink = o1.a > 0.5 && dot(o1.rgb, vec3(0.299, 0.587, 0.114)) < 0.12;
+			if ((ink && o2.a < 0.5) || o1.a < 0.5) {
+				vec4 inner = texture(TEXTURE, UV - dirs[i]);
+				vec3 in_rgb = remapped(inner.rgb);
+				if (inner.a > 0.5 && dot(in_rgb, vec3(0.299, 0.587, 0.114)) < dot(c.rgb, vec3(0.299, 0.587, 0.114)) - 0.05) {
+					c.rgb = in_rgb;
+				}
+				break;
+			}
+		}
+	}
 	if (outline_amount > 0.0 && c.a < 0.5) {
 		vec2 px = TEXTURE_PIXEL_SIZE;
 		float n = texture(TEXTURE, UV + vec2(px.x, 0.0)).a + texture(TEXTURE, UV - vec2(px.x, 0.0)).a

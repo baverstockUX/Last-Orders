@@ -127,6 +127,25 @@ static func top_for(left_bottom: float, line_rect: Rect2, gap: float) -> float:
 
 ## The look of a die showing [param natural]: crit from [param crit_min]
 ## up, fumble at or under [param fumble_max], else plain.
+## Art round 5: the Relic id whose icon marks the loaded tag.
+const LOADED_DIE_ID: String = "the_loaded_die"
+
+
+## Art round 5: the numeral size the tray die shows [param face] at with
+## [param look]: [param crit_px] (2x) for a crit or a glance, else
+## [param plain_px], except that a numeral the 2x size would make wider
+## than the central face of a [param die_px] die (the "20" on the 32 px
+## tray die) stays at [param plain_px], so it sits inside the face; the
+## starburst, the Gold and the "CRIT" word carry the crit.
+static func tray_numeral_px(face: int, look: StringName, crit_px: int, plain_px: int, die_px: int) -> int:
+	if look == LOOK_PLAIN:
+		return plain_px
+	var k: int = clampi(roundi(crit_px / 12.0), 1, 3) if crit_px > 0 else (2 if die_px >= 64 else 1)
+	if D20Glyph.wide_numeral(str(face), k, die_px):
+		return plain_px
+	return crit_px
+
+
 static func look_for(natural: int, crit_min: int, fumble_max: int) -> StringName:
 	if natural <= 0:
 		return LOOK_PLAIN
@@ -371,11 +390,28 @@ func _build() -> void:
 	_loaded_tag = PanelContainer.new()
 	_loaded_tag.theme_type_variation = &"PanelTag"
 	_loaded_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Art round 5 ([lane:combat]): the tag names its cause with the Loaded
+	# Die's own 16 px HUD icon, then the faces it glances on in words ("1 or
+	# 2"), so it never reads as a minus sum.
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override(&"separation", 2)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var icon: Texture2D = IconLibrary.texture(&"relic", LOADED_DIE_ID, IconLibrary.SIZE_HUD)
+	if icon != null:
+		var ir := TextureRect.new()
+		ir.texture = icon
+		ir.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ir.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		ir.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ir.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(ir)
 	var lt := Label.new()
 	lt.theme_type_variation = &"LabelMicro"
-	lt.text = str(_view.get("loaded_tag", "1-2"))
+	lt.text = str(_view.get("loaded_tag", "1 or 2"))
 	lt.add_theme_color_override(&"font_color", UiPalette.CANDLE)
-	_loaded_tag.add_child(lt)
+	lt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(lt)
+	_loaded_tag.add_child(row)
 	_loaded_tag.visible = false
 	add_child(_loaded_tag)
 	_hint = HBoxContainer.new()
@@ -480,7 +516,7 @@ func _refresh_look() -> void:
 	# glancing blow is the other extreme and reads at 2x too, so the crack
 	# never hides it.
 	var crit_px: int = int(_view.get("crit_numeral_px", _view.get("numeral_px", 0)))
-	_die.numeral_size = crit_px if look != LOOK_PLAIN else int(_view.get("numeral_px", 0))
+	_die.numeral_size = tray_numeral_px(front, look, crit_px, int(_view.get("numeral_px", 0)), _die.die_size)
 	_tag.text = tag_for(look, _view, _glance_mode)
 	_tag.add_theme_color_override(&"font_color", tag_colour(look, _safe))
 	_next.visible = _shown_dice.size() > 1
@@ -764,7 +800,9 @@ func _draw_luck(ci: CanvasItem, s: int) -> void:
 	var luck_s: float = maxf(float(_view.get("luck_s", 0.45)), 0.001)
 	var k: float = 1.0 - _luck_t / luck_s
 	var fade: float = 1.0 if (_reduce_motion or k < 0.6) else clampf(1.0 - (k - 0.6) / 0.4, 0.0, 1.0)
-	var r: int = roundi(ring_radius(k, float(_view.get("ring_px", 17)), _reduce_motion))
+	# Art round 5: the ring never closes inside the die's own outline, so
+	# the tumbling die can never draw over it.
+	var r: int = maxi(roundi(ring_radius(k, float(_view.get("ring_px", 17)), _reduce_motion)), ring_floor_px(s))
 	var sweep: float = ring_sweep(k, _reduce_motion)
 	var straw := Color(UiPalette.STRAW, fade)
 	var ink := Color(UiPalette.INK, fade)
@@ -775,7 +813,7 @@ func _draw_luck(ci: CanvasItem, s: int) -> void:
 		if ring_lit(p.z, sweep):
 			ci.draw_rect(Rect2(Vector2(c.x + int(p.x), c.y + int(p.y)), Vector2.ONE), straw)
 	for a: float in LUCK_PIP_ANGLES:
-		var at := Vector2i(roundi(c.x + sin(a) * r), roundi(c.y - cos(a) * r))
+		var at: Vector2i = luck_pip_centre(c, r, a)
 		for py: int in LUCK_PIP.size():
 			var row: String = LUCK_PIP[py]
 			for px: int in row.length():
@@ -785,10 +823,28 @@ func _draw_luck(ci: CanvasItem, s: int) -> void:
 				ci.draw_rect(Rect2(Vector2(at.x - 2 + px, at.y - 2 + py), Vector2.ONE), straw if ch == "s" else ink)
 
 
-## The Luck pips on the reroll ring (a 3 x 3 horseshoe in a 1 px Ink
-## edge), at these angles from straight up, clockwise.
+## The Luck pips on the reroll ring (art round 5: a 5 px horseshoe, open
+## end down, in a 1 px Ink edge), at these angles from straight up,
+## clockwise, standing 1 px off the ring's outer edge, never on the die.
 const LUCK_PIP_ANGLES: Array[float] = [-0.6, 0.0, 0.6]
-const LUCK_PIP: PackedStringArray = ["kk.kk", "ksksk", "ksksk", "ksssk", ".kkk."]
+const LUCK_PIP: PackedStringArray = [".kkk.", "ksssk", "ksksk", "ksksk", "kk.kk"]
+## Art round 5: the pip's half size, and the gap between ring and pip, px.
+const LUCK_PIP_HALF: int = 2
+const LUCK_PIP_GAP: int = 1
+
+
+## Art round 5: the smallest Luck ring radius round a die of [param s] px:
+## one past its half width, so the ring always clears the die's outline.
+static func ring_floor_px(s: int) -> int:
+	return (s >> 1) + 1
+
+
+## Art round 5: the centre of a Luck pip at [param angle] (from straight up,
+## clockwise) on a ring of radius [param r] about [param c]: outside the
+## ring by [constant LUCK_PIP_GAP] px plus the ring's Ink and the pip's half.
+static func luck_pip_centre(c: Vector2i, r: int, angle: float) -> Vector2i:
+	var d: float = float(r + 1 + LUCK_PIP_GAP + LUCK_PIP_HALF + 1)
+	return Vector2i(roundi(c.x + sin(angle) * d), roundi(c.y - cos(angle) * d))
 
 
 # The natural 20's starburst (art bible 4.3, 7): eight rays on whole

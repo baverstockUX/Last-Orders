@@ -122,7 +122,7 @@
       "tell_fit_range_px": 520,
       "fit_margin_px": 40,
       "frame_bias": 0.35,
-      "reduced_motion_zoom": 1.0, "entry_inset_cells": 6, "entry_clear_px": 48, "nearest_bias": 0.5, "boss_margin_px": 32, "hero_margin_px": 24
+      "reduced_motion_zoom": 1.0, "entry_inset_cells": 6, "entry_clear_px": 48, "nearest_bias": 0.5, "boss_margin_px": 32, "hero_margin_px": 24, "boss_overscan_px": 96, "_comment_round5": "Art round 5 (lane combat): boss_overscan_px lets the camera look up to that far past the room end while a framed boss's drawn art hangs over it, so the boss is framed whole."
     },
     "clear": {
       "coin_fly_s": 0.55,
@@ -183,7 +183,9 @@
       "plane": {"gain": 1.2, "oneway_gain": 1.15, "edge_px": 2, "oneway_edge_px": 1, "oneway_edge_px_by_act": {"3": 0}, "edge_gain": 1.3,
         "edges": {"1": ["#B8B254", "#8A8638"], "2": ["#4FA9A0", "#23787A"], "3": ["#C04F8A", "#8E2C6E"]},
         "gain_by_act": {"2": 1.0, "3": 1.0},
-        "edge_shown": {"2": ["#4FA9A0", "#23787A", "#4C7F94"], "3": ["#C04F8A", "#8E2C6E", "#85502F"]}},
+        "edge_shown": {"1": ["#B8B254", "#8A8638"], "2": ["#4FA9A0", "#23787A", "#4C7F94"], "3": ["#C04F8A", "#8E2C6E", "#85502F"]},
+        "_comment_round5": "Art round 5 (lane combat): oneway_shown_rows is how many edge_shown rows a plank lip shows per act (unshaded, exact act colours); oneway_lit false keeps candles and the hero light off the plank layer so planks never blow out to near white.",
+        "oneway_shown_rows": {"1": 1, "2": 2, "3": 2}, "oneway_lit": false},
       "pool": {"colour": "#E07B23", "radius_px": 64, "alpha": 0.34, "offset_px": [8, 5], "bands": [0.4, 0.7, 1.0], "band_alpha": [1.0, 0.55, 0.25], "dither_px": 0,
         "act_scale": {"1": 1.0, "2": 1.0, "3": 0.75}, "act_colours": {"2": "#23787A"}, "floor_scale": 0.45, "floor_lift": 0.8},
       "hero": {"colour": "#FFB54D", "radius_px": 72, "alpha": 0.14, "offset_px": [0, -24], "light_energy": 0.9, "group": "player"},
@@ -194,7 +196,7 @@
       "backdrop": {"_comment": "Scorecard readability lift per act: far_gain and mid_gain multiply parallax far_shade and mid_shade; gloom_lift moves the ambience modulate towards white by that share. value_cap (art round 2): the brightest luma a backdrop pixel keeps after its shade (before the tint), so the lift goes to the dark stripes and the highlights stay under the 4.5 cap; an act without one is uncapped. unlit (art round 3): the soft candle and hero lights skip the backdrop in every act, so the wall is lit only by the stepped three-band pools.",
         "far_gain": {"1": 2.0, "2": 2.0, "3": 1.9}, "mid_gain": {"1": 1.25, "2": 1.2, "3": 1.45}, "gloom_lift": {"1": 0.3, "2": 0.25, "3": 0.2}, "value_cap": {"3": 0.17}, "unlit": true},
       "characters": {"_comment": "The character light: a DirectionalLight2D that lights only the hero and enemies (light mask bit light_layer) so figures keep a value step over the lifted wall. boss_scale multiplies it in boss rooms. halo: a stepped dark pool on the wall behind each figure (bosses too since art round 4) for a value gap; alpha 0 turns it off.",
-        "light_energy": {"1": 0.7, "2": 0.7, "3": 0.65}, "light_colour": "#F4EDE1", "boss_scale": 0.8, "light_layer": 10,
+        "light_energy": {"1": 0.7, "2": 0.7, "3": 0.65}, "light_colour": "#F4EDE1", "boss_scale": 0.8, "light_layer": 10, "room_lights": false, "_comment_round5": "Art round 5: room_lights false keeps candles and the hero lantern off the enemies (they clipped a foe beside the hero to near white); the character light alone lights them. The hero keeps its lantern.",
         "halo": {"colour": "#0E0A12", "alpha": 0.9, "radius_px": 36, "bands": [0.55, 0.8, 1.0], "band_alpha": [1.0, 0.6, 0.3]}}
     },
     "parallax": {"far": 0.1, "mid": 0.35, "repeat_px": 640, "far_shade": 0.55, "mid_shade": 0.8},
