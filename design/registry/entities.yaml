@@ -425,6 +425,31 @@ entities:
     added: 2026-12-05
     revised: ""
 
+  - name: gallowmere_tinker
+    status: active
+    source: design/gdd/opening-story.md
+    referenced_by:
+      - design/gdd/opening-story.md
+    kind: npc
+    notes: "Old tinker in the Drovers' Rest, Gallowmere, who tells the rumour of the Flagon and leaves the flagon-and-die coin; identity deliberately unexplained (open question in opening-story.md)"
+    added: "2026-12-10"
+  - name: gallowmere
+    status: active
+    source: design/gdd/opening-story.md
+    referenced_by:
+      - design/gdd/opening-story.md
+    kind: place
+    notes: "Market town far from the Flagon; its inn is the Drovers' Rest; the old west road leads from it to the Hollow Flagon"
+    added: "2026-12-10"
+  - name: flagon_die_coin
+    status: active
+    source: design/gdd/opening-story.md
+    referenced_by:
+      - design/gdd/opening-story.md
+    kind: prop
+    notes: "Tarnished silver coin: a flagon on one face, a die showing one pip on the other (Edric's rematch); not an item yet"
+    added: "2026-12-10"
+
 # ─── ITEMS ───────────────────────────────────────────────────────────────────
 # Named collectables, equipment, consumables, crafting materials, currency.
 # Required fields: name, status, source, referenced_by, added

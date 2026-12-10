@@ -7,8 +7,11 @@ extends CanvasLayer
 ##
 ## Closes (resumes) on cancel, the corner close button, a tap outside the
 ## ledger page and the phone's back gesture ([ModalCloser]).
-## Items: Resume (default focus), Settings, Abandon night (only during a run;
-## confirmed with "Keep playing" focused, then [code]RunState.flow.abandon()[/code]),
+## Items: Resume (default focus), Settings, Restart night (only during a run
+## that can be restarted; confirmed with "Keep playing" focused, then
+## [method NightRestart.restart] and straight to the map), Abandon night
+## (only during a run; confirmed with "Keep playing" focused, then
+## [code]RunState.flow.abandon()[/code]),
 ## Save and quit (back to the title; the night resumes at the start of this
 ## room because runs save per node).
 ## [codeblock]
@@ -36,6 +39,7 @@ var _menu: VBoxContainer
 var _where: Label
 var _resume: Button
 var _settings: Button
+var _restart: Button
 var _abandon: Button
 var _quit: Button
 var _sub: Control
@@ -77,10 +81,11 @@ func open() -> void:
 	SceneRouter.input_service.release_all()
 	SceneRouter.input_service.mouse_motion_switches = true
 	_abandon.visible = RunState.has_run()
+	_restart.visible = RunState.has_run() and _night_restart().offered(RunState.data)
 	_quit.text = tr("Save and quit") if RunState.has_run() else tr("Quit to title")
 	_where.text = _where_text()
 	KeepsakeBadge.pause_row(_menu, _where)  # [lane:bonds-keepsakes]
-	UiFocus.chain([_resume, _settings, _abandon, _quit])
+	UiFocus.chain([_resume, _settings, _restart, _abandon, _quit])
 	visible = true
 	_panel.visible = true
 	PanelMotion.open(_panel, _dim)
@@ -210,6 +215,41 @@ func _on_abandon() -> void:
 	RunState.flow.abandon()
 
 
+func _night_restart() -> NightRestart:
+	return NightRestart.new(GameData.db, Profile.data, GameData.effects)
+
+
+func _on_restart() -> void:
+	var d := ConfirmDialog.new()
+	_root.add_child(d)
+	_sub = d
+	d.ask(tr(_words("restart_question", "Restart this night? It counts as a fall, then a fresh night begins. You keep your Embers.")),
+		tr(_words("restart_yes", "Restart night")), tr("Keep playing"), _touch_h())
+	_panel.visible = false
+	var yes: bool = await d.answered
+	_sub = null
+	_panel.visible = true
+	if not yes:
+		_restart.grab_focus()
+		return
+	close()
+	var night: Dictionary = _night_restart().restart(RunState.flow, RunState.data, Rng.streams.cosmetic(), Rng.streams)
+	if night.is_empty():
+		SceneRouter.go(&"tavern")
+		return
+	SaveService.request_save(&"run_start")
+	AudioDirector.play_sfx(&"ui_confirm")
+	var plate: String = str(night.get("plate", ""))
+	var label: String = str(night.get("label", ""))
+	Bus.toast_requested.emit(tr(_words("restart_toast", "A fresh night. Ysolde's die: {plate}")).format({"plate": plate if label.is_empty() else "%s, %s" % [plate, label]}))
+	SceneRouter.go(&"run_map")
+
+
+func _words(key: String, fallback: String) -> String:
+	var pause: Variant = _ui.get("pause", {})
+	return str((pause as Dictionary).get(key, fallback)) if pause is Dictionary else fallback
+
+
 func _on_quit() -> void:
 	if RunState.has_run():
 		Bus.toast_requested.emit(tr("Your night resumes at the start of this room."))
@@ -257,6 +297,8 @@ func _build() -> void:
 	# Resume is the safe default and the kit's primary button.
 	_resume.theme_type_variation = &"ButtonPrimary"
 	_settings = _item(tr("Settings"), _on_settings)
+	_restart = _item(tr(_words("restart_yes", "Restart night")), _on_restart)
+	_restart.theme_type_variation = &"ButtonDanger"
 	_abandon = _item(tr("Abandon night"), _on_abandon)
 	_abandon.theme_type_variation = &"ButtonDanger"
 	_quit = _item(tr("Save and quit"), _on_quit)

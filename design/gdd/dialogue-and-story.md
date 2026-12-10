@@ -143,6 +143,7 @@ Flags live flat in `save.json` under `"flags"` with dotted keys. A missing flag 
 | `event_seen.<event_id>` | int | Events | Times each event has resolved; drives the unseen-event weight |
 | `stats.<key>` | int | Save and Settings (lifetime stats) | Read as conditions: `stats.crits_total`, `stats.spells_cast`, `stats.luck_spent` (`meta-progression.md`) |
 | `ending_seen` | bool | Ending | An ending has played |
+| `prologue_seen` | bool | Opening Story (`opening-story.md`) | The prologue was finished or skipped on this story |
 
 Run-scoped keys (`run.tale_progress.*`, `run.tale_completed`) live in the run save, not here, and never trigger lines directly.
 

@@ -19,7 +19,7 @@ signal answered(yes: bool)
 
 ## Margin each side of the question, viewport px: the corner close button's
 ## disc reaches about 18 px into the panel, past the panel's 12 px padding.
-const QUESTION_SIDE_PX: int = 12
+const QUESTION_SIDE_PX: int = 30
 ## Air under the answer buttons, viewport px, so the focus ring (which
 ## reaches past a button's edge) never touches the panel's bottom rail.
 const FOCUS_CLEAR_PX: int = 4

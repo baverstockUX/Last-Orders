@@ -624,6 +624,24 @@ func _on_new_night() -> void:
 	if OS.is_debug_build() and GameData.error_count() > 0:
 		Bus.toast_requested.emit(tr("Fix the data errors before starting a night (F9 shows them)."))
 		return
+	if RunState.has_run() and RunState.data.status == RunData.STATUS_ACTIVE:
+		# A night is underway: starting another ends it first, in plain
+		# words (run-restart.md rule 4), instead of the cellar door quietly
+		# overwriting it.
+		var words: Dictionary = _sub(GameData.db.balance("ui") if GameData.db != null else {}, "pause")
+		var d := ConfirmDialog.new()
+		_overlay.add_child(d)
+		_menu_panel.visible = false
+		d.ask(tr(str(words.get("new_night_question", "Start a new night? The night underway ({where}) ends as if you fell. You keep your Embers."))).format(
+				{"where": UiFormat.act_row(maxi(RunState.data.act, 1), RunState.data.row)}),
+			tr(str(words.get("new_night_yes", "New night"))), tr("Keep playing"), maxi(20, _menu_panel.min_row_h))
+		var yes: bool = await d.answered
+		_menu_panel.visible = true
+		if not yes:
+			_new_night.grab_focus()
+			return
+		NightRestart.end_for_new_night(RunState.flow, RunState.data)
+		SaveService.request_save(&"run_end")
 	AudioDirector.play_sfx(&"ui_confirm")
 	SceneRouter.go(&"tavern")
 
