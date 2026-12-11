@@ -22,9 +22,15 @@ extends RefCounted
 ## swing; with per_charge, spends the group's charges), interest (gold from
 ## gold held), hp_cost (a cost the player pays, never lethal), shrug (heal
 ## a hit straight back).
+## Signature actions (design/gdd/build-progression.md A1): arc (a crit leaps
+## to the nearest other foe for amount x its damage within radius), stack (a
+## per-room count in the hook group, up to cap; damage_pct with per_stack
+## reads it without spending it), gold_damage (amount damage per 100 gold
+## held, up to cap), fumble_as_crit (this swing's fumble becomes a crit).
 const HOOK_ACTIONS: PackedStringArray = [
 	"heal", "heal_pct", "luck", "luck_refill", "gold", "reroll", "survive", "burst", "burn", "natural_as",
 	"mana", "force_crit", "no_fumble", "charge", "damage_pct", "interest", "hp_cost", "shrug",
+	"arc", "stack", "gold_damage", "fumble_as_crit",
 ]
 ## Hook limits: how often a hook may fire before its scope resets.
 const HOOK_LIMITS: PackedStringArray = ["none", "room", "act", "run"]
@@ -59,6 +65,7 @@ static func register(registry: EffectRegistry) -> void:
 		"moves": {"type": "array", "of": {"type": "string"}, "optional": true},
 		"if_crit": {"type": "bool", "optional": true},
 		"per_charge": {"type": "bool", "optional": true},
+		"per_stack": {"type": "bool", "optional": true},
 		"needs_charge": {"type": "bool", "optional": true},
 		"gold_cost": {"type": "int", "min": 0, "optional": true},
 	})

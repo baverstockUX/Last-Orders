@@ -47,6 +47,8 @@ const KIND_GHOST: int = 5
 const KIND_SHARDS: int = 6
 ## A painted sprite-sheet effect ([PaintedFx], balance.combat.fx.painted).
 const KIND_SHEET: int = 7
+## The Gambler Signature's arc (build-progression.md A1): a jagged gold bolt.
+const KIND_ARC: int = 8
 
 ## The overlay canvas layer: above the world and its ambient tint (layer 0),
 ## below the HUD (layer 10).
@@ -324,6 +326,60 @@ func word(pos: Vector2, text: String, colour: Color, scale: int = 1, rise: float
 		r, l * 0.5, l, &"heading" if scale >= 2 else &"hud")
 
 
+## A shout word at [param pos] (bottom centre) with a full Ink outline, for
+## moments such as OVERKILL (build-progression.md A5): rises [param rise] px
+## over the first half of [param life] s, holds, then fades.
+## When a damage number has just gone up near [param pos], the word sits
+## [constant SHOUT_GAP_PX] px above that number and rises with it (critic
+## round 6: it read as a separate label when it floated a row higher).
+func shout(pos: Vector2, text: String, colour: Color, rise: float = 8.0, life: float = 0.7) -> void:
+	var anchor: Dictionary = shout_anchor(_fx, pos)
+	if anchor.is_empty():
+		_add_text(pos, text, colour, 0, rise, life * 0.45, life, &"hud")
+	else:
+		var fs: int = text_size(&"hud")
+		var size: Vector2 = (ThemeDB.fallback_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs) + Vector2(1, 1)).ceil()
+		var a_size: Vector2 = anchor["size"]
+		# The word's measured box includes the font's descent below its
+		# capitals; drop it so the visible gap is SHOUT_GAP_PX (round 8).
+		var at: Vector2 = (anchor["p"] as Vector2) - Vector2(0, a_size.y + SHOUT_GAP_PX) + Vector2(0, roundf(ThemeDB.fallback_font.get_descent(fs)))
+		_add({"k": KIND_TEXT, "p": at, "text": text, "c": colour, "sc": 0, "fs": fs, "size": size,
+			"rise": float(anchor["rise"]), "rise_s": float(anchor["rise_s"]), "life": maxf(life, float(anchor["rise_s"]))})
+	_fx.back()["ol"] = true
+
+
+## The shout's shake offset [param t] s in: a pixel down for its first
+## frame, a pixel right for its second, then still.
+static func shout_shake(t: float) -> Vector2:
+	if t < 1.0 / 60.0:
+		return Vector2(0, 1)
+	if t < 2.0 / 60.0:
+		return Vector2(1, 0)
+	return Vector2.ZERO
+
+
+## Gap in px between a shout word and the number it sits on.
+const SHOUT_GAP_PX: float = 3.0
+## How far (px) and how fresh (s) a number may be to anchor a shout.
+const SHOUT_ANCHOR_PX: float = 40.0
+const SHOUT_ANCHOR_S: float = 0.1
+
+
+## The newest plain text effect in [param fx] (a damage number) within
+## [constant SHOUT_ANCHOR_PX] of [param pos] and younger than
+## [constant SHOUT_ANCHOR_S] s, or {} for none. Pure, for tests.
+static func shout_anchor(fx: Array, pos: Vector2) -> Dictionary:
+	for i: int in range(fx.size() - 1, -1, -1):
+		var e: Dictionary = fx[i]
+		if int(e.get("k", -1)) != KIND_TEXT or bool(e.get("ol", false)):
+			continue
+		if float(e.get("t", 0.0)) > SHOUT_ANCHOR_S:
+			continue
+		if (e["p"] as Vector2).distance_to(pos) <= SHOUT_ANCHOR_PX:
+			return e
+	return {}
+
+
 ## A rising damage number at [param pos] (the bottom centre): Candle
 ## normally, Spark at 2x for crits, Pewter for fumbles, Ember red with a
 ## minus sign for damage to the player (see [method number_colour]). It rises
@@ -422,6 +478,130 @@ static func text_sweep(e: Dictionary) -> Rect2:
 ## Expanding ring (Frost Nova 112 px, Ward pop).
 func ring(pos: Vector2, radius: float, colour: Color, life: float = 0.4, inner: Color = Color.TRANSPARENT) -> void:
 	_add({"k": KIND_RING, "p": pos, "r": radius, "c": colour, "c2": inner, "life": life})
+
+
+## The Gambler Signature's arc from [param from_pos] to [param to_pos]
+## (critic rounds 1 to 10): a jagged bolt of 5 to 9 runs on clean pixel
+## slopes, tapering from source to tip, drawn on the game pixel grid (Ink,
+## Gold, Spark core; a Candle core on the first flash, with a spark at the
+## source). No alpha: it flashes, drops to a Gold ghost, comes back full,
+## then thins and breaks and is gone in [param life] s. A diamond burst
+## marks where it lands, with the damage in Candle.
+func arc(from_pos: Vector2, to_pos: Vector2, amount: int, life: float = 0.27) -> void:
+	var kinks: int = clampi(int(from_pos.distance_to(to_pos) / 12.0), 4, 7)
+	var pts: PackedVector2Array = snap_runs(arc_points(from_pos, to_pos, kinks, 5.0, rng))
+	var fork: PackedVector2Array = arc_fork(pts, kinks / 2 + 1)
+	_add({"k": KIND_ARC, "p": from_pos, "pts": pts, "fork": fork, "life": life})
+	if amount > 0:
+		_add_text(to_pos + Vector2(0, -10), str(amount), UiPalette.CANDLE, number_scale(false, UiThemeBuilder.live_text_pct()),
+			_f("number_rise_px", 8.0), _f("number_s", 0.3), _f("number_s", 0.3) + _f("number_hold_s", 0.25))
+
+
+## The kinked points of an arc from [param a] to [param b] (critic round
+## 3): [param kinks] inner points at uneven spacing (runs differ by up to
+## about 5 to 1), each pushed half to all of [param jitter] px to
+## alternate sides. Whole pixels. [param gen] may be null (even spacing,
+## alternating sides).
+## Straight run, px, from the source before the first kink.
+const ARC_CLEAR_PX: float = 10.0
+
+
+static func arc_points(a: Vector2, b: Vector2, kinks: int, jitter: float, gen: RandomNumberGenerator) -> PackedVector2Array:
+	var ts: Array[float] = []
+	var acc: float = 0.0
+	var weights: Array[float] = []
+	for i: int in kinks + 1:
+		var w: float = gen.randf_range(0.4, 2.0) if gen != null else 1.0
+		weights.append(w)
+		acc += w
+	var run: float = 0.0
+	# No kink within ARC_CLEAR_PX of the source, so the bolt clears the
+	# struck foe before it starts to zigzag (critic round 13).
+	var t0: float = clampf(ARC_CLEAR_PX / maxf(a.distance_to(b), 1.0), 0.0, 0.4)
+	for i: int in kinks:
+		run += weights[i]
+		ts.append(t0 + (1.0 - t0) * run / acc)
+	var out := PackedVector2Array([a.round()])
+	var along: Vector2 = (b - a).normalized()
+	var normal: Vector2 = along.orthogonal()
+	var last_side: float = 0.0
+	var dom: int = kinks / 2
+	for i: int in kinks:
+		var p: Vector2 = a.lerp(b, ts[i])
+		if i == dom:
+			# One dominant kink, always upward, so a single break shapes the
+			# silhouette (critic rounds 11 and 12).
+			p += Vector2(0, -jitter * 2.0)
+		else:
+			# The rest stay small, alternating sides, and never sink more
+			# than 3 px below the line towards the feet (round 12).
+			var mag: float = gen.randf_range(jitter * 0.8, jitter * 1.2) if gen != null else jitter
+			var side: float = -last_side if last_side != 0.0 else ((1.0 if gen.randf() < 0.5 else -1.0) if gen != null else 1.0)
+			last_side = side
+			var off: Vector2 = normal * side * mag
+			off.y = minf(off.y, 3.0)
+			p += off
+		out.append(p.round())
+	out.append(b.round())
+	return out
+
+
+## An 8 px fork off the far side of point [param at] of [param pts] (the
+## dominant kink), on a 2:1 slope up and towards the target, ending on a
+## Spark pixel (critic rounds 11 to 13). Empty when there is no such point.
+static func arc_fork(pts: PackedVector2Array, at: int) -> PackedVector2Array:
+	if at <= 0 or at >= pts.size() - 1:
+		return PackedVector2Array()
+	var base: Vector2 = pts[at]
+	var dx: float = signf(pts[pts.size() - 1].x - pts[0].x)
+	if dx == 0.0:
+		dx = 1.0
+	# 8 px on a 2:1 slope, starting 2 px down the apex's far side (critic
+	# round 13), so it leaves the bolt as a branch, not a serif.
+	var far: Vector2 = (pts[at + 1] - base)
+	var start: Vector2 = (base + far.normalized() * 2.0).round() if far.length() > 2.0 else base
+	return PackedVector2Array([start, start + Vector2(dx * 8.0, -4.0)])
+
+
+## [param pts] with every run but the last bent to a clean pixel slope
+## (flat, 1:3, 1:2, 1:1, 2:1, 3:1 or upright) so its stair steps repeat
+## evenly (art bible 8.2; critic round 6). The last run still ends on the
+## final point. Pure, for tests.
+static func snap_runs(pts: PackedVector2Array) -> PackedVector2Array:
+	if pts.size() < 3:
+		return pts
+	var out := PackedVector2Array([pts[0].round()])
+	for i: int in range(1, pts.size() - 1):
+		var prev: Vector2 = out[out.size() - 1]
+		var d: Vector2 = pts[i].round() - prev
+		out.append(prev + snap_step(d))
+	out.append(pts[pts.size() - 1].round())
+	return out
+
+
+## [param d] as the clean-slope whole-pixel step that ends nearest it.
+static func snap_step(d: Vector2) -> Vector2:
+	var ax: float = absf(d.x)
+	var ay: float = absf(d.y)
+	if ax < 1.0 and ay < 1.0:
+		return Vector2.ZERO
+	var sx: float = signf(d.x) if d.x != 0.0 else 1.0
+	var sy: float = signf(d.y) if d.y != 0.0 else 1.0
+	# Slopes as [across, up] whole-pixel steps.
+	var slopes: Array[Vector2] = [Vector2(1, 0), Vector2(3, 1), Vector2(2, 1), Vector2(1, 1), Vector2(1, 2), Vector2(1, 3), Vector2(0, 1)]
+	# The clean step whose end lands nearest the wanted point, so rounding
+	# never carries the bolt down into the foes (critic round 13).
+	var target := Vector2(ax, ay)
+	var best := Vector2.ZERO
+	var best_err: float = INF
+	for sl: Vector2 in slopes:
+		var n: float = maxf(1.0, roundf((ax / sl.x) if sl.x >= sl.y else (ay / sl.y)))
+		var step: Vector2 = sl * n
+		var err: float = step.distance_to(target)
+		if err < best_err:
+			best_err = err
+			best = step
+	return Vector2(best.x * sx, best.y * sy)
 
 
 ## A fading copy of a sprite frame (roll and air dash afterimages).
@@ -539,6 +719,8 @@ func _draw() -> void:
 					draw_circle(p, rr, inner)
 				draw_arc(p, rr, 0.0, TAU, 48, rc, 3.0)
 				draw_arc(p, rr * 0.8, 0.0, TAU, 40, rc * Color(1, 1, 1, 0.5), 1.0)
+			KIND_ARC:
+				_draw_arc_bolt(e, k)
 			KIND_GHOST:
 				var gc: Color = e["c"]
 				gc.a *= 1.0 - k
@@ -547,6 +729,179 @@ func _draw() -> void:
 				draw_set_transform(p, 0.0, Vector2(-1, 1) if bool(e["flip"]) else Vector2.ONE)
 				draw_texture(tex, (e["o"] as Vector2) - size / 2.0, gc)
 				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+# The arc bolt at life fraction [param k]: frame 1 flash (Straw core), a
+# dark frame, a second flash, then full, Spark only, broken (critic rounds
+# 1 and 2). Each run is one Bresenham line on the game pixel grid,
+# thickened vertically (Ink 1, Gold 1, core 1, Gold 1, Ink 1), so kinks
+# stay clean; the thin frames keep an Ink edge under the core. On the full
+# frames a small Spark cross marks the hit where the bolt lands.
+func _draw_arc_bolt(e: Dictionary, k: float) -> void:
+	var stage: int = arc_stage(k)
+	if stage == ARC_GONE:
+		return
+	var pts: PackedVector2Array = e["pts"]
+	if stage == ARC_OFF:
+		# The dark frame keeps a 1 px ghost of the path (critic round 9),
+		# so it reads as a flicker, not a dropped frame.
+		# Spark on an Ink line beneath, so it holds over fur (round 12).
+		for i: int in pts.size() - 1:
+			for p: Vector2i in pixel_line(Vector2i(pts[i]), Vector2i(pts[i + 1])):
+				draw_rect(Rect2(Vector2(p) + Vector2(0, 1), Vector2.ONE), CombatPalette.INK)
+		for i: int in pts.size() - 1:
+			for p: Vector2i in pixel_line(Vector2i(pts[i]), Vector2i(pts[i + 1])):
+				draw_rect(Rect2(Vector2(p), Vector2.ONE), CombatPalette.SPARK)
+		return
+	var core: Color = CombatPalette.CANDLE if stage == ARC_FLASH else CombatPalette.SPARK
+	var thin: bool = stage == ARC_THIN or stage == ARC_BROKEN
+	var runs: int = pts.size() - 1
+	var cells: Array = []  # [pixel, weight] along the bolt, source first
+	var tip: Vector2 = pts[pts.size() - 1]
+	for i: int in runs:
+		# Thin frames keep a Gold row under the core over fur (round 8); the
+		# flash is a pixel heavier than the full bolt. Steep runs cap at one
+		# Gold edge so diagonals stay thin (round 10).
+		var steep: bool = absf(pts[i + 1].y - pts[i].y) > absf(pts[i + 1].x - pts[i].x)
+		var w: int = 1 if thin else mini(arc_weight(i, runs) + (1 if stage == ARC_FLASH else 0), 3)
+		var line: Array[Vector2i] = pixel_line(Vector2i(pts[i]), Vector2i(pts[i + 1]))
+		for j: int in line.size():
+			if stage == ARC_BROKEN:
+				# 3 px Gold dashes with no Ink along the path, 3 off, clear of
+				# the target's head and never shorter than 2 px (round 11).
+				if (j / 3) % 2 == 1 or Vector2(line[j]).distance_to(tip) < 8.0:
+					continue
+				if j % 3 == 0 and j + 1 >= line.size():
+					continue
+				cells.append([Vector2(line[j]), -1, steep])
+				continue
+			cells.append([Vector2(line[j]), w, steep])
+	var fork: PackedVector2Array = e.get("fork", PackedVector2Array())
+	if fork.size() == 2 and stage != ARC_BROKEN:
+		# Weight 1 (a Gold row under the core) so it reads as a branch.
+		var twig: Array[Vector2i] = pixel_line(Vector2i(fork[0]), Vector2i(fork[1]))
+		for q: int in twig.size():
+			cells.append([Vector2(twig[q]), 1 if q < twig.size() - 2 else 0, false])
+	# Ink under everything, then Gold, then the core, so crossings stay clean.
+	# Steep runs thicken sideways, flat runs up and down.
+	for pass_i: int in 3:
+		for c: Array in cells:
+			var at: Vector2 = c[0]
+			var w: int = c[1]
+			var ax: Vector2 = Vector2(1, 0) if bool(c[2]) else Vector2(0, 1)
+			var one: Vector2 = Vector2.ONE - ax
+			if w < 0:
+				if pass_i == 1:
+					draw_rect(Rect2(at, Vector2.ONE), CombatPalette.GOLD)
+				continue
+			match pass_i:
+				0:
+					var up: int = 1 + (w + 1) / 2
+					var down: int = 1 + w / 2
+					draw_rect(Rect2(at - ax * up, one + ax * (up + down + 1)), CombatPalette.INK)
+				1:
+					if w >= 1:
+						draw_rect(Rect2(at - ax * ((w + 1) / 2), one + ax * (w + 1)), CombatPalette.GOLD)
+				2:
+					draw_rect(Rect2(at, Vector2.ONE), core)
+	if stage == ARC_FLASH or stage == ARC_FULL:
+		_arc_burst(pts[pts.size() - 1], 3)
+		if stage == ARC_FLASH:
+			_arc_pop(pts[0])
+
+
+## The bolt's weight on run [param i] of [param runs]: 2 (a Gold row each
+## side of the core) for the first 40 percent, 1 (Gold below) to 75
+## percent, then 0 (core only), so it tapers from source to tip.
+static func arc_weight(i: int, runs: int) -> int:
+	var f: float = float(i) / float(maxi(runs, 1))
+	if f < 0.4:
+		return 2
+	if f < 0.75:
+		return 1
+	return 0
+
+
+# A spark where the bolt leaves the struck foe, on the flash frame only,
+# on an Ink edge (critic rounds 8 to 10).
+func _arc_pop(at: Vector2) -> void:
+	# A 3x3 Spark core with diagonal rays, Candle then a Gold tip (an X,
+	# clear of the shot tell's plus-shaped reticle; critic round 12).
+	var cells: Array = []
+	for y: int in range(-1, 2):
+		for x: int in range(-1, 2):
+			cells.append([Vector2(x, y), CombatPalette.SPARK])
+	for d: Vector2 in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
+		cells.append([d * 2, CombatPalette.CANDLE])
+		cells.append([d * 3, CombatPalette.GOLD])
+	for c: Array in cells:
+		draw_rect(Rect2(at + (c[0] as Vector2) - Vector2.ONE, Vector2(3, 3)), CombatPalette.INK)
+	for c: Array in cells:
+		draw_rect(Rect2(at + (c[0] as Vector2), Vector2.ONE), c[1])
+
+
+# A chunky diamond burst on the bolt's tip (critic round 7: a thin plus
+# read as the shot tell's reticle): every pixel within [param r] steps of
+# [param at] (Manhattan), Ink at the rim, Gold, then a Spark heart.
+func _arc_burst(at: Vector2, r: int) -> void:
+	for y: int in range(-r - 1, r + 2):
+		for x: int in range(-r - 1, r + 2):
+			var d: int = absi(x) + absi(y)
+			if d > r + 1:
+				continue
+			var c: Color = CombatPalette.INK
+			if d <= r - 2:
+				c = CombatPalette.SPARK
+			elif d <= r:
+				c = CombatPalette.GOLD
+			draw_rect(Rect2(at + Vector2(x, y), Vector2.ONE), c)
+
+
+## The whole pixels of a line from [param a] to [param b] (Bresenham).
+static func pixel_line(a: Vector2i, b: Vector2i) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var dx: int = absi(b.x - a.x)
+	var dy: int = -absi(b.y - a.y)
+	var sx: int = 1 if a.x < b.x else -1
+	var sy: int = 1 if a.y < b.y else -1
+	var err: int = dx + dy
+	var p: Vector2i = a
+	while true:
+		out.append(p)
+		if p == b:
+			break
+		var e2: int = 2 * err
+		if e2 >= dy:
+			err += dy
+			p.x += sx
+		if e2 <= dx:
+			err += dx
+			p.y += sy
+	return out
+
+
+const ARC_FLASH: int = 0
+const ARC_OFF: int = 1
+const ARC_FULL: int = 2
+const ARC_THIN: int = 3
+const ARC_BROKEN: int = 4
+const ARC_GONE: int = 5
+
+
+## The arc's frame at life fraction [param k]: flash, off, full (the
+## second flash), then thin, broken and gone.
+static func arc_stage(k: float) -> int:
+	if k < 0.15:
+		return ARC_FLASH
+	if k < 0.3:
+		return ARC_OFF
+	if k < 0.65:
+		return ARC_FULL
+	if k < 0.82:
+		return ARC_THIN
+	if k < 1.0:
+		return ARC_BROKEN
+	return ARC_GONE
 
 
 # The overlay canvas (above the ambient tint): the crit starburst strip,
@@ -589,6 +944,8 @@ func _draw_text(e: Dictionary) -> void:
 	var p: Vector2 = e["p"]
 	var top := Vector2(roundf(p.x - size.x * 0.5), p.y - size.y - rise_at(t, float(e["rise"]), float(e["rise_s"])))
 	var fill := Color(e["c"] as Color, a)
+	if bool(e.get("ol", false)) and t < 0.06:
+		fill = Color(CombatPalette.STRAW, a)  # a shout word flashes Straw on its first frames
 	var ink := Color(CombatPalette.INK, a)
 	var text: String = String(e["text"])
 	var sc: int = int(e["sc"])
@@ -599,7 +956,16 @@ func _draw_text(e: Dictionary) -> void:
 	var font: Font = ThemeDB.fallback_font
 	var fs: int = int(e["fs"])
 	var base := top + Vector2(0, font.get_ascent(fs))
-	_overlay.draw_string(font, base + Vector2(1, 1), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
+	if bool(e.get("ol", false)):
+		# A shout word (OVERKILL): one frame a pixel low and one a pixel
+		# right as a shake, and a full 1 px Ink outline, deeper underneath.
+		# Candle, not the crit pair, with open counters (critic round 7).
+		var shake: Vector2 = shout_shake(t)
+		base += shake
+		for d: Vector2 in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 2), Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 2), Vector2(1, 2)]:
+			_overlay.draw_string(font, base + d, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
+	else:
+		_overlay.draw_string(font, base + Vector2(1, 1), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
 	_overlay.draw_string(font, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, fill)
 
 

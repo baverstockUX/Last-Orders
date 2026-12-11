@@ -93,7 +93,7 @@ func shortlist(run: RunData, level: int, crit_min: int = 20) -> Array[String]:
 	var force_rare: bool = int(run.pity.get(PITY_KEY, 0)) >= _db.balance_int("progression", "rare_pity_shortlists", 3)
 	var builds_on: bool = BuildIdentity.enabled(_db)
 	var lead: String = BuildIdentity.leading_family(run, _db) if builds_on else ""
-	var bias: float = _db.balance_float(BuildIdentity.SECTION, "offer.lead_bias", 1.0) if builds_on else 1.0
+	var bias: float = BuildIdentity.offer_bias(run, _db, lead) if builds_on else 1.0
 	var min_families: int = _db.balance_int(BuildIdentity.SECTION, "offer.min_families", 2) if builds_on else 1
 	for slot: int in size:
 		var last: bool = slot == size - 1

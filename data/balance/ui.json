@@ -800,12 +800,12 @@
       "_comment": "[lane:icons] The HUD build badge's set-rule card (BuildBadge, builds.md rule 4; art critique round 2). When a set bonus switches on, a card no wider than the badge shows two lines for news_s seconds: title (the rule's name, in the family colour) and line (what it does, Candle). No tier number: the badge's pips already count the tiers. The full rule stays in builds.json and on the badge's hover tooltip. cards.<family id>.<tier>.",
       "news_s": 3.2,
       "cards": {
-        "gambler": {"2": {"title": "Opening gambit", "line": "First hit crits"}, "3": {"title": "Hot streak", "line": "Crits: next +20%"}},
-        "bruiser": {"2": {"title": "Sure grip", "line": "No heavy fumbles"}, "3": {"title": "Shockwave", "line": "Heavy crits burst"}},
-        "spellwright": {"2": {"title": "Siphon", "line": "Kills give 6 mana"}, "3": {"title": "Spellblade", "line": "Spells hit +20%"}},
-        "fumbler": {"2": {"title": "Happy accident", "line": "Fumbles hit full"}, "3": {"title": "Second try", "line": "Fumble, then crit"}},
-        "purse": {"2": {"title": "Interest", "line": "Clears pay 5%"}, "3": {"title": "Bribe", "line": "50 gold to live"}},
-        "bulwark": {"2": {"title": "Retaliate", "line": "Hits strike back"}, "3": {"title": "Last stand", "line": "Cheat death once"}}
+        "gambler": {"2": {"title": "Opening gambit", "line": "First hit crits"}, "3": {"title": "Hot streak", "line": "Crits: next +20%"}, "5": {"title": "House Edge", "line": "Crits chain on"}},
+        "bruiser": {"2": {"title": "Sure grip", "line": "No heavy fumbles"}, "3": {"title": "Shockwave", "line": "Heavy crits burst"}, "5": {"title": "Earthshaker", "line": "Heavies quake"}},
+        "spellwright": {"2": {"title": "Siphon", "line": "Kills give 6 mana"}, "3": {"title": "Spellblade", "line": "Spells hit +20%"}, "5": {"title": "Overflow", "line": "Kills refill mana"}},
+        "fumbler": {"2": {"title": "Happy accident", "line": "Fumbles hit full"}, "3": {"title": "Second try", "line": "Fumble, then crit"}, "5": {"title": "Pratfall Master", "line": "Fumbles now crit"}},
+        "purse": {"2": {"title": "Interest", "line": "Clears pay 5%"}, "3": {"title": "Bribe", "line": "50 gold to live"}, "5": {"title": "Paid in Full", "line": "Gold hits hard"}},
+        "bulwark": {"2": {"title": "Retaliate", "line": "Hits strike back"}, "3": {"title": "Last stand", "line": "Cheat death once"}, "5": {"title": "Immovable", "line": "No knockback"}}
       }
     },
     "stat_marks": {

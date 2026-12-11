@@ -80,7 +80,7 @@ func draw(run: RunData, source: String, act: int, exclude: Array = [], prefer_fa
 					kept.append(e)
 			if not kept.is_empty():
 				pool = kept
-		var bias: float = _db.balance_float(BuildIdentity.SECTION, "offer.lead_bias", 1.0) if BuildIdentity.enabled(_db) else 1.0
+		var bias: float = BuildIdentity.offer_bias(run, _db, prefer_family)
 		var pw: Array = []
 		for e: Dictionary in pool:
 			var pool_w: float = float(e.get("pool_weight", 0.0))

@@ -225,6 +225,11 @@ const EMBLEM_SMALL_PX: int = 12
 ## Set pips: [constant PIP_PX] square with an Ink edge, lit Gold, unlit Dusk.
 const PIP_PX: int = 6
 const PIP_GAP: int = 2
+## Size of the Signature gem pip, px (build-progression.md A1).
+const SIG_PX: int = 10
+## Extra width of a Signature card over the badge, px (critic round 6:
+## none, so the card lines up with the badge edge for edge).
+const SIG_CARD_EXTRA: float = 0.0
 ## Padding inside the oak tag, px.
 const PAD := Vector2(4, 3)
 ## The set-rule card is as wide as the badge, and never narrower than this, px.
@@ -255,9 +260,15 @@ var _name: Label
 var _pips: Control
 var _pip_count: int = 0
 var _pips_lit: int = 0
+## Index of the Signature pip (build-progression.md A1), -1 for none.
+var _sig_pip: int = -1
 var _card: Control
 var _news: RichTextLabel
 var _news_plain: String = ""
+## Extra card width for a Signature card, px (room for the gem and padding).
+var _card_extra: float = 0.0
+## True while the card shows a Signature (its gem is drawn in the margin).
+var _card_gem: bool = false
 var _news_t: float = 0.0
 var _flash_t: float = 0.0
 var _spark_t: float = 0.0
@@ -302,7 +313,10 @@ func _ready() -> void:
 	_card = Control.new()
 	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_card.visible = false
-	_card.draw.connect(func() -> void: draw_oak_tag(_card, Rect2(Vector2.ZERO, _card.size)))
+	_card.draw.connect(func() -> void:
+		draw_oak_tag(_card, Rect2(Vector2.ZERO, _card.size))
+		if _card_gem:
+			_card.draw_texture(signature_gem(true), Vector2(PAD.x + 2.0, PAD.y + 2.0)))
 	add_child(_card)
 	_news = RichTextLabel.new()
 	_news.bbcode_enabled = true
@@ -399,11 +413,12 @@ func refresh(summary: Dictionary, db: GameDb) -> void:
 	var count: int = int(summary.get("count", 0))
 	var tiers: Array = BuildIdentity.tiers(db, fam)
 	_pip_count = tiers.size()
+	_sig_pip = tiers.find(BuildIdentity.signature_tier(db, fam))
 	_pips_lit = 0
 	for t: Variant in tiers:
 		if count >= int(t):
 			_pips_lit += 1
-	_pips.custom_minimum_size = Vector2(_pip_count * PIP_PX + maxi(_pip_count - 1, 0) * PIP_GAP, PIP_PX)
+	_pips.custom_minimum_size = Vector2(_pip_count * PIP_PX + maxi(_pip_count - 1, 0) * PIP_GAP + (SIG_PX - PIP_PX + 1 if _sig_pip >= 0 else 0), PIP_PX)
 	_pips.queue_redraw()
 	visible = true
 	_row.reset_size()
@@ -414,8 +429,9 @@ func refresh(summary: Dictionary, db: GameDb) -> void:
 	if not fresh.is_empty():
 		var b: Dictionary = fresh.back()
 		var c: Dictionary = card_text(db, str(b["family"]), int(b["tier"]), str(b["text"]))
-		_show_news(str(c["title"]), str(c["line"]), _news_seconds(db))
-		_flourish(colour)
+		var is_sig: bool = int(b["tier"]) == BuildIdentity.signature_tier(db, str(b["family"]))
+		_show_news(str(c["title"]), str(c["line"]), _news_seconds(db), is_sig)
+		_flourish(colour, signature_cue(str(b["family"])) if int(b["tier"]) == BuildIdentity.signature_tier(db, str(b["family"])) else &"")
 	elif changed:
 		_flourish(colour)
 
@@ -454,20 +470,47 @@ func _news_seconds(db: GameDb) -> float:
 	return float(v) if (v is float or v is int) else NEWS_S
 
 
+func _gem_col() -> float:
+	return float(SIG_PX + 4) if _card_gem else 0.0
+
+
 func _card_w() -> float:
-	return maxf(size.x, CARD_MIN_W)
+	return maxf(size.x, CARD_MIN_W) + _card_extra
 
 
-func _show_news(title: String, line: String, seconds: float = NEWS_S) -> void:
+func _show_news(title: String, line: String, seconds: float = NEWS_S, signature: bool = false) -> void:
 	_news_plain = "%s: %s" % [title, line]
 	var f: Font = get_theme_font(&"font", &"LabelMicro")
 	if f != null:
 		_news.add_theme_font_override(&"normal_font", f)
 	_news.add_theme_font_size_override(&"normal_font_size", get_theme_font_size(&"font_size", &"LabelMicro"))
-	_news.text = card_bbcode(title, line, _colour)
-	_news.position = PAD + Vector2(1, -1)
+	_news.text = card_bbcode(title, line, UiPalette.STRAW if signature else _colour)
+	_card_extra = SIG_CARD_EXTRA if signature else 0.0
+	if signature:
+		# A Candle SIGNATURE kicker, the name a size up in Straw, the effect
+		# stepped back to Bone (critic rounds 3, 6 and 7). The card grows
+		# leftward from the badge's right edge when the name needs it.
+		_news.clear()
+		_news.push_color(UiPalette.CANDLE)
+		_news.add_text(SIGNATURE_KICKER + "\n")
+		_news.pop()
+		var big: Font = _sig_name_font()
+		if big != null:
+			_news.push_font(big, _sig_name_px())
+		_news.push_color(UiPalette.STRAW)
+		_news.add_text(title + "\n")
+		_news.pop()
+		if big != null:
+			_news.pop()
+		_news.push_color(UiPalette.BONE)
+		_news.add_text(line)
+		_news.pop()
+		_card_extra = sig_extra(_sig_need_w(title, line, f), maxf(size.x, CARD_MIN_W))
+	_card_gem = signature
+	# A Signature card keeps a column for its gem; both lines start after it.
+	_news.position = PAD + Vector2(1 + (SIG_PX + 4 if signature else 0), -1)
 	var w: float = _card_w()
-	_news.custom_minimum_size = Vector2(w - PAD.x * 2.0 - 2.0, 0)
+	_news.custom_minimum_size = Vector2(w - PAD.x * 2.0 - 2.0 - _gem_col(), 0)
 	_news.size = _news.custom_minimum_size
 	_card.size = Vector2(w, 0.0)
 	_fit_card()
@@ -484,12 +527,64 @@ func _show_news(title: String, line: String, seconds: float = NEWS_S) -> void:
 		_card.pivot_offset = Vector2(_card.size.x * 0.5, 0.0)
 		_card.scale = Vector2(1.0, 0.0)
 		var t := create_tween()
-		t.tween_property(_card, "scale", Vector2(1.0, 1.06), 0.11)
+		# Overshoots by one pixel only (art bible 7; critic round 7).
+		t.tween_property(_card, "scale", Vector2(1.0, 1.0 + 1.0 / maxf(_card.size.y, 1.0)), 0.11)
 		t.tween_property(_card, "scale", Vector2.ONE, 0.05)
 
 
-func _flourish(_colour_unused: Color) -> void:
-	AudioDirector.play_sfx(&"relic_land")
+# The Signature name's font: Jersey 15 in the Jersey style (one size up
+# from the card's Jersey 10, critic round 7), else the heading font.
+func _sig_name_font() -> Font:
+	if UiFonts.live_style() == UiFonts.JERSEY_STYLE:
+		return UiFonts.family_font(UiFonts.JERSEY15)
+	return UiFonts.font_for(&"heading")
+
+
+func _sig_name_px() -> int:
+	if UiFonts.live_style() == UiFonts.JERSEY_STYLE:
+		return UiFonts.NATIVE[UiFonts.JERSEY15]
+	return UiThemeBuilder.live_role_size(&"heading")
+
+
+# The width a Signature card needs so neither its name nor its effect
+# wraps (critic round 7): the gem column, the wider line and the padding.
+func _sig_need_w(title: String, line: String, small: Font) -> float:
+	var small_px: int = get_theme_font_size(&"font_size", &"LabelMicro")
+	var w: float = 0.0
+	var big: Font = _sig_name_font()
+	if big != null:
+		w = big.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, _sig_name_px()).x
+	if small != null:
+		w = maxf(w, small.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, small_px).x)
+		w = maxf(w, small.get_string_size(SIGNATURE_KICKER, HORIZONTAL_ALIGNMENT_LEFT, -1, small_px).x)
+	return ceilf(w) + PAD.x * 2.0 + 4.0 + float(SIG_PX + 4)
+
+
+## How much wider than the badge ([param badge_w]) a Signature card that
+## needs [param need_w] is: none when it fits, else at least
+## [constant SIG_STEP_MIN] px so the step reads as deliberate (round 8).
+static func sig_extra(need_w: float, badge_w: float) -> float:
+	var extra: float = ceilf(need_w - badge_w)
+	if extra <= 0.0:
+		return 0.0
+	return maxf(extra, SIG_STEP_MIN)
+
+
+## Least step, px, between a wider Signature card and the badge edge.
+const SIG_STEP_MIN: float = 6.0
+
+
+## The kicker over a Signature card's name.
+const SIGNATURE_KICKER: String = "SIGNATURE"
+
+
+## The sting of [param family_id]'s Signature ("signature_gambler").
+static func signature_cue(family_id: String) -> StringName:
+	return StringName("signature_" + family_id)
+
+
+func _flourish(_colour_unused: Color, cue: StringName = &"") -> void:
+	AudioDirector.play_sfx(cue if cue != &"" else &"relic_land")
 	_flash_t = FLASH_S
 	_spark_t = SPARK_S
 	_spark_pip = _pips_lit - 1
@@ -515,6 +610,9 @@ func _draw() -> void:
 func _draw_pips() -> void:
 	for i: int in _pip_count:
 		var at := Vector2(i * (PIP_PX + PIP_GAP), 0)
+		if i == _sig_pip:
+			draw_signature_pip(_pips, at + Vector2(0, -float(SIG_PX - PIP_PX) / 2.0), i < _pips_lit)
+			continue
 		_pips.draw_rect(Rect2(at, Vector2(PIP_PX, PIP_PX)), UiPalette.INK)
 		_pips.draw_rect(Rect2(at + Vector2.ONE, Vector2(PIP_PX - 2, PIP_PX - 2)), UiPalette.GOLD if i < _pips_lit else UiPalette.DUSK)
 		if i < _pips_lit:
@@ -531,6 +629,69 @@ func _draw_pips() -> void:
 				var col: Color = UiPalette.CANDLE if k == 3 else UiPalette.GOLD
 				_pips.draw_rect(Rect2(Vector2(c + d * k), Vector2.ONE), col)
 		_pips.draw_rect(Rect2(Vector2(c), Vector2.ONE), UiPalette.SPARK)
+
+
+## The Signature gem (build-progression.md A1; critic rounds 1 and 2): a
+## cut 10 x 10 diamond, a size up from the square tier pips. Lit: a Straw rim
+## on the upper left and a Straw girdle line, Spark crown facets, a Gold
+## pavilion with a Spark ridge down its middle and Flame lower right facets.
+## Unlit: a Dusk stone with an Ash rim, girdle, ridge and culet (so the
+## whole diamond reads on the Soot tag) and a 2 px Honey catchlight on its
+## upper left (there is more to come). Keys: K Ink,
+## S Straw, C Candle, Y Spark, G Gold, F Flame, U Umbra, D Dusk, H Honey,
+## A Ash.
+const SIG_GEM: Dictionary = {
+	"lit": [
+		"....KK....",
+		"...KSSK...",
+		"..KCSYYK..",
+		".KSYYYYGK.",
+		"KSYYYYYGFK",
+		"KGGGGGGFFK",
+		".KGGYGFFK.",
+		"..KGGYFK..",
+		"...KGFK...",
+		"....KK....",
+	],
+	"unlit": [
+		"....KK....",
+		"...KAAK...",
+		"..KAPDDK..",
+		".KAHDDDAK.",
+		"KAAAAAAAAK",
+		"KDDDADDDDK",
+		".KDDADDDK.",
+		"..KDADDK..",
+		"...KAAK...",
+		"....KK....",
+	],
+}
+const _GEM_COLOURS: Dictionary = {"K": UiPalette.INK, "S": UiPalette.STRAW, "C": UiPalette.CANDLE, "Y": UiPalette.SPARK,
+	"G": UiPalette.GOLD, "F": UiPalette.FLAME, "U": UiPalette.UMBRA, "D": UiPalette.DUSK, "H": UiPalette.HONEY, "A": UiPalette.ASH, "P": UiPalette.PEWTER}
+static var _gem_cache: Dictionary = {}
+
+
+## The Signature gem texture, lit or unlit (cached).
+static func signature_gem(lit: bool) -> Texture2D:
+	var key: String = "lit" if lit else "unlit"
+	if _gem_cache.has(key):
+		return _gem_cache[key]
+	var rows: Array = SIG_GEM[key]
+	var img := Image.create_empty(SIG_PX, SIG_PX, false, Image.FORMAT_RGBA8)
+	for y: int in rows.size():
+		var row: String = rows[y]
+		for x: int in row.length():
+			var ch: String = row[x]
+			if _GEM_COLOURS.has(ch):
+				img.set_pixel(x, y, _GEM_COLOURS[ch])
+	var tex := ImageTexture.create_from_image(img)
+	_gem_cache[key] = tex
+	return tex
+
+
+## Draws the Signature gem with its top left at [param at].
+static func draw_signature_pip(ci: CanvasItem, at: Vector2, lit: bool) -> void:
+	ci.draw_texture(signature_gem(lit), at)
 
 
 ## The HUD's oak tag (art bible 7 panels, small): Ink outside, a Dark oak
@@ -579,11 +740,11 @@ func _place() -> void:
 
 # The card hugs the wrapped rule text (it settles after the text's layout pass).
 func _fit_card() -> void:
-	var h: float = roundf(float(_news.get_content_height()) + PAD.y * 2.0 - 1.0)
+	var h: float = roundf(float(_news.get_content_height()) + PAD.y * 2.0 - 1.0 + (1.0 if _card_gem else 0.0))
 	var w: float = _card_w()
 	if not is_equal_approx(_card.size.y, h) or not is_equal_approx(_card.size.x, w):
 		_card.size = Vector2(w, h)
-		_news.custom_minimum_size.x = w - PAD.x * 2.0 - 2.0
+		_news.custom_minimum_size.x = w - PAD.x * 2.0 - 2.0 - _gem_col()
 		_card.pivot_offset = Vector2(w * 0.5, 0.0)
 		_card.queue_redraw()
 

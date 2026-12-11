@@ -117,6 +117,12 @@ static func from_entry(raw_entry: Dictionary, p_act: int, tune: EnemyTuning, opt
 		d.max_hp = maxi(1, EnemyScaling.scale_stat(base_hp, d.home_act, d.act, tune.f("hp_mult_step")))
 		d.hp_scale = EnemyScaling.hp_mult(d.act, tune.f("hp_mult_step")) / EnemyScaling.hp_mult(d.home_act, tune.f("hp_mult_step"))
 		d.dmg_scale = EnemyScaling.dmg_mult(d.act, tune.f("dmg_mult_step")) / EnemyScaling.dmg_mult(d.home_act, tune.f("dmg_mult_step"))
+		# The crowd falls behind (build-progression.md A4): ordinary enemies
+		# take the gentler crowd step; elites and bosses keep F1.
+		if d.tier == &"normal" and String((entry.get("params", {}) as Dictionary).get("champion", "")) == "":
+			var crowd: float = EnemyScaling.crowd_factor(d.act, tune.f("hp_mult_step"), tune.f("hp_mult_step_crowd"))
+			d.max_hp = maxi(1, roundi(float(d.max_hp) * crowd))
+			d.hp_scale *= crowd
 	d.speed = float(entry.get("move_speed", 0))
 	d.poise = roundf(float(entry.get("poise", 0)) * (d.hp_scale if options.has("scale") else 1.0))
 	d.knock_mult = float(entry.get("knock_mult", 1.0))

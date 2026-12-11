@@ -269,6 +269,8 @@ func _drive(id: StringName, gen: int) -> void:
 			await _results(gen)
 		&"ending":
 			await _wait(1.0)
+		&"prologue":
+			await _prologue(gen)
 		_:
 			if policy != null:
 				await _generic_scene(gen)
@@ -1074,6 +1076,33 @@ func _press_generic_choice(where: String) -> bool:
 		tele.on_choice(where, str(labels[i]))
 	all[i].pressed.emit()
 	return true
+
+
+## The opening story (design/gdd/opening-story.md): the bot skips it, as a
+## player can by holding Cancel, so a batch night goes straight to the
+## tavern (the bot stuck here for 60 s and soft-locked).
+func _prologue(gen: int) -> void:
+	await _wait(0.5)
+	if not _alive(gen):
+		return
+	var room: Node = get_tree().current_scene
+	var view: Node = _find_by_method(room, &"end") if room != null else null
+	if view != null:
+		_log("prologue: skip")
+		view.call(&"end", true)
+	else:
+		await _generic_scene(gen)
+
+
+# The first node under [param root] (itself included) with [param method].
+func _find_by_method(root: Node, method: StringName) -> Node:
+	if root.has_method(method):
+		return root
+	for c: Node in root.get_children():
+		var hit: Node = _find_by_method(c, method)
+		if hit != null:
+			return hit
+	return null
 
 
 ## Any scene the bot has no script for: settle rolls, then press choices.

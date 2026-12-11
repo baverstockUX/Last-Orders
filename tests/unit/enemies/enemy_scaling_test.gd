@@ -146,3 +146,18 @@ func test_elite_warhammer_heavy_staggers_shortsword_combo_does_not() -> void:
 	assert_bool(q.add(10.0, 0.0)).is_false()
 	assert_bool(q.add(10.0, 0.2)).is_false()
 	assert_bool(q.add(20.0, 0.5)).is_false()
+
+
+# build-progression.md A4: the crowd curve.
+func test_crowd_factor_is_one_in_act_one_and_gentler_later() -> void:
+	assert_float(EnemyScaling.crowd_factor(1, 0.6, 0.35)).is_equal_approx(1.0, 0.0001)
+	assert_float(EnemyScaling.crowd_factor(2, 0.6, 0.35)).is_equal_approx(1.35 / 1.6, 0.0001)
+	assert_float(EnemyScaling.crowd_factor(3, 0.6, 0.35)).is_equal_approx(1.7 / 2.2, 0.0001)
+	assert_float(EnemyScaling.crowd_factor(3, 0.6, -1.0)).is_equal(1.0)
+
+
+func test_extra_per_wave_adds_the_cheapest_melee_cost() -> void:
+	var pool: Array[Dictionary] = [{"id": "a", "cost": 3, "ranged": false}, {"id": "b", "cost": 2, "ranged": true}, {"id": "c", "cost": 4, "ranged": false}]
+	var parts: Array[int] = [6, 8]
+	assert_array(WavePlanner.with_extra(parts, 1, pool)).contains_exactly([9, 11])
+	assert_array(WavePlanner.with_extra(parts, 0, pool)).contains_exactly([6, 8])

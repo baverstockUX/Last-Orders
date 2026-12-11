@@ -28,6 +28,7 @@ const KEYS: PackedStringArray = [
 	"check_bonus", "check_advantage", "save_bonus", "save_advantage", "save_disadvantage",
 	"trap_telegraph_s", "deflect_damage_mult", "deflect_speed_mult",
 	"hearth_rest_pct", "hearth_rest_luck", "act_transition_heal_pct", "stat", "kill_mana",
+	"knockback_immune",
 ]
 ## Keys combined by maximum instead of sum.
 const OVERRIDE_KEYS: PackedStringArray = ["hearth_rest_pct", "act_transition_heal_pct", "deflect_damage_mult", "deflect_speed_mult"]
@@ -193,6 +194,8 @@ static func combat_mods(run: RunData, db: GameDb) -> Dictionary:
 	# Hedgecraft (veterans-and-classes.md rule 8), granted as run_modifier effects.
 	out["kill_mana"] = maxi(0, RunModifiers.value(run, "kill_mana") + int(s.value("kill_mana")))
 	out["class_spell_cost_pct"] = RunModifiers.value(run, "spell_cost_pct")
+	# Bulwark Signature (build-progression.md A1): hits never knock the player back.
+	out["knockback_immune"] = s.value("knockback_immune") > 0.0
 	out["level"] = run.level
 	out["luck_max"] = db.balance_int("progression", "luck_max", 3)
 	return out

@@ -15,6 +15,16 @@ static func dmg_mult(act: int, step: float) -> float:
 	return 1.0 + step * float(act - 1)
 
 
+## The crowd curve (build-progression.md A4): the factor that takes a
+## normal enemy's F1 HP in [param act] (step [param step]) to the gentler
+## crowd step [param crowd_step]. 1.0 in Act 1, or when crowd_step is
+## negative (off).
+static func crowd_factor(act: int, step: float, crowd_step: float) -> float:
+	if crowd_step < 0.0:
+		return 1.0
+	return hp_mult(act, crowd_step) / hp_mult(act, step)
+
+
 ## F1: rescales [param value] authored at [param home_act] to [param act]
 ## using the multiplier step [param step]. Rounds half away from zero.
 static func scale_stat(value: float, home_act: int, act: int, step: float) -> int:

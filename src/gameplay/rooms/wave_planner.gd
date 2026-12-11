@@ -308,6 +308,7 @@ func _fight(room: Dictionary, authored: Array, act: int, row: int, tale_id: Stri
 	var pool: Array[Dictionary] = apply_cast(pool_for(act, room.get("tags", []), tale_id), _cast_now, row)
 	if pool.is_empty():
 		return _authored(authored, act, "")
+	parts = with_extra(parts, extra_per_wave(act), pool)  # [lane:builds]
 	var max_ranged: int = _db.balance_int("rooms", "max_ranged_per_wave", 2)
 	var waves: Array[Dictionary] = []
 	for i: int in parts.size():
@@ -320,6 +321,36 @@ func _fight(room: Dictionary, authored: Array, act: int, row: int, tale_id: Stri
 			spawns.append({"enemy_id": drawn[j]["id"], "spawn_point": group, "bodies": drawn[j]["bodies"]})
 		waves.append({"delay_s": float(hint.get("delay_s", 0.0)), "ignore_cap": false, "spawns": spawns})
 	return waves
+
+
+## Extra ordinary enemies per Fight wave in [param act]
+## (balance.encounters.extra_per_wave, build-progression.md A4): 0 when unset.
+func extra_per_wave(act: int) -> int:
+	if _db == null:
+		return 0
+	var v: Variant = _db.balance_value(ENC, "extra_per_wave.%d" % act, 0)
+	return maxi(0, int(v)) if (v is int or v is float) else 0
+
+
+## [param parts] with each wave's budget raised by [param extra] times the
+## cheapest melee cost in [param pool] (about one more ordinary enemy a wave
+## for each extra). Pure.
+static func with_extra(parts: Array[int], extra: int, pool: Array[Dictionary]) -> Array[int]:
+	if extra <= 0 or pool.is_empty():
+		return parts
+	var cheapest: int = 0
+	for e: Dictionary in pool:
+		if bool(e.get("ranged", false)):
+			continue
+		var c: int = int(e.get("cost", 0))
+		if c > 0 and (cheapest == 0 or c < cheapest):
+			cheapest = c
+	if cheapest <= 0:
+		return parts
+	var out: Array[int] = []
+	for p: int in parts:
+		out.append(p + extra * cheapest)
+	return out
 
 
 ## Rule 3: each spawn of a normal enemy (and an elite room's elite) rolls on

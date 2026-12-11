@@ -15,6 +15,8 @@ extends RefCounted
 ## {"luck": 1, "gold": 0, "luck_lost": 0}                          # already applied to RunData
 ## {"mana": 15, "hp_cost": 3, "damage_pct": 0.2}                   # build actions (BuildRuntime applies)
 ## {"force_crit": true, "no_fumble": true}                         # this attack roll (BuildRuntime)
+## {"fumble_as_crit": true}                                        # a fumble on this roll becomes a crit (Fumbler 5)
+## {"arc": {"damage": 12, "radius": 120.0, "from": target}}        # a crit leaps to the next foe (Gambler 5)
 ## {"prevent_death": true}                                          # set with "survive" (the player's name)
 ## {"triggered": ["relic:weighted_die"]}                           # for VFX and toasts
 ## [/codeblock]
@@ -79,12 +81,12 @@ func dispatch(event: StringName, ctx: Dictionary = {}) -> Dictionary:
 
 ## Resets per-room counters (call on entering a combat room).
 func reset_room() -> void:
-	_reset(["room", "room_amount"])
+	_reset(["room", "room_amount", "room_stack"])
 
 
 ## Resets per-act counters (call at the start of each act).
 func reset_act() -> void:
-	_reset(["room", "room_amount", "act"])
+	_reset(["room", "room_amount", "room_stack", "act"])
 
 
 func _reset(keys: Array[String]) -> void:
@@ -229,6 +231,11 @@ func _try_fire(owner: Dictionary, hook: Dictionary, index: int, ctx: Dictionary,
 			st["charges"] = had + 1
 		"damage_pct":
 			var pct: float = amount * stacks
+			if bool(hook.get("per_stack", false)):
+				var stacks_n: int = int(st.get("room_stack", 0))
+				if stacks_n <= 0:
+					return
+				pct *= stacks_n
 			if bool(hook.get("per_charge", false)):
 				var charges: int = int(st.get("charges", 0))
 				if charges <= 0:
@@ -236,6 +243,28 @@ func _try_fire(owner: Dictionary, hook: Dictionary, index: int, ctx: Dictionary,
 				pct *= charges
 				st["charges"] = 0
 			result["damage_pct"] = float(result.get("damage_pct", 0.0)) + pct
+		"stack":
+			var cap_s: int = maxi(1, int(hook.get("cap", 1)))
+			var had_s: int = int(st.get("room_stack", 0))
+			if had_s >= cap_s:
+				return
+			st["room_stack"] = had_s + 1
+		"gold_damage":
+			var steps: int = floori(float(_run.gold) / 100.0)
+			var gpct: float = amount * float(steps)
+			if hook.has("cap"):
+				gpct = minf(gpct, float(hook["cap"]))
+			if gpct <= 0.0:
+				return
+			result["damage_pct"] = float(result.get("damage_pct", 0.0)) + gpct
+		"fumble_as_crit":
+			result["fumble_as_crit"] = true
+		"arc":
+			var hit_dmg: int = int(ctx.get("damage", 0))
+			var arc_dmg: int = roundi(float(hit_dmg) * amount)
+			if arc_dmg <= 0:
+				return
+			result["arc"] = {"damage": arc_dmg, "radius": float(hook.get("radius", 0.0)), "from": ctx.get("target")}
 		"interest":
 			var paid: int = floori(float(_run.gold) * amount)
 			if hook.has("cap"):

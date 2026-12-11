@@ -36,6 +36,8 @@
         }
       ]
     },
+    "_extra_per_wave_comment": "build-progression.md A4: per act, Fight waves get this many more of the cheapest melee enemy's cost in budget (about one more ordinary enemy a wave), so the gentler crowd curve still fills rooms.",
+    "extra_per_wave": {"3": 1},
     "row_budget": {
       "1": [8, 9, 10, 12, 14, 15, 16]
     },

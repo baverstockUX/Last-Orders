@@ -46,14 +46,26 @@ func test_two_items_name_the_build_and_switch_on_the_first_set() -> void:
 	assert_int(int(s["next"]["need"])).is_equal(1)
 
 
-func test_three_items_keep_both_sets_on_and_nothing_is_next() -> void:
+func test_three_items_keep_both_sets_on_and_the_signature_is_next() -> void:
 	var run: RunData = BuildsFixture.run(["gamblers_thumb_ring", "rattling_cup"], ["lucky_charm"])
 	var s: Dictionary = BuildIdentity.summary(run, _db)
 	var tiers: Array = []
 	for b: Dictionary in s["set_bonuses_active"]:
 		tiers.append(int(b["tier"]))
 	assert_array(tiers).contains_exactly([2, 3])
+	assert_int(int(s["next"]["tier"])).is_equal(5)
+	assert_int(int(s["next"]["need"])).is_equal(2)
+
+
+func test_five_items_switch_on_the_signature_and_nothing_is_next() -> void:
+	var run: RunData = BuildsFixture.run(["gamblers_thumb_ring", "rattling_cup", "counting_board"], ["lucky_charm", "eagle_eye"])
+	var s: Dictionary = BuildIdentity.summary(run, _db)
+	var tiers: Array = []
+	for b: Dictionary in s["set_bonuses_active"]:
+		tiers.append(int(b["tier"]))
+	assert_array(tiers).contains_exactly([2, 3, 5])
 	assert_dict(s["next"]).is_empty()
+	assert_int(BuildIdentity.signature_tier(_db, "gambler")).is_equal(5)
 
 
 func test_a_second_family_at_two_also_has_its_set_on() -> void:

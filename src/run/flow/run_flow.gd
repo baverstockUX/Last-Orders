@@ -763,6 +763,7 @@ func _end_run(outcome: StringName, route: bool = true) -> void:
 	result[GentleNights.RESULT_KEY] = GentleNights.on_run_end(run, profile, db, outcome)  # [lane:gentle-nights]
 	result["recap"] = DamageLog.snapshot(run, DamageLog.max_hits(db))  # [lane:recap-restart]
 	result["stakes"] = StakesResults.stamp(run, db, profile, won, _set_flag)  # [lane:house-stakes]
+	result[PowerReadout.RESULT_KEY] = PowerReadout.snapshot(run.run_flags)  # [lane:builds]
 	# --- result hooks end ---
 	FeatService.on_run_ended(e, outcome, result)
 	e.end(result)

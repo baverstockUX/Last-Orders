@@ -155,6 +155,30 @@ static func leading_family(run: RunData, db: GameDb) -> String:
 	return best
 
 
+## The weight multiplier offers give items of [param family_id]: lead_bias,
+## or offer.signature_lead_bias once that family holds signature_pull_at
+## items (build-progression.md A2). 1.0 without builds.
+static func offer_bias(run: RunData, db: GameDb, family_id: String) -> float:
+	if not enabled(db):
+		return 1.0
+	var bias: float = db.balance_float(SECTION, "offer.lead_bias", 1.0)
+	if family_id == "" or run == null:
+		return bias
+	var pull_at: int = db.balance_int(SECTION, "signature_pull_at", 0)
+	if pull_at > 0 and int(counts(run, db).get(family_id, 0)) >= pull_at:
+		return db.balance_float(SECTION, "offer.signature_lead_bias", bias)
+	return bias
+
+
+## The Signature tier of [param family_id] (its set at signature_items items),
+## or 0 when the family has none (build-progression.md A1).
+static func signature_tier(db: GameDb, family_id: String) -> int:
+	if not enabled(db):
+		return 0
+	var n: int = db.balance_int(SECTION, "signature_items", 0)
+	return n if n > 0 and tiers(db, family_id).has(n) else 0
+
+
 ## What the run is, for the HUD badge, cards and build page:
 ## [codeblock]
 ## {"family_id": "gambler",          # "" until a family holds badge_min_items

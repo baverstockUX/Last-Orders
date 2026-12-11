@@ -7,7 +7,7 @@ extends RefCounted
 ## from a partial dictionary.
 
 const FALLBACK: Dictionary = {
-	"hp_mult_step": 0.6, "dmg_mult_step": 0.35,
+	"hp_mult_step": 0.6, "dmg_mult_step": 0.35, "hp_mult_step_crowd": -1.0,
 	"tell_floor_normal": 0.4, "tell_floor_elite": 0.6, "tell_floor_save": 1.0,
 	"tokens_base": 3, "token_retry_s": 0.3,
 	"save_damage_cap": 0.3, "save_dc_step": 2, "save_dc_max": 20,
