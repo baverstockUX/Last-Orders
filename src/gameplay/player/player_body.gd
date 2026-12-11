@@ -691,7 +691,10 @@ func _land_feedback(target: Hurtbox, info: HitInfo, at: Vector2) -> void:
 		"fumble": info.is_fumble or info.is_glance, "move_id": info.move_id, "weapon_id": runner.weapon_id, "element": info.element}
 	_apply_adjustments(_notify(&"on_hit", ctx))
 	if info.is_crit:
-		_apply_adjustments(_notify(&"on_crit", ctx))
+		var crit_adj: Dictionary = _notify(&"on_crit", ctx)
+		_apply_adjustments(crit_adj)
+		if crit_adj.get("arc") is Dictionary and not info.has_tag(BuildRuntime.ARC_TAG): BuildRuntime.apply_arc(self, crit_adj["arc"])  # [lane:builds]
+	PowerReadout.on_player_hit(self, target, info)  # [lane:builds]
 	hit_dealt.emit(target, info)
 
 
@@ -888,7 +891,10 @@ func _apply_damage_to_hp(dmg: int, info: HitInfo) -> void:
 	var src_x: float = info.source.global_position.x if info != null and info.source != null and is_instance_valid(info.source) else global_position.x - motor.facing
 	var from_dir: int = 1 if global_position.x >= src_x else -1
 	if not health.is_dead():
-		motor.hurt(from_dir)
+		if bool(mods.get("knockback_immune", false)):  # [lane:builds] Bulwark Signature: Immovable
+			motor.grant_invuln(params.hurt_invuln)
+		else:
+			motor.hurt(from_dir)
 	feedback.on_player_hurt()
 	visual.flash(CombatPalette.CANDLE * Color(1.6, 1.6, 1.6), 0.05)
 	fx.puff(global_position + Vector2(0, -24), CombatPalette.EMBER_RED * Color(1, 1, 1, 0.8), 16.0)
@@ -1101,7 +1107,7 @@ func _relic_reroll(roll: RollResult, adj: Dictionary, attack_mods: Dictionary) -
 # Every fumble roll, whiffed or not, fires the on_fumble hooks (Snake Eyes
 # Charm bursts around the player), whatever balance.d20.fumble_mode says.
 func _on_fumble_rolled(roll: RollResult, move_id: StringName) -> void:
-	if roll == null or not roll.is_fumble:
+	if roll == null or not BuildRuntime.was_fumble(roll):  # [lane:builds] a Pratfall crit still fires its fumble hooks
 		return
 	var adj: Dictionary = _notify(&"on_fumble", {"natural": roll.natural, "fumble": true, "move_id": move_id,
 		"weapon_id": runner.weapon_id, "roll": roll, "glance": FumbleRules.is_glance(roll, db.balance("d20"))})

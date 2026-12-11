@@ -10,7 +10,10 @@ extends Node
 ## Modes: levelup (a perk shortlist for a Bruiser-leaning run), spoils (an
 ## elite's three relics), icons (the build relics at card and HUD size and
 ## the six emblems), hud (a combat room: a Gambler badge, then a relic that
-## switches on Gambler 3). Options: --perks=<id,id,id>, --relics=<id,id,id>
+## switches on Gambler 3), signature (build-progression.md A1: a combat room
+## with 4 items of --family=<id>, then the fifth switches on its Signature:
+## badge, gem pip, card and sting; then the Gambler arc and OVERKILL drawn
+## between the room's enemies). Options: --perks=<id,id,id>, --relics=<id,id,id>
 ## (the cards offered), --text=125|150, --shots=<dir>, --name=<prefix>.
 
 const BUILD_RELICS: Array[String] = ["brawlers_tankard", "loose_cobble", "quake_gauntlet", "blood_ink_quill",
@@ -43,6 +46,8 @@ func _ready() -> void:
 			_icons.call_deferred()
 		"hud":
 			_hud.call_deferred()
+		"signature":
+			_signature.call_deferred()
 
 
 func _run(relics: Array, perks: Array) -> RunData:
@@ -179,6 +184,63 @@ func _hud() -> void:
 	_shot("hud_flourish")
 	await tree.create_timer(1.2).timeout
 	_shot("hud_set_rule")
+	tree.quit()
+
+
+func _signature() -> void:
+	var fam: String = str(_args.get("family", "gambler"))
+	var ids: Array = []
+	for e: Dictionary in GameData.db.pool(&"relics"):
+		if ids.size() < 5 and BuildIdentity.family_of(e) == fam and str(e.get("rarity", "")) != "boss":
+			ids.append(str(e["id"]))
+	var run: RunData = _run(ids.slice(0, 4), [])
+	run.act = int(_args.get("act", 1))
+	run.node_state = {"kind": "fight", "act": run.act, "row": run.row}
+	if not (Profile.data.onboarding.get("cast") is Dictionary):
+		Profile.data.onboarding["cast"] = {}
+	RunState.begin(run)
+	var tree: SceneTree = get_tree()
+	tree.root.remove_child(self)
+	SceneRouter.add_overlay(self)
+	tree.current_scene = null
+	SceneRouter.go(&"combat_room")
+	await tree.create_timer(2.0).timeout
+	_shot(fam + "_sig_before")
+	RunState.flow.add_relic(str(ids[4]))
+	await tree.create_timer(0.45).timeout
+	_shot(fam + "_sig_flourish")
+	await tree.create_timer(1.0).timeout
+	_shot(fam + "_sig_card")
+	var room: Node = tree.current_scene
+	var player: Node = room.get("_player") if room != null else null
+	var foes: Array[Node] = tree.get_nodes_in_group(&"enemies")
+	if player != null and not foes.is_empty():
+		var fx: CombatFx = player.get(&"fx")
+		# Hold the foes still so the shot shows the effect, not a lunge.
+		for f: Node in foes:
+			f.process_mode = Node.PROCESS_MODE_DISABLED
+		await tree.create_timer(0.8).timeout
+		if foes.size() < 2:
+			# One foe: a twin stands in as the foe the crit struck.
+			var twin: Node = foes[0].duplicate()
+			twin.process_mode = Node.PROCESS_MODE_DISABLED
+			foes[0].get_parent().add_child(twin)
+			foes.append(twin)
+			await tree.process_frame
+		var pp: Vector2 = (player as Node2D).global_position
+		# The arc jumps from the struck foe (beside the player) to the next.
+		var struck: Vector2 = pp + Vector2(34, 0)
+		(foes[0] as Node2D).global_position = pp + Vector2(110, 0)
+		if foes.size() >= 2:
+			(foes[1] as Node2D).global_position = struck
+		var a: Vector2 = BuildRuntime.arc_origin(foes[1] as Node2D) if foes.size() >= 2 else struck + Vector2(0, -22)
+		var b: Vector2 = (foes[0] as Node2D).global_position + Vector2(0, -BuildRuntime.ARC_LAND_LIFT)
+		fx.number(struck + Vector2(0, -30), 28, true)
+		fx.shout(struck + Vector2(0, -30), PowerReadout.OVERKILL_WORD, CombatPalette.CANDLE, 8.0, 0.7)
+		fx.arc(a, BuildRuntime.arc_landing(a, b, BuildRuntime.ARC_EDGE_PX), 14)
+		for i: int in 16:
+			await tree.process_frame
+			_shot(fam + "_sig_arc_%d" % i)
 	tree.quit()
 
 

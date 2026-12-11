@@ -42,14 +42,14 @@ func _pure_flat_upside(entry: Dictionary) -> bool:
 	return true
 
 
-func test_six_families_each_have_a_name_fantasy_colour_and_two_set_bonuses() -> void:
+func test_six_families_each_have_a_name_fantasy_colour_and_three_set_bonuses() -> void:
 	assert_array(_builds.get("family_order", [])).contains_exactly(FAMILIES)
 	for f: String in FAMILIES:
 		var def: Dictionary = _builds["families"][f]
 		assert_str(str(def.get("name", ""))).starts_with("The ")
 		assert_str(str(def.get("fantasy", ""))).is_not_empty()
 		var sets: Dictionary = def.get("sets", {})
-		assert_array(sets.keys()).contains_exactly_in_any_order(["2", "3"])
+		assert_array(sets.keys()).contains_exactly_in_any_order(["2", "3", str(int(_builds.get("signature_items", 5)))])
 		for tier: String in sets:
 			assert_str(str(sets[tier].get("text", ""))).override_failure_message("%s %s has no text" % [f, tier]).is_not_empty()
 			assert_bool((sets[tier].get("effects", []) as Array).is_empty()).override_failure_message("%s %s has no effects" % [f, tier]).is_false()

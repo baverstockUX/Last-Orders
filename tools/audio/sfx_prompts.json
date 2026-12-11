@@ -1536,6 +1536,72 @@
    "takes": [
     "p1vQWvS9WqeJLXsmiuAM"
    ]
+  },
+  "signature_gambler": {
+   "prompt": "Short triumphant game power-up sting, 1.5 seconds: a fistful of dice rattled and slammed on a wooden table, then a bright crackling golden electric zap and a rising shimmer of coins. Medieval fantasy, dry, punchy, no music, no voice.",
+   "pass": "signatures",
+   "flow": "I3r6MAJE92g3IZE3B50I",
+   "files": [
+    {
+     "file": "signature_gambler.ogg",
+     "generation": "tVlT64mRgj5SXN4qoJ4c"
+    }
+   ]
+  },
+  "signature_bruiser": {
+   "prompt": "Short heavy game power-up sting, 1.5 seconds: a huge iron gauntlet punching stone flagstones, deep earth-shaking boom with rubble and a low rumbling rise. Medieval fantasy dungeon, punchy, no music, no voice.",
+   "pass": "signatures",
+   "flow": "I3r6MAJE92g3IZE3B50I",
+   "files": [
+    {
+     "file": "signature_bruiser.ogg",
+     "generation": "In1vM3ZX13hI2R86luk7"
+    }
+   ]
+  },
+  "signature_spellwright": {
+   "prompt": "Short magical game power-up sting, 1.5 seconds: old book pages fluttering open, then a swelling arcane chime with a sparkling liquid overflow shimmer rising in pitch. Medieval fantasy, punchy, no music, no voice.",
+   "pass": "signatures",
+   "flow": "I3r6MAJE92g3IZE3B50I",
+   "files": [
+    {
+     "file": "signature_spellwright.ogg",
+     "generation": "LF3PyJxImLvwzzMipA1G"
+    }
+   ]
+  },
+  "signature_fumbler": {
+   "prompt": "Short comedic game power-up sting, 1.5 seconds: a clumsy boot slip and a clattering tumble of pots, then a surprising bright triumphant sword ring and sparkle. Medieval fantasy tavern humour, punchy, no music, no voice.",
+   "pass": "signatures",
+   "flow": "I3r6MAJE92g3IZE3B50I",
+   "files": [
+    {
+     "file": "signature_fumbler.ogg",
+     "generation": "aWmWQiS7j3bfykdtfrh8"
+    }
+   ]
+  },
+  "signature_purse": {
+   "prompt": "Short rich game power-up sting, 1.5 seconds: a heavy leather purse dropped on a counter, a cascade of gold coins spilling, and a bright till-bell ding with a warm shimmer. Medieval fantasy, punchy, no music, no voice.",
+   "pass": "signatures",
+   "flow": "I3r6MAJE92g3IZE3B50I",
+   "files": [
+    {
+     "file": "signature_purse.ogg",
+     "generation": "Q6JPJfcnULyQwYlBwLMd"
+    }
+   ]
+  },
+  "signature_bulwark": {
+   "prompt": "Short sturdy game power-up sting, 1.5 seconds: a great iron shield slammed down onto stone, a deep resonant metallic clang ringing out with a low solid hum. Medieval fantasy, punchy, no music, no voice.",
+   "pass": "signatures",
+   "flow": "I3r6MAJE92g3IZE3B50I",
+   "files": [
+    {
+     "file": "signature_bulwark.ogg",
+     "generation": "lnuTFfHDV9qxpJLRSKJt"
+    }
+   ]
   }
  }
 }

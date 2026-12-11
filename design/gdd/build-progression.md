@@ -1,6 +1,6 @@
 # Build Progression: Signatures, Mastery and The Usual
 
-Status: **Proposed** (2026-12-11). Nothing here is built yet. Owner: lane builds.
+Status: **Phase 1 built** (2026-12-11: A1, A2, A4, A5). Phases 2 and 3 are proposed. Owner: lane builds.
 Extends `design/gdd/scorecard/builds.md` (families and set bonuses),
 `progression.md` (perks), `enemies.md` (act scaling) and `meta-progression.md`.
 
@@ -74,12 +74,12 @@ its Signature at a time in practice; if two reach 5, both are active.
 
 | Family | Signature (5 items) | Effect |
 |---|---|---|
-| Gambler | **House Edge** | Natural 19 and 20 both crit. Each crit arcs to the nearest other foe within 120 px for half its damage. |
-| Bruiser | **Earthshaker** | Every heavy throws the tier 3 shockwave, crit or not. Each shockwave kill adds 5% damage for the rest of the room (up to 25%). |
-| Spellwright | **Overflow** | After a kill, your next spell is free and hits 50% harder. Spell kills refill 10 mana. |
-| Fumbler | **Pratfall Master** | A fumble counts as a crit: crit damage and every on-crit effect, plus the fumble burst. |
-| Purse | **Paid in Full** | Every 100 gold you carry adds 6% damage (up to 36%). Kills drop 2 extra gold. |
-| Bulwark | **Immovable** | You cannot be knocked back. Retaliation bursts deal triple damage and stagger for 0.5 s. |
+| Gambler | **House Edge** | Natural 19 and 20 both crit (crit range +1). Each crit arcs to the nearest other foe within 120 px for half its damage. Card: "Crits chain on". |
+| Bruiser | **Earthshaker** | Every heavy throws a shockwave (15 damage, +2 a level, 80 px), crit or not. Each kill adds 5% damage for the rest of the room (up to 5 stacks, 25%). Card: "Heavies quake". |
+| Spellwright | **Overflow** | Kills refill 12 mana and spells hit 30% harder. Card: "Kills refill mana". (Built simpler than first proposed: the free-spell-after-a-kill timing is left for a later pass.) |
+| Fumbler | **Pratfall Master** | A fumble counts as a crit: crit damage and every on-crit effect, plus the fumble burst. Card: "Fumbles now crit". |
+| Purse | **Paid in Full** | Every 100 gold you carry adds 6% damage (up to 36%). Kills drop 2 extra gold. Card: "Gold hits hard". |
+| Bulwark | **Immovable** | You cannot be knocked back (a hit still grants its invulnerability). Each hit taken throws a retaliation burst (16 damage, +2 a level, 64 px). Card: "No knockback". |
 
 Each Signature is expressed in the existing `build_modifier` and
 `build_hook` vocabulary where it can be; new hook actions needed: `arc`
@@ -120,7 +120,7 @@ and is still tested by elites and bosses.
 **A5. Power readout.** The results page gains one line: "Hits to fell a
 cellar rat: Act 1 4, Act 3 1" (average hits to kill per act, for the most
 common standard enemy met in both). Damage numbers above 2x the target's
-max HP show as gold "OVERKILL".
+max HP show as "OVERKILL" (built in Candle with an Ink outline, sitting on the hit's damage number: the art critics ruled the crit Spark and Gold pair out).
 
 ### Part B: across runs
 
@@ -256,7 +256,7 @@ spreading across families reaches rank 1 in most families by run 12.
 
 | Phase | Contents | Art and audio |
 |---|---|---|
-| 1. Power you can feel | A1 Signatures, A2, A4 crowd curve, A5 readout | 6 Signature VFX, 6 stings, gold pip |
+| 1. Power you can feel (built 2026-12-11) | A1 Signatures, A2, A4 crowd curve, A5 readout | Signature gem pip and card, House Edge chain arc, OVERKILL, 6 stings (critic scores: production/qa/evidence/build-progression/critic-summary.md) |
 | 2. Your style | B1 to B3 Renown and ordering, A3 Mastered perks | Order prompt panel, Mastered card frame |
 | 3. Deeper styles | B2 rank 2 and 4 content (12 relics, 6 alt Signatures), B5 Chalk it off, rank 5 plaques | 12 relic icons, 6 plaques |
 

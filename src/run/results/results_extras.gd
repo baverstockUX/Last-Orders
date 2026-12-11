@@ -86,5 +86,6 @@ static func _lane_lines(result: Dictionary, db: GameDb, profile: ProfileData, ou
 	# --- lane hook lines start (never remove a line marked # [lane:...]) ---
 	out.append_array(GentleNightsResults.results_lines(result, db, profile))  # [lane:gentle-nights]
 	out.append_array(StakesResults.results_lines(result, db, profile))  # [lane:house-stakes]
+	out.append_array(PowerReadout.results_lines(result, db, profile))  # [lane:builds]
 	# --- lane hook lines end ---
 	pass

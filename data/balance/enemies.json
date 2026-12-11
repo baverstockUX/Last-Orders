@@ -3,6 +3,8 @@
   "enemies": {
     "_comment": "Tuning knobs from design/gdd/enemies.md (Tuning Knobs, F1 to F7) and combat.md (R8, F5, F6). Distances in px at the 48 px scale (player-controller.md R15).",
     "hp_mult_step": 0.6,
+    "_hp_mult_step_crowd_comment": "build-progression.md A4: normal-tier enemies scale HP by 1 + step x (act - 1) with this step instead of hp_mult_step (elites and bosses keep hp_mult_step). Negative turns it off.",
+    "hp_mult_step_crowd": 0.35,
     "dmg_mult_step": 0.35,
     "tell_floor_normal": 0.40,
     "tell_floor_elite": 0.60,
