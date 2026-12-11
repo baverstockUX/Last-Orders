@@ -2,7 +2,7 @@ extends GdUnitTestSuite
 ## SceneCatalogue: every scene id from architecture section 6.1 is routable.
 
 const IDS: Array[StringName] = [&"boot", &"title", &"tavern", &"run_map", &"combat_room", &"boss_room",
-	&"event", &"merchant", &"hearth", &"treasure", &"run_results", &"ending"]
+	&"event", &"merchant", &"hearth", &"treasure", &"run_results", &"ending", &"prologue"]
 
 
 func test_every_architecture_id_has_a_path() -> void:

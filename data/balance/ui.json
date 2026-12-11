@@ -83,6 +83,13 @@
     "popup_pop_s": 0.12,
     "rebind_timeout_s": 5.0,
     "pause_dim_alpha": 0.6,
+    "pause": {
+      "restart_yes": "Restart night",
+      "restart_question": "Restart this night? It counts as a fall, then a fresh night begins. You keep your Embers.",
+      "restart_toast": "A fresh night. Ysolde's die: {plate}",
+      "new_night_question": "Start a new night? The night underway ({where}) ends as if you fell. You keep your Embers.",
+      "new_night_yes": "New night"
+    },
     "touch_min_target_css": 44,
     "hud": {
       "_comment": "Combat HUD lane (hud-and-menus.md rule 3 and 4; art bible 7). Bars are the kit's bar frames and fills at 1x: hp_bar_w and mana_bar_w in game px (mana is the slim 6 px cut), boss_bar_w the widest boss bar at the top centre and boss_bar_min_w the narrowest before it drops under the player's and the right clusters (round 3 decision 4). Combat text stacks above the player: popup_anchor_px above the feet, popup_gap_px between pieces, at most popup_max on screen (the oldest fades); the pieces scale with the UI scale. banner_drop_px is how far a room banner swings down from; banner_raise_px (art round 4) lifts the banner band that far above its old middle, clear of the upper platform tier. hit_flash_s is how long a hit lights the HP bar and heart (never with Reduce flashing).",

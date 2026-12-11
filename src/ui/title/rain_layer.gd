@@ -137,6 +137,14 @@ func lift_level() -> int:
 	return _lift
 
 
+## Rain over a picture other than the title's (the prologue's road and
+## door): no drop takes the title windows' warmth. Call after adding it.
+func clear_warmth() -> void:
+	var size: int = _mask.size() if not _mask.is_empty() else RainModel.warm_mask().size()
+	_mask = PackedByteArray()
+	_mask.resize(size)
+
+
 ## Rain falling in front of [param rects] (art px) takes the cellar's light
 ## (the "threat" painting); lit windows inside them keep their warmth. An
 ## empty list clears it.

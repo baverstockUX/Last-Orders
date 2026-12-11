@@ -61,6 +61,9 @@ can be mistaken for each other in a single screenshot.
 | Floor map (Ledger page) | Calm planning, anticipation | Even candle light on parchment, no hard shadows | Inked, handwritten, papery, quiet | Low | Straw, Honey, Tan, Soot ink | None (UI layer) |
 | Event and Fortune Roll | Suspense before a roll | Spotlight narrows on the die; surroundings dim by 40% | Breath-held, candlelit, ritual | Rising | Bone die, Velvet (Ysolde's table), Gold | Current tint dimmed |
 | Menus and title | Invitation | Exterior of the Flagon at night in rain; warm windows, cold street | Welcoming, rainy, lantern-lit | Low | Deep, Slate, Hearthlight windows | None |
+| Prologue: the inn (`opening-story.md`) | Cold welcome, want | One small fire that warms nobody; flat ash daylight; low contrast | Shabby, steaming, grey, crowded, mean | Low | Ash, Pewter, Dark oak, one small Flame | `#9A8F92` |
+| Prologue: the road | Resolve, then threshold | Dusk afterglow turning to night; at the last stone the rain cuts in and only the far light is warm | Empty, windswept, darkening, then drenched | Low, then rising | Deep, Slate, Dusk, Wine, then Hearthlight on the horizon | `#7A7290` |
+| Prologue: the door | Arrival, invitation | Hearthlight knifing out round a dark oak door in cold rain | Close, wet, warm-edged, inviting | Rising | Deep, Slate, Oak, Hearthlight | None |
 | Death and return | Loss, then comfort | Death: colour drains to Ash and Pewter over 0.8 s while a ring of candle light closes to black. Return: the bar fades up in Hearthlight over 1.0 s as the bell rings | Hushed, tolling, then warm relief | Falls, then low | Ash, Pewter, then Hearthlight | Desaturated, then tavern |
 
 ## 3. Shape Language

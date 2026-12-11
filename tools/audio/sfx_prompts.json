@@ -1,5 +1,5 @@
 {
- "_comment": "Prompts for assets/audio/sfx/oneshots (ElevenLabs eleven_text_to_sound_v3, prompt_influence 0.6). files lists each kept take; generation ids are the ElevenLabs flow 'Last Orders SFX pass 1'. Pass 2 (veterans and classes, December 2026) entries carry \"pass\": 2; their generation ids are on the ElevenLabs flow 'Last Orders SFX pass 2 (veterans and classes)' (eleven_text_to_sound_v3, prompt_influence 0.6, four takes per prompt), and the takes and loudness targets kept are in tools/audio/sfx_pass2_pick.json. Pass 3 (dice moments, stingers and transitions, December 2026) entries carry \"pass\": 3; their generation ids are on the ElevenLabs flow 'Last Orders SFX pass 3 (dice moments, stingers, transitions)' (flow id dR9kwmNRrMfqavEhBwhR, eleven_text_to_sound_v3, prompt_influence 0.6, duration_seconds as listed; four takes for nat20, nat1 and moment_last_kill, two for the rest), and the takes and loudness targets kept are in tools/audio/sfx_pass3_pick.json. Takes were chosen from measurements (length, level, spectrum), not by ear: listen before shipping. Pass 4 (enemy tell families, boss_dazed, cast_start, low_hp_heartbeat, xp_mote; December 2026) entries carry \"pass\": 4; their generation ids are on the ElevenLabs flow 'SFX pass 4 (enemy tells and HUD ticks)' (flow id ObJKBhmpzjJC30608EMT, eleven_text_to_sound_v3, prompt_influence 0.6, duration_seconds as listed, two takes per prompt, all listed under takes), and the takes and loudness targets kept are in tools/audio/sfx_pass4_pick.json. The six tell_fam_* files are shared wind-ups: data/audio.json points each remaining enemy's tell_<enemy> cue at its family's file with its own pitch. Pass 5 (title screen threat: title_hatch_thud, title_cellar_growl, title_rats, title_logo_strike; December 2026) entries carry \"pass\": 5; their generation ids are on the ElevenLabs flow 'SFX pass 5 (title screen threat)' (flow id 9JXx235PF3S5iTlJKrZO, eleven_text_to_sound_v3, prompt_influence 0.6, duration_seconds as listed, two takes per prompt, all listed under takes, none re-run), and the takes and loudness targets kept are in tools/audio/sfx_pass5_pick.json.",
+ "_comment": "Prompts for assets/audio/sfx/oneshots (ElevenLabs eleven_text_to_sound_v3, prompt_influence 0.6). files lists each kept take; generation ids are the ElevenLabs flow 'Last Orders SFX pass 1'. Pass 2 (veterans and classes, December 2026) entries carry \"pass\": 2; their generation ids are on the ElevenLabs flow 'Last Orders SFX pass 2 (veterans and classes)' (eleven_text_to_sound_v3, prompt_influence 0.6, four takes per prompt), and the takes and loudness targets kept are in tools/audio/sfx_pass2_pick.json. Pass 3 (dice moments, stingers and transitions, December 2026) entries carry \"pass\": 3; their generation ids are on the ElevenLabs flow 'Last Orders SFX pass 3 (dice moments, stingers, transitions)' (flow id dR9kwmNRrMfqavEhBwhR, eleven_text_to_sound_v3, prompt_influence 0.6, duration_seconds as listed; four takes for nat20, nat1 and moment_last_kill, two for the rest), and the takes and loudness targets kept are in tools/audio/sfx_pass3_pick.json. Takes were chosen from measurements (length, level, spectrum), not by ear: listen before shipping. Pass 4 (enemy tell families, boss_dazed, cast_start, low_hp_heartbeat, xp_mote; December 2026) entries carry \"pass\": 4; their generation ids are on the ElevenLabs flow 'SFX pass 4 (enemy tells and HUD ticks)' (flow id ObJKBhmpzjJC30608EMT, eleven_text_to_sound_v3, prompt_influence 0.6, duration_seconds as listed, two takes per prompt, all listed under takes), and the takes and loudness targets kept are in tools/audio/sfx_pass4_pick.json. The six tell_fam_* files are shared wind-ups: data/audio.json points each remaining enemy's tell_<enemy> cue at its family's file with its own pitch. Pass 5 (title screen threat: title_hatch_thud, title_cellar_growl, title_rats, title_logo_strike; December 2026) entries carry \"pass\": 5; their generation ids are on the ElevenLabs flow 'SFX pass 5 (title screen threat)' (flow id 9JXx235PF3S5iTlJKrZO, eleven_text_to_sound_v3, prompt_influence 0.6, duration_seconds as listed, two takes per prompt, all listed under takes, none re-run), and the takes and loudness targets kept are in tools/audio/sfx_pass5_pick.json. Pass 6 (opening-story prologue, December 2026) entries carry \"pass\": 6; their generation ids are on the ElevenLabs flow 'SFX pass 6 (opening-story prologue)' (flow id FDAA4E1vY7KsZ7T2lv66, eleven_text_to_sound_v3, prompt_influence 0.6, duration_seconds as listed, one take per prompt, none re-run). The six one-shots were processed by tools/audio/sfx_process.py with RMS targets quill -22, coin -20, cart -20, bell -20, rain_cut -18, door -18 (pick json was a temporary file). The two beds (\"loop\": true at generation, files under assets/audio/sfx/beds) skip sfx_process.py: the last 1 s is equal-power crossfaded onto the start for a seamless loop (17.0 s), levelled to about -20 LUFS integrated (inn bed -21.6, peaks held by a gentle lookahead limiter at -1.5 dBFS), Ogg q5, imported with loop=true.",
  "sounds": {
   "footstep": {
    "prompt": "Single leather boot footstep on damp stone floor, close-mic, short dry scuff",
@@ -1419,6 +1419,122 @@
    "takes": [
     "8ccWZGGvPDe28LWQvEBv",
     "v4Rj3A1ApzBhEA3iGyc6"
+   ]
+  },
+  "prologue_quill": {
+   "prompt": "Goose quill pen scratching one short line on dry parchment, close-mic, dry room, game sound effect",
+   "pass": 6,
+   "duration_seconds": 1.4,
+   "files": [
+    {
+     "file": "prologue_quill.ogg",
+     "generation": "pKTpkznc0ySbu0jUfEJu"
+    }
+   ],
+   "takes": [
+    "pKTpkznc0ySbu0jUfEJu"
+   ]
+  },
+  "prologue_coin": {
+   "prompt": "Single old silver coin set down on a wet wooden tavern table then slid a short way, soft clink and damp scrape, close-mic, game sound effect",
+   "pass": 6,
+   "duration_seconds": 1.2,
+   "files": [
+    {
+     "file": "prologue_coin.ogg",
+     "generation": "g2GhTTeyDeX7bHDSowFp"
+    }
+   ],
+   "takes": [
+    "g2GhTTeyDeX7bHDSowFp"
+   ]
+  },
+  "prologue_cart": {
+   "prompt": "Wooden cart wheels creaking and one horse's hooves clopping on a dirt road, moving away and fading out into the distance, outdoors, game sound effect",
+   "pass": 6,
+   "duration_seconds": 3.8,
+   "files": [
+    {
+     "file": "prologue_cart.ogg",
+     "generation": "1dnLwMea2gNt7R8vc7VT"
+    }
+   ],
+   "takes": [
+    "1dnLwMea2gNt7R8vc7VT"
+   ]
+  },
+  "prologue_bell": {
+   "prompt": "One single distant church bell toll heard across open fields at dusk, soft attack, long reverberant ringing tail, outdoors, game sound effect",
+   "pass": 6,
+   "duration_seconds": 3.2,
+   "files": [
+    {
+     "file": "prologue_bell.ogg",
+     "generation": "39tkyXsxPeKzQq7BJ7Tx"
+    }
+   ],
+   "takes": [
+    "39tkyXsxPeKzQq7BJ7Tx"
+   ]
+  },
+  "prologue_rain_cut": {
+   "prompt": "Heavy rain starting all at once, sudden loud downpour hiss with no build up, outdoors on a road, game sound effect",
+   "pass": 6,
+   "duration_seconds": 2.2,
+   "files": [
+    {
+     "file": "prologue_rain_cut.ogg",
+     "generation": "75VBr57CUO1E0dFC58OI"
+    }
+   ],
+   "takes": [
+    "75VBr57CUO1E0dFC58OI"
+   ]
+  },
+  "prologue_door": {
+   "prompt": "Old heavy oak tavern door: iron latch lifted with a clack, then a long low wooden creak as it swings open, muffled warm tavern chatter swelling through, game sound effect",
+   "pass": 6,
+   "duration_seconds": 2.8,
+   "files": [
+    {
+     "file": "prologue_door.ogg",
+     "generation": "BONW4BELsvwNRkqVK6A0"
+    }
+   ],
+   "takes": [
+    "BONW4BELsvwNRkqVK6A0"
+   ]
+  },
+  "prologue_inn_bed": {
+   "prompt": "Cold crowded roadside inn ambience: low murmur of many indistinct voices, occasional cups clinking on wood, a small fire crackling, steady, no music",
+   "pass": 6,
+   "duration_seconds": 18,
+   "loop": true,
+   "file_dir": "assets/audio/sfx/beds",
+   "files": [
+    {
+     "file": "prologue_inn_bed.ogg",
+     "generation": "EkpxqmQMw6YvxkzmBULg"
+    }
+   ],
+   "takes": [
+    "EkpxqmQMw6YvxkzmBULg"
+   ]
+  },
+  "prologue_wind_bed": {
+   "prompt": "Cold wind blowing over dry grass on an open moor at dusk, steady ambience, occasional distant crows cawing, no rain, no music",
+   "pass": 6,
+   "duration_seconds": 18,
+   "loop": true,
+   "file_dir": "assets/audio/sfx/beds",
+   "files": [
+    {
+     "file": "prologue_wind_bed.ogg",
+     "generation": "p1vQWvS9WqeJLXsmiuAM"
+    }
+   ],
+   "takes": [
+    "p1vQWvS9WqeJLXsmiuAM"
    ]
   }
  }

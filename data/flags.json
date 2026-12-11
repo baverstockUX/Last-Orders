@@ -2,6 +2,12 @@
   "schema_version": 1,
   "flags": [
     {
+      "id": "prologue_seen",
+      "type": "bool",
+      "default": false,
+      "description": "The opening story (design/gdd/opening-story.md) was finished or skipped on this story; written by the prologue, cleared by a new story."
+    },
+    {
       "id": "runs_started",
       "type": "int",
       "default": 0,

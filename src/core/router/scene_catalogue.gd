@@ -26,6 +26,7 @@ const SCENES: Dictionary[StringName, String] = {
 	&"treasure": "res://src/run/economy/treasure.tscn",
 	&"run_results": "res://src/run/results/run_results.tscn",
 	&"ending": "res://src/narrative/ending/ending.tscn",
+	&"prologue": "res://src/narrative/prologue/prologue.tscn",
 }
 
 

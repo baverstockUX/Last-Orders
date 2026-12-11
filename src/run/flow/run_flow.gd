@@ -715,11 +715,20 @@ func abandon() -> void:
 	_end_run(OUTCOME_ABANDON)
 
 
+## Ends the run as abandoned without showing the results (Restart night in
+## the pause menu, and New night on the title over a saved night): Embers
+## are banked, story flags written and the profile saved exactly as
+## [method abandon] does, but nothing is routed; the caller starts the next
+## night or goes to the tavern. Does nothing when no run is active.
+func end_quietly() -> void:
+	_end_run(OUTCOME_ABANDON, false)
+
+
 ## The idempotent run end (foundation-api.md 6.5): a second call, or a call
 ## with no run, does nothing. Embers are banked, story flags written and the
 ## profile saved in one request (which deletes run.json), then the results
 ## screen (or the ending after a win, when that scene exists) is shown.
-func _end_run(outcome: StringName) -> void:
+func _end_run(outcome: StringName, route: bool = true) -> void:
 	var e: RunFlowEnv = _e()
 	var run: RunData = e.run()
 	if run.run_id == 0 or run.status == RunData.STATUS_ENDED:
@@ -774,6 +783,8 @@ func _end_run(outcome: StringName) -> void:
 	# Only the Final Hand plays the ending (dialogue-and-story.md Endings);
 	# every other win, and every loss, goes straight to the results.
 	var final_hand: bool = won and _final_hand_available(run)
+	if not route:
+		return
 	e.route(&"ending" if final_hand and e.is_built(&"ending") else &"run_results")
 
 

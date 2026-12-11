@@ -11,21 +11,27 @@ const CONTINUE: StringName = &"continue"
 const NEW_NIGHT: StringName = &"new_night"
 const NEW_STORY: StringName = &"new_story"
 const HOW_TO_PLAY: StringName = &"how_to_play"
+## Replays the opening story (opening-story.md rule 2).
+const PROLOGUE: StringName = &"prologue"
 const SETTINGS: StringName = &"settings"
 const CREDITS: StringName = &"credits"
 const QUIT: StringName = &"quit"
 
 
 ## The menu's items top to bottom: Continue only with a saved run, "Begin a
-## new story" only while it is offered, Quit never on the web.
-static func items(has_run: bool, new_story: bool, web: bool) -> Array[StringName]:
+## new story" only while it is offered, Prologue (the opening story's
+## replay) when [param prologue], Quit never on the web.
+static func items(has_run: bool, new_story: bool, web: bool, prologue: bool = true) -> Array[StringName]:
 	var out: Array[StringName] = []
 	if has_run:
 		out.append(CONTINUE)
 	out.append(NEW_NIGHT)
 	if new_story:
 		out.append(NEW_STORY)
-	out.append_array([HOW_TO_PLAY, SETTINGS, CREDITS])
+	out.append(HOW_TO_PLAY)
+	if prologue:
+		out.append(PROLOGUE)
+	out.append_array([SETTINGS, CREDITS])
 	if not web:
 		out.append(QUIT)
 	return out

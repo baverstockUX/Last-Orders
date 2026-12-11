@@ -5,7 +5,7 @@ extends Node
 ## godot --path . res://src/ui/dev/ui_gallery.tscn -- --screen=hud --gallery-shot=production/qa/evidence/ui/hud.png
 ## [/codeblock]
 ## Screens: title, title_run, hud, hud_low, hud_scaled, roll, roll_tumble, roll_offer, roll_adv,
-## pause, abandon, settings, settings_display, settings_audio, settings_controls,
+## pause, abandon, restart, settings, settings_display, settings_audio, settings_controls,
 ## rebind, rebind_swap, toasts, errors, fader, kit (panels, buttons in every
 ## state, widgets), kit_cards (rarity cards, felt tables, dice), kit_focus
 ## (the focus ring on every kind of background), kit_pages (full-size
@@ -101,9 +101,11 @@ func _show(screen: String) -> void:
 			_scene_backdrop()
 			await _hud_screen("hud_plain")
 			await _roll_screen(screen)
-		"pause", "abandon":
+		"pause", "abandon", "restart":
 			_scene_backdrop()
 			await _hud_screen("hud_plain")
+			if Profile.data != null and str(Profile.data.get_flag("background", "")).is_empty():
+				Profile.data.set_flag("background", "brawler")
 			var pause: PauseMenu = preload("res://src/ui/menus/pause_menu.tscn").instantiate()
 			add_child(pause)
 			await get_tree().process_frame
@@ -111,6 +113,9 @@ func _show(screen: String) -> void:
 			if screen == "abandon":
 				await get_tree().create_timer(0.3, true, false, true).timeout
 				pause.call(&"_on_abandon")
+			elif screen == "restart":
+				await get_tree().create_timer(0.3, true, false, true).timeout
+				pause.call(&"_on_restart")
 		"settings", "settings_display", "settings_audio", "settings_controls", "settings_assist":  # [lane:screens] assist tab
 			_title_backdrop()
 			var layer := CanvasLayer.new()

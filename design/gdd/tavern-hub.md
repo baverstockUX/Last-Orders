@@ -200,6 +200,7 @@ Output range 1 to 20; bounded by the clamp, no unusable values. The major boon s
 | `events.md` | depended on by | Reads Fortune rows 2, 5 and 10 (first-check and first-Event modifiers) |
 | `enemies.md` | depended on by | Reads Fortune row 6 (extra Cellar Grunt) |
 | `game-data.md` | depends on | `data/fortune.json`, `data/dialogue/tobin_tales.json` |
+| `opening-story.md` | depended on by | The prologue hands over to the first arrival at the front door; Mara's M1 line closes the tinker's promise |
 
 ## Tuning Knobs
 

@@ -1,0 +1,205 @@
+{
+  "schema_version": 1,
+  "prologue": {
+    "_comment": "The opening story (design/gdd/opening-story.md). Plays once per story before the first tavern visit (PrologueGate); the title's Prologue item replays it read-only. Captions are Tobin's narration unless 'speaker' names a quoted speaker (shown in a note with a name plate). Walked scenes fire captions at 'trigger_x' (road px from the start, or lane px for the arrival); still scenes auto-advance after the formula hold. Every caption is under 140 characters, one to three sentences, with no em dash or double dash (content test). type_cps typing speed; read_cps and min_hold_s give each caption's hold, max(min_hold_s, chars / read_cps); skip_hold_s the hold-to-skip; auto_walk_after_s idle time before the walk goes by itself; walk_speed_px_s the walk; fade_s scene crossfade. A scene's caption_top puts its captions at the top of the screen, off the picture's story object. beds maps a scene's 'bed' cue id to its looping ambience stream (assets/audio/sfx/beds, seamless loops at about -20 LUFS) and volume_db; a bed with no entry or no file stays silent.",
+    "type_cps": 40.0,
+    "read_cps": 16.0,
+    "min_hold_s": 2.0,
+    "skip_hold_s": 0.8,
+    "auto_walk_after_s": 6.0,
+    "walk_speed_px_s": 64.0,
+    "arrival_speed_px_s": 26.0,
+    "fade_s": 0.8,
+    "beds": {
+      "prologue_inn_bed": {"stream": "res://assets/audio/sfx/beds/prologue_inn_bed.ogg", "volume_db": -12},
+      "prologue_wind_bed": {"stream": "res://assets/audio/sfx/beds/prologue_wind_bed.ogg", "volume_db": -12}
+    },
+    "art": "res://assets/art/scenes/prologue/",
+    "words": {
+      "skip_hint": "Hold to skip",
+      "paused": "The road waits.",
+      "resume": "Resume",
+      "skip": "Skip prologue",
+      "open_door": "Open the door",
+      "walk_keys": "Hold D or Right to walk",
+      "walk_pad": "Hold the stick right to walk",
+      "walk_touch": "Hold the right side of the screen to walk",
+      "ledger_heading": "The Newcomer's Tale. Page the first.",
+      "ledger_sign": "T.",
+      "menu_item": "Prologue"
+    },
+    "scenes": [
+      {
+        "id": "page0",
+        "kind": "ledger",
+        "captions": [
+          {
+            "text": "In the old ballads the hero sets out with a sword and a song. This one set out with neither. I tell it as it was told to me, near enough."
+          }
+        ]
+      },
+      {
+        "id": "inn",
+        "kind": "still",
+        "art": "bg_prologue-inn_640x360.png",
+        "bed": "prologue_inn_bed",
+        "captions": [
+          {
+            "text": "You came to Gallowmere with an empty purse and a name nobody asked for."
+          },
+          {
+            "speaker": "The tinker",
+            "text": "\"There's a tavern at the end of the old west road. Lights in every window, rain on every tile, and nobody's called time in sixty years.\""
+          },
+          {
+            "speaker": "The tinker",
+            "text": "\"First drink's on the house there. So's the last. And under the floor, they say, a cellar that pays out to anyone who'll play.\""
+          },
+          {
+            "text": "By then you had stopped pretending not to listen."
+          }
+        ],
+        "caption_top": true
+      },
+      {
+        "id": "coin",
+        "kind": "still",
+        "art": "bg_prologue-coin-a_640x360.png",
+        "art_after": "bg_prologue-coin-b_640x360.png",
+        "swap_on_caption": 1,
+        "bed": "prologue_inn_bed",
+        "captions": [
+          {
+            "text": "He paid for his ale with a coin nobody had minted in living memory: a flagon on one face, a die on the other.",
+            "cue": "prologue_coin"
+          },
+          {
+            "text": "When you looked up, his stool was empty and his ale untouched. The coin had stayed."
+          }
+        ]
+      },
+      {
+        "id": "road",
+        "kind": "road",
+        "length_px": 1500.0,
+        "rain_starts_x": 1150.0,
+        "light_rise_x": 1260.0,
+        "bed": "prologue_wind_bed",
+        "props": [
+          {
+            "art": "prop_prologue-waymark-7.png",
+            "x": 150
+          },
+          {
+            "art": "prop_prologue-cart.png",
+            "x": 330,
+            "drift_px_s": 18.0
+          },
+          {
+            "art": "prop_prologue-waymark-5.png",
+            "x": 520
+          },
+          {
+            "art": "prop_prologue-shrine.png",
+            "x": 700
+          },
+          {
+            "art": "prop_prologue-signpost.png",
+            "x": 860
+          },
+          {
+            "art": "prop_prologue-tree.png",
+            "x": 960
+          },
+          {
+            "art": "prop_prologue-waymark-3.png",
+            "x": 1010
+          },
+          {
+            "art": "prop_prologue-waymark-1.png",
+            "x": 1160,
+            "wet": "prop_prologue-waymark-1-wet.png"
+          },
+          {
+            "art": "prop_prologue-tree.png",
+            "x": 1320,
+            "wet": "prop_prologue-tree-wet.png"
+          },
+          {
+            "art": "prop_prologue-signpost.png",
+            "x": 1420,
+            "wet": "prop_prologue-signpost-wet.png"
+          }
+        ],
+        "captions": [
+          {
+            "trigger_x": 0,
+            "text": "The old road had not been mended in living memory. The waymarkers still counted down, as though they expected someone."
+          },
+          {
+            "trigger_x": 280,
+            "text": "Carters turned back at the seventh stone. One spat for luck. You kept walking.",
+            "cue": "prologue_cart"
+          },
+          {
+            "trigger_x": 640,
+            "text": "Somebody had left the shrine a dice cup instead of a candle. You did not touch it.",
+            "cue": "prologue_bell"
+          },
+          {
+            "trigger_x": 1150,
+            "text": "At the last stone the rain began. It did not feel like weather starting. It felt like walking into a room."
+          },
+          {
+            "trigger_x": 1290,
+            "text": "Then, through the rain, a light. And under it, a lute, and somebody laughing."
+          }
+        ]
+      },
+      {
+        "id": "arrival",
+        "kind": "arrival",
+        "art": "res://assets/art/backgrounds/title/far.png",
+        "start_x": 470.0,
+        "door_x": 214.0,
+        "feet_y": 304.0,
+        "captions": [
+          {
+            "trigger_x": 0,
+            "text": "The Hollow Flagon. Every window lit, and chimney smoke that leaned into the wind instead of away from it."
+          },
+          {
+            "trigger_x": 120,
+            "text": "Through the glass you saw a clock at a minute to midnight, and people who looked as though they had been laughing for a very long time."
+          }
+        ],
+        "caption_top": true
+      },
+      {
+        "id": "door",
+        "kind": "door",
+        "art": "bg_prologue-door_640x360.png",
+        "art_after": "bg_prologue-door-open_640x360.png",
+        "captions": [
+          {
+            "text": "You put your hand to the door. Behind you the rain went on. It always would."
+          },
+          {
+            "text": "Inside, the clock above the bar said a minute to midnight. It did not tick for you. It had not ticked for anyone.",
+            "cue": "prologue_door"
+          }
+        ]
+      },
+      {
+        "id": "page6",
+        "kind": "ledger",
+        "red_line": true,
+        "captions": [
+          {
+            "text": "A stranger, dripping on Mara's floor. I left a line for them in red, and did not fill it in. Not yet."
+          }
+        ]
+      }
+    ]
+  }
+}

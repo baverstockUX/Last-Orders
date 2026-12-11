@@ -161,6 +161,10 @@
           "tavern": {
             "db": -11.0,
             "muffle": 1.0
+          },
+          "prologue": {
+            "db": -8.0,
+            "muffle": 0.0
           }
         },
         "open_hz": 20000,
