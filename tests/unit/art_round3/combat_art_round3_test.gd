@@ -110,7 +110,8 @@ func test_shipped_camera_keeps_the_hero_48_px_from_spawn_markers() -> void:
 	var f := CameraFraming.new(cam)
 	assert_float(f.entry_clear_px).is_greater_equal(48.0)
 	assert_float(f.boss_margin_px).is_equal(32.0)
-	assert_float(f.nearest_bias).is_equal(0.5)
+	# Calm camera (2026-12-11): a lighter lean towards the nearest threat.
+	assert_float(f.nearest_bias).is_between(0.1, 0.5)
 
 
 # --- Lighting -------------------------------------------------------------

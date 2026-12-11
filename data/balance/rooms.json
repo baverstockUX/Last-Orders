@@ -103,15 +103,15 @@
       "ember": {"tick_damage": 4, "tick_s": 0.5, "poison_s": 0.0, "save_stat": "finesse", "save_d": 12, "on_save": "half", "recheck_s": 0.5}
     },
     "camera": {
-      "look_ahead_px": 56,
-      "look_ahead_speed": 3.0,
+      "look_ahead_px": 40,
+      "look_ahead_speed": 1.2,
       "look_ahead_full_speed": 300,
-      "follow_speed": 8.0,
+      "follow_speed": 4.0,
       "vertical_bias_px": -24,
       "shake_frequency": 30.0,
       "max_shake_px": 10.0,
       "_comment": "Framing (CameraFraming, scorecard readability): zoom is the fight and elite base zoom, zoom_min the furthest it pulls back to keep a threat within fit_range_px (tell_fit_range_px while it telegraphs) in frame with fit_margin_px to spare, boss_zoom the boss room zoom. crisp rests only on zooms where one art pixel is whole screen pixels. Zooming out eases at zoom_out_speed at once; zooming in waits zoom_in_hold_s then eases at zoom_in_speed. frame_bias leans the focus towards the framed threats. Under Reduce motion the zoom holds at reduced_motion_zoom and never moves. entry_inset_cells (art round 2): the hero starts up to that many cells in from a wall-side spawn along the same floor (never next to a hazard or an enemy spawn), so the opening frame is not pinned to the wall. Art round 3: entry_clear_px keeps that cell clear of enemy spawn markers; nearest_bias leans the focus that share of the way to the nearest framed threat (0.5, their midpoint); boss_margin_px keeps a framed boss clear of the screen edge. Art round 4: hero_margin_px is the least room, in view px, kept between the hero's body and every screen edge (only the room's own end may come closer).",
-      "zoom": 1.5,
+      "zoom": 1.0,
       "zoom_min": 1.0,
       "boss_zoom": 1.0,
       "crisp": true,
@@ -121,8 +121,10 @@
       "fit_range_px": 300,
       "tell_fit_range_px": 520,
       "fit_margin_px": 40,
-      "frame_bias": 0.35,
-      "reduced_motion_zoom": 1.0, "entry_inset_cells": 6, "entry_clear_px": 48, "nearest_bias": 0.5, "boss_margin_px": 32, "hero_margin_px": 24, "boss_overscan_px": 96, "_comment_round5": "Art round 5 (lane combat): boss_overscan_px lets the camera look up to that far past the room end while a framed boss's drawn art hangs over it, so the boss is framed whole."
+      "frame_bias": 0.2,
+      "reduced_motion_zoom": 1.0, "entry_inset_cells": 6, "entry_clear_px": 48, "nearest_bias": 0.2, "boss_margin_px": 32, "hero_margin_px": 24, "boss_overscan_px": 96,
+      "dead_zone_px": 40,
+      "_comment_calm": "Calm camera (playtest 2026-12-11, the panning felt frantic): fights and elites sit at zoom 1, the whole 352 px room height in view, so the framing never pumps the zoom in and out; the camera only scrolls sideways. dead_zone_px: the hero moves that far either side of the follow point before the camera follows. Slower follow_speed and look_ahead_speed, a shorter look_ahead_px and lower nearest_bias and frame_bias stop the frame swinging between the hero, each turn and each nearby enemy.", "_comment_round5": "Art round 5 (lane combat): boss_overscan_px lets the camera look up to that far past the room end while a framed boss's drawn art hangs over it, so the boss is framed whole."
     },
     "clear": {
       "coin_fly_s": 0.55,

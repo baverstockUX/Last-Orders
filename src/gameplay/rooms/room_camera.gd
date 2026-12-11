@@ -17,6 +17,11 @@ extends Camera2D
 ## length of the push; the focus stays rounded to whole pixels throughout.
 ## [method punch] is the small version for a crit or a heavy hit landing.
 ##
+## Calm follow (playtest, 2026-12-11: "the camera panning around is too
+## frantic"): the follow point only moves once the hero leaves a band of
+## [member dead_zone_px] either side of it ([method dead_zone_follow]), so
+## small steps, turns and swings in a fight leave the frame still.
+##
 ## Framing (scorecard readability, [CameraFraming]): the room is seen at a
 ## closer base zoom and pulled back towards zoom 1 while a nearby threat (or
 ## one mid-tell) would leave the view; boss rooms sit at the boss zoom.
@@ -37,6 +42,9 @@ var follow_speed: float = 8.0
 var vertical_bias_px: float = -24.0
 var shake_frequency: float = 30.0
 var max_shake_px: float = 10.0
+## Half width, world px, of the band the hero moves in before the camera
+## follows (0: always follows).
+var dead_zone_px: float = 0.0
 ## The framing state (base zoom, fit, crisp snapping, easing).
 var framing: CameraFraming = CameraFraming.new()
 ## The live enemies to keep in frame (shared with the room, may hold freed nodes).
@@ -49,6 +57,8 @@ var _shake_time: float = 0.0
 var _shake_total: float = 0.0
 var _shake_seed: float = 0.0
 var _last_target_x: float = 0.0
+## The dead-zoned hero x the follow is built on.
+var _anchor_x: float = 0.0
 var _push: CameraPush = CameraPush.new()
 var _push_point: Vector2 = Vector2.ZERO
 var _push_node: Node2D = null
@@ -72,6 +82,7 @@ func configure(tuning: Dictionary, bounds: Rect2, top_band_px: int) -> void:
 	vertical_bias_px = float(tuning.get("vertical_bias_px", vertical_bias_px))
 	shake_frequency = float(tuning.get("shake_frequency", shake_frequency))
 	max_shake_px = float(tuning.get("max_shake_px", max_shake_px))
+	dead_zone_px = maxf(float(tuning.get("dead_zone_px", dead_zone_px)), 0.0)
 	limit_left = int(bounds.position.x)
 	limit_right = int(bounds.end.x)
 	_room_x = Vector2(bounds.position.x, bounds.end.x)
@@ -99,6 +110,8 @@ func snap_to_target() -> void:
 	if target == null:
 		return
 	_last_target_x = target.global_position.x
+	_anchor_x = target.global_position.x
+	_look = 0.0
 	_focus = target.global_position + Vector2(0, vertical_bias_px)
 	global_position = _focus.round()
 	framing.snap(framing.crisp(framing.rest_zoom(), stretch_scale()))
@@ -185,6 +198,16 @@ func punch(zoom_to: float, in_s: float, out_s: float) -> bool:
 	return true
 
 
+## The follow anchor after the hero moves to [param hero_x]: unchanged while
+## the hero is within [param half_width] px of [param anchor_x], otherwise
+## dragged along so the hero sits on the band's edge.
+static func dead_zone_follow(anchor_x: float, hero_x: float, half_width: float) -> float:
+	var d: float = hero_x - anchor_x
+	if absf(d) <= half_width:
+		return anchor_x
+	return hero_x - signf(d) * half_width
+
+
 ## True when a zoom punch may start: no push is running, or the one running
 ## is itself a punch ([param push_active], [param punching]).
 static func can_punch(push_active: bool, punching: bool) -> bool:
@@ -217,7 +240,8 @@ func _physics_process(delta: float) -> void:
 	_last_target_x = tx
 	var want: float = clampf(vx / maxf(look_ahead_full_speed, 1.0), -1.0, 1.0) * look_ahead_px
 	_look = lerpf(_look, want, 1.0 - exp(-look_ahead_speed * delta))
-	var goal := Vector2(tx + _look, target.global_position.y + vertical_bias_px)
+	_anchor_x = dead_zone_follow(_anchor_x, tx, dead_zone_px)
+	var goal := Vector2(_anchor_x + _look, target.global_position.y + vertical_bias_px)
 	goal = _frame(goal, delta)
 	_focus = _focus.lerp(goal, 1.0 - exp(-follow_speed * delta))
 	var offset_px := Vector2.ZERO
