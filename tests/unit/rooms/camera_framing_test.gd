@@ -25,12 +25,45 @@ func test_empty_tuning_keeps_the_old_fixed_framing() -> void:
 	assert_float(f.crisp(1.4, 2.0)).is_equal(1.0)
 
 
-func test_shipped_zoom_is_closer_and_boss_rooms_pull_back() -> void:
+func test_shipped_combat_zoom_shows_the_whole_room_height_and_never_pumps() -> void:
+	# Playtest 2026-12-11: the closer zoom (1.5) pulling back and pushing in
+	# felt frantic. Fights, elites and bosses all rest at zoom 1 now.
 	var f := CameraFraming.new(_shipped())
-	assert_float(f.zoom_base).is_between(1.25, 1.5)
-	assert_float(f.boss_zoom).is_less(f.zoom_base)
+	assert_float(f.zoom_base).is_equal(1.0)
+	assert_float(f.boss_zoom).is_equal(1.0)
 	assert_float(f.zoom_min).is_equal(1.0)
 	assert_bool(f.crisp_enabled).is_true()
+	assert_float(f.fit_zoom(Vector2(400, 200), Rect2(0, 0, 900, 352), VIEW)).is_equal(1.0)
+
+
+func test_shipped_follow_is_calm() -> void:
+	var cfg: Dictionary = _shipped()
+	assert_float(float(cfg["dead_zone_px"])).is_greater(0.0)
+	assert_float(float(cfg["follow_speed"])).is_less_equal(4.0)
+	assert_float(float(cfg["look_ahead_px"])).is_less_equal(40.0)
+	assert_float(float(cfg["nearest_bias"])).is_less_equal(0.25)
+
+
+func test_dead_zone_holds_the_anchor_while_the_hero_stays_in_the_band() -> void:
+	assert_float(RoomCamera.dead_zone_follow(300.0, 300.0, 40.0)).is_equal(300.0)
+	assert_float(RoomCamera.dead_zone_follow(300.0, 339.0, 40.0)).is_equal(300.0)
+	assert_float(RoomCamera.dead_zone_follow(300.0, 261.0, 40.0)).is_equal(300.0)
+
+
+func test_dead_zone_drags_the_anchor_once_the_hero_leaves_the_band() -> void:
+	assert_float(RoomCamera.dead_zone_follow(300.0, 350.0, 40.0)).is_equal(310.0)
+	assert_float(RoomCamera.dead_zone_follow(300.0, 200.0, 40.0)).is_equal(240.0)
+	# No band: the anchor is the hero.
+	assert_float(RoomCamera.dead_zone_follow(300.0, 351.0, 0.0)).is_equal(351.0)
+
+
+func test_dead_zone_reads_from_tuning_and_snap_resets_the_anchor() -> void:
+	var cam := RoomCamera.new()
+	cam.configure({"dead_zone_px": 40}, Rect2(0, 0, 960, 352), 8)
+	assert_float(cam.dead_zone_px).is_equal(40.0)
+	cam.configure({"dead_zone_px": -5}, Rect2(0, 0, 960, 352), 8)
+	assert_float(cam.dead_zone_px).is_equal(0.0)
+	cam.free()
 
 
 func test_bad_values_are_clamped() -> void:
