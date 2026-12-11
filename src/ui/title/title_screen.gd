@@ -77,6 +77,8 @@ var _ui: Dictionary = {}
 ## "Begin a new story as ..." (veterans-and-classes.md rule 8): shown while a
 ## finished story's class waits and the class choice has not opened.
 var _new_story: Button
+## Prologue: replays the opening story (opening-story.md rule 2).
+var _prologue: Button
 var _logo_flicker: FireFlicker
 var _logo_glow_alpha: Vector2 = Vector2(0.55, 0.5)
 var _cfg: Dictionary = {}
@@ -132,6 +134,7 @@ func _ready() -> void:
 	_build_logo_glow(cfg, reduced_motion(settings))
 	_menu_panel.configure(_sub(cfg, "menu"), reduced_motion(settings))
 	_build_new_story()
+	_build_prologue()
 	_new_night.pressed.connect(_on_new_night)
 	_continue.pressed.connect(_on_continue)
 	_how_to_play.pressed.connect(_on_how_to_play)
@@ -589,7 +592,10 @@ func _buttons() -> Array[Button]:
 	var out: Array[Button] = [_continue, _new_night]
 	if _new_story != null:
 		out.append(_new_story)
-	out.append_array([_how_to_play, _settings, _credits, _quit])
+	out.append(_how_to_play)
+	if _prologue != null:
+		out.append(_prologue)
+	out.append_array([_settings, _credits, _quit])
 	return out
 
 
@@ -609,6 +615,26 @@ func _build_new_story() -> void:
 	_new_story.accessibility_name = _new_story.text
 	_new_story.pressed.connect(_on_new_story)
 	_menu_panel.add_after(_new_story, _new_night)
+
+
+# The Prologue item, after How to Play, for every save.
+func _build_prologue() -> void:
+	if GameData.db == null:
+		return
+	var words: Variant = GameData.db.balance("prologue").get("words", {})
+	_prologue = Button.new()
+	_prologue.name = "Prologue"
+	_prologue.text = tr(str((words as Dictionary).get("menu_item", "Prologue")) if words is Dictionary else "Prologue")
+	_prologue.accessibility_name = _prologue.text
+	_prologue.pressed.connect(_on_prologue)
+	_menu_panel.add_after(_prologue, _how_to_play)
+
+
+# A replay: read-only, and back to the title at the end.
+func _on_prologue() -> void:
+	AudioDirector.play_sfx(&"ui_confirm")
+	PrologueGate.replay = true
+	SceneRouter.go(PrologueGate.SCENE)
 
 
 func _on_new_story() -> void:
@@ -643,7 +669,7 @@ func _on_new_night() -> void:
 		NightRestart.end_for_new_night(RunState.flow, RunState.data)
 		SaveService.request_save(&"run_end")
 	AudioDirector.play_sfx(&"ui_confirm")
-	SceneRouter.go(&"tavern")
+	SceneRouter.go(PrologueGate.first_night_scene(Profile.data, GameData.db))
 
 
 func _on_continue() -> void:

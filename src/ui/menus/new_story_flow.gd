@@ -38,7 +38,8 @@ static func ask(host: Node, db: GameDb, profile: ProfileData, min_h: int = 20) -
 		return false
 	begin(db, profile, class_id)
 	AudioDirector.play_sfx(CUE)
-	SceneRouter.go(&"tavern")
+	# A new traveller on the road: the opening story plays again (opening-story.md rule 1).
+	SceneRouter.go(PrologueGate.first_night_scene(profile, db))
 	return true
 
 

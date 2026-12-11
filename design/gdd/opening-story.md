@@ -1,6 +1,6 @@
 # Opening Story: The Road to the Hollow Flagon
 
-> **Status**: Designed (spec first, build follows)
+> **Status**: Built (PR with the restart night); art passed two Opus critics at 8.0 or better in round 6
 > **Author**: Christian + Claude agents (narrative-director, writer, art-director roles)
 > **Last Updated**: 2026-12-10
 > **Implements Pillar**: Home between nights; The dice tell the story
@@ -102,8 +102,8 @@ Then the screen fades into the tavern's existing first arrival (the Newcomer ste
 6. **Reduced motion** (accessibility setting): no camera drift, no screen-wide light flood (a gentle fade instead), rain density halved.
 7. **Text size** follows the Text size setting; captions wrap within the caption panel and never overlap the prompt strip.
 8. **Input devices.** Keyboard, gamepad and touch all work; prompts use `InputPrompts` glyphs for the active device. Touch: tap to advance, hold the right half of the screen to walk.
-9. **Audio.** Each scene has its own bed: inn murmur and a mean fire (scene 1), wind and crows over dry grass (scene 3, first half), rain (from the last milestone on), rain and muffled tavern music through the walls (scenes 4 and 5). One-shots: quill scratch, coin on wood, cart wheels, a distant bell, footsteps on gravel then on wet stone, door latch and creak, one clock tick. The title music does not play; the tavern lute swells in only as the door opens.
-10. **Data driven.** Every caption, speaker, timing, distance trigger and audio cue lives in `data/prologue.json`; the scene ids and art paths in the same file. No caption is hard-coded.
+9. **Audio.** Each scene has its own bed: inn murmur and a mean fire (scene 1), wind and crows over dry grass (scene 3, first half), rain (from the last milestone on), rain and muffled tavern music through the walls (scenes 4 and 5). One-shots: quill scratch, coin on wood, cart wheels, a distant bell, footsteps on gravel then on wet stone, door latch and creak, and a sudden rain hiss at the last stone. Never a clock tick (it is the second won hand's payoff). Footsteps reuse the game's own walk sounds. The title music does not play; the tavern lute swells in only as the door opens.
+10. **Data driven.** Every caption, speaker, timing, distance trigger and audio cue lives in `data/balance/prologue.json`; the scene ids and art paths in the same file. No caption is hard-coded.
 
 ### States and transitions
 
@@ -158,7 +158,7 @@ Worked example: "You came to Gallowmere with an empty purse and a name nobody as
 
 ## Tuning Knobs
 
-All in `data/prologue.json`: per-caption text, speaker, `trigger_x` (walked scenes), `hold_s` override; per scene `bed` and one-shot cues; the formula variables above; `rain_starts_x`; `light_rise_x`.
+All in `data/balance/prologue.json`: per-caption text, speaker, `trigger_x` (walked scenes), `hold_s` override; per scene `bed` and one-shot cues; the formula variables above; `rain_starts_x`; `light_rise_x`.
 
 ## Visual Requirements
 
@@ -175,20 +175,20 @@ Mood rows (added to art bible 2 with this spec):
 | Asset | Size | Notes |
 | --- | --- | --- |
 | `bg_prologue-inn_640x360` | 640 x 360 | Cold inn interior: ash and pewter light (no teal: teal belongs to Act 2), small mean fire, crowded silhouettes, the tinker under a lantern, the traveller's back and purse in the foreground. The coldest "home" in the game, so the Flagon is the warmest. |
-| `ui_prologue-coin_256x192` | 256 x 192 | Insert card in the event-card frame style: hand, coin, wet table. Tarnished silver; the die face shows one pip. |
+| `bg_prologue-coin-a_640x360`, `bg_prologue-coin-b_640x360` | 640 x 360 each | Built as two full-screen stills rather than an insert card: coin-a, the tinker's hand pushing the coin across the wet table; coin-b, the same frame with the hand gone, the die face showing its one pip, the stool empty and the ale untouched. coin-b differs from coin-a only inside the hand mask, so the swap reads as the hand vanishing. Tarnished silver. |
 | `bg_prologue-road-sky_640x360` | 640 x 360 | Dusk to night sky gradient in bands (Deep, Slate, Dusk, a Wine afterglow), clouds; static. |
-| `bg_prologue-road-far_1280x360` | 1280 x 360, tileable | Low hills, a far wood, gallows-thin trees; capped at Dusk N4. |
-| `bg_prologue-road-mid_2560x360` | 2560 x 360 | The road's set pieces at fixed x: the turned-back cart, the wayside shrine with the dice cup, a leaning signpost, the last milestone, the hill crest where the light rises. |
+| `bg_prologue-road-far_640x120` (and `-wet`) | 640 x 120, tileable | Built as a separate scrolling far layer (parallax 0.35, bottom at screen y 300): fields, hedges, ridges and trees; capped at Dusk N4. |
+| Road props | sprites | Built as separate props placed by `x` in `balance.prologue` instead of one painted mid layer: the turned-back cart, the shrine with the dice cup, the signpost, a tree, the far light (rises on the far layer) and its puddle glint (kept within 8 px under the light). |
 | `bg_prologue-road-near` | 640 x 64, tileable | The road surface: ruts, gravel, grass verge, puddles that catch light after the rain starts. |
 | Waymarker stones (7, 5, 3, 1 notches) | 24 x 32 each | Hand-drawn stones cut with tally notches; no numerals or letters (Appendix A: text fails). |
 | `bg_prologue-door_640x360` | 640 x 360, plus an open variant | The Flagon's front door close up, warm light round the frame; the open variant floods the step. |
-| Small traveller for the arrival | about 20 px tall, 4-frame walk | Drawn for the title exterior's scale, cloaked, scarf tail kept. |
+| Small traveller for the arrival | about 35 px tall in 48 x 48 cells, feet at (24, 47), 4-frame walk | Drawn for the title exterior's scale, cloaked, scarf tail kept. |
 
 Reused: the title exterior (`backgrounds/title/far.png`) with its rain, smoke and window-flicker layers; the tale book spread and quill; the hero walk sheets.
 
 ## Audio Requirements
 
-New one-shots and beds (ElevenLabs sound generation, processed with `tools/audio/sfx_process.py`): inn murmur bed, mean fire crackle, wind over grass bed, crows, cart wheels receding, distant bell, footsteps on gravel and wet stone, coin on wood, quill scratch, latch and creak, single clock tick. Rain and fire loops already exist.
+New one-shots and beds (ElevenLabs sound generation, processed with `tools/audio/sfx_process.py`): inn murmur bed, mean fire crackle, wind over grass bed, crows, cart wheels receding, distant bell, footsteps on gravel and wet stone, coin on wood, quill scratch, latch and creak, sudden rain hiss. Rain loops already exist. Built: prologue_quill, prologue_coin, prologue_cart, prologue_bell, prologue_rain_cut, prologue_door (data/audio.json) and the inn and wind beds (assets/audio/sfx/beds/, listed under `beds` in balance.prologue).
 
 ## Game Feel
 
@@ -206,7 +206,7 @@ The walk should feel like walking, not like a level: slow enough to read, never 
 1. On a fresh profile, New night plays the prologue, then the tavern's first arrival with Mara's M1 line (integration test on `PrologueGate` and the router targets; screenshot of each scene in `production/qa/evidence/prologue/`).
 2. With `runs_started > 0` or `prologue_seen` true, New night goes straight to the tavern (unit test).
 3. Holding Cancel for 0.8 s from any scene ends the prologue and sets `prologue_seen` (integration test with simulated input).
-4. Every caption in `data/prologue.json` is under 140 characters and one to three sentences, fits the caption panel at Text size 100% and 150% (content test), and contains no em dash or double dash (content test).
+4. Every caption in `data/balance/prologue.json` is under 140 characters and one to three sentences, fits the caption panel at Text size 100% and 150% (content test), and contains no em dash or double dash (content test).
 5. The Prologue item on the title replays it and returns to the title without changing the profile (unit test of the replay mode).
 6. The walked scenes cannot stall: with no input, auto-walk reaches the end (integration test with an accelerated clock).
 7. Every new art asset has two Opus critic verdicts of 8.0 or better, no criterion below 6, and a passed palette check, on file in `production/qa/evidence/prologue/critics/`.

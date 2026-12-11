@@ -295,6 +295,7 @@ addons/gdUnit4/
 | `treasure` | `src/run/economy/treasure.tscn` | `RunState.node_state` |
 | `run_results` | `src/run/results/run_results.tscn` | `RunState.last_result` (kept in memory after `run.json` is deleted) |
 | `ending` | `src/narrative/ending/ending.tscn` | `Profile` flags |
+| `prologue` | `src/narrative/prologue/prologue.tscn` | `Profile` flags (`prologue_seen`), `balance.prologue` |
 
 `boss_room` reuses the combat room scene; the boss arena is just a room with
 `kind: boss` in `rooms.json`.

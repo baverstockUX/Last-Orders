@@ -6,7 +6,13 @@ extends GdUnitTestSuite
 
 func test_items_plain() -> void:
 	assert_array(TitleMenuModel.items(false, false, false)).is_equal([
-		TitleMenuModel.NEW_NIGHT, TitleMenuModel.HOW_TO_PLAY, TitleMenuModel.SETTINGS, TitleMenuModel.CREDITS, TitleMenuModel.QUIT])
+		TitleMenuModel.NEW_NIGHT, TitleMenuModel.HOW_TO_PLAY, TitleMenuModel.PROLOGUE, TitleMenuModel.SETTINGS, TitleMenuModel.CREDITS, TitleMenuModel.QUIT])
+
+
+func test_prologue_replay_sits_under_how_to_play_unless_hidden() -> void:
+	var ids: Array[StringName] = TitleMenuModel.items(true, true, true)
+	assert_int(ids.find(TitleMenuModel.PROLOGUE)).is_equal(ids.find(TitleMenuModel.HOW_TO_PLAY) + 1)
+	assert_bool(TitleMenuModel.items(false, false, false, false).has(TitleMenuModel.PROLOGUE)).is_false()
 
 
 func test_continue_only_with_a_run_and_first() -> void:
