@@ -48,6 +48,7 @@ relics, events, Tales, dialogue) is data, so new content needs no code.
 | 25 | Boss Arenas (tools and phase changes) | Gameplay | Alpha | Designed | design/gdd/boss-arenas.md | Bosses, Rooms and Floors, Hazards |
 | 26 | Run Restart (Restart night, safe New night) | Meta | Polish | Designed | design/gdd/run-restart.md | Run Flow, Straight Back Down, HUD and Menus |
 | 27 | Opening Story (prologue) | Narrative | Vertical Slice | Designed | design/gdd/opening-story.md | Story Flags, Tavern Hub, HUD and Menus, Save and Settings |
+| 28 | Build Progression (Signatures, Mastery, The Usual) | Progression | Alpha | Proposed | design/gdd/build-progression.md | Builds, Character Progression, Enemies, Meta Progression, Tavern Hub |
 
 ---
 
